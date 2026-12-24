@@ -1,3 +1,4 @@
+import {outside} from './physics.js'
 export const modes={rally:'Rally',footwork:'Footwork',match:'Game to 21',trainer:'Shot practice'}
 export const levels={
   Easy:{run:4.45,reaction:.22,reach:.43,pace:.82},
@@ -19,7 +20,7 @@ export function scorePoint(score,side){
   return n===30||n>=21&&n-score[1-side]>=2
 }
 export function pointWinner(incoming,p){
-  const out=Math.abs(p.x)>2.59||Math.abs(p.z)>6.7
+  const out=outside(p)
   const hitter=incoming?1:0
   return p.net||out?1-hitter:hitter
 }

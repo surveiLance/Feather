@@ -111,6 +111,7 @@ button:disabled{opacity:.55;cursor:default}
 button[hidden]{display:none}
 @media(max-width:990px){#counter{position:absolute;top:59px;left:3%}}
 #energyBox{width:138px;margin-bottom:23px}
+#energyBox.tired #energyText{color:#ff9979}
 #energyText{float:right;color:white;letter-spacing:0}
 #energyTrack{margin-top:7px;height:7px;background:#041421aa;border-radius:6px;overflow:hidden}
 #energyFill{height:100%;border-radius:6px;transition:width .12s linear}

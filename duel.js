@@ -1,6 +1,6 @@
 import {Practice,keys,aimKeys} from './public/practice.js'
 import {scorePoint,pointWinner} from './public/modes.js'
-import {dt} from './public/physics.js'
+import {dt,outside} from './public/physics.js'
 
 const mirror=p=>({...p,x:-p.x,z:-p.z,vx:-p.vx,vz:-p.vz})
 const controls=new Set([...aimKeys,...Object.keys(keys),'w','a','s','d',' ','shift'])
@@ -111,7 +111,7 @@ export class Duel{
       this.over=scorePoint(this.score,this.server)
       for(const [j,g] of this.games.entries()){
         g.phase=this.over?'over':'rest'
-        g.feedback=(j===this.server?'Your point':'Friend’s point')+(r.fault?' · '+r.fault+' serve':r.p.net?' · Net':'')
+        g.feedback=(j===this.server?'Your point':'Friend’s point')+(r.fault?' · '+r.fault+' serve':r.p.net?' · Net':outside(r.p)?' · Out':'')
         g.jumpRequested=false
         this.input[j].clear()
       }

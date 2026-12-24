@@ -26,7 +26,7 @@ On the deployed site select **Friends → Create room → Copy link**. Share the
 
 A court holds four total players, including bots. The host can pick **Pair with me** to put a friend on Team A, or **Move to B** to play against each other. Use **+ Add bot** in an open seat, then choose Easy, Normal or Hard for that individual bot. The × removes it. Changes reset readiness. Leave one seat open for 2v1, or fill all four for doubles. A solo host can also play with three bots.
 
-A cyan triangle marks your player. The lime ring indicates the suggested receiver’s stance and the dashed cyan ring shows where to cover. After a lift, defend side by side. On attack, cover the net and back court. Only the diagonal receiver can take the serve. Either teammate can take the next return. The serving pair switches courts when it wins a point. Doubles uses the wide sidelines and the shorter rear service line. Three-player games use the same court with the solo player covering both service sides.
+A cyan triangle marks your player. The lime ring indicates the suggested receiver’s stance and the dashed cyan ring shows where to cover. After a lift, defend side by side. On attack, cover the net and back court. Only the diagonal receiver can take the serve. Either teammate can take the next return. The serving pair switches courts when it wins a point. Doubles uses the wide sidelines and the shorter rear service line. Clean wide returns target 24 cm inside each doubles sideline, versus 31 cm in singles. Three-player games use the same court with the solo player covering both service sides.
 
 The host browser runs the simulation and score. Supabase Realtime Broadcast carries controls and snapshots. Rooms use unlisted, randomly generated channel names. Anyone with the link can access the public channel. Use this for casual games with trusted friends. There is no login, persistent match history or dedicated authoritative server. A disconnect ends the room. Traffic counts toward the configured Supabase project’s Realtime and bandwidth quotas.
 
@@ -77,7 +77,7 @@ Move with WASD. The lime ring suggests a stance. The gold marker shows your inte
 
 Hold A or D to steer, or release both to hit straight. W aims deeper and S shorter. Tap L then Space to time a jump smash near the top of the jump. This also works with I for an overhead clear. Space alone jumps immediately. Sideways travel in the air is limited to about 0.59 m. Release the direction keys at contact for a short recovery shuffle toward base. Press a direction to take over immediately. You still have to cover the rest of the distance yourself.
 
-Use L to attack a loose midcourt return. A smash costs 33 stamina and a jump smash costs 43. Below 54, a smash loses power. Stamina recovers between attacks and while you move between points.
+Use L to attack a loose midcourt return. A smash costs 33 stamina and a jump smash costs 43. Below 54%, a smash loses power. Below 30%, the meter turns red and a mishit can go wide, long or into the net. The risk increases with fatigue, poor contact, jumping and aiming wide. Aim toward center for a safer return. The shot uses your stamina at contact before deducting the new smash cost. Stamina recovers between attacks and while you move between points.
 
 On short net feeds you can only play J for a net return or I for a deep clear. W accelerates forward. Holding a shot helps close the last steps so A and D can aim independently. Shift overrides the assist for manual footwork. Against a smash, J blocks and I lifts.
 

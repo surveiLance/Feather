@@ -45,7 +45,7 @@ const lessons=[
     title:'Finish the rally',keys:'l ',shot:'l',
     text:'Tap {l} to smash a high return. For a jump smash, tap {space} right after {l}. Watch your stamina.',
     cue:'A smash costs 33 stamina. A jump smash costs 43.',
-    done:'Save power for high returns. Below 54 stamina, smashes lose pace. Mix in other shots to recover.'
+    done:'Smashes slow below 54% stamina. Below 30%, aim toward the middle to reduce mishits.'
   }
 ]
 

@@ -7,7 +7,7 @@ import {modes} from './modes.js'
 import {actionFor,keyLabel,preferences} from './controls.js'
 import {playStyle,openSettings,settings,setupKey,rules,saveRules} from './setup.js'
 import {unlock,sound,mute} from './court-audio.js'
-import {shots,dt} from './physics.js'
+import {shots,dt,fatigueLimit} from './physics.js'
 import {ready,resize,draw} from './arena.js'
 import {Practice,keys,aimKeys} from './practice.js'
 const $=id=>document.getElementById(id)
@@ -306,11 +306,12 @@ function hud(){
   const serving=phase==='serve'
   const limited=serving||phase==='incoming'&&game.netOnly
   $('energyBox').hidden=game.stamina===false
-  const energy=Math.round(game.energy??100)
+  const energy=Math.floor(game.energy??100)
   label('energyText',energy+'%')
+  $('energyBox').classList.toggle('tired',energy<fatigueLimit)
   $('energyTrack').setAttribute('aria-valuenow',energy)
   $('energyFill').style.width=energy+'%'
-  $('energyFill').style.background=energy<25?'#ff8668':energy<55?'#ffce65':'var(--lime)'
+  $('energyFill').style.background=energy<fatigueLimit?'#ff8668':energy<55?'#ffce65':'var(--lime)'
   $('service').hidden=!serving
   if(serving){
     const k=game.serviceKey

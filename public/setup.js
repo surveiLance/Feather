@@ -52,7 +52,7 @@ for(const [id,values] of [['formats',Object.keys(modes)],['levels',Object.keys(l
 }
 $('gameTab').onclick=()=>panel('game')
 const aids={
-  stamina:['Stamina','Repeated smashes lose power. The host sets this for both players.'],
+  stamina:['Stamina','Smashes lose power below 54%. Below 30%, all returns can drift or hit the net.'],
   landing:['Landing prediction','Blue cross where the incoming shuttle would land untouched.'],
   stance:['Footwork guide','Lime ring where you should stand to hit.'],
   aim:['Aim target','Gold rings show where you’re aiming your return.'],

@@ -3,7 +3,7 @@ import {levels,scorePoint,pointWinner} from './modes.js'
 import {athlete,intercept,track} from './opponent.js'
 import {advanceFeet,recoveryVelocity} from './footwork.js'
 import {recordImpact} from './motion.js'
-import {dt,plan,shots,netHeight} from './physics.js'
+import {dt,plan,shots,netHeight,trajectory,aimWidth,outside,fatigueLimit} from './physics.js'
 
 export const aimKeys=['aimLeft','aimCenter','aimRight']
 export const keys={j:2,k:1,l:3,i:0}
@@ -32,8 +32,8 @@ export function contact(player,p,shot,prep){
     +Math.max(0,reach-1.16)*.5
   return clamp(1-error*.77-penalty+(putaway?.29:0),.04,1)
 }
-export function placement(p,shot,x,z,q){
-  const side=x===0?p.x:x*2.28
+export function placement(p,shot,x,z,q,doubles=false){
+  const side=x===0?p.x:x*aimWidth(doubles)
   const depth=clamp(shots[shot].depth+z*(shot===2?.45:1.15),1.1,6.48)
   // Poor drops float past the tape and drift towards midcourt.
   const loss=clamp((.86-q)/.7,0,1)
@@ -73,7 +73,29 @@ function touchShot(start,target,loss){
   }
   return path||plan({rise:hi},target.x,target.z,1,start)
 }
-function returnShot(p,shot,target,q,defend){
+// Sample once, before paying for the new smash. A tired player can still
+// make clean contact. The host alone changes launch velocity for a mishit.
+export function mishitRisk(energy,shot,quality,wide,jump){
+  const tired=clamp(1-energy/fatigueLimit,0,1)
+  return tired*[.82,1,.74,1.12][shot]*(.12+.19*(1-quality)+(wide?.09:0)+(jump?.06:0))
+}
+function mishit(path,shot,side,roll){
+  const {x,y,z,vx,vy,vz}=path[0]
+  const strength=.8+.4*roll
+  if(side&&roll<.38){
+    // An open racket face sends the shuttle towards the sideline.
+    const angle=side*.096*strength
+    return trajectory({x,y,z},{vx:vx*Math.cos(angle)-vz*Math.sin(angle),vy,vz:vz*Math.cos(angle)+vx*Math.sin(angle)})
+  }
+  if(shot===0||shot===1&&roll>.74){
+    // Too much carry on a lift or a flat push.
+    const scale=1+.19*strength
+    return trajectory({x,y,z},{vx:vx*scale,vy:vy+.8*strength,vz:vz*scale})
+  }
+  // Lower launch angle. Run this after the normal net-clearance solver.
+  return trajectory({x,y,z},{vx,vy:vy-[0,2.7,1.05,2.6][shot]*strength,vz})
+}
+function returnShot(p,shot,target,q,defend,error){
   // A low contact demands a lift. An overhead smash can travel downwards.
   let rise=[8.8,1.5,2.35,-3.5][shot]+Math.max(0,2.3-p.y)*2.4
   if(shot===3)rise+=(1-q)*6
@@ -90,13 +112,15 @@ function returnShot(p,shot,target,q,defend){
       const depth=p.z<2.15?.61:.89
       target.z=-clamp(depth+(Math.abs(target.z)-1.35)*.19,.48,p.z<2.15?.94:1.28)
     }else target.z-=.32
-    return paced(touchShot(start,target,loss),1.12)
+    path=touchShot(start,target,loss)
+    return paced(error?mishit(path,shot,error.side,error.roll):path,1.12)
   }
   for(let i=0;i<18;i++){
     path=plan({rise},target.x,target.z,power,start)
     if(!path.at(-1).net||q<.45)break
     rise+=.65
   }
+  if(error)path=mishit(path,shot,error.side,error.roll)
   return paced(path,returnPace[shot]*(1-.23*loss))
 }
 export class Practice{
@@ -601,8 +625,9 @@ export class Practice{
         a.recovery=0
         a.swing=a.duration
         recordImpact(a,this.clock)
-        const target=placement(this.p,this.shot,this.aim.x,this.aim.z,q)
-        if(this.doubles&&this.aim.x)target.x*=1.16
+        const target=placement(this.p,this.shot,this.aim.x,this.aim.z,q,this.doubles)
+        const risk=this.stamina?mishitRisk(this.energy,this.shot,q,this.aim.x!==0,a.jumpedAtHit):0
+        const error=risk>0&&Math.random()<risk?{side:this.aim.x,roll:Math.random()}:null
         if(this.beginner&&this.aim.x===0)target.x=0
         if(this.shot===3&&this.stamina){
           const freshness=clamp(this.energy/54,0,1)
@@ -611,7 +636,7 @@ export class Practice{
           this.rested=0
           this.quality=q
         }
-        this.path=returnShot(this.p,this.shot,target,q,a.receiving)
+        this.path=returnShot(this.p,this.shot,target,q,a.receiving,error)
         this.tick=0
         this.phase='outgoing'
         this.p=this.path[0]
@@ -620,7 +645,7 @@ export class Practice{
         this.best=Math.max(this.hits,this.best)
         this.sound('hit',Math.min(1,.16+this.speed/170),false,this.shot,this.p.x,this.p.y,a.jumpedAtHit)
         this.bot.split=0
-        if(this.rally){
+        if(this.rally&&!outside(this.path.at(-1),this.doubles)){
           this.goal=intercept(this.path,this.bot,this.shot===0&&this.hits%2===1)
           if(this.goal&&this.shot===3){
             // A late, low interception is less viable against a steep
@@ -632,7 +657,7 @@ export class Practice{
             if(this.goal.point.y<.44+pressure*(floor+stretch-.44)+fatigue)this.goal=null
           }
         }
-        this.feedback=q>.84?'Clean':q>.61?'Good':q>.36?'Off balance':'Stretched'
+        this.feedback=error?'Tired · Mishit':q>.84?'Clean':q>.61?'Good':q>.36?'Off balance':'Stretched'
         this.lastShot=this.shot===3&&this.p.z<1.35&&this.p.y>1.61?'Net kill':a.receiving&&this.shot===2?'Block':a.receiving&&this.shot===0?'Lift':shots[this.shot].name
         this.shot=null
         return
@@ -644,13 +669,14 @@ export class Practice{
         this.feedback=this.shot===null?'No shot':'Out of reach'
         this.speed='–'
       }else if(this.p.net)this.feedback+=' · Net'
+      else if(outside(this.p,this.doubles))this.feedback+=' · Out'
       else this.feedback+=this.rally?' · Winner':' · In'
       this.shot=null
       this.jumpRequested=false
       if(this.match){
         this.server=this.fault?1-this.server:pointWinner(this.phase==='incoming',this.p)
         const won=scorePoint(this.score,this.server)
-        this.feedback=(this.server?'Bot':'You')+(won?' won the game':' · Point')+ (this.fault?' · '+this.fault+' serve':this.p.net?' · Net':'')
+        this.feedback=(this.server?'Bot':'You')+(won?' won the game':' · Point')+ (this.fault?' · '+this.fault+' serve':this.p.net?' · Net':outside(this.p)?' · Out':'')
         this.phase=won?'over':'rest'
         this.wait=.98
       }else{

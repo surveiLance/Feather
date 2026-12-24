@@ -3,7 +3,7 @@ import {kitReady} from './kits.js'
 import {faceCourt} from './opponent.js'
 import {player} from './player.js'
 import {PerspectiveCamera,Vector3} from '/three.js'
-import {netHeight} from './physics.js'
+import {netHeight,aimWidth} from './physics.js'
 const bg=new Image()
 bg.src='/stands.png'
 export const ready=Promise.all([kitReady,bg.decode(),document.fonts.load('36px Sport'),document.fonts.load('15px Grotesk')])
@@ -179,7 +179,7 @@ export function draw(c,game){
       ring(c,side*2.28,z,'#ffda6d',.38)
     }
     if(aids.aim&&(game.shot!==null||game.beginner&&!game.aimDrill)){
-      const targetX=game.aim.x?game.aim.x*(game.doubles?2.645:2.28):game.beginner?0:(game.spot?.x??game.guide.x)
+      const targetX=game.aim.x?game.aim.x*aimWidth(game.doubles):game.beginner?0:(game.spot?.x??game.guide.x)
       const targetZ=game.netOnly&&game.shot===2?.78:game.shot===null?3.4:[5.9,5.2,1.65,4.2][game.shot]
       const depth=Math.max(.58,Math.min(6.48,targetZ+game.aim.z*(game.shot===2?.45:1.15)))
       ring(c,targetX,-depth,'#ffda6d',.31)

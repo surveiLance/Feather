@@ -1,5 +1,5 @@
 import {Practice,keys,aimKeys} from './public/practice.js'
-import {dt} from './public/physics.js'
+import {dt,outside} from './public/physics.js'
 import {athlete} from './public/opponent.js'
 import {scorePoint} from './public/modes.js'
 
@@ -146,7 +146,7 @@ export class TeamMatch{
   }
   planBot(){
     const g=this.games[this.claim]
-    if(!g.cpu||g.fault)return
+    if(!g.cpu||g.fault||outside(g.path.at(-1),this.doubles)){this.plan=null;return}
     const high=!g.player.receiving&&g.spot.y>1.9
     const roll=Math.random()
     const pressure=clamp((this.shots-6)/20,0,1)
@@ -175,7 +175,7 @@ export class TeamMatch{
       const g=this.games[i]
       if(!g.cpu)continue
       g.cover=null
-      if(i===this.claim&&g.phase==='incoming'&&!g.fault){
+      if(i===this.claim&&g.phase==='incoming'&&!g.fault&&this.plan){
         if(this.elapsed>=this.plan.delay&&g.shot===null){
           const {shot,side}=this.plan
           g.press(shot)
@@ -258,7 +258,7 @@ export class TeamMatch{
       g.p=g.path[g.tick]
     }
     if(r.phase==='rest'){
-      const out=Math.abs(r.p.x)>(this.doubles?3.05:2.59)||r.p.z>6.7
+      const out=outside(r.p,this.doubles)
       const lost=r.fault||r.p.net||out
       this.point(lost?1-this.hitter%2:this.hitter%2,r.fault?' · '+r.fault+' serve':r.p.net?' · Net':out?' · Out':'')
     }
