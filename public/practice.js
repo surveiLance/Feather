@@ -1,0 +1,609 @@
+import {chargeTime,servicePath} from './service.js'
+import {levels,scorePoint,pointWinner} from './modes.js'
+import {athlete,intercept,track} from './opponent.js'
+import {advanceFeet,recoveryVelocity} from './footwork.js'
+import {recordImpact} from './motion.js'
+import {dt,plan,shots,netHeight} from './physics.js'
+
+export const keys={j:2,k:1,l:3,i:0}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
+const feeds=[[.52,4.7],[2.25,5.85],[-1.65,4.35],[1.6,2.95],[-1.9,6.25],[.4,3.6]]
+const origin={x:0,y:2.2,z:-4.8}
+const axis=(input,a,b)=>Number(input.has(a))-Number(input.has(b))
+
+export function contact(player,p,shot,prep){
+  const x=p.x-player.x, ahead=player.z-p.z, h=p.y-player.jump
+  const defend=player.receiving&&(shot===0||shot===2)
+  const lunge=defend&&p.z<2.1&&ahead>0
+  const high=!defend&&(shot===3||shot===0)
+  // A late clear allows a turn and a contact behind the usual shoulder line.
+  const rescue=!defend&&shot===0&&ahead<-.06
+  const backhand=x<-.12
+  const reach=Math.hypot(x-(backhand?-.09:.17),ahead-(rescue?-.18:.12),h-1.43)
+  if(h<.28||h>(rescue?2.36:2.61)||ahead<(rescue?-1.03:-.44)||reach>(backhand?1.25:1.42)+(lunge?.115:0)||p.z<=0||p.vy>=0)return 0
+  const putaway=shot===3&&player.receiving&&p.z<1.35&&h>1.61
+  const height=putaway?1.86:defend?1.02:rescue?1.98:high?2.45:shot===1?1.67:2.14
+  const spacing=Math.abs(x)-(high?.44:shot===2?.5:.65)
+  const error=Math.hypot(spacing*1.03,(ahead-(putaway?.7:defend?.78:rescue?-.18:.34))*1.06,(h-height)*.72)
+  const penalty=(rescue?.32:backhand?(high?.23:.14):0)
+    +Math.max(0,.25-prep)*1.3+Math.hypot(player.vx,player.vz)*(lunge?.032:.059)
+    +Math.max(0,-ahead)*(rescue?.34:.9)+Math.max(0,.26-Math.abs(x))*.82
+    +Math.max(0,reach-1.16)*.5
+  return clamp(1-error*.77-penalty+(putaway?.29:0),.04,1)
+}
+export function placement(p,shot,x,z,q){
+  const side=x===0?p.x:x*2.28
+  const depth=clamp(shots[shot].depth+z*(shot===2?.45:1.15),1.1,6.48)
+  // Poor drops float past the tape and drift towards midcourt.
+  const loss=clamp((.86-q)/.7,0,1)
+  return {x:side*(1-.64*loss),z:-depth-(shot===2?loss*2.25:0)}
+}
+// Preserve solved landing positions and net impacts while tuning flight time
+// independently of the movement, jump and preparation clocks.
+const returnPace=[1.28,1.5,1.2,1.75] // clear, drive, drop, smash
+function paced(path,rate){
+  const end=path.length-1
+  const ticks=Math.round(end/rate)
+  const step=end/ticks
+  return Array.from({length:ticks+1},(_,i)=>{
+    const t=Math.min(end,i*step)
+    const j=Math.floor(t)
+    const a=path[j], b=path[Math.min(j+1,end)]
+    const p={...a}
+    for(const k of ['x','y','z'])p[k]+=(b[k]-a[k])*(t-j)
+    for(const k of ['vx','vy','vz'])p[k]=(a[k]+(b[k]-a[k])*(t-j))*step
+    if(i===ticks)return {...path[end],vx:p.vx,vy:p.vy,vz:p.vz}
+    return p
+  })
+}
+// Solve the outgoing angle against the tape, including crosscourt shots.
+// Poor contact floats farther into court, without turning a block into a lob.
+function touchShot(start,target,loss){
+  let lo=-7,hi=14,path
+  for(let i=0;i<10;i++){
+    const rise=(lo+hi)/2
+    const trial=plan({rise},target.x,target.z,1,start)
+    const j=trial.findIndex(p=>p.z*start.z<=0)
+    if(j<1){lo=rise;continue}
+    const a=trial[j-1],b=trial[j],u=a.z/(a.z-b.z)
+    const gap=a.y+(b.y-a.y)*u-netHeight(a.x+(b.x-a.x)*u)
+    if(gap<.085+.19*loss)lo=rise
+    else{hi=rise;path=trial}
+  }
+  return path||plan({rise:hi},target.x,target.z,1,start)
+}
+function returnShot(p,shot,target,q,defend){
+  // A low contact demands a lift. An overhead smash can travel downwards.
+  let rise=[8.8,1.5,2.35,-3.5][shot]+Math.max(0,2.3-p.y)*2.4
+  if(shot===3)rise+=(1-q)*6
+  const loss=clamp((.86-q)/.7,0,1)
+  if(defend&&shot===0){
+    rise=11.1
+    target.z=Math.min(-5.3,target.z)
+  }
+  const power=defend?1-.09*loss:1-.29*loss
+  let path
+  const start={x:p.x,y:p.y,z:p.z}
+  if(shot===2){
+    if(p.z<2.15||defend){
+      const depth=p.z<2.15?.61:.89
+      target.z=-clamp(depth+(Math.abs(target.z)-1.35)*.19,.48,p.z<2.15?.94:1.28)
+    }else target.z-=.32
+    return paced(touchShot(start,target,loss),1.12)
+  }
+  for(let i=0;i<18;i++){
+    path=plan({rise},target.x,target.z,power,start)
+    if(!path.at(-1).net||q<.45)break
+    rise+=.65
+  }
+  return paced(path,returnPace[shot]*(1-.23*loss))
+}
+export class Practice{
+  constructor(rally=false,sound=()=>{},rules={}){
+    this.rules=rules
+    this.match=rules.mode==='match'
+    this.trainer=rules.mode==='trainer'
+    this.score=[0,0]
+    this.server=this.match?0:1
+    this.energy=100
+    this.rested=0
+    this.shotList=rules.shots?.length?rules.shots:['Drop','Midcourt lift']
+    this.level=levels[rules.level]||levels.Normal
+    this.player=athlete(0,3.78)
+    this.bot=athlete(-.5,5.1)
+    this.bot.level=this.level
+    this.bot.wind=.65
+    this.rally=this.match||(!this.trainer&&rally)
+    this.hits=0
+    this.best=0
+    this.sound=sound
+    this.phase='ready'
+    this.shot=null
+    this.count=0
+    this.feedback='Ready'
+    this.speed='–'
+    this.p=origin
+    this.tick=0
+    this.path=[origin]
+    this.clock=0
+  }
+  serve(){
+    const side=this.score[this.server]%2?-1:1
+    const dir=this.server?-1:1
+    this.player=athlete(.72*side,3.53)
+    this.bot=athlete(.72*side,3.53)
+    this.bot.level=this.level
+    this.hits=0
+    this.shot=null
+    this.jumpRequested=false
+    this.feedback=this.server?'Bot serves':'You serve'
+    this.stroke=''
+    this.speed='–'
+    const start={x:dir*.43*side,z:dir*3.12,y:1.08}
+    this.phase='serve'
+    this.player.serviceSide=side
+    this.player.low=1
+    this.serviceKey=null
+    this.charge=0
+    this.fault=''
+    this.netOnly=false
+    this.p={...start,vx:0,vy:0,vz:0}
+    this.path=[this.p]
+    this.tick=0
+    this.goal=null
+    if(this.server){
+      this.serviceKey=(this.score[1]+this.score[0])%4===2?'j':'i'
+      this.charge=this.serviceKey==='j'?.42:.67
+      this.launchServe()
+    }
+  }
+  chargeServe(){
+    this.clock+=dt
+    this.recoverEnergy()
+    if(!this.serviceKey)return
+    this.charge=Math.min(1,this.charge+dt/chargeTime)
+    this.player.wind=.06+.18*this.charge
+    if(this.charge>=1)this.launchServe()
+  }
+  launchServe(){
+    const dir=this.server?-1:1,side=this.score[this.server]%2?-1:1
+    const short=this.serviceKey==='j'
+    const actor=this.server?this.bot:this.player
+    this.player.serviceSide=0
+    actor.hitOffset=[-.29*side,1.08,-.41]
+    actor.stroke=short?2:0
+    actor.duration=actor.swing=.33
+    recordImpact(actor,this.clock)
+    const {path,fault}=servicePath(this.p,dir,side,this.serviceKey,this.charge,touchShot)
+    this.fault=fault
+    this.sound('hit',short?.32:.62,!!this.server,actor.stroke,this.p.x,this.p.y)
+    this.path=paced(path,(this.server?this.level.pace:1)*(short?.9:1.13))
+    this.p=this.path[0]
+    this.lastShot='Serve'
+    this.serviceShort=short
+    this.stroke=short?'Short':'High'
+    this.quality=1
+    this.feedback=fault?'Fault · '+fault:this.server?'Bot serves':'In play'
+    if(this.server){
+      this.phase='incoming'
+      this.player.receiving=short
+      this.player.split=0
+      this.findGuide()
+      this.netOnly=short
+    }else{
+      this.phase='outgoing'
+      this.bot.split=0
+      if(!this.duel&&!fault)this.goal=intercept(this.path,this.bot)
+    }
+  }
+  recoverEnergy(){
+    this.rested+=dt
+    if(this.rested>.58)this.energy=Math.min(100,this.energy+dt*(this.phase==='rest'?11:7))
+  }
+  afterPoint(input){
+    this.clock+=dt
+    this.move(input)
+    this.player.approach=null
+  }
+  start(from=origin){
+    if(this.match&&from===origin){this.serve();return}
+    const opening=from===origin
+    if(opening)this.hits=0
+    if(this.trainer){
+      this.feed=this.shotList[this.count%this.shotList.length]
+      if(this.feed==='Net shot'){
+        from={x:0,y:1.38,z:-1.15}
+        this.bot=athlete(-.42,1.48)
+        this.bot.level=this.level
+      }
+    }
+    this.goal=null
+    const bot=this.bot
+    bot.hitOffset=[-from.x-bot.x,from.y,-from.z-bot.z]
+    bot.duration=.34
+    bot.swing=bot.duration
+    bot.approach=null
+    this.player.split=0
+    this.player.recovery=null
+    this.jumpRequested=false
+
+    this.phase='incoming'
+    this.fault=''
+    const [x,z]=feeds[this.count++%feeds.length]
+    const start={x:from.x,y:from.y,z:from.z}
+    // Lift from below the tape. When balanced, vary replies based on the
+    // space left by the player's last stroke.
+    let targetX=this.rally&&opening?.52:x
+    let targetZ=this.rally&&opening?4.7:z
+    let rise=9+Math.max(0,1.9-from.y)*1.4
+    let pace=1.22
+    if(!opening&&this.rally){
+      const pattern=(this.hits+this.score[0]+2*this.score[1])%5
+      if(this.lastShot==='Smash'&&from.y<1.4&&(pattern===3||pattern===1&&this.level===levels.Hard)){
+        // Take pace off a hard smash and block towards the open forecourt.
+        targetZ=1.57
+        targetX=(this.player.x>0?-1:1)*(this.level===levels.Hard?1.85:1.15)
+        pace=1.04
+      }else if(from.y<1.2){
+        targetZ=6.05
+        rise=10.6
+      }else if(this.lastShot==='Serve'){
+        targetX=(this.player.x>0?-1:1)*1.35
+        targetZ=pattern===2?1.8:5.65
+      }else if(this.hits>1){
+        const openSide=this.player.x>0?-1:1
+        if(this.player.z>4.35&&this.hits%2===0){
+          targetZ=1.55;targetX=openSide*1.4;rise=4.2;pace=1.04
+        }else if(this.quality<.56||this.hits%3===0){
+          targetX=openSide*1.8;targetZ=5.6;rise=4.9;pace=1.1
+        }else{
+          targetX=openSide*1.65;targetZ=6.25
+        }
+      }
+    }
+    let attack=!opening&&this.rally&&from.y>2.09&&(this.lastShot==='Clear'||this.lastShot==='Lift')&&this.hits%2===1
+    if(attack){
+      targetX=this.player.x+(this.player.x< -1.25?.8:-.8)
+      targetX=clamp(targetX,-2.22,2.22)
+      targetZ=5.25
+      rise=-2.45
+      pace=1.12
+    }
+    let short=targetZ<3&&!opening&&this.rally
+    if(!opening&&this.rally&&this.level===levels.Easy){
+      if(short){targetX*=.66;targetZ=1.93}
+      else if((!attack&&this.hits%2===0)||(attack&&this.hits%4===3)){
+        attack=false
+        targetX=.32
+        targetZ=4.78
+        rise=8.3
+      }
+    }
+    if(this.trainer){
+      attack=this.feed==='Smash'
+      short=this.feed==='Drop'||this.feed==='Net shot'
+      const side=Math.floor((this.count-1)/this.shotList.length)%2?1:-1
+      const params={
+        Clear:[1.3,6.05,9.7],Drive:[1,5.65,3.15],Drop:[1.05,1.87,2],
+        Smash:[.94,5.5,-1.85],'Net shot':[.73,1.05,2],'Midcourt lift':[.34,4.82,8.8]
+      }[this.feed]
+      targetX=side*params[0];targetZ=params[1];rise=params[2]
+      pace=this.feed==='Net shot'?.78:1.1
+    }
+    let path=short?touchShot(start,{x:targetX,z:targetZ},this.level===levels.Easy?1.12:.2):plan({rise},targetX,targetZ,1,start)
+    while(path.at(-1).net&&rise<15)path=plan({rise:++rise},targetX,targetZ,1,start)
+    bot.stroke=attack?3:short?2:rise<6?1:0
+    this.player.receiving=attack||short||rise<5.5
+    recordImpact(bot,this.clock)
+    this.sound('hit',bot.stroke===2?.31:.75,true,bot.stroke,from.x,from.y)
+    if(this.rally||this.trainer)pace*=this.level.pace*(short?.86:1)
+    this.path=paced(path,pace)
+    this.p=this.path[0]
+    this.tick=0
+    this.shot=null
+    this.findGuide()
+  }
+  findGuide(){
+    this.netOnly=this.player.receiving&&this.path.at(-1).z<=2.4
+    if(this.netOnly)this.jumpRequested=false
+    this.spot=this.path.find(f=>f.z>.7&&f.vy<0&&f.y<2.45)||this.path.at(-1)
+    if(this.player.receiving)this.spot=this.path.find(f=>f.z>.48&&f.vy<0&&f.y<=1.12)||this.spot
+    const left=this.player.receiving&&this.spot.x<this.player.x
+    this.guide={x:this.spot.x+(left?.63:-.44),z:this.spot.z+(this.player.receiving?.78:.34)}
+    this.contactTime=this.path.indexOf(this.spot)*dt
+    this.putaway=null
+    if(!this.netOnly&&this.player.receiving&&this.bot.stroke===2){
+      const early=this.path.find(f=>f.z>.16&&f.z<1.35&&f.y>1.64&&f.vy<0)
+      if(early)this.putaway={x:early.x-.44,z:early.z+.69}
+    }
+    const drive=this.path.find(f=>f.z>.45&&f.vy<0&&f.y<1.67)||this.spot
+    this.driveGuide={x:drive.x-.65,z:drive.z+.34}
+  }
+  release(key){
+    if(this.phase==='serve'&&this.serviceKey===key){this.launchServe();return}
+    if(this.shot!==null&&keys[key]===this.shot&&this.prep>=.13)this.locked=true
+  }
+  press(key){
+    if(this.phase==='ready' && (key==='enter'||key in keys))this.start()
+    if(this.phase==='serve'){
+      if(!this.serviceKey&&(key==='j'||key==='i'))this.serviceKey=key
+      return
+    }
+    if(this.fault&&this.phase!=='ready')return
+    if(this.phase==='incoming'&&this.netOnly&&key!=='j'&&key!=='i')return
+    if(key===' '&&!this.player.jump&&!this.player.vy)this.jumpRequested=true
+    if(this.phase!=='incoming'||!(key in keys))return
+    this.locked=false
+    if(this.shot!==keys[key]){
+      this.moving=false
+      if(this.shot===null){
+        const {x,z}=this.player
+        this.anchor={x,z,backhand:this.spot.x-x<-.12}
+      }
+      this.shot=keys[key]
+      if(!this.player.swing)this.player.stroke=this.shot
+      this.prep=0
+      this.aim={x:0,z:0}
+    }
+  }
+  move(input){
+    const a=this.player
+    this.recoverEnergy()
+    let x=axis(input,'d','a'),z=axis(input,'s','w')
+    const norm=Math.max(1,Math.hypot(x,z))
+    const front=this.phase==='incoming'&&this.netOnly
+    let vx=x*5.6/norm,vz=z*(z<0?(front?7.55:6.25):5.6)/norm
+    if(front&&z<0&&!input.has('shift')){
+      vz=clamp((this.guide.z-a.z)*12,-7.55,0)
+      if(!x)vx=clamp((this.guide.x-a.x)*7,-4.3,4.3)
+    }
+    if(a.recovery!=null){
+      if(this.phase!=='outgoing'||a.recovery>=.62)a.recovery=null
+      else if(x||z){
+        // Held aim can linger for a few frames. Always obey the movement,
+        // but allow a release during landing to resume the shuffle.
+        if(a.recovery<.095&&this.aim.x===x&&this.aim.z===-z)a.recovery+=dt
+        else a.recovery=null
+      }else{
+        a.recovery+=dt
+        ;[vx,vz]=recoveryVelocity(a)
+      }
+    }
+    if(this.shot!==null){
+      this.prep+=dt
+      if(!this.locked)this.aim={x,z:front&&z<0?0:-z}
+      // Run to the shuttle after queueing a shot. In range, soften WASD
+      // into small balance steps for aiming. Shift always keeps full speed.
+      const guide=this.shot===1?this.driveGuide:this.shot===3&&this.putaway?this.putaway:this.guide
+      const pointX=this.shot===1?guide.x+.65:guide===this.putaway?guide.x+.44:this.spot.x
+      const back=pointX<a.x-(this.anchor.backhand?.045:.16)
+      this.anchor.backhand=back
+      const stance=pointX+(back?(a.receiving?.65:.50):this.shot===1?-.65:-.44)
+      const distance=Math.hypot(stance-a.x,guide.z-a.z)
+      const running=(x||z)&&(input.has('shift')||distance>.62)
+      this.moving=!!running
+      const held=input.has(['i','k','j','l'][this.shot])
+      if(front&&!input.has('shift')){
+        // Run through the approach while A/D can already aim across court.
+        const approach=this.guide.z-a.z
+        vx=clamp((this.guide.x-a.x)*10,-5.4,5.4)
+        vz=clamp(approach*13,-7.55,3)
+        this.moving=Math.abs(approach)>.5
+      }else if(held&&this.prep>.1&&!input.has('shift')&&distance<1.15){
+        vx=clamp((stance-a.x)*10,-4,4)
+        vz=clamp((guide.z-a.z)*10,-4,4)
+        this.moving=false
+      }else if(running){
+        this.anchor.x=a.x
+        this.anchor.z=a.z
+      }else{
+        const dx=stance-this.anchor.x,dz=guide.z-this.anchor.z
+        const f=Math.min(1,(back?.18:.5)/Math.max(.001,Math.hypot(dx,dz)))
+        vx=clamp((this.anchor.x+dx*f+x*.105-a.x)*12,-3,3)
+        vz=clamp((this.anchor.z+dz*f+z*.105-a.z)*12,-3,3)
+      }
+    }
+    // A queued overhead takes off just before the projected interception.
+    // Space by itself remains an immediate jump. Carry a small amount of
+    // momentum through takeoff and allow very little steering in the air.
+    const overhead=this.shot===3||this.shot===0
+    if(this.jumpRequested){
+      const timed=overhead&&this.phase==='incoming'&&!a.receiving
+      if(!timed||this.contactTime-this.tick*dt<=.295){
+        this.jumpRequested=false
+        a.vy=2.48
+        const limit=Math.min(1,1.12/Math.max(.001,Math.hypot(a.vx,a.vz)))
+        a.vx*=limit
+        a.vz*=limit
+        if(timed){
+          const dx=this.spot.x+(this.anchor.backhand?.48:-.44)-a.x
+          const dz=this.spot.z+.19-a.z
+          const scale=Math.min(3,1.12/Math.max(.001,Math.hypot(dx,dz)))
+          a.vx=dx*scale
+          a.vz=dz*scale
+        }
+      }
+    }
+    const flying=a.jump>0||a.vy>0
+    const accel=(flying?.76:front?51:a.split>.13&&a.split<.28?39:32)*dt
+    a.vx+=clamp(vx-a.vx,-accel,accel)
+    a.vz+=clamp(vz-a.vz,-accel,accel)
+    if(flying){
+      const limit=Math.min(1,1.14/Math.max(.001,Math.hypot(a.vx,a.vz)))
+      a.vx*=limit
+      a.vz*=limit
+    }
+    a.x=clamp(a.x+a.vx*dt,-3.1,3.1)
+    a.z=clamp(a.z+a.vz*dt,.55,6.85)
+
+    if(Math.abs(a.x)>=3.1)a.vx=0
+    if(a.z<=.55||a.z>=6.85)a.vz=0
+    const airborne=a.jump>0
+    a.split+=dt
+    if(a.split>=.092&&a.split<.092+dt&&!airborne)this.sound('step',.76,false,0,a.x)
+    a.jump=Math.max(0,a.jump+a.vy*dt)
+    a.vy=a.jump?a.vy-9.81*dt:0
+    if(airborne&&!a.jump)this.sound('brake',1,false,0,a.x)
+    advanceFeet(a,dt)
+    if(a.feet.some(f=>f.planted)){
+      if(a.swing&&a.duration-a.swing<.24)this.sound('step',.6,false,0,a.x)
+      else if(Math.hypot(a.vx,a.vz)>1.6)this.sound('step',.39,false,0,a.x)
+    }
+    if(a.swing>0&&a.swing<.245)a.turn*=.925
+    if(!a.swing){
+      const chasing=this.phase==='incoming'&&a.split>.14&&this.spot.z>a.z+.24
+      const turning=chasing&&this.shot===0&&!a.receiving
+      const angle=turning?(this.spot.x<a.x?1:-1)*Math.min(1,(this.spot.z-a.z)*1.6):chasing&&this.shot===null?(this.spot.x<a.x?.37:-.37):0
+      a.turn+=(angle-a.turn)*.057
+    }
+    if(!a.swing){
+      if(this.shot!==null)a.stroke=this.shot
+      const reading=a.receiving&&this.phase==='incoming'
+      a.back+=((this.shot!==null?Number(this.anchor.backhand):reading&&this.spot.x<a.x?1:0)-a.back)*.14
+      a.low+=((reading||this.shot===1?1:0)-a.low)*.13
+    }
+    const defending=a.receiving&&this.phase==='incoming'
+    a.guard=(a.guard||0)+((defending?1:0)-(a.guard||0))*.14
+    // An early key press queues intent. Start the full backswing only as
+    // the shuttle enters striking distance, keeping the arm free in transit.
+    const until=this.contactTime-this.tick*dt
+    const load=this.shot===null?(a.receiving&&this.phase==='incoming'?.44:0):clamp((.49-until)*4.4,.13,1)
+    a.wind+=(load-a.wind)*.14
+    a.swing=Math.max(0,a.swing-dt)
+  }
+  step(input){
+    if(this.phase==='over')return
+    if(this.phase==='serve'){this.chargeServe();return}
+    if(this.match&&this.phase==='rest'){
+      this.afterPoint(input)
+      track(this.bot,null,0,false)
+      if((this.wait-=dt)<=0)this.serve()
+      return
+    }
+    this.clock+=dt
+    this.move(input)
+    const previous=this.player.swing?null:this.player.approach
+    this.player.approach=null
+    if(!this.duel)track(this.bot,this.goal,this.tick+1,this.phase==='ready'||this.phase==='rest',
+      this.phase==='rest'?{in:this.wait,point:{x:-origin.x,y:origin.y,z:-origin.z}}:null)
+    if(this.goal&&this.goal.i-this.tick===10)this.player.split=-.083
+    if(!this.duel&&this.bot.split>=.092&&this.bot.split<.092+dt)this.sound('step',.66,true,0,-this.bot.x)
+    if(this.phase==='ready')return
+    if(this.phase==='rest'){
+      if((this.wait-=dt)<=0&&Math.hypot(this.bot.x+.5,this.bot.z-5.1)<.1){
+        if(this.trainer)this.player=athlete(0,3.46)
+        this.start()
+      }
+      return
+    }
+    this.p=this.path[++this.tick]
+    if(this.goal?.i===this.tick){
+      const reach=Math.hypot(-this.p.x-this.bot.x,-this.p.z-this.bot.z)
+      this.goal=null
+      if(reach<1.35){this.start(this.p);return}
+    }
+    if(this.shot!==null){
+      const a=this.player
+      let q=contact(a,this.p,this.shot,this.prep)
+      const next=this.path[this.tick+1]
+      const later=next?contact(a,next,this.shot,this.prep+dt):0
+      // Start the shoulder turn before the forearm and wrist accelerate.
+      const lead=this.shot===1?18:26
+      let peak=0,frames=0
+      for(let offset=0;offset<=lead && this.path[this.tick+offset];offset++){
+        const point=this.path[this.tick+offset]
+        const score=contact(a,point,this.shot,this.prep+offset*dt)
+        if(score>peak){
+          peak=score
+          frames=offset
+        }
+      }
+      if(peak>0){
+        // The best predicted contact can jump between a normal clear and
+        // a rescue as the player runs underneath the shuttle. Ease between
+        // forecasts, closing the remaining gap by the real contact frame.
+        const old=previous?.weight||0
+        const progress=Math.max(1.7/lead,(1-old)/(frames+1))
+        const weight=clamp(1-frames/lead,old-.025,old+progress)
+        const source=this.path[this.tick+frames]
+        const point={x:source.x,y:source.y,z:source.z}
+        if(previous){
+          const blend=Math.max(.3,1/(frames+1))
+          for(const k of ['x','y','z'])point[k]=previous.point[k]+(source[k]-previous.point[k])*blend
+        }
+        a.approach={point,weight,window:lead*dt}
+        if(frames>0&&frames<=10&&this.bot.split>.36)this.bot.split=-frames*dt
+      }
+      if(q>0 && q>=later && peak<=q){
+        this.quality=q
+        // Reward a balanced attack on a central, hanging lift.
+        if(this.shot===3&&this.p.y>2.04&&Math.abs(this.p.x)<1.05&&
+           this.p.z<a.z+.08&&Math.abs(this.p.x-a.x)<.88&&q>.24){
+          q=this.quality=Math.max(q,.84)
+        }
+        this.stroke=this.shot===0&&this.p.z>a.z+.06?'Recovery':this.p.x<a.x-.12?'Backhand':this.p.y-a.jump>2?'Overhead':'Forehand'
+        a.hitOffset=[this.p.x-a.x,this.p.y-a.jump,this.p.z-a.z]
+        a.duration=a.receiving?(this.shot===2?.26:.34):[.43,.31,.37,.46][this.shot]
+        a.strokeGuard=a.guard
+        a.jumpedAtHit=a.jump>.045
+        this.jumpRequested=false
+        a.recovery=0
+        a.swing=a.duration
+        recordImpact(a,this.clock)
+        const target=placement(this.p,this.shot,this.aim.x,this.aim.z,q)
+        if(this.shot===3){
+          const freshness=clamp(this.energy/54,0,1)
+          q*=.32+.68*freshness
+          this.energy=Math.max(0,this.energy-(a.jumpedAtHit?43:33))
+          this.rested=0
+          this.quality=q
+        }
+        this.path=returnShot(this.p,this.shot,target,q,a.receiving)
+        this.tick=0
+        this.phase='outgoing'
+        this.p=this.path[0]
+        this.speed=Math.round(Math.hypot(this.p.vx,this.p.vy,this.p.vz)*3.6)
+        this.hits++
+        this.best=Math.max(this.hits,this.best)
+        this.sound('hit',Math.min(1,.16+this.speed/170),false,this.shot,this.p.x,this.p.y,a.jumpedAtHit)
+        this.bot.split=0
+        if(this.rally){
+          this.goal=intercept(this.path,this.bot,this.shot===0&&this.hits%2===1)
+          if(this.goal&&this.shot===3){
+            // A late, low interception is less viable against a steep
+            // smash. Reward pace and placements away from the defender.
+            const pressure=clamp((this.speed-95)/75,0,1)
+            const stretch=Math.min(.2,this.goal.cost*.23)
+            const floor=this.level===levels.Easy?.96:this.level===levels.Normal?.78:.61
+            const fatigue=Math.min(.26,Math.max(0,this.hits-5)*.017)
+            if(this.goal.point.y<.44+pressure*(floor+stretch-.44)+fatigue)this.goal=null
+          }
+        }
+        this.feedback=q>.84?'Clean':q>.61?'Good':q>.36?'Off balance':'Stretched'
+        this.lastShot=this.shot===3&&this.p.z<1.35&&this.p.y>1.61?'Net kill':a.receiving&&this.shot===2?'Block':a.receiving&&this.shot===0?'Lift':shots[this.shot].name
+        this.shot=null
+        return
+      }
+    }
+    if(!this.p.y){
+      if(this.phase==='incoming'){
+        this.stroke=''
+        this.feedback=this.shot===null?'No shot':'Out of reach'
+        this.speed='–'
+      }else if(this.p.net)this.feedback+=' · Net'
+      else this.feedback+=this.rally?' · Winner':' · In'
+      this.shot=null
+      this.jumpRequested=false
+      if(this.match){
+        this.server=this.fault?1-this.server:pointWinner(this.phase==='incoming',this.p)
+        const won=scorePoint(this.score,this.server)
+        this.feedback=(this.server?'Bot':'You')+(won?' won the game':' · Point')+ (this.fault?' · '+this.fault+' serve':this.p.net?' · Net':'')
+        this.phase=won?'over':'rest'
+        this.wait=.98
+      }else{
+        this.phase='rest'
+        this.wait=.64
+      }
+    }
+  }
+}

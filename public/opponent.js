@@ -1,0 +1,60 @@
+import {levels} from './modes.js'
+import {advanceFeet} from './footwork.js'
+import {dt} from './physics.js'
+
+export function athlete(x,z){
+  return {x,z,level:levels.Normal,vx:0,vz:0,jump:0,vy:0,back:0,low:0,wind:0,swing:0,split:1,turn:0}
+}
+
+// Opponent moves in its own local coordinates so it uses the player's footwork.
+export function intercept(path,bot,attack=false){
+  if(path.at(-1).net)return null
+  let best=null
+  for(let i=1;i<path.length;i++){
+    const p=path[i]
+    if(p.z>-.4||p.y<.44||p.y>2.42||p.vy>0)continue
+    const side=-p.x<bot.x?-.49:.49
+    const x=-p.x-side,z=-p.z+.31
+    const distance=Math.hypot(x-bot.x,z-bot.z)
+    const {reaction,run,reach}=bot.level
+    const stretch=Math.max(0,distance-Math.max(0,i*dt-reaction)*run)
+    if(stretch>reach)continue
+    const cost=stretch*2+Math.abs(p.y-(attack?2.36:1.82))*.36+distance*.055
+    if(!best||cost<best.cost)best={x,z,cost,i,point:{x:-p.x,y:p.y,z:-p.z},side}
+  }
+  return best
+}
+export function track(bot,goal,tick,ready,feed=null){
+  const seconds=goal?(goal.i-tick)*dt:Infinity
+  const prepare=seconds<.38||ready
+  const x=goal?.x??(ready?-.5:0),z=goal?.z??(ready?5.1:3.72)
+  const dx=x-bot.x,dz=z-bot.z
+  const chase=goal||ready
+  const speed=chase?(goal?bot.level.run:4.8):3.3
+  const factor=bot.swing>.24||bot.split<(bot.level?.reaction||.155)*.5?0:Math.min(chase?13:5,speed/Math.max(.01,Math.hypot(dx,dz)))
+  const accel=v=>Math.max(-.31,Math.min(.31,v))
+  bot.vx+=accel(dx*factor-bot.vx)
+  bot.vz+=accel(dz*factor-bot.vz)
+  bot.x+=bot.vx*dt;bot.z+=bot.vz*dt
+  bot.swing=Math.max(0,bot.swing-dt)
+  bot.wind+=((ready?.65:prepare?1:0)-bot.wind)*.12
+  bot.split+=dt
+  if(!bot.swing){
+    bot.low+=((goal?.point.y<1.85?1:0)-bot.low)*.13
+    bot.back+=((goal?.side<0?1:0)-bot.back)*.13
+  }
+  bot.approach=seconds<.225?{point:goal.point,weight:1-seconds/.225,window:.225}:null
+  if(feed&&!bot.swing){
+    bot.stroke=0
+    const until=Math.max(0,feed.in,(Math.hypot(dx,dz)-.1)/speed)
+    if(until<.22)bot.approach={point:feed.point,weight:1-until/.22,window:.22}
+  }
+  advanceFeet(bot,dt)
+}
+export function faceCourt(bot){
+  // The renderer turns local offsets through 180 degrees. Only absolute
+  // court positions (body and planted shoes) need mirroring here.
+  const approach=bot.approach
+  return {...bot,x:-bot.x,z:-bot.z,feet:bot.feet?.map(f=>({...f,x:-f.x,z:-f.z})),
+    approach:approach&&{...approach,offset:[approach.point.x-bot.x,approach.point.y,approach.point.z-bot.z]}}
+}

@@ -1,0 +1,92 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {Practice} from '../public/practice.js'
+import {Duel} from '../duel.js'
+const idle=new Set()
+function advance(g,n,keys=idle){
+  for(let i=0;i<n;i++)g.step(keys)
+}
+function serve(key,n){
+  const g=new Practice(true,()=>{},{mode:'match'})
+  g.start()
+  assert.equal(g.phase,'serve')
+  g.press(key)
+  advance(g,n)
+  g.release(key)
+  return g
+}
+test('two serve timing windows, short and deep landings, early and late faults',()=>{
+  const short=serve('j',62),deep=serve('i',99)
+  assert.equal(short.fault,'')
+  assert.equal(deep.fault,'')
+  assert.ok(short.path.at(-1).z< -1.98&&short.path.at(-1).z> -3)
+  assert.ok(deep.path.at(-1).z< -5&&deep.path.at(-1).z> -6.7)
+  for(const [key,ticks,reason] of [['j',10,'Net'],['i',138,'Long'],['j',135,'Wide']]){
+    const g=serve(key,ticks)
+    assert.equal(g.fault,reason)
+    assert.equal(g.goal,null)
+    advance(g,g.path.length)
+    assert.deepEqual(g.score,[0,1])
+  }
+})
+test('the player can move between points while the score stays fixed',()=>{
+  const g=serve('i',5)
+  advance(g,g.path.length)
+  const x=g.player.x
+  advance(g,60,new Set('d'))
+  assert.ok(g.player.x>x+.5)
+  assert.equal(g.phase,'rest')
+  assert.deepEqual(g.score,[0,1])
+  advance(g,64)
+  assert.equal(g.phase,'incoming')
+})
+test('a held net or clear chases forward while the direction aims either side',()=>{
+  for(const shot of ['i','j'])for(const dir of ['a','d'])for(const type of ['Drop','Net shot']){
+    const g=new Practice(false,()=>{},{mode:'trainer',shots:[type],level:'Normal'})
+    g.start()
+    assert.equal(g.netOnly,true)
+    advance(g,40)
+    for(const key of ['k','l',' '])g.press(key)
+    assert.equal(g.shot,null)
+    assert.ok(!g.jumpRequested)
+    g.press(shot)
+    for(let t=0;t<200&&g.phase==='incoming';t++)g.step(new Set('w'+dir+shot))
+    assert.equal(g.phase,'outgoing')
+    const end=g.path.at(-1)
+    assert.ok((dir==='a'?-1:1)*end.x>1.7)
+    assert.ok(shot==='i'?end.z< -5:end.z<0&&end.z> -1)
+  }
+})
+test('tired smashes lose pace and resting restores stamina',()=>{
+  const smash=energy=>{
+    const g=new Practice()
+    g.press('l')
+    advance(g,105)
+    g.energy=energy
+    g.rested=0
+    while(g.phase==='incoming')g.step(idle)
+    return g
+  }
+  const strong=smash(100),weak=smash(10)
+  assert.equal(strong.energy,67)
+  assert.equal(weak.energy,0)
+  assert.ok(weak.speed<strong.speed*.8)
+  advance(weak,110)
+  assert.ok(weak.energy>0)
+})
+test('a mistimed human serve costs exactly one point in a room',()=>{
+  const d=new Duel()
+  while(d.wait>0)d.step()
+  d.press(0,'j',true)
+  d.press(0,'j',false)
+  for(let t=0;t<260&&!d.wait;t++)d.step()
+  assert.deepEqual(d.score,[0,1])
+  assert.equal(d.server,1)
+  const x=d.games[1].player.x
+  d.press(1,'d',true)
+  advance(d,40)
+  assert.ok(d.games[1].player.x>x+.4)
+  while(d.wait>0)d.step()
+  assert.equal(d.state(1).phase,'serve')
+  assert.equal(d.state(0).phase,'receive')
+})

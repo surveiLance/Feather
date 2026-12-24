@@ -1,0 +1,268 @@
+import {zones} from './service.js'
+import {friends,lobby} from './friends.js'
+import {modes} from './modes.js'
+import {actionFor,keyLabel} from './controls.js'
+import {openSettings,settings,setupKey,rules,saveRules} from './setup.js'
+import {unlock,sound,mute} from './court-audio.js'
+import {shots,dt} from './physics.js'
+import {ready,resize,draw} from './arena.js'
+import {Practice,keys} from './practice.js'
+const $=id=>document.getElementById(id)
+const court=$('arena'),ctx=court.getContext('2d')
+const speeds=[.85,1,1.15,.5,.7]
+const input=new Set()
+let speed=0,paused=false,last=0,accumulator=0,game=createGame()
+const buttons=[]
+let solo
+function onlineControls(on){
+  input.clear()
+  for(const id of ['mode','setup','pause','speed'])$(id).disabled=on
+  $('friends').textContent=on?'Leave room':'Friends'
+  $('speed').textContent=on?'0.85×':speeds[speed]+'×'
+}
+const room=friends({
+  begin(){
+    if(!solo)solo=game
+    if(paused)pause()
+    onlineControls(true)
+  },
+  frame(state){
+    game=state
+    for(const args of state.events)sound(...args)
+    hud()
+    if(state.countdown)$('hint').textContent='Starting in '+state.countdown
+  },
+  end(){
+    game=solo
+    solo=null
+    onlineControls(false)
+    $('hit').dataset.ready=''
+    hud()
+  }
+})
+$('friends').onclick=()=>{
+  if(room.active)room.leave()
+  else{input.clear();room.open()}
+}
+window.addEventListener('pointerdown',unlock)
+function createGame(){
+  $('mode').firstChild.textContent=modes[rules.mode]+' '
+  return new Practice(rules.mode==='rally',sound,rules)
+}
+$('mode').onclick=()=>{input.clear();openSettings(true)}
+function cycleMode(){
+  const list=Object.keys(modes)
+  saveRules({...rules,mode:list[(list.indexOf(rules.mode)+1)%list.length]})
+  if(paused)pause()
+  game=createGame()
+  hud()
+}
+$('sound').onclick=()=>{
+  const off=mute()
+  $('waves').setAttribute('d',off?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8m3-11q7 7 0 14')
+  $('sound').title=off?'Enable sound (M)':'Mute sound (M)'
+  $('sound').setAttribute('aria-label',$('sound').title)
+}
+for(const [key,i] of Object.entries(keys)){
+  const b=document.createElement('button')
+  b.innerHTML='<kbd></kbd>'+shots[i].name
+  // Pointer input uses the same hold and release timing as the keyboard.
+  b.onpointerdown=e=>{
+    if(paused)return
+    b.setPointerCapture(e.pointerId)
+    input.add(key)
+    if(room.active)room.press(key,true)
+    else game.press(key)
+  }
+  b.onlostpointercapture=()=>{
+    if(!input.delete(key))return
+    if(room.active)room.press(key,false)
+    else game.release(key)
+  }
+  b.onclick=e=>{
+    if(e.detail||paused||game.phase==='serve')return
+    if(room.active){room.press(key,true);room.press(key,false)}
+    else game.press(key)
+  }
+  $('shots').append(b)
+  buttons[i]=b
+}
+const moveKeys=()=>['w','a','s','d'].map(keyLabel).join('')
+function refreshBindings(){
+  for(const [key,i] of Object.entries(keys))buttons[i].querySelector('kbd').textContent=keyLabel(key)
+  court.setAttribute('aria-label','Move and aim with '+moveKeys()+'. '+Object.entries(keys).map(([key,i])=>keyLabel(key)+' for '+shots[i].name).join(', '))
+}
+refreshBindings()
+$('setup').onclick=()=>{
+  input.clear()
+  openSettings()
+}
+settings.addEventListener('apply',()=>{
+  if(JSON.stringify(game.rules)!==JSON.stringify(rules)){
+    if(paused)pause()
+    game=createGame()
+  }
+  refreshBindings()
+})
+settings.onclose=()=>{
+  input.clear()
+  refreshBindings()
+  hud()
+  draw(ctx,game)
+  $('setup').blur()
+}
+function pause(){
+  input.clear()
+  paused=!paused
+  $('pause').querySelector('path').setAttribute('d',paused?'M7 5L18 12 7 19Z':'M8 5v14M16 5v14')
+  $('pause').title=paused?'Resume (P)':'Pause (P)'
+  $('pause').setAttribute('aria-label',paused?'Resume':'Pause')
+  $('overlay').hidden=!paused
+}
+$('speed').onclick=()=>{
+  speed=(speed+1)%speeds.length
+  $('speed').textContent=speeds[speed]+'×'
+}
+$('pause').onclick=pause
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+function start(){
+  if(room.active){if(game.phase==='over')room.rematch();return}
+  if(paused)pause()
+  if(game.phase!=='ready')game=createGame()
+  game.start()
+}
+$('hit').onclick=start
+window.onkeydown=e=>{
+  if(e.metaKey||e.altKey||e.ctrlKey)return
+  if(lobby.open)return
+  if(settings.open){setupKey(e);return}
+  const key=e.key.toLowerCase()
+  if(room.active){
+    const action=actionFor(key)||(key==='shift'?'shift':null)
+    if(action||key==='enter')e.preventDefault()
+    if(e.repeat)return
+    unlock()
+    if(key==='m')$('sound').click()
+    if(key==='f')$('full').click()
+    if(key==='enter'&&game.phase==='over')room.rematch()
+    if(action){input.add(action);room.press(action,true)}
+    return
+  }
+  if(key==='escape'){e.preventDefault();if(!e.repeat)$('setup').click();return}
+  if(key==='shift'&&!actionFor(key))input.add('shift')
+  const action=actionFor(key)
+  if(action)e.preventDefault()
+  if(key===' '||key==='enter')e.preventDefault()
+  if(e.repeat)return
+  if(key==='t')$('speed').click()
+  unlock()
+  if(key==='m')$('sound').click()
+  if(key==='b')cycleMode()
+  if(key==='p')pause()
+  if(key==='f')$('full').click()
+  if(key==='r'||key==='enter'&&['ready','over'].includes(game.phase))start()
+  if(paused||!action)return
+  input.add(action)
+  game.press(action)
+}
+window.onkeyup=e=>{
+  const key=actionFor(e.key.toLowerCase())||e.key.toLowerCase()
+  if(input.has(key)){if(room.active)room.press(key,false);else game.release(key)}
+  input.delete(key)
+}
+window.onblur=()=>{
+  if(room.active)for(const key of input)room.press(key,false)
+  input.clear()
+  if(!room.active&&!lobby.open&&!settings.open&&game.phase!=='ready'&&!paused)pause()
+}
+function label(id,text){if($(id).textContent!==String(text))$(id).textContent=text}
+function hud(){
+  const {phase,shot,aim}=game
+  const over=phase==='over',ready=phase==='ready'||over
+  let hint=moveKeys()+' move  ·  Tap a shot to prepare  ·  '+keyLabel(' ')+' jump'
+  if(phase==='incoming')hint='Move to the ring  ·  Tap a shot  ·  '+keyLabel(' ')+' jump'
+  if(phase==='incoming'&&game.player.receiving)hint=keyLabel('j')+' block at net  ·  '+keyLabel('i')+' lift deep'
+  if(shot!==null){
+    const x=['Left','Straight','Right'][aim.x+1]
+    const z=['short','normal','deep'][aim.z+1]
+    hint=(game.player.receiving&&shot===2?'Block':game.player.receiving&&shot===0?'Lift':shots[shot].name)+'  ·  '+x+' / '+z+'  ·  '+moveKeys()+(game.moving?' to move':' to aim  ·  Shift to run')
+  }
+  if(game.phase==='outgoing'&&game.rally)hint='Recover toward center  ·  Watch the opponent'
+  label('counter',game.rally?'Returns  '+game.hits+'   ·   Best  '+game.best:'')
+  if(shot!==null&&game.locked)hint='Aim locked  ·  '+moveKeys()+' to move'
+  if(phase==='incoming'&&shot===null&&game.putaway)hint=keyLabel('l')+' attack early  ·  '+keyLabel('j')+' block  ·  '+keyLabel('i')+' lift'
+  if(game.match){
+    label('counter','You  '+game.score[0]+'   –   '+game.score[1]+'  Bot')
+    if(ready)hint=over?'Press Enter for a rematch':rules.level+' bot  ·  First to 21  ·  Win by two'
+    if(phase==='rest')hint=game.feedback+'  ·  '+(game.server?'Bot serves next':'You serve next')
+  }else if(game.trainer)label('counter',game.feed||rules.shots.join(' / '))
+  if(!game.match&&ready)hint=moveKeys()+' move  ·  Hold a shot to aim  ·  Setup → Game for bot options'
+  $('verdict').hidden=!over
+  if(over)label('verdict',(game.server?'Bot wins':'You win')+'  '+game.score.join(' – '))
+  if(game.online){
+    label('counter','You  '+game.score[0]+'   –   '+game.score[1]+'  Friend')
+    if(phase==='rest')hint=game.feedback+'  ·  '+(game.server?'Friend serves next':'You serve next')
+    if(phase==='ready')hint='Get ready'
+  }
+  const serving=phase==='serve'
+  const limited=serving||phase==='incoming'&&game.netOnly
+  const energy=Math.round(game.energy??100)
+  label('energyText',energy+'%')
+  $('energyTrack').setAttribute('aria-valuenow',energy)
+  $('energyFill').style.width=energy+'%'
+  $('energyFill').style.background=energy<25?'#ff8668':energy<55?'#ffce65':'var(--lime)'
+  $('service').hidden=!serving
+  if(serving){
+    const k=game.serviceKey
+    const [lo,hi]=zones[k||'j']
+    const power=game.charge||0
+    label('serveTitle',k?(k==='j'?'SHORT SERVE':'HIGH SERVE'):'YOUR SERVE')
+    label('timing',!k?'Choose a serve':power<lo?'Hold…':power<=hi?'Release now':'Too late')
+    $('green').style.left=lo*100+'%'
+    $('green').style.width=(hi-lo)*100+'%'
+    $('needle').style.left=power*100+'%'
+    $('meter').classList.toggle('idle',!k)
+    hint='Hold '+keyLabel('j')+' for short or '+keyLabel('i')+' for high  ·  Release in green'
+  }
+  if(phase==='receive')hint='Your friend is serving'
+  if(phase==='incoming'&&game.netOnly){
+    const direction=shot===null?'':aim.x<0?'Left':aim.x>0?'Right':'Straight'
+    hint=shot===null?keyLabel('w')+' forward  ·  Hold '+keyLabel('j')+' net or '+keyLabel('i')+' clear  ·  '+keyLabel('a')+' / '+keyLabel('d')+' aim':
+      (shot===2?'Net':'Clear')+'  ·  '+direction+(game.locked?'  ·  Aim locked':'  ·  '+keyLabel('a')+' / '+keyLabel('d')+' to aim')
+  }
+  if(game.fault&&['incoming','outgoing'].includes(phase))hint='Service fault  ·  '+game.fault
+  label('hint',hint)
+  label('result',game.feedback)
+  label('stroke',game.stroke?game.stroke+' · '+game.lastShot:'')
+  label('value',game.speed)
+  if(over&&game.online&&game.server)label('verdict','Friend wins  '+game.score.join(' – '))
+  $('hit').hidden=!!game.online&&!over
+  if($('hit').dataset.ready!==String(ready)||$('hit').dataset.over!==String(over)){
+    $('hit').dataset.over=over
+    $('hit').dataset.ready=ready
+    $('hit').innerHTML=over?'Rematch <kbd>Enter</kbd>':ready?'Start <kbd>Enter</kbd>':'Restart <kbd>R</kbd>'
+  }
+  buttons.forEach((b,i)=>{
+    const selected=serving?keys[game.serviceKey]===i:i===shot
+    b.disabled=(limited&&(i===1||i===3))||phase==='receive'
+    const title=serving?(i===2?'Short':i===0?'High':shots[i].name):limited&&i===2?'Net':shots[i].name
+    if(b.lastChild.textContent!==title)b.lastChild.textContent=title
+    if(b.ariaPressed!==String(selected))b.setAttribute('aria-pressed',selected)
+  })
+}
+function frame(ms){
+  if(room.active){
+    if(game.online)draw(ctx,game)
+  }else if(!paused&&!settings.open&&!lobby.open){
+    accumulator+=Math.min(.08,(ms-last)/1000)*speeds[speed]
+    while(accumulator>=dt){game.step(input);accumulator-=dt}
+    draw(ctx,game)
+    hud()
+  }
+  last=ms
+  requestAnimationFrame(frame)
+}
+await ready
+window.onresize=()=>{resize(court);draw(ctx,game)}
+resize(court)
+requestAnimationFrame(frame)

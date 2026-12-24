@@ -1,0 +1,25 @@
+export const modes={rally:'Rally',footwork:'Footwork',match:'Game to 21',trainer:'Shot practice'}
+export const levels={
+  Easy:{run:4.45,reaction:.22,reach:.43,pace:.82},
+  Normal:{run:5.55,reaction:.155,reach:.68,pace:1},
+  Hard:{run:6.25,reaction:.115,reach:.79,pace:1.06}
+}
+export const feeds=['Clear','Drive','Drop','Smash','Net shot','Midcourt lift']
+export function readRules(){
+  let saved
+  try{saved=JSON.parse(localStorage.getItem('feather.rules'))}catch{}
+  return {
+    mode:Object.hasOwn(modes,saved?.mode)?saved.mode:'rally',
+    level:Object.hasOwn(levels,saved?.level)?saved.level:'Easy',
+    shots:Array.isArray(saved?.shots)&&saved.shots.some(s=>feeds.includes(s))?feeds.filter(s=>saved.shots.includes(s)):['Drop','Midcourt lift']
+  }
+}
+export function scorePoint(score,side){
+  const n=++score[side]
+  return n===30||n>=21&&n-score[1-side]>=2
+}
+export function pointWinner(incoming,p){
+  const out=Math.abs(p.x)>2.59||Math.abs(p.z)>6.7
+  const hitter=incoming?1:0
+  return p.net||out?1-hitter:hitter
+}

@@ -1,0 +1,29 @@
+// The simulation consumes default action keys. Map physical keys only at the UI boundary.
+export const actions={j:'Drop',k:'Drive',l:'Smash',i:'Clear',w:'Forward / deep',a:'Left',s:'Back / short',d:'Right',' ':'Jump'}
+export const defaults=()=>Object.fromEntries(Object.keys(actions).map(k=>[k,k]))
+const reserved=new Set(['p','t','b','m','f','r'])
+const aliases={' ':'Space',arrowup:'↑',arrowdown:'↓',arrowleft:'←',arrowright:'→',shift:'Shift'}
+export const display=k=>aliases[k]||k.toUpperCase()
+export function allowed(key){
+  return typeof key==='string'&&!reserved.has(key)&&(Object.hasOwn(aliases,key)||/^[a-z0-9,.;'\/\[\]\\=-]$/.test(key))
+}
+export function bind(bindings,action,key){
+  if(!allowed(key))return false
+  const duplicate=Object.keys(bindings).find(a=>bindings[a]===key)
+  if(duplicate)bindings[duplicate]=bindings[action]
+  bindings[action]=key
+  return true
+}
+export function readPreferences(){
+  const result={bindings:defaults(),skins:[1,2]}
+  try{
+    const {bindings,skins}=JSON.parse(localStorage.getItem('feather.prefs')||'{}')
+    if(Array.isArray(skins)&&skins.length===2&&skins.every(n=>[0,1,2].includes(n)))result.skins=skins
+    if(bindings&&Object.keys(actions).every(a=>allowed(bindings[a]))&&new Set(Object.values(bindings)).size===Object.keys(actions).length)
+      result.bindings=Object.fromEntries(Object.keys(actions).map(a=>[a,bindings[a]]))
+  }catch{}
+  return result
+}
+export const preferences=readPreferences()
+export const actionFor=key=>Object.keys(actions).find(a=>preferences.bindings[a]===key)
+export const keyLabel=action=>display(preferences.bindings[action])

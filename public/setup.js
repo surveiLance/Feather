@@ -1,0 +1,138 @@
+import {modes,levels,feeds,readRules} from './modes.js'
+export let rules=readRules()
+let next
+export function saveRules(newRules){
+  rules=newRules
+  try{localStorage.setItem('feather.rules',JSON.stringify(rules))}catch{}
+}
+import {actions,defaults,display,preferences,bind} from './controls.js'
+import {kits,kitReady} from './kits.js'
+import {player} from './player.js'
+import {athlete} from './opponent.js'
+
+const $=id=>document.getElementById(id)
+export const settings=$('settings')
+const names=['You','Opponent']
+const tip='Occupied keys swap automatically. Esc cancels a change.'
+let side=0,waiting=null,draft
+
+function displayRules(){
+  for(const id of ['formats','levels','feeds']){
+    for(const b of $(id).children){
+      const active=id==='formats'?next.mode===b.value:id==='levels'?next.level===b.value:next.shots.includes(b.value)
+      b.setAttribute('aria-pressed',active)
+      b.disabled=id==='feeds'&&active&&next.shots.length===1
+    }
+  }
+  $('feedChoice').hidden=next.mode!=='trainer'
+  $('ruleInfo').textContent={
+    match:'First to 21. Win by two, capped at 30. The point winner serves automatically.',
+    rally:'Play continuous rallies. Easy gives you more time and more midcourt lifts.',
+    trainer:'Pick one or more feeds. Each sequence alternates left and right.',
+    footwork:'Move to six targets around the court. Playback speed controls the pace.'
+  }[next.mode]
+  $('levels').hidden=next.mode==='footwork'
+  $('levels').previousElementSibling.hidden=next.mode==='footwork'
+  $('save').textContent=JSON.stringify(next)===JSON.stringify(rules)?'Apply changes':'Apply & restart'
+}
+for(const [id,values] of [['formats',Object.keys(modes)],['levels',Object.keys(levels)],['feeds',feeds]]){
+  for(const value of values){
+    const b=document.createElement('button')
+    b.value=value
+    b.textContent=modes[value]||value
+    b.onclick=()=>{
+      if(id==='formats')next.mode=value
+      else if(id==='levels')next.level=value
+      else next.shots=feeds.filter(s=>s===value?!next.shots.includes(s):next.shots.includes(s))
+      displayRules()
+    }
+    $(id).append(b)
+  }
+}
+$('gameTab').onclick=()=>panel('game')
+function panel(controls){
+  const game=controls==='game'
+  $('rules').hidden=!game
+  $('gameTab').setAttribute('aria-pressed',game)
+  $('players').hidden=!!controls
+  $('controls').hidden=controls!==true
+  $('playersTab').setAttribute('aria-pressed',!controls)
+  $('controlsTab').setAttribute('aria-pressed',controls===true)
+  waiting=null
+  if(game)displayRules()
+  else if(controls)showKeys()
+  else showRoster()
+}
+function showRoster(){
+  $('you').setAttribute('aria-pressed',side===0)
+  $('rival').setAttribute('aria-pressed',side===1)
+  Array.from($('roster').children).forEach((card,i)=>{
+    card.setAttribute('aria-pressed',draft.skins[side]===i)
+    card.querySelector('small').textContent=names.filter((_,j)=>draft.skins[j]===i).join(' + ')
+  })
+}
+for(const [i,kit] of kits.entries()){
+  const card=document.createElement('button')
+  card.innerHTML='<canvas width="420" height="466"></canvas><small></small>'+kit.name
+  card.onclick=()=>{draft.skins[side]=i;showRoster()}
+  $('roster').append(card)
+  kitReady.then(()=>{
+    const ctx=card.querySelector('canvas').getContext('2d')
+    const a=athlete(0,0)
+    player(ctx,(x,y,z)=>[210+x*461,815-y*461+z*8],a,0,true,i,true)
+  })
+}
+
+function showKeys(message=tip){
+  for(const button of $('bindings').children){
+    const action=button.dataset.action
+    button.setAttribute('aria-pressed',waiting===action)
+    button.querySelector('kbd').textContent=waiting===action?'…':display(draft.bindings[action])
+  }
+  $('message').textContent=message
+}
+for(const [action,name] of Object.entries(actions)){
+  const button=document.createElement('button')
+  button.innerHTML=name+'<kbd></kbd>'
+  button.dataset.action=action
+  button.onclick=()=>{
+    waiting=waiting===action?null:action
+    showKeys(waiting?'Press a new key for '+name+'.':tip)
+  }
+  $('bindings').append(button)
+}
+$('you').onclick=()=>{side=0;showRoster()}
+$('rival').onclick=()=>{side=1;showRoster()}
+$('playersTab').onclick=()=>panel(false)
+$('controlsTab').onclick=()=>panel(true)
+$('reset').onclick=()=>{draft.bindings=defaults();waiting=null;showKeys()}
+$('close').onclick=()=>settings.close()
+$('save').onclick=()=>{
+  saveRules(next)
+  Object.assign(preferences,draft)
+  try{localStorage.setItem('feather.prefs',JSON.stringify(preferences))}
+  catch{$('saveNote').textContent='Session only. Storage unavailable.'}
+  settings.dispatchEvent(new Event('apply'))
+  settings.close()
+}
+export function openSettings(game=false){
+  next=structuredClone(rules)
+  displayRules()
+  draft=structuredClone(preferences)
+  side=0
+  panel(game?'game':false)
+  settings.showModal()
+}
+export function setupKey(e){
+  if(!waiting)return
+  e.preventDefault()
+  if(e.repeat)return
+  if(e.key==='Escape'){waiting=null;showKeys();return}
+  const key=e.key.toLowerCase()
+  if(!bind(draft.bindings,waiting,key)){
+    showKeys('Try a different key. B, F, M, P, R, T and Enter are game shortcuts.')
+    return
+  }
+  waiting=null
+  showKeys()
+}

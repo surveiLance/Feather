@@ -1,0 +1,78 @@
+# Feather
+
+A keyboard badminton game with singles to 21, continuous rallies, configurable practice feeds and local network matches.
+
+## Deploy on Vercel
+
+Import the repository at its root with the **Other** preset. The included `vercel.json` runs `npm run build` and serves `dist/`. No secrets or database are needed. Testers can play solo on the deployment URL. The static build uses drawn faces and hides the local Friends button. Friends rooms depend on the running Node server described below.
+
+To preview the static build locally, run `npm ci`, `npm run build` and `python3 -m http.server 8080 --bind 127.0.0.1 --directory dist`.
+
+## Local development
+
+Run `npm ci` and `npm start`, then open http://127.0.0.1:5173.
+
+Press Enter to start a rally against the computer. B cycles Rally, Footwork, Game to 21 and Shot practice. R restarts, P pauses, M toggles sound, T cycles playback speed, and F toggles fullscreen.
+
+## Play with a friend
+
+Run `npm start` and open http://127.0.0.1:5173 on the host. Select **Friends → Create room**, copy the invite link, and share it privately with a friend on the same trusted Wi-Fi. They open the link and select **Join room**. Both choose **Ready to play**. The host serves first. Select Rematch on both screens after the game. Keep the server running and the host tab open.
+
+The Node server runs each two-player game in memory over WebSockets. It accepts controls from the two seats and computes shuttle flight, movement, and scoring. Each player sees their own end of the court. If either player disconnects, the room closes. Unstarted rooms expire after 15 minutes. A local-only session can be started with `LOCAL_ONLY=1 npm start`.
+
+The server listens on localhost and the first available private IPv4 interface. The invite link allows access to the game assets for the room, including the court sounds. The original team image is only served via localhost. Guests see drawn faces. This is a trusted LAN test using HTTP, with no public hosting or internet relay. If Wi-Fi changes, restart the server and share a new link.
+
+## Setup
+
+Click the mode beside the Feather logo or open **Setup → Game**. Choose Easy, Normal or Hard. Easy slows incoming shots and gives the bot a shorter defensive reach. Changes to game options restart play and are saved locally.
+
+- **Game to 21** plays one singles game against the bot. Every rally scores. Win by two, with a cap at 30. You serve first. Each point gives you about a second to keep moving, then the point winner serves. Enter starts a rematch.
+- **Shot practice** repeats the shots you select, alternating sides on each pass through the list. Try Drop and Midcourt lift to practice moving forward and attacking a short lift.
+- **Rally** keeps a return count. **Footwork** follows a fixed sequence of six targets.
+
+Open **Setup** or press Esc. **Players** lets you select a skin for yourself and your opponent. **Controls** lets you reassign the four shots, movement and jump. Click a key and press its replacement. Two actions swap if the key is already taken. Reset keys restores the defaults. Select **Apply changes** to save both tabs in the current browser.
+
+A private, optional portrait texture at `public/team.png` is ignored by Git and excluded from the static build. A fresh checkout uses drawn faces.
+
+## How to play
+
+In Game to 21 and Friends, hold **J** for a short serve or **I** for a high serve. Release in the green zone. Going early can hit the net or fall short. Holding too long can send the serve wide or long. A fault awards the receiver one point. The practice modes still use automatic feeds.
+
+Move with WASD. The lime ring suggests a stance. The gold marker shows your intended target, which can shift with contact quality. The dotted line shows the shuttle's height above the floor. Tap a shot while moving and keep chasing with WASD. You can also hold the shot, aim with WASD and release to lock direction. Contact stays automatic. In reach, WASD makes small balance steps and aims until contact. Hold Shift with a direction for full movement even in reach. Shift needs to be free of other bindings for this shortcut.
+
+| Default | Shot |
+| --- | --- |
+| J | Drop |
+| K | Drive |
+| L | Smash |
+| I | Clear |
+
+Hold A or D to steer, or release both to hit straight. W aims deeper and S shorter. Tap L then Space to time a jump smash near the top of the jump. This also works with I for an overhead clear. Space alone jumps immediately. Sideways travel in the air is limited to about 0.59 m. Release the direction keys at contact for a short recovery shuffle toward base. Press a direction to take over immediately. You still have to cover the rest of the distance yourself.
+
+Use L to attack a loose midcourt return. A smash costs 33 stamina and a jump smash costs 43. Below 54, a smash loses power. Stamina recovers between attacks and while you move between points.
+
+On short net feeds you can only play J for a net return or I for a deep clear. W accelerates forward. Holding a shot helps close the last steps so A and D can aim independently. Shift overrides the assist for manual footwork. Against a smash, J blocks and I lifts.
+
+A split step happens automatically around the opponent's contact. If you get caught too far forward, try a clear to turn for a recovery shot. A balanced backhand can be effective. Late, stretched drops tend to float farther into court.
+
+## Development
+
+The simulation runs at 120 Hz with quadratic drag and tuned playback rates. The poses are procedural. `public/footwork.js` tracks individual shoe positions on the court. `public/motion.js` handles the hip turn, shoulder action, grip and racket path. Both players use the same motion model.
+
+### Motion references
+
+The supplied Prannoy and Weng rally informed the overhead landing and recovery around 6.6–7.8 seconds, the turn for a late clear around 29–30.5 seconds and the split and low reach around 54–55 seconds. These are hand-tuned, right-handed interpretations. The video isn't needed to play.
+
+- Stance width and the load before the first push were informed by [a study of elite split steps](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0316632). The game never makes you wait for an animation before moving.
+- The leg exchange follows [Badminton England's overhead drill](https://www.badmintonengland.co.uk/wp-content/uploads/2021/04/TRP-Social-Distance_-Full-Module-new.pdf#page=7). In a prepared forehand smash, the non-racket foot lands about 0.1 simulation seconds after contact and the racket foot follows at about 0.2 seconds.
+- The lower hand and more gradual extension on a drop draw on [a motion study of clears, smashes and drops](https://www.jstage.jst.go.jp/article/jcoaching/30/2/30_193/_article/-char/en).
+
+### Court audio
+
+Eight impact samples and three shoe sounds in `public/` are short edits from the supplied broadcast. `public/court-audio.js` chooses takes by stroke, power and height. A jump smash uses a longer cut of the hard smash near 7.15 seconds with more of the original low frequencies and room tail. The clips play at their recorded pitch with the original early room reflections. The far side is quieter and slightly filtered. [Research on perceived badminton impact sounds](https://www.jstage.jst.go.jp/article/jjske/20/2/20_TJSKE-D-20-00060/_pdf) informed how we balanced brightness, impact strength and space. The old metal layer is archived in `sound/legacy/` and is no longer served.
+
+To reproduce the edits with Python 3 and FFmpeg, run `python3 tools/trim_court.py "/path/to/the/supplied-rally.mp4" public`. The script contains the timestamps and fades. The broadcast samples are third-party recordings. Verify permissions for any further distribution.
+
+### Checks
+
+Run `npm test` for simulation checks. With the server running and Google Chrome installed, use `node test/friends.js` for a two-browser multiplayer rally, `node test/modes.js` for practice and scoring, `node test/smoke.js` for keyboard and audio checks, `node test/setup.js` to test saved controls and skins, and `node test/poses.js` for a contact sheet in /private/tmp/strokes.jpg.

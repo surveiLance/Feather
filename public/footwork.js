@@ -1,0 +1,199 @@
+const clamp=(x,lo=0,hi=1)=>Math.max(lo,Math.min(hi,x))
+const smooth=x=>{const t=clamp(x);return t*t*(3-2*t)}
+const lerp=(x,y,t)=>x+(y-x)*t
+
+// Measured relative to the other player's contact, in simulation seconds.
+export function splitPose(t){
+  const air=Math.sin(Math.PI*clamp((t+.083)/.175))
+  const spread=smooth((t+.083)/.175)*(1-smooth((t-.16)/.17))
+  const load=Math.sin(Math.PI*clamp((t-.085)/.195))
+  return {air,spread,load}
+}
+
+// The racket leg trails in overhead preparation. The non-racket foot
+// catches the falling body first and the racket leg swings through.
+export function strokePhase(a){
+  const offset=a.swing?a.hitOffset:a.approach&&(a.approach.offset||[
+    a.approach.point.x-a.x,a.approach.point.y-a.jump,a.approach.point.z-a.z])
+  const seconds=a.swing?a.duration-a.swing:a.approach?-(1-a.approach.weight)*(a.approach.window||.19):-1
+  const high=offset?smooth((offset[1]-1.78)/.5):0
+  const strength=a.stroke===3?1:a.stroke===0?.78:a.stroke===2?.36:0
+  const exchange=high*strength*(1-a.back)*(1-Math.abs(a.turn))
+  const side=offset&&offset[0]<0?-1:1
+  const reach=offset?clamp(.23*((a.swing?a.strokeGuard:a.guard)||0)*a.back+(1.62-offset[1])*.84+Math.max(0,Math.hypot(offset[0],offset[2])-.83)*.75):0
+  const lunge=reach*smooth((seconds+.20)/.16)*(1-smooth((seconds-.055)/.30))
+  const transfer=smooth((seconds+.11)/.30)
+  const land=Math.sin(Math.PI*clamp((seconds-.083)/.235))*exchange
+  return {offset,seconds,high,exchange,reach,lunge,side,transfer,land}
+}
+
+function swingFoot(f,x,z,yaw,duration,lift,outward=0){
+  f.step={x,z,yaw,duration,lift,outward,t:0,x0:f.x,z0:f.z,y0:f.lift,yaw0:f.yaw}
+}
+function travel(f,dt){
+  const s=f.step
+  if(!s)return
+  s.t=Math.min(s.duration,s.t+dt)
+  const phase=s.t/s.duration,b=smooth(phase)
+  const arc=Math.sin(Math.PI*phase)
+  f.x=lerp(s.x0,s.x,b)+s.outward*arc**2*b*1.7
+  f.z=lerp(s.z0,s.z,b)
+  f.yaw=lerp(s.yaw0,s.yaw,b)
+  f.lift=s.y0*(1-b)+s.lift*arc
+  if(phase>=1){
+    f.planted=true
+    f.lift=0
+    f.step=null
+  }
+}
+
+export function advanceFeet(a,dt){
+  const speed=Math.hypot(a.vx,a.vz)
+  const run=clamp(speed/5.6)
+  if(!a.feet){
+    a.feet=[-1,1].map(i=>({i,x:a.x+i*.275,z:a.z+i*.075,yaw:i*.31,lift:0}))
+    a.next=1
+    a.cadence=0
+  }
+  const phase=strokePhase(a)
+  const split=splitPose(a.split)
+  const {seconds,exchange,transfer,lunge,side}=phase
+  const retreat=smooth((a.vz-.3)/3.5)
+  const prep=a.wind*(1-a.back)*(1-a.low)
+  const twist=(1-smooth((seconds+.13)/.18))*prep
+  const pivot=-a.turn*2.12
+  a.cadence-=dt
+  // Stop the outside foot, then let the trailing foot gather. Use the
+  // intended direction at the first push instead of a fixed left-right cycle.
+  if(speed>.2&&!(a.wasRunning)){
+    a.next=Math.abs(a.vx)>Math.abs(a.vz)?Math.sign(a.vx):Math.sign(a.vz)
+    a.cadence=0
+  }
+  a.wasRunning=speed>.2
+  for(const f of a.feet){
+    const i=f.i
+    const oldX=f.x
+    f.planted=false
+    const width=.27-.073*run+.048*twist
+    const fore=.065+.173*twist+.112*retreat-.19*a.back*a.wind
+    let dx=i*(width*Math.cos(pivot)-fore*Math.sin(pivot))
+    let dz=i*(fore*Math.cos(pivot)+width*Math.sin(pivot))
+    let yaw=pivot+i*.30+.50*retreat+.10*a.vx+.31*twist
+
+    if(a.jump){
+      f.step=null
+      f.splitting=null
+      f.switching=false
+      f.reaching=false
+      f.x=a.x+dx
+      f.z=a.z+lerp(dz,-i*.32,exchange*transfer)
+      f.lift=a.jump*(i===1?.24+.43*transfer:.46-.23*transfer)
+      f.yaw=yaw
+      continue
+    }
+
+    // Keep both shoes pinned once the split lands. The two feet load at
+    // slightly different times. No forced delay is applied to keyboard input.
+    if(a.split>=-.083 && a.split<.105 && (!a.swing||seconds>.215)){
+      if(!f.splitting){
+        f.splitting={x:f.x,z:f.z,yaw:f.yaw,start:a.split,lift:f.lift}
+        f.step=null
+      }
+      const u=smooth((a.split-f.splitting.start)/Math.max(.045,(i===1?.099:.078)-f.splitting.start))
+      f.x=lerp(f.splitting.x,a.x+i*.43,u)
+      f.z=lerp(f.splitting.z,a.z+i*.039,u)
+      f.yaw=lerp(f.splitting.yaw,i*.4,u)
+      f.lift=.067*split.air+f.splitting.lift*(1-u)
+      a.cadence=.059
+      continue
+    }
+    if(f.splitting){
+      f.splitting=null
+      f.lift=0
+    }
+
+    // Short airborne leg exchange on a high attack. Land and hold, without
+    // rotating grounded feet every frame as the torso uncoils.
+    const landing=i===1?.196:.094
+    if(exchange>.15 && seconds>=-.095 && seconds<.201 && !(a.swing&&a.jumpedAtHit) && speed<2.5){
+      if(!f.switching){
+        if(seconds>=landing)continue
+        f.switching=true
+        const finishX=a.x+i*(.236+.15*exchange)
+        const finishZ=a.z-i*(.1+.173*exchange)
+        swingFoot(f,finishX,finishZ,i*.4,landing-seconds,(i===1?.30:.12)*exchange,
+          i===1?.205*exchange:0)
+      }
+      travel(f,dt)
+      a.next=-1
+      continue
+    }
+    f.switching=false
+
+    // A low reach plants the racket foot toward the shuttle, even on the
+    // backhand. The second leg and free arm counterbalance the lunge.
+    if(phase.reach>.27&&seconds>=-.175&&seconds<.115&&speed<4.9){
+      if(!f.reaching){
+        // Commit the final step before the body sinks. Aim the shoe down
+        // the line of the lunge and keep it there while the knee loads.
+        f.reaching=true
+        const lead=clamp(-seconds,.052,.16)
+        const length=i===1?.37+.235*phase.reach:side<0?-.515:-.31
+        const angle=clamp(phase.offset[0]*(.91+.45*((a.swing?a.strokeGuard:a.guard)||0)),-.83,.83)
+        const targetX=a.x+a.vx*lead*.58+Math.sin(angle)*length-(i===1?0:.09)
+        const targetZ=a.z+a.vz*lead*.58-Math.cos(angle)*length
+        if(i===1||f.step||Math.hypot(targetX-f.x,targetZ-f.z)>.27){
+          swingFoot(f,targetX,targetZ,i===1?angle:side<0?.87:-1.25,i===1?lead:lead*.81,i===1?.113:.049)
+        }
+      }
+      travel(f,dt)
+      a.next=1
+      continue
+    }
+    f.reaching=false
+    if(lunge>.015){
+      const direction=clamp(phase.offset[0],-.8,.8)
+      const wide=side<0?-.24:.46
+      dx=lerp(dx,i===1?wide:-wide,lunge)
+      dz=lerp(dz,i===1?-.54:.38,lunge)
+      yaw=lerp(yaw,i===1?direction:i*1.26,lunge)
+    }
+    const error=Math.hypot(f.x-a.x-dx,f.z-a.z-dz)
+    if(!f.step && a.cadence<=0&&a.next===i){
+      const settling=speed<.2
+      if(!settling||error>.074||f.lift>.001||Math.abs(yaw-f.yaw)>.5){
+        const duration=lerp(.144,.111,run)
+        const lead=duration+lerp(.045,.038,run)
+        swingFoot(f,a.x+dx+a.vx*lead,a.z+dz+a.vz*lead,yaw,duration,.057+.112*run)
+        a.cadence=lerp(.129,.097,run)
+      }
+      a.next=-i
+    }
+    travel(f,dt)
+    // Bound a planted leg during a reversal, including a turn into a late clear.
+    if(Math.abs(a.turn)<.2&&lunge<.1){
+      const target=a.x+i*clamp((f.x-a.x)*i,.06,.577)
+      // Let a crossed stance unwind through a step, without an abrupt
+      // sideways snap when the torso turns back toward the net.
+      if((oldX-a.x)*i>=0||f.step)f.x=clamp(target,oldX-.097,oldX+.097)
+    }
+    const span=Math.hypot(f.x-a.x,f.z-a.z)
+    if(span>.685){
+      f.x=a.x+(f.x-a.x)*.685/span
+      f.z=a.z+(f.z-a.z)*.685/span
+    }
+  }
+}
+
+// Released controls allow one small recovery shuffle. Any manual movement
+// immediately overrides it and the next feed never moves the player.
+export function recoveryVelocity(a){
+  const t=a.recovery
+  if(!(t>=0&&t<.62))return [0,0]
+  const delay=a.jump?.24:a.stroke===1?.065:.135
+  const u=clamp((t-delay)/(.62-delay))
+  const dx=-a.x,dz=3.47-a.z
+  const d=Math.hypot(dx,dz)
+  const v=Math.min(d*5,2.6)*Math.sin(Math.PI*u)/Math.max(d,.001)
+  return [v*dx,v*dz]
+}

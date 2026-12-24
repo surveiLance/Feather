@@ -1,0 +1,176 @@
+import {kitReady} from './kits.js'
+import {faceCourt} from './opponent.js'
+import {player} from './player.js'
+import {PerspectiveCamera,Vector3} from '/three.js'
+import {netHeight} from './physics.js'
+const bg=new Image()
+bg.src='/stands.png'
+export const ready=Promise.all([kitReady,bg.decode(),document.fonts.load('36px Sport'),document.fonts.load('15px Grotesk')])
+const camera=new PerspectiveCamera()
+const vector=new Vector3()
+let W,H,base,mesh,scale,pad
+export function project(x,y,z){
+  vector.set(x,y,z).project(camera)
+  return [(1+vector.x)*W/2,(1-vector.y)*H/2]
+}
+function layer(){
+  const el=document.createElement('canvas')
+  el.width=W;el.height=H+pad
+  const ctx=el.getContext('2d')
+  ctx.translate(0,pad)
+  return ctx
+}
+function line(c,points,col,width,fill=false){
+  c.beginPath()
+  for(const p of points)c.lineTo(...p)
+  if(fill){c.fillStyle=col;c.fill()}
+  else{c.lineWidth=width;c.strokeStyle=col;c.stroke()}
+}
+function gradient(g,...colors){
+  colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color))
+  return g
+}
+export function resize(canvas){
+  const ratio=Math.min(devicePixelRatio,2,2400/innerWidth)
+  W=canvas.width=Math.round(innerWidth*ratio)
+  H=canvas.height=Math.round(innerHeight*ratio)
+  pad=Math.ceil(H*.2)
+  scale=Math.min(H,W*.85)
+  camera.aspect=W/H
+  camera.position.set(0,8.4,18.3)
+  camera.rotation.x=-.458
+  camera.fov=360/Math.PI*Math.atan(H/(3.72*scale))
+  camera.updateProjectionMatrix()
+  camera.updateMatrixWorld()
+  const c=base=layer()
+  const foot=project(0,0,-10)[1]
+  const top=foot-.062*scale
+  const sw=Math.max(W,(top+pad)*3)
+  c.drawImage(bg,(W-sw)/2,top-sw/3,sw,sw/3)
+  c.fillStyle=gradient(c.createLinearGradient(0,0,0,foot),'#04132855','#07182a22','#08162288')
+  c.fillRect(0,-pad,W,foot+pad)
+  // Perimeter advertising ribbon, pre-rendered with the static stands.
+  const panel=scale*.284
+  for(let i=-Math.ceil(W/panel/2);i<=Math.ceil(W/panel/2);i++){
+    c.save()
+    c.translate(W/2+i*panel,top)
+    c.fillStyle=['#0b2846','#083d53','#102541'][Math.abs(i)%3]
+    c.fillRect(-panel/2,0,panel+1,foot-top+2)
+    c.fillStyle='#bcd6dc'
+    c.textAlign='center';c.textBaseline='middle'
+    c.font=scale*.029+'px Sport'
+    if(i%2===0){
+      c.fillText('FEATHER',scale*.018,scale*.031)
+      c.translate(-scale*.063,scale*.015)
+      c.scale(scale*.00072,scale*.00072)
+      c.fillStyle='#caff53'
+      c.fill(new Path2D(document.querySelector('.brand path').getAttribute('d')))
+    }else{
+      c.font=scale*.019+'px Grotesk'
+      c.fillText('◈   C O U R T   0 1',0,scale*.031)
+    }
+    c.restore()
+  }
+  c.fillStyle='#7596ab';c.fillRect(0,top,W,1)
+  const floor=gradient(c.createLinearGradient(0,foot,0,H),'#122f4a','#246086','#195077','#103658','#06172c')
+  c.fillStyle=floor;c.fillRect(0,foot,W,H-foot)
+  function strip(x,z,a,b,color){
+    line(c,[[x,z],[a,z],[a,b],[x,b]].map(([u,v])=>project(u,0,v)),color,0,true)
+  }
+  const green=gradient(c.createLinearGradient(0,foot,0,H),'#05736f','#04957e','#05987c','#087365','#00594f')
+  strip(-3.38,-7.05,3.38,7.05,green)
+  for(let k=-3;k<=3;k++)strip(k-.49,-7.03,k+.49,7.03,k%2?'#ffffff04':'#00000004')
+  const white='#f2fff2'
+  for(const i of [-1,1]){
+    for(const x of [3.03,2.57])strip(i*x-.02,-6.7,i*x+.02,6.7,white)
+    for(const z of [1.98,5.94,6.68])strip(-3.05,i*z-.02,3.05,i*z+.02,white)
+    strip(-.02,i*1.98,.02,i*6.68,white)
+  }
+  // Pool of overhead light and subtle matte floor grain.
+  c.fillStyle=gradient(c.createRadialGradient(W/2,H*.54,0,W/2,H*.54,scale*.89),'#cdfff312','#001d3205','#00112470','#001124aa')
+  c.fillRect(0,foot,W,H-foot)
+  const pixels=c.getImageData(0,Math.floor(foot)+pad,W,H-Math.floor(foot))
+  for(let i=0;i<pixels.data.length;i+=4){
+    const n=(Math.random()-.5)*7
+    for(let j=0;j<3;j++)pixels.data[i+j]+=n
+  }
+  c.putImageData(pixels,0,Math.floor(foot)+pad)
+  mesh=layer()
+  const N=(x,h=0)=>project(x,netHeight(x)-h,0)
+  const row=h=>Array.from({length:61},(_,i)=>N((i-30)*.102,h))
+  line(mesh,[...row(0),...row(.76).reverse()],'#041f2c3d',0,true)
+  for(let i=0;i<=24;i++) line(mesh,row(i*.0316),'#02243999',scale*.00085)
+  for(let i=-100;i<=100;i++)line(mesh,[N(i*.0305),N(i*.0305,.76)],'#022439aa',scale*.00085)
+  line(mesh,row(0),'#faffff',scale*.005)
+  line(mesh,row(.76),'#e6ffffac',scale*.0016)
+  for(const side of [-1,1]){
+    const x=3.08*side
+    const [a,b]=project(x,0,0)
+    line(c,[[a,b],[a+side*.15*scale,b+scale*.035]],'#0015284d',scale*.009)
+    line(mesh,[[a,b],project(x,1.59,0)],'#172841',scale*.009)
+    line(mesh,[[a,b],project(x,1.59,0)],'#ffcf48',scale*.005)
+    mesh.fillStyle='#101f32';mesh.fillRect(a-.022*scale,b-.014*scale,.044*scale,.02*scale)
+    mesh.fillStyle='#f6cd54';mesh.fillRect(a-.022*scale,b-.014*scale,.044*scale,.004*scale)
+  }
+}
+export function ring(c,x,z,color,r){
+  const [a,b]=project(x,0,z)
+  const width=project(x+r,0,z)[0]-a
+  c.beginPath();c.ellipse(a,b,width,width*.36,0,0,7)
+  c.fillStyle=color+'30';c.fill()
+  c.strokeStyle=color;c.lineWidth=scale*.002;c.stroke()
+}
+export function draw(c,game){
+  const {p,clock,phase,path,tick}=game
+  const trail=phase==='rest'||phase==='over'?[]:path.slice(Math.max(0,tick-9),tick+1)
+  // Smoothly follow the top of a high clear without changing the court projection.
+  const py=project(p.x,p.y,p.z)[1]
+  const t=Math.max(0,Math.min(1,(.22*H-py)/(.27*H)))
+  c.save()
+  c.translate(0,Math.round(pad*.73*t*t*(3-2*t)))
+  c.drawImage(base.canvas,0,-pad)
+  const [a,b]=project(p.x,0,p.z)
+  const [x,y]=project(p.x,p.y,p.z)
+  player(c,project,faceCourt(game.bot),clock,true,game.friendSkin)
+  if(phase==='incoming'&&!game.fault){
+    ring(c,game.guide.x,game.guide.z,'#dcff61',.31)
+    if(game.shot!==null){
+      const targetX=game.aim.x?game.aim.x*2.28:(game.spot?.x??game.guide.x)
+      const targetZ=game.netOnly&&game.shot===2?.78:[5.9,5.2,1.65,4.2][game.shot]
+      const depth=Math.max(.58,Math.min(6.48,targetZ+game.aim.z*(game.shot===2?.45:1.15)))
+      ring(c,targetX,-depth,'#ffda6d',.31)
+      ring(c,targetX,-depth,'#ffda6d',.09)
+    }
+    if(p.z>0&&p.y>.26){
+      c.save()
+      c.setLineDash([scale*.004,scale*.007])
+      line(c,[[a,b],[x,y]],'#fff9',scale*.0016)
+      c.restore()
+      ring(c,p.x,p.z,'#ffffff',.108)
+    }
+  }
+  c.fillStyle='#00182d66';c.beginPath();c.ellipse(a,b,scale*.014,scale*.005,0,0,7);c.fill()
+  if(p.z>=0)c.drawImage(mesh.canvas,0,-pad)
+  const nearer=p.z>=game.player.z
+  if(nearer)player(c,project,game.player,clock)
+  if(trail.length>1){
+    const path=trail.map(t=>project(t.x,t.y,t.z))
+    const g=gradient(c.createLinearGradient(...path[0],x,y),'#fffffa00','#fffffaca')
+    line(c,path,g,scale*.003)
+  }
+  c.save();c.translate(x,y)
+  const [u,v]=project(p.x+p.vx*.005,p.y+p.vy*.005,p.z+p.vz*.005)
+  c.rotate(p.vx||p.vy?Math.atan2(v-y,u-x)-Math.PI/2:-.54)
+  const size=scale*.00122*18.3/(18.3-p.z)
+  c.scale(size,size)
+  c.shadowColor='#001325aa';c.shadowBlur=4
+  line(c,[[-9,-13],[-4,3],[4,3],[9,-13],[5,-11],[3,-14],[0,-12],[-3,-14],[-5,-11]],'#fff',0,true)
+  c.shadowBlur=0
+  for(const i of [-1,0,1])line(c,[[i*4,-12],[i*2,2]],'#b5c9d0',.8)
+  c.fillStyle='white';c.beginPath();c.arc(0,5,4,0,7);c.fill()
+  c.fillStyle='#182438';c.fillRect(-4,2,8,2)
+  c.restore()
+  if(p.z<0)c.drawImage(mesh.canvas,0,-pad)
+  if(!nearer)player(c,project,game.player,clock)
+  c.restore()
+}
