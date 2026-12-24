@@ -7,11 +7,11 @@ export const kits=[
    skin:['#935735','#d49b72','#ffcf9b','#d29874'],hair:'#0b0e0d',width:.95,glasses:true,
    rect:[439,945,95,112],
    clip:'M440 998 Q434 950 473 946 C500 941 533 952 533 985 L527 1000 Q528 1016 518 1019 L502 1045 Q483 1064 465 1050 L452 1032 L446 1017 L441 1011 Z'},
-  {name:'Golden Racquet',color:'#141416',shade:'#08080a',light:'#313136',trim:'#151e2a',
+  {name:'AFC · 56',afc:true,color:'#202227',shade:'#07080c',light:'#393b46',trim:'#151e2a',
    skin:['#81482e','#c48a5f','#edb686','#b47953'],hair:'#10121e',width:.98,blue:true,
    rect:[780,681,87,121],
    clip:'M784 742 Q773 713 789 697 Q793 687 816 684 Q847 675 861 700 Q871 715 862 742 Q866 757 856 764 Q849 792 830 799 Q815 803 801 790 L792 770 Q781 768 784 742'},
-  {name:'AFC · 56',afc:true,color:'#202227',shade:'#07080c',light:'#393b46',trim:'#6155ae',
+  {name:'Black · Eagle',color:'#24252d',shade:'#07080c',light:'#393b46',trim:'#6155ae',
    skin:['#9c5e3b','#dc9c6e','#ffce9c','#ca835b'],hair:'#170f0d',width:1.04,
    rect:[1030,649,101,120],
    clip:'M1041 724 Q1021 688 1046 667 Q1052 655 1076 652 Q1092 646 1108 659 Q1139 669 1124 709 Q1125 731 1116 735 Q1102 760 1086 764 Q1066 769 1053 747 L1045 735 Q1038 734 1041 724'}
@@ -102,15 +102,6 @@ export function chestMark(c,kit,x,y,s,angle,width,front){
       c.beginPath();c.arc(84,-1,34,.6,5);c.stroke()
       c.fillStyle='#df2449';c.fill(new Path2D('M66 8L94 -29L114 -14L81 15Z'))
     }
-  }else if(kit.blue&&front){
-    c.strokeStyle='#eee';c.lineWidth=10
-    c.beginPath();c.arc(0,58,118,3.14,6.28);c.stroke()
-    c.lineWidth=3
-    c.fillStyle='#ddd'
-    for(let i=-3;i<=3;i++)c.fillRect(i*23,-36,3,63)
-    print('GOLDEN',0,42,34,193,'#f9ca42')
-    print('RACQUET',0,112,76,284,'#ffbd24')
-    c.fillStyle='#eee';c.fill(new Path2D('M-140 122H120L-61 224L-15 153L-95 167L-30 132Z'))
   }else if(kit.afc&&front){
     print('56',-89,-10,53,74)
     print('AFC',0,102,106,245)
@@ -121,6 +112,12 @@ export function chestMark(c,kit,x,y,s,angle,width,front){
     print('ATENEO FUTSAL CLUB',0,237,25,235,'#17233a')
     c.fillStyle='#152347'
     for(const side of [-1,1])c.fillRect(side*157-10,130,19,300)
+  }else if(front){
+    c.fillStyle='#fff'
+    c.font='bold 21px Georgia'
+    c.fillText('ATENEO',-93,-12,94)
+    c.translate(90,-21)
+    c.fill(new Path2D('M0 3Q-14 -18 -32 -18L-26 -9 -31 -10 -15 1 -20 1 -4 7 -10 17 2 12 13 19 9 7 26 -5 19 -3 30 -14Q12 -12 0 3'))
   }
   c.restore()
 }
