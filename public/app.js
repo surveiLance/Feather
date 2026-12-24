@@ -1,5 +1,5 @@
 import {smoothCourt} from './smoothing.js'
-import {applyTouch,touchControls,touchEnabled,touchHint} from './touch.js'
+import {courtLayout,applyTouch,touchControls,touchEnabled,touchHint} from './touch.js'
 import {tutorial} from './tutorial.js'
 import {zones} from './service.js'
 import {friends,lobby} from './friends.js'
@@ -238,35 +238,31 @@ function focusMode(on){
   $('full').setAttribute('aria-label',on?'Exit full court':'Fullscreen')
   resize(court)
 }
-async function expand(landscape){
-  if(landscape&&!document.fullscreenEnabled){document.body.classList.add('sideways');resize(court);return}
-  if(document.fullscreenElement){
-    if(!landscape){await document.exitFullscreen();return}
-  }else if(!landscape&&document.body.classList.contains('focusPlay')){focusMode(false);return}
-  else{
-    try{await document.documentElement.requestFullscreen()}
-    catch{focusMode(true)}
-  }
-  if(landscape){
-    focusMode(false)
-    try{await screen.orientation.lock('landscape')}
-    catch{
-      document.body.classList.add('sideways')
-      resize(court)
-    }
-  }
+function layoutCourt(){
+  courtLayout()
+  resize(court)
+  draw(ctx,game)
 }
+matchMedia('(orientation:portrait)').addEventListener('change',layoutCourt)
 document.addEventListener('fullscreenchange',()=>{
-  if(!document.fullscreenElement){document.body.classList.remove('sideways');focusMode(false)}
+  focusMode(false)
+  layoutCourt()
 })
-$('full').onclick=()=>{
+$('full').onclick=async()=>{
+  if(document.fullscreenElement){await document.exitFullscreen();return}
   if(document.body.classList.contains('sideways')){
-    document.body.classList.remove('sideways')
-    if(document.fullscreenElement)document.exitFullscreen()
-    focusMode(false)
-  }else expand(false)
+    courtLayout(false)
+    layoutCourt()
+    return
+  }
+  if(document.body.classList.contains('focusPlay')){focusMode(false);return}
+  try{await document.documentElement.requestFullscreen()}
+  catch{focusMode(true)}
 }
-$('wide').onclick=()=>expand(true)
+$('wide').onclick=()=>{
+  courtLayout(true)
+  layoutCourt()
+}
 $('dismissTip').onclick=()=>$('rotateTip').hidden=true
 function start(){
   if(room.active){if(game.phase==='over')room.rematch();return}
@@ -444,7 +440,7 @@ await ready
 let sizeFrame
 window.onresize=()=>{
   cancelAnimationFrame(sizeFrame)
-  sizeFrame=requestAnimationFrame(()=>{resize(court);draw(ctx,game)})
+  sizeFrame=requestAnimationFrame(layoutCourt)
 }
 resize(court)
 draw(ctx,game)

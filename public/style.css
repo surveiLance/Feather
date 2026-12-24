@@ -2,6 +2,9 @@
 @font-face{font-family:Sport;src:url(/title.woff2)}
 :root{--lime:#ccfa54;--ink:#061827}
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none}
+html{overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body.touch{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none;-webkit-touch-callout:none}
+.touch #lobby input,.touch #lobby select,.touch #settings select{font-size:16px}
 body{margin:0;overflow:hidden;color:white;font:15px Grotesk,Arial;background:var(--ink)}
 canvas{width:100vw;height:100dvh;display:block;cursor:default}
 header,nav,.brand,footer,section,#shots,button{display:flex;align-items:center}

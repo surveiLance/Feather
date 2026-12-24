@@ -6,7 +6,7 @@ On the home screen, choose a solo mode and difficulty, then select **Play solo**
 
 ## Playing on a phone or tablet
 
-Turn your phone sideways or tap **Landscape** in portrait. Use the fullscreen icon to expand the court. Browsers without native fullscreen get a compact view instead. Use the left stick to move. Tap a shot on the right to prepare it, or hold it and steer with the stick to aim. Swipe up from Smash for a jump smash. When serving, hold Short or High and release in green. Pause to access Restart.
+The court opens in landscape even with rotation locked. Turn your phone sideways to play. In a portrait viewport the corner icon switches back to portrait and **Landscape** restores the wide court. In a landscape viewport the corner icon toggles fullscreen. Browsers without native fullscreen get a compact view instead. Use the left stick to move. Tap a shot on the right to prepare it, or hold it and steer with the stick to aim. Swipe up from Smash for a jump smash. When serving, hold Short or High and release in green. Pause to access Restart.
 
 Open **Settings → Controls → Touch** to change the size, opacity and position of the pads. Automatic enables them on touch devices. Choose Always on to try the layout with a mouse, or Off to use only a keyboard. Optional movement assist runs toward contact while you hold a shot in solo play. It starts off and does not apply to the tutorial or local multiplayer.
 

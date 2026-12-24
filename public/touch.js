@@ -1,6 +1,14 @@
 import {preferences} from './controls.js'
 
-const rotated=()=>document.body.classList.contains('sideways')&&matchMedia('(orientation:portrait)').matches
+const portrait=matchMedia('(orientation:portrait)')
+const rotated=()=>document.body.classList.contains('sideways')&&portrait.matches
+let preferWide=true
+export function courtLayout(wide=preferWide){
+  preferWide=wide
+  const sideways=touchEnabled()&&portrait.matches&&wide
+  document.body.classList.toggle('sideways',sideways)
+  $('full').setAttribute('aria-label',sideways?'Switch to portrait':'Fullscreen')
+}
 const $=id=>document.getElementById(id)
 export const touchEnabled=()=>preferences.touch.mode==='on'||
   (preferences.touch.mode==='auto'&&(navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches))
@@ -9,10 +17,11 @@ export function applyTouch(){
   const {size,inset,lift,opacity}=preferences.touch
   const body=document.body
   body.classList.toggle('touch',touchEnabled())
+  courtLayout()
   for(const [name,value] of Object.entries({size:size/100,inset:inset+'px',lift:lift+'px',opacity:opacity/100})){
     body.style.setProperty('--pad-'+name,value)
   }
-  $('welcomeNote').textContent=touchEnabled()?'Best in landscape':'Keyboard'
+  $('welcomeNote').textContent=touchEnabled()?'Landscape court':'Keyboard'
 }
 
 export function touchControls({press,release,blocked}){
@@ -85,7 +94,20 @@ export function touchControls({press,release,blocked}){
   }
   for(const el of [pad,$('shots')])el.oncontextmenu=e=>e.preventDefault()
   window.addEventListener('blur',reset)
-  window.addEventListener('resize',reset)
+  portrait.addEventListener('change',reset)
+  // Safari can treat two independent game pointers as a page pinch.
+  // Leave native scrolling and tapping alone inside dialogs.
+  function guardGesture(e){
+    if(!touchEnabled()||e.target.closest?.('dialog')||!e.cancelable)return
+    if(e.type.startsWith('gesture')||e.touches.length>1)e.preventDefault()
+  }
+  for(const event of ['gesturestart','gesturechange','touchstart','touchmove']){
+    document.addEventListener(event,guardGesture,{passive:false,capture:true})
+  }
+  // These buttons use pointer events exclusively, including swipe-to-jump.
+  for(const el of [pad,$('shots')]){
+    el.addEventListener('touchend',e=>{if(touchEnabled()&&e.cancelable)e.preventDefault()},{passive:false})
+  }
   return {bindShot,reset}
 }
 
