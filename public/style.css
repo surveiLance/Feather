@@ -424,3 +424,32 @@ body:has(#welcome[open])>:is(header,footer,#stats,#stick,#overlay,#rotateTip){op
   .touch:not(.sideways) #mode,.touch:not(.sideways) #friends:has(+ #setup:enabled),.touch:not(.sideways) .brand{display:none}
   .touch:not(.sideways) nav{margin:auto}
 }
+
+/* Multiplayer room creation and live court list */
+#modeNote,#privacyNote,#openRooms{color:#b4ccdc;font-size:13px;line-height:1.4}
+#modeNote,#privacyNote{margin:6px 0 14px}
+#listOption,#joinOptions:not([hidden]){display:flex;align-items:center;gap:10px;cursor:pointer}
+#listRoom{accent-color:var(--lime);width:19px;height:19px;margin:0}
+#joinOptions{margin-top:12px}
+#joinSide{flex:1;padding:9px;background:#18364b;color:white;border:1px solid #385469;border-radius:9px;font:15px Grotesk}
+#joinRoom:only-of-type{flex:1}
+#directory{border-top:1px solid #385469;margin-top:18px;padding-top:13px}
+#directory h2{margin:0;font:italic 25px Sport;text-transform:uppercase}
+#openCount,#visibility{color:#79e6db;font-size:13px}
+#visibility{margin-bottom:6px}
+#openRooms{margin-top:8px;display:grid;gap:8px}
+.openCourt{display:grid;grid-template-columns:1fr 1fr;gap:7px;background:#102e43;border:1px solid #365269;border-radius:12px;padding:12px}
+.openCourt b,.openCourt small{grid-column:1/-1}
+.openCourt b{color:white;font-size:16px}
+.openCourt small{font-size:13px}
+.openCourt button{height:40px;background:#25445a;padding:0 5px}
+.openCourt button:only-of-type{grid-column:1/-1}
+.openCourt button[data-side=partner],.seat button[data-choice=move]{background:#095451;color:#b6fff1}
+.openCourt button:hover{filter:brightness(1.25)}
+@media(max-height:510px) and (orientation:landscape){
+  #lobby:has(#createOptions:not([hidden])):has(#connect:not([hidden])){width:min(94vw,790px);padding:14px}
+  #connect:has(#createOptions:not([hidden])):not([hidden]){display:grid;grid-template-columns:1fr 1fr;column-gap:18px}
+  #connect:has(#createOptions:not([hidden])) #directory{grid-area:1/2/5/3;border:0;padding:0;margin:0}
+  #waiting #visibility{display:none}
+}
+@media(max-width:440px){#roomMode button{padding:0 3px;font-size:13px}.openCourt{padding:9px}}

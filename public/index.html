@@ -77,10 +77,24 @@
 <div class="row"><h1 id="roomTitle">PLAY WITH FRIENDS</h1><button id="leaveRoom" aria-label="Leave room">×</button></div>
 <p id="roomStatus" aria-live="polite"></p>
 <div id="connect">
-<button id="hostRoom">Create room</button>
+<div id="createOptions">
+  <div class="roomChoice playStyle" id="roomMode"><button aria-pressed="true">Custom teams</button><button aria-pressed="false">Team up vs bots</button></div>
+  <p id="modeNote">Play head-to-head or build your own teams.</p>
+  <label id="listOption"><input id="listRoom" type="checkbox"> List in open matches</label>
+  <p id="privacyNote">Invite only. Share the link with friends.</p>
+  <button id="hostRoom">Create room</button>
+</div>
+<label id="joinOptions" hidden>Join as
+<select id="joinSide"><option value="auto">Any open seat</option><option value="partner">Host’s teammate</option><option value="opponent">Host’s opponent</option></select>
+</label>
 <div class="inviteLine"><input id="roomCode" maxlength="8" autocomplete="off" aria-label="Room code" placeholder="Room code"><button id="joinRoom">Join room</button></div>
+<div id="directory">
+  <div class="row"><h2>Open matches</h2><span id="openCount"></span></div>
+  <div id="openRooms" aria-live="polite"></div>
+</div>
 </div>
 <div id="waiting" hidden>
+<div id="visibility"></div>
 <div class="eyebrow">ROOM CODE</div><div id="codeLabel"></div><div id="roomStamina"></div>
 <div id="inviteRow" class="inviteLine" hidden><input readonly id="invite" aria-label="Invite link"><button id="copyLink">Copy link</button></div>
 <div id="courtFormat"></div>

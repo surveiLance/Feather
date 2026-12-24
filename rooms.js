@@ -1,7 +1,11 @@
 import {randomInt} from 'node:crypto'
 import {WebSocketServer,WebSocket} from 'ws'
 import {MatchRoom} from './match-room.js'
-const rooms=new Map()
+const rooms=new Map(),browsers=new Set()
+function directory(ws){
+  send(ws,{type:'rooms',rooms:[...rooms.values()].map(r=>r.court.listing(r.code)).filter(Boolean)})
+}
+function refresh(){for(const ws of browsers)directory(ws)}
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const randomCode=()=>Array.from({length:8},()=>alphabet[randomInt(alphabet.length)]).join('')
 const send=(ws,data)=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(data))}
@@ -21,6 +25,7 @@ export function connect(server,lan,port,local){
     function status(){
       room.players.forEach((p,i)=>send(p.ws,{...room.court.status(i),code:room.code,
         link:lan?'http://'+lan+':'+port+'/?join='+room.code:null}))
+      if(room.court.listed)refresh()
     }
     ws.live=true
     ws.on('pong',()=>{ws.live=true})
@@ -33,22 +38,29 @@ export function connect(server,lan,port,local){
       try{m=JSON.parse(data)}catch{return ws.close()}
       if(!m||typeof m!=='object')return
       const error=message=>send(ws,{type:'error',message})
+      if(browsers.has(ws))return
       if(!room){
+        if(m.type==='browse'){
+          clearTimeout(timeout)
+          browsers.add(ws)
+          directory(ws)
+          return
+        }
         let target
         if(m.type==='host'&&local){
           if(rooms.size>=12)return error('Room limit reached.')
           let code=randomCode()
           while(rooms.has(code))code=randomCode()
-          target={code,court:new MatchRoom(m),players:[],created:Date.now()}
+          target={code,court:new MatchRoom(m),players:new Array(4),created:Date.now()}
           rooms.set(code,target)
         }else if(m.type==='join'){
           target=rooms.get(m.code)
           if(!target)return error('Room not found. Check the invite code.')
-          if(!target.court.add(target.players.length,m.skin))return error('Court full or match in progress.')
+          if(!target.court.add(target.players.findIndex(p=>!p),m.skin,m.side))return error('Seat unavailable or match started.')
         }else return error('Create the room on the host computer.')
         room=target
-        index=room.players.length
-        room.players.push({ws})
+        index=room.players.findIndex(p=>!p)
+        room.players[index]={ws}
         clearTimeout(timeout)
         status()
         return
@@ -56,7 +68,10 @@ export function connect(server,lan,port,local){
       const court=room.court
       if(m.type==='setup'&&court.configure(index,m))status()
       if(m.type==='ready'&&(!court.match||court.match.over)){
-        if(court.ready(index))room.players.forEach((p,j)=>send(p.ws,court.begin(j)))
+        if(court.ready(index)){
+          if(court.listed)refresh()
+          room.players.forEach((p,j)=>send(p.ws,court.begin(j)))
+        }
         else if(court.match?.over)send(ws,{type:'rematch'})
         else status()
       }
@@ -64,8 +79,16 @@ export function connect(server,lan,port,local){
     })
     ws.on('close',()=>{
       clearTimeout(timeout)
-      if(!room||!rooms.delete(room.code))return
-      for(const p of room.players)if(p.ws!==ws){
+      browsers.delete(ws)
+      if(!room||!rooms.has(room.code))return
+      if(room.court.remove(index)){
+        delete room.players[index]
+        status()
+        return
+      }
+      rooms.delete(room.code)
+      if(room.court.listed)refresh()
+      for(const p of room.players)if(p&&p.ws!==ws){
         send(p.ws,{type:'left'});p.ws.close()
       }
     })

@@ -4,29 +4,57 @@ import {TeamMatch,difficulties} from './teams.js'
 // One roster for both transports. Seat parity determines the team.
 // Stable participant IDs keep input ownership separate from court positions.
 export class MatchRoom{
-  constructor({stamina,beginner,skin}){
+  constructor({stamina,beginner,skin,coop,listed}){
     this.stamina=stamina!==false
     this.beginner=beginner===true
     this.seats=[null,null,null,null]
+    this.listed=listed===true
+    this.coop=coop===true
     this.add(0,skin)
+    if(this.coop){
+      this.configure(0,{slot:1,choice:'Normal'})
+      this.configure(0,{slot:3,choice:'Normal'})
+    }
   }
-  add(id,skin){
-    const slot=this.seats.indexOf(null)
-    if(this.match||slot<0||this.slot(id)>=0)return false
+  add(id,skin,side){
+    if(!Number.isInteger(id)||id<0||id>3)return false
+    const slots=side==='partner'?[2]:side==='opponent'?[1,3]:this.coop?[2,1,3]:[0,1,2,3]
+    const slot=id===0?0:slots.find(i=>!this.seats[i])
+    if(this.match||slot===undefined||this.seats[slot]||this.slot(id)>=0)return false
     this.seats[slot]={id,skin:[0,1,2].includes(skin)?skin:1,ready:false}
     this.reset()
     return true
   }
+  remove(id){
+    const slot=this.slot(id)
+    if(this.match||slot<=0)return false
+    this.seats[slot]=null
+    this.reset()
+    return true
+  }
+  listing(code){
+    if(!this.listed||this.match||!this.seats.includes(null))return null
+    return {code,partner:!this.seats[2],opponent:!this.seats[1]||!this.seats[3],
+      bots:this.seats.filter(s=>s?.bot).length,players:this.humans().length,beginner:this.beginner}
+  }
   slot(id){return this.seats.findIndex(s=>s&&!s.bot&&s.id===id)}
   humans(){return this.seats.filter(s=>s&&!s.bot)}
   reset(){for(const p of this.humans())p.ready=false}
-  get canStart(){return !!(this.seats[1]||this.seats[3])}
+  get canStart(){return (!this.coop||!!this.seats[2])&&!!(this.seats[1]||this.seats[3])}
   status(id){
-    return {type:'lobby',stamina:this.stamina,beginner:this.beginner,seats:this.seats,
+    return {type:'lobby',coop:this.coop,listed:this.listed,stamina:this.stamina,beginner:this.beginner,seats:this.seats,
       me:id,canStart:this.canStart,count:this.humans().length,ready:this.seats[this.slot(id)]?.ready}
   }
   configure(id,{slot,choice}){
-    if(id!==0||this.match||![1,2,3].includes(slot))return false
+    if(this.match||![1,2,3].includes(slot))return false
+    if(id!==0){
+      const from=this.slot(id)
+      if(choice!=='move'||from<=0||this.seats[slot])return false
+      this.seats[slot]=this.seats[from]
+      this.seats[from]=null
+      this.reset()
+      return true
+    }
     const current=this.seats[slot]
     if(choice==='partner'&&slot!==2&&current&&!current.bot){
       this.seats[slot]=this.seats[2]
@@ -37,7 +65,7 @@ export class MatchRoom{
       this.seats[dest]=current
     }else if(!current||current.bot){
       if(choice==='remove')this.seats[slot]=null
-      else if(Object.hasOwn(difficulties,choice)){
+      else if(typeof choice==='string'&&Object.hasOwn(difficulties,choice)){
         const mate=this.seats[slot^2]
         this.seats[slot]={bot:choice,skin:current?.skin??((mate?.skin??slot)+1)%3}
       }else return false
