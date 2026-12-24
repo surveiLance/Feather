@@ -1,6 +1,6 @@
 import {touchEnabled} from './touch.js'
 import {Practice,keys} from './practice.js'
-import {keyLabel,actionFor} from './controls.js'
+import {keyLabel,actionFor,preferences} from './controls.js'
 
 const $=id=>document.getElementById(id)
 const seen='feather.tutorial.v1'
@@ -65,6 +65,7 @@ export function tutorial({input,sound,swap,restore,unlock}){
   const intro=$('welcome'),card=$('lesson')
   let stage=0,state='off',g,launched=false,forward=false
   const lessonAt=n=>{
+    if(preferences.beginner&&n===2)return {...lessons[n],text:touchEnabled()?'Tap Clear, then flick the stick right. Your player moves to the shuttle.':'Tap {i}, then press {d} to aim right. Your player moves to the shuttle.',cue:'The gold target remembers your last direction.'}
     if(!touchEnabled())return lessons[n]
     const [text,cue]=phoneLessons[n]
     return {...lessons[n],text,cue}
@@ -100,6 +101,8 @@ export function tutorial({input,sound,swap,restore,unlock}){
       g.serve()
     }else g.start()
     g.tutorial=true
+    g.beginner=preferences.beginner
+    g.aimDrill=n===2
     g.sound=sound
     // One shuttle at a time. The next feed waits until the player is ready.
     g.duel=true
@@ -112,6 +115,17 @@ export function tutorial({input,sound,swap,restore,unlock}){
     $('lessonCount').textContent='LESSON '+(n+1)+' / '+lessons.length
     $('lessonTitle').textContent=lesson.title
     $('lessonText').textContent=format(lesson.text)
+    const demo=$('aimLesson')
+    demo.hidden=n!==2
+    if(n===2){
+      const names=touchEnabled()?['↑','←','↓','→','Clear']:['w','a','s','d','i'].map(keyLabel)
+      demo.replaceChildren(...names.map((name,i)=>{
+        const item=document.createElement('span')
+        item.textContent=name
+        item.dataset.key='wasdi'[i]
+        return item
+      }))
+    }
     $('lessonKeys').replaceChildren(...Array.from(lesson.keys,key=>{
       const el=document.createElement('kbd')
       el.textContent=keyLabel(key)
@@ -140,6 +154,8 @@ export function tutorial({input,sound,swap,restore,unlock}){
       if(!ok&&stage===2)message='Try again. Hold Clear, then push the stick right until contact.'
       if(!ok&&stage===5)message='Push the stick up first, then hold Net while running forward.'
     }
+    $('aimLesson').hidden=true
+    if(stage===2&&preferences.beginner)message=ok?'Deep to the right. Next time, try aiming left or adding depth.':touchEnabled()?'Tap Clear, then flick the stick right.':'Tap {i}, then tap {d} before contact.'
     $('lessonText').textContent=format(message||lessons[stage].done)
     $('lessonNext').hidden=false
     $('lessonNext').textContent=!ok?'Try again':stage===lessons.length-1?'Play now':'Next lesson'
@@ -183,6 +199,7 @@ export function tutorial({input,sound,swap,restore,unlock}){
   }
   function update(){
     const lesson=lessonAt(stage)
+    if(stage===2)for(const el of $('aimLesson').children)el.classList.toggle('held',input.has(el.dataset.key))
     for(const el of $('lessonKeys').children)el.classList.toggle('held',input.has(el.dataset.key))
     const message=state==='practice'?(stage===1&&g.serviceKey?'Release in green':lesson.cue):
       state==='retry'?'Press Enter to retry':stage===lessons.length-1?'Press Enter to play':'Press Enter to continue'
@@ -205,7 +222,7 @@ export function tutorial({input,sound,swap,restore,unlock}){
     get active(){return active()},
     welcome(){
       try{if(localStorage.getItem(seen))return}catch{}
-      if(!$('lobby').open&&!new URLSearchParams(location.search).has('join')){
+      if(!$('lobby').open&&!location.hash.startsWith('#join=')&&!new URLSearchParams(location.search).has('join')){
         intro.showModal()
         $('beginLesson').focus()
       }

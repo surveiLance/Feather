@@ -19,6 +19,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   }
   const front=far!== (Math.cos(rotation)<0)
   const {skin:flesh,color:shirt,shade,trim}=kit
+  const whiteBack=kit.afc&&!front
   const skin=flesh[1],light=flesh[2]
   c.save()
   c.lineCap='round'
@@ -97,7 +98,10 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   function arm(start,joint,hand){
     bone(start,joint,.061,.043,flesh)
     bone(joint,hand,.048,.031,flesh)
-    bone(start,mix(start,joint,.59),.067,.071,preview?[shirt,kit.light,shirt,shade]:fabric,true)
+    const sleeve=kit.glasses&&start===right?['#730819','#ec242f','#ff4b40','#991428']:
+      whiteBack?['#111932','#23365b','#111837']:fabric
+    bone(start,mix(start,joint,.59),.067,.071,sleeve,true)
+    if(whiteBack)bone(start,mix(start,joint,.21),.068,.07,['#8d9cb6','#fff','#ced6df'],true)
     bone(joint,mix(joint,hand,.31),.048,.052,flesh)
     oval(map(hand),.041,.049,skin)
     if(hand===wrist&&!preview)racket()
@@ -148,7 +152,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   }
   c.save()
   const fabricLight=c.createLinearGradient(...chest.l,...chest.r)
-  ;[shade,shirt,kit.light,shirt,shade].forEach((col,i)=>fabricLight.addColorStop(i/4,col))
+  ;(whiteBack?['#132040','#cad4dd','#fff','#e5edf1','#1c2b4d']:fabric).forEach((col,i)=>fabricLight.addColorStop(i/4,col))
   c.beginPath()
   c.moveTo(...belt.l)
   curve(rings.map(row=>row.l))
@@ -171,11 +175,13 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     c.strokeStyle='#00091929';c.lineWidth=.008*s;c.stroke()
   }
   const badge=map(mix(pivot,rings[2].center,.33))
-  chestMark(c,kit,...badge,s,Math.atan2(lean-shift,shoulder-hip)-roll*.42,Math.abs(Math.cos(rotation)),front)
+  chestMark(c,kit,...badge,s,dir*(Math.atan2(lean-shift,shoulder-hip)-roll*.42),Math.abs(Math.cos(rotation)),front)
   c.restore()
   if(!hideLeft)arm(left,freeElbow,freeHand)
   if(!hideRight)arm(right,elbow,wrist)
   const head=map([neck[0],shoulder+.181,pivot[2]-.082])
-  drawHead(c,kit,head,s,front,dir*((lean-shift)*.74-roll*.22),Math.sin(rotation))
+  // Keep the gaze steadier than the pumping shoulders through a recovery.
+  const gaze=dir*((lean-shift)*.46-roll*.16-.018*a.vx)
+  drawHead(c,kit,head,s,front,gaze,Math.sin(rotation)*.78)
   c.restore()
 }

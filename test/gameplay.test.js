@@ -109,3 +109,24 @@ test('assisted movement reaches a deep left clear while the stick aims right',()
   assert.ok(g.player.x<0&&g.player.z>4.6)
   assert.ok(g.path.at(-1).x>1.2)
 })
+
+test('low pickups on either tramline have a safe option over the tape',()=>{
+  for(const x of [-2.28,2.28])for(const z of [-.42,-.53]){
+    const g=new Practice(true)
+    g.lastShot='Block'
+    g.hits=1
+    g.start({x,y:.45,z})
+    const last=g.path.at(-1)
+    assert.ok(!last.net&&last.z>0&&last.z<6.7&&Math.abs(last.x)<2.59)
+  }
+})
+test('beginner remembers a short aim tap and runs to contact after release',()=>{
+  const g=new Practice(true)
+  g.beginner=true
+  g.press('i')
+  g.release('i')
+  g.step(new Set('d'))
+  while(g.phase==='incoming')g.step(idle)
+  assert.equal(g.hits,1)
+  assert.ok(g.path.at(-1).x>1)
+})

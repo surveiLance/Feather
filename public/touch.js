@@ -1,5 +1,6 @@
 import {preferences} from './controls.js'
 
+const rotated=()=>document.body.classList.contains('sideways')&&matchMedia('(orientation:portrait)').matches
 const $=id=>document.getElementById(id)
 export const touchEnabled=()=>preferences.touch.mode==='on'||
   (preferences.touch.mode==='auto'&&(navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches))
@@ -33,7 +34,8 @@ export function touchControls({press,release,blocked}){
   }
   function steer(e){
     if(e.pointerId!==owner)return
-    const x=e.clientX-origin.x,y=e.clientY-origin.y
+    const dx=e.clientX-origin.x,dy=e.clientY-origin.y
+    const [x,y]=rotated()?[dy,-dx]:[dx,dy]
     const length=Math.hypot(x,y),radius=origin.r
     const scale=Math.min(1,radius/Math.max(1,length))
     thumb.style.transform='translate('+x*scale+'px,'+y*scale+'px)'
@@ -60,14 +62,14 @@ export function touchControls({press,release,blocked}){
     button.onpointerdown=e=>{
       if(blocked()||id!==null)return
       id=e.pointerId
-      startY=e.clientY
+      startY=rotated()?-e.clientX:e.clientY
       jumped=false
       button.setPointerCapture(id)
       press(key)
     }
     button.onpointermove=e=>{
       if(e.pointerId!==id||key!=='l'||jumped||!touchEnabled()||blocked())return
-      if(startY-e.clientY>=Math.max(18,button.offsetHeight*.38)){
+      if(startY-(rotated()?-e.clientX:e.clientY)>=Math.max(18,button.offsetHeight*.38)){
         jumped=true
         button.classList.add('jump')
         press(' ')

@@ -1,19 +1,17 @@
-// The supplied team photograph is a local texture atlas. The outline for each
-// face is expressed in source pixels. Accessories stay attached to the head.
+// Packed game textures contain only the three masked head sprites.
 const team=new Image()
-const local=!document.documentElement.hasAttribute('data-static')&&['localhost','127.0.0.1'].includes(location.hostname)
-if(local)team.src='/team.png'
-export const kitReady=local?team.decode().catch(()=>{}):Promise.resolve()
+team.src='/faces.png'
+export const kitReady=team.decode().catch(()=>{})
 export const kits=[
-  {name:'Black · Glasses',color:'#343a43',shade:'#0a0d13',light:'#515760',trim:'#e9edf0',
+  {name:'Crimson · Glasses',color:'#191c36',shade:'#091125',light:'#393955',trim:'#e9edf0',
    skin:['#935735','#d49b72','#ffcf9b','#d29874'],hair:'#0b0e0d',width:.95,glasses:true,
    rect:[439,945,95,112],
    clip:'M440 998 Q434 950 473 946 C500 941 533 952 533 985 L527 1000 Q528 1016 518 1019 L502 1045 Q483 1064 465 1050 L452 1032 L446 1017 L441 1011 Z'},
-  {name:'Ateneo Blue',color:'#1048b6',shade:'#092367',light:'#2767d7',trim:'#151e2a',
+  {name:'Golden Racquet',color:'#141416',shade:'#08080a',light:'#313136',trim:'#151e2a',
    skin:['#81482e','#c48a5f','#edb686','#b47953'],hair:'#10121e',width:.98,blue:true,
    rect:[780,681,87,121],
    clip:'M784 742 Q773 713 789 697 Q793 687 816 684 Q847 675 861 700 Q871 715 862 742 Q866 757 856 764 Q849 792 830 799 Q815 803 801 790 L792 770 Q781 768 784 742'},
-  {name:'Black · Violet',color:'#24252d',shade:'#07080c',light:'#393b46',trim:'#6155ae',
+  {name:'AFC · 56',afc:true,color:'#202227',shade:'#07080c',light:'#393b46',trim:'#6155ae',
    skin:['#9c5e3b','#dc9c6e','#ffce9c','#ca835b'],hair:'#170f0d',width:1.04,
    rect:[1030,649,101,120],
    clip:'M1041 724 Q1021 688 1046 667 Q1052 655 1076 652 Q1092 646 1108 659 Q1139 669 1124 709 Q1125 731 1116 735 Q1102 760 1086 764 Q1066 769 1053 747 L1045 735 Q1038 734 1041 724'}
@@ -31,7 +29,7 @@ export function drawHead(c,kit,center,s,front,angle,yaw){
     c.scale(width/w*(1-.14*Math.abs(yaw)),height/h)
     c.translate(-x-w/2,-y-h/2)
     c.clip(kit.mask)
-    c.drawImage(team,x,y,w,h,x,y,w,h)
+    c.drawImage(team,kits.indexOf(kit)*128,0,w,h,x,y,w,h)
   }else{
     c.scale(width,height)
     const ear=(i)=>{
@@ -76,17 +74,53 @@ export function drawHead(c,kit,center,s,front,angle,yaw){
 }
 
 export function chestMark(c,kit,x,y,s,angle,width,front){
-  if(!front||width<.16)return
+  if(width<.11)return
   c.save()
-  c.translate(x,y);c.rotate(angle);c.scale(s*width,s)
-  c.textAlign='center';c.fillStyle='#fff'
-  c.font=kit.blue?'bold 62px Georgia':'bold 21px Georgia'
-  c.scale(.001,.001)
-  if(kit.blue)c.fillText('ATENEO',0,0,327)
-  else{
-    c.fillText('ATENEO',-93,-12,94)
-    c.translate(90,-21)
-    c.fill(new Path2D('M0 3Q-14 -18 -32 -18L-26 -9 -31 -10 -15 1 -20 1 -4 7 -10 17 2 12 13 19 9 7 26 -5 19 -3 30 -14Q12 -12 0 3'))
+  c.translate(x,y);c.rotate(angle);c.scale(.001*s*width,.001*s)
+  c.textAlign='center'
+  function print(text,x,y,size,max,color='#fff'){
+    c.font='bold '+size+'px Arial'
+    c.fillStyle=color;c.fillText(text,x,y,max)
+  }
+  if(kit.glasses){
+    const sign=front?1:-1
+    c.scale(sign,1)
+    const red=c.createLinearGradient(0,-140,0,360)
+    red.addColorStop(0,'#fa3730');red.addColorStop(.6,'#a9081b');red.addColorStop(1,'#ef3231')
+    c.fillStyle=red
+    c.fill(new Path2D('M-230 -230H150L132 -62Q-81 -136 -90 89L-175 255Q-110 330 210 276V450H-235Z'))
+    const gold=c.createLinearGradient(0,-144,0,-30)
+    gold.addColorStop(0,'#ed4318');gold.addColorStop(1,'#ffdc21')
+    c.fillStyle=gold
+    c.fill(new Path2D('M-42 -200H215V-75Q115 -105 12 -66Z'))
+    for(let i=0;i<4;i++){
+      c.strokeStyle='#ee7024';c.lineWidth=9
+      c.beginPath();c.moveTo(112,265-i*24);c.lineTo(137,240-i*24);c.lineTo(188,259-i*24);c.stroke()
+    }
+    if(front){
+      c.lineWidth=4;c.strokeStyle='#ffba44'
+      c.beginPath();c.arc(84,-1,34,.6,5);c.stroke()
+      c.fillStyle='#df2449';c.fill(new Path2D('M66 8L94 -29L114 -14L81 15Z'))
+    }
+  }else if(kit.blue&&front){
+    c.strokeStyle='#eee';c.lineWidth=10
+    c.beginPath();c.arc(0,58,118,3.14,6.28);c.stroke()
+    c.lineWidth=3
+    c.fillStyle='#ddd'
+    for(let i=-3;i<=3;i++)c.fillRect(i*23,-36,3,63)
+    print('GOLDEN',0,42,34,193,'#f9ca42')
+    print('RACQUET',0,112,76,284,'#ffbd24')
+    c.fillStyle='#eee';c.fill(new Path2D('M-140 122H120L-61 224L-15 153L-95 167L-30 132Z'))
+  }else if(kit.afc&&front){
+    print('56',-89,-10,53,74)
+    print('AFC',0,102,106,245)
+    print('✦',100,-12,55,60)
+  }else if(kit.afc){
+    print('CAMACHO',0,-10,47,252,'#101a34')
+    print('56',0,178,202,269,'#0a1733')
+    print('ATENEO FUTSAL CLUB',0,237,25,235,'#17233a')
+    c.fillStyle='#152347'
+    for(const side of [-1,1])c.fillRect(side*157-10,130,19,300)
   }
   c.restore()
 }

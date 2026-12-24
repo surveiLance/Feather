@@ -23,7 +23,7 @@ try{
   await page.waitForSelector('#welcome:visible')
   await page.evaluate(()=>document.fonts.ready)
   await shot('welcome')
-  assert.equal(await page.isVisible('#friends'),false)
+  assert.equal(await page.isVisible('#friends'),true)
   await press('Enter')
   await state('practice')
   await shot('move')

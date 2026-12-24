@@ -8,7 +8,7 @@ const controls=new Set([...Object.keys(keys),'w','a','s','d',' ','shift'])
 // Both athletes run in their own near-court coordinates. Only the receiver
 // advances collision physics. The hitter remains free to recover.
 export class Duel{
-  constructor(stamina=true){
+  constructor(stamina=true,beginner=false){
     this.score=[0,0]
     this.server=0
     this.input=[new Set(),new Set()]
@@ -19,6 +19,7 @@ export class Duel{
         this.events[1-i].push([kind,power,true,shot,-x,y,jump])
       })
       g.stamina=stamina
+      g.beginner=beginner
       g.duel=true
       return g
     })
@@ -122,7 +123,7 @@ export class Duel{
     const athlete=a=>({...a,level:undefined,feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
     return {player:athlete(g.player),bot:athlete(this.games[1-i].player),clock:g.clock,
       phase:g.phase,p:g.p,trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
-      stamina:g.stamina,landing:g.phase==='incoming'?g.path.at(-1):undefined,
+      stamina:g.stamina,beginner:g.beginner,landing:g.phase==='incoming'?g.path.at(-1):undefined,
       spot:g.spot,netOnly:g.netOnly,serviceKey:g.serviceKey,charge:g.charge,fault:g.fault,energy:g.energy,
       shot:g.shot,aim:g.aim,guide:g.guide,locked:g.locked,moving:g.moving,putaway:g.putaway,
       stroke:g.stroke,lastShot:g.lastShot,feedback:g.feedback,speed:g.speed,

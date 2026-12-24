@@ -1,20 +1,28 @@
 # Feather
 
-A keyboard and touch badminton game with singles to 21, continuous rallies, configurable practice feeds and local network matches.
+A keyboard and touch badminton game with singles to 21, continuous rallies, configurable practice feeds and invite matches over Supabase Realtime or a local network.
 
 ## Playing on a phone or tablet
 
-Turn your phone sideways for the clearest view. Use the left stick to move. Tap a shot on the right to prepare it, or hold it and steer with the stick to aim. Swipe up from Smash for a jump smash. When serving, hold Short or High and release in green. Pause to access Restart.
+Turn your phone sideways or tap **Landscape** in portrait. Use the fullscreen icon to expand the court. Browsers without native fullscreen get a compact view instead. Use the left stick to move. Tap a shot on the right to prepare it, or hold it and steer with the stick to aim. Swipe up from Smash for a jump smash. When serving, hold Short or High and release in green. Pause to access Restart.
 
 Open **Setup → Controls → Touch** to change the size, opacity and position of the pads. Automatic enables them on touch devices. Choose Always on to try the layout with a mouse, or Off to use only a keyboard. Optional movement assist runs toward contact while you hold a shot in solo play. It starts off and does not apply to the tutorial or local multiplayer.
 
 ## First time on court
 
+Choose **Beginner** to tap a shot, let your player chase it and steer with a brief direction. **Advanced** keeps manual positioning and hold-to-aim controls. Change styles under **Setup → Controls**. Both players in a friend match use the host’s style and stamina setting.
+
 Choose the tutorial on your first visit or select **Tutorial** in the header to replay it. Seven drills cover movement, serve timing, aiming a clear, drops, drives, chasing a net shot and smashing. The prompts use your saved controls. Press Enter after each attempt to continue or try again, R to repeat a drill, or Esc to leave.
 
 ## Deploy on Vercel
 
-Import the repository at its root with the **Other** preset. The included `vercel.json` runs `npm run build` and serves `dist/`. No secrets or database are needed. Testers can play solo on the deployment URL. The static build uses drawn faces and hides the local Friends button. Friends rooms depend on the running Node server described below.
+Import the repository at its root with the **Other** preset. The included `vercel.json` runs `npm run build` and serves `dist/`. The static build bundles the Realtime client separately and loads it when you connect. The project URL and browser publishable key are in `public/online-config.js`. Never use a secret or service-role key here.
+
+## Play over the internet
+
+On the deployed site select **Friends → Create room → Copy link**. Share the invite privately. Your friend opens the link and taps **Join room**. Both players select **Ready to play**. Keep the host tab in the foreground throughout the match.
+
+The host browser runs the simulation and score. Supabase Realtime Broadcast carries controls and snapshots. Rooms use unlisted, randomly generated channel names. Anyone with the link can access the public channel. Use this for casual games with trusted friends. There is no login, persistent match history or dedicated authoritative server. A disconnect ends the room. Traffic counts toward the configured Supabase project’s Realtime and bandwidth quotas.
 
 To preview the static build locally, run `npm ci`, `npm run build` and `python3 -m http.server 8080 --bind 127.0.0.1 --directory dist`.
 
@@ -24,13 +32,13 @@ Run `npm ci` and `npm start`, then open http://127.0.0.1:5173.
 
 Press Enter to start a rally against the computer. B cycles Rally, Footwork, Game to 21 and Shot practice. R restarts, P pauses, M toggles sound, T cycles playback speed, and F toggles fullscreen.
 
-## Play with a friend
+## Local network games
 
 Run `npm start` and open http://127.0.0.1:5173 on the host. Select **Friends → Create room**, copy the invite link, and share it privately with a friend on the same trusted Wi-Fi. They open the link and select **Join room**. Both choose **Ready to play**. The host serves first. Select Rematch on both screens after the game. Keep the server running and the host tab open.
 
 The Node server runs each two-player game in memory over WebSockets. It accepts controls from the two seats and computes shuttle flight, movement, and scoring. Each player sees their own end of the court. If either player disconnects, the room closes. Unstarted rooms expire after 15 minutes. A local-only session can be started with `LOCAL_ONLY=1 npm start`.
 
-The server listens on localhost and the first available private IPv4 interface. The invite link allows access to the game assets for the room, including the court sounds. The original team image is only served via localhost. Guests see drawn faces. This is a trusted LAN test using HTTP, with no public hosting or internet relay. If Wi-Fi changes, restart the server and share a new link.
+The server listens on localhost and the first available private IPv4 interface. The invite link allows access to the game assets for the room, including the court sounds. The original team image is only served via localhost. This is a trusted LAN test using HTTP, with no public hosting or internet relay. If Wi-Fi changes, restart the server and share a new link.
 
 ## Setup
 
@@ -46,7 +54,7 @@ Click the mode beside the Feather logo or open **Setup → Game**. Choose Easy, 
 
 Open **Setup** or press Esc. **Players** lets you select a skin for yourself and your opponent. **Controls** lets you reassign the four shots, movement and jump. Click a key and press its replacement. Two actions swap if the key is already taken. Reset keys restores the defaults. Select **Apply changes** to save both tabs in the current browser.
 
-A private, optional portrait texture at `public/team.png` is ignored by Git and excluded from the static build. A fresh checkout uses drawn faces.
+The public game includes three masked head textures in `public/faces.png`. The private original team photo is excluded from Git and the static build.
 
 ## How to play
 
@@ -89,4 +97,4 @@ To reproduce the edits with Python 3 and FFmpeg, run `python3 tools/trim_court.p
 
 ### Checks
 
-Run `npm test` for simulation checks. With Google Chrome installed, run `npm run build` followed by `node test/tutorial.js` and `node test/mobile.js` to play through the static build with keyboard and touch controls. With the server running and Google Chrome installed, use `node test/friends.js` for a two-browser multiplayer rally, `node test/modes.js` for practice and scoring, `node test/smoke.js` for keyboard and audio checks, `node test/setup.js` to test saved controls and skins, and `node test/poses.js` for a contact sheet in /private/tmp/strokes.jpg.
+Run `npm test` for simulation checks. With Google Chrome installed, run `npm run build` followed by `node test/tutorial.js`, `node test/mobile.js` and `node test/beginner.js` to check keyboard, touch and beginner controls. Run `node test/online.js` for a live two-browser Supabase rally. With the server running and Google Chrome installed, use `node test/friends.js` for a two-browser multiplayer rally, `node test/modes.js` for practice and scoring, `node test/smoke.js` for keyboard and audio checks, `node test/setup.js` to test saved controls and skins, and `node test/poses.js` for a contact sheet in /private/tmp/strokes.jpg.

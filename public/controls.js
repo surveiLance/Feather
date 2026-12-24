@@ -18,9 +18,10 @@ export const aidDefaults={stamina:true,landing:false,stance:true,aim:true,height
 export const touchDefaults={mode:'auto',assist:false,size:100,opacity:92,inset:18,lift:14}
 export const touchRanges={size:[80,125],opacity:[35,100],inset:[4,64],lift:[0,70]}
 export function readPreferences(){
-  const result={bindings:defaults(),skins:[1,2],aids:{...aidDefaults},touch:{...touchDefaults}}
+  const result={beginner:false,bindings:defaults(),skins:[1,2],aids:{...aidDefaults},touch:{...touchDefaults}}
   try{
-    const {bindings,skins,aids,touch}=JSON.parse(localStorage.getItem('feather.prefs')||'{}')
+    const {bindings,skins,aids,touch,beginner}=JSON.parse(localStorage.getItem('feather.prefs')||'{}')
+    result.beginner=beginner===true
     if(['auto','on','off'].includes(touch?.mode))result.touch.mode=touch.mode
     if(typeof touch?.assist==='boolean')result.touch.assist=touch.assist
     for(const [key,[lo,hi]] of Object.entries(touchRanges)){

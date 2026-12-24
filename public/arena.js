@@ -33,7 +33,7 @@ function gradient(g,...colors){
 }
 export function resize(canvas){
   const ratio=Math.min(devicePixelRatio,2,2400/innerWidth)
-  W=canvas.width=Math.round(innerWidth*ratio)
+  W=canvas.width=Math.round(canvas.clientWidth*ratio)
   H=canvas.height=Math.round(canvas.clientHeight*ratio)
   pad=Math.ceil(H*.2)
   scale=Math.min(H,W*.85)
@@ -152,6 +152,13 @@ export function draw(c,game){
       }
     }
     if(aids.stance)ring(c,game.guide.x,game.guide.z,'#dcff61',.31)
+    if(game.aimDrill){
+      const start=project(0,.05,-4.5),end=project(2.28,.05,-5.9)
+      const r=scale*.014
+      line(c,[start,end],'#ffda6d',scale*.004)
+      line(c,[[end[0]-r*1.4,end[1]-r*.65],end,[end[0]-r,end[1]+r]],'#ffda6d',scale*.004)
+      ring(c,2.28,-5.9,'#ffda6d',.38)
+    }
     if(aids.aim&&game.shot!==null){
       const targetX=game.aim.x?game.aim.x*2.28:(game.spot?.x??game.guide.x)
       const targetZ=game.netOnly&&game.shot===2?.78:[5.9,5.2,1.65,4.2][game.shot]

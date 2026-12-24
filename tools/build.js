@@ -18,10 +18,13 @@ for(const [name,src] of Object.entries(files)){
   await copyFile(join(root,'node_modules',src),join(out,name))
 }
 for(const name of await readdir(join(root,'public'))){
-  if(name==='stands.png'||/\.(js|css|wav)$/.test(name)){
+  if(name==='faces.png'||name==='stands.png'||/\.(js|css|wav)$/.test(name)){
     await copyFile(join(root,'public',name),join(out,name))
   }
 }
+const {build}=await import('esbuild')
+await build({entryPoints:[join(root,'online.js')],bundle:true,format:'esm',platform:'browser',minify:true,
+  outfile:join(out,'remote.js'),legalComments:'eof'})
 const html=await readFile(join(root,'public/index.html'),'utf8')
 await writeFile(join(out,'index.html'),html.replace('<html lang="en">','<html lang="en" data-static>'))
 console.log('Feather static build ready in dist/')

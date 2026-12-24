@@ -68,6 +68,8 @@ export function pose(a,time){
   const [leftLift,rightLift]=a.feet?.map(f=>f.lift)||[0,0]
   const lift=Math.max(leftLift,rightLift)
   const stride=clamp((rightLift-leftLift)*6,-1,1)*speed*(1-wind)*(1-release)
+  const travel=clamp(a.vx/5.6,-1,1)*(1-wind)*(1-release)*(1-lunge)
+  const push=stride*(1-.55*Math.abs(travel))
   const kick=exchange*Math.sin(Math.PI*clamp((seconds+.044)/.23))
   const split=splitPose(a.split)
   const turn=a.turn||0, escape=Math.abs(turn)
@@ -82,10 +84,10 @@ export function pose(a,time){
   const reach=release*(1-.7*low)
   const unwind=power*follow*(1-2*back)
   const hipPrep=wind*(1-ease(clamp(weight/.76)))*(remaining?0:1)
-  const hipYaw=(.06-.31*cross+.41*hipPrep*(1-2*back)-.38*unwind-.51*back*reach-.16*stride-.22*kick)*(1-escape)-turn*1.98
-  const rotation=(.14-.38*cross+.98*prep*(1-2*back)-1.40*back*reach-1.04*unwind+.23*stride-.32*kick)*(1-escape)-2.52*turn
-  const shift=.086*prep*(1-2*back)-.068*unwind+.084*side*lunge+.011*a.vx-.05*land-.062*kick-.029*stride
-  const roll=(.204*reach-.145*prep-.178*unwind)*(1-.54*back)+.108*kick
+  const hipYaw=(.06-.31*cross+.41*hipPrep*(1-2*back)-.38*unwind-.51*back*reach-.22*push-.18*travel-.22*kick)*(1-escape)-turn*1.98
+  const rotation=(.14-.38*cross+.98*prep*(1-2*back)-1.40*back*reach-1.04*unwind+.31*push-.24*travel-.32*kick)*(1-escape)-2.52*turn
+  const shift=.086*prep*(1-2*back)-.068*unwind+.084*side*lunge+.011*a.vx-.05*land-.062*kick-.036*push
+  const roll=(.204*reach-.145*prep-.178*unwind)*(1-.54*back)+.108*kick+.078*push-.085*travel
   const flex=.146+.064*defense+.099*speed+.105*split.load+.17*lunge+.08*low-.22*prep+.191*power*follow
   const lean=shift+.11*cross+side*lunge*.11+a.vx*.02+(.16*stretch+.154*back*release+.07*prep)*(1-2*back)-.105*unwind-.057*reach*(1-back)-.135*kick
   const depth=-flex*Math.cos(turn*2.52)
@@ -94,7 +96,7 @@ export function pose(a,time){
   const arm=i=>[lean+i*.179*Math.cos(rotation),shoulder+i*roll*.39,depth+i*.179*Math.sin(rotation)]
   const right=arm(1),left=arm(-1)
 
-  const ready=[lean+.54-.64*cross,shoulder+.215-.11*speed-.34*defense,-.74+.145*stride-.14*defense]
+  const ready=[lean+.54-.64*cross,shoulder+.215-.11*speed-.34*defense,-.74+.205*push-.14*defense]
   const base=1-(a.low||0)
   const overhead=extension?base+(clamp((extension[1]-1.48)/.62)-base)*ease(clamp(weight*2)):base
   const highTip=mix([.55,shoulder+.62,.35],[-.37,shoulder+.435,-.45],back)
@@ -104,7 +106,7 @@ export function pose(a,time){
   let tip=mix(ready,takeback,wind)
   // Guide the grip through the stroke independently of the string bed.
   // In particular, the wrist stays in front as the head crosses the body.
-  const guard=[lean+.35-.31*cross,shoulder-.23-.04*speed,depth-.37+.12*stride-.09*defense]
+  const guard=[lean+.35-.31*cross,shoulder-.23-.04*speed,depth-.37+.17*push-.09*defense]
   const highWrist=mix([.395,shoulder+.152,.095],[-.29,shoulder+.045,-.445],back)
   const sideWrist=mix([.45,shoulder-.17,-.17],[-.305+.255*cross,shoulder-.16,-.415-.31*cross],back)
   const coil=mix(mix(sideWrist,highWrist,overhead),[-.34*turn,shoulder-.135,.455],escape)
@@ -176,7 +178,7 @@ export function pose(a,time){
   const freeHand=mix([lean-.28,shoulder-.30,-.565],[-.21,shoulder+.385-.49*(a.low||0),-.57],prep*(1-back))
   freeHand[0]+=.67*cross
   freeHand[2]+=.29*cross
-  freeHand[2]+=.96*escape+.25*follow+.48*lunge-.17*stride+.31*kick
+  freeHand[2]+=.96*escape+.25*follow+.48*lunge-.23*push+.31*kick
   freeHand[0]-=.22*lunge+.12*land+.21*kick
   freeHand[1]+=.15*land+.14*lunge
   freeHand[0]-=.17*follow+.14*back

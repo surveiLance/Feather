@@ -293,6 +293,19 @@ export class Practice{
     }
     let path=short?touchShot(start,{x:targetX,z:targetZ},this.level===levels.Easy?1.12:.2):plan({rise},targetX,targetZ,1,start)
     while(path.at(-1).net&&rise<15)path=plan({rise:++rise},targetX,targetZ,1,start)
+    // A late pickup close to the tape cannot always be lifted to the baseline.
+    // Offer a reachable straight reply instead of forcing a crosscourt winner.
+    if(!opening&&this.rally&&path.at(-1).net&&from.z> -1.5){
+      targetX=clamp(from.x*.78,-1.9,1.9)
+      for(const depth of [3.9,2.7,1.7]){
+        path=plan({rise:8.6},targetX,depth,1,start)
+        if(!path.at(-1).net)break
+      }
+      attack=false
+      short=path.at(-1).z<3
+      rise=8.6
+      pace=1.03
+    }
     bot.stroke=attack?3:short?2:rise<6?1:0
     this.player.receiving=attack||short||rise<5.5
     recordImpact(bot,this.clock)
@@ -322,7 +335,7 @@ export class Practice{
   }
   release(key){
     if(this.phase==='serve'&&this.serviceKey===key){this.launchServe();return}
-    if(this.shot!==null&&keys[key]===this.shot&&this.prep>=.13)this.locked=true
+    if(!this.beginner&&this.shot!==null&&keys[key]===this.shot&&this.prep>=.13)this.locked=true
   }
   press(key){
     if(this.phase==='ready' && (key==='enter'||key in keys))this.start()
@@ -331,6 +344,11 @@ export class Practice{
       return
     }
     if(this.fault&&this.phase!=='ready')return
+    if(this.beginner&&this.phase==='incoming'&&this.shot!==null){
+      // A short touch may begin and end between animation frames.
+      if(key==='a'||key==='d')this.aim.x=key==='a'?-1:1
+      if(!this.netOnly&&(key==='w'||key==='s'))this.aim.z=key==='w'?1:-1
+    }
     if(this.phase==='incoming'&&this.netOnly&&key!=='j'&&key!=='i')return
     if(key===' '&&!this.player.jump&&!this.player.vy)this.jumpRequested=true
     if(this.phase!=='incoming'||!(key in keys))return
@@ -372,7 +390,11 @@ export class Practice{
     }
     if(this.shot!==null){
       this.prep+=dt
-      if(!this.locked)this.aim={x,z:front&&z<0?0:-z}
+      if(this.beginner){
+        // A brief direction is enough. Centering the stick keeps the choice.
+        if(x)this.aim.x=x
+        if(z&&!front)this.aim.z=-z
+      }else if(!this.locked)this.aim={x,z:front&&z<0?0:-z}
       // Run to the shuttle after queueing a shot. In range, soften WASD
       // into small balance steps for aiming. Shift always keeps full speed.
       const guide=this.shot===1?this.driveGuide:this.shot===3&&this.putaway?this.putaway:this.guide
@@ -390,7 +412,7 @@ export class Practice{
         vx=clamp((this.guide.x-a.x)*10,-5.4,5.4)
         vz=clamp(approach*13,-7.55,3)
         this.moving=Math.abs(approach)>.5
-      }else if(this.moveAssist&&held&&!this.locked&&!input.has('shift')){
+      }else if((this.beginner||this.moveAssist&&held)&&!this.locked&&!input.has('shift')){
         // Give the stick to aiming while the player holds the stroke.
         // Keep the same acceleration and running speed as manual movement.
         const pace=Math.min(10,5.6/Math.max(.01,distance))

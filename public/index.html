@@ -18,6 +18,7 @@
 <div class="eyebrow">STAMINA <span id="energyText"></span></div>
 <div id="energyTrack" role="meter" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100"><div id="energyFill"></div></div></div><div class="eyebrow">LAUNCH SPEED</div><strong id="value">–</strong> km/h<div id="stroke"></div><div id="result" aria-live="polite">Ready</div></div>
 <div id="overlay" hidden>PAUSED</div>
+<div id="rotateTip"><span>Turn sideways for a wider court</span><button id="wide">Landscape</button><button id="dismissTip" aria-label="Dismiss">×</button></div>
 <div id="stick" aria-label="Movement and aim joystick" role="group">
   <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M44 13l6-6 6 6M44 87l6 6 6-6M13 44l-6 6 6 6M87 44l6 6-6 6"/></svg>
   <div id="thumb"></div>
@@ -52,6 +53,8 @@
     <div class="eyebrow">FEATHER &nbsp; / &nbsp; FIRST SESSION</div>
     <h1 id="welcomeTitle">LEARN TO PLAY</h1>
     <p>Take the near side of the court. Try a timed serve, aim your shots and chase down a drop in seven short drills.</p>
+    <div class="playStyle" id="welcomeStyle"><button>Beginner</button><button>Advanced</button></div>
+    <p id="welcomeHelp"></p>
     <button id="beginLesson">Start tutorial <kbd>Enter</kbd></button>
     <button id="skipWelcome">Skip to the game</button>
     <small id="welcomeNote">Keyboard required &nbsp;·&nbsp; Replay anytime from Tutorial</small>
@@ -61,6 +64,7 @@
   <div id="lessonProgress"></div>
   <div id="lessonCount" class="eyebrow"></div>
   <h2 id="lessonTitle"></h2>
+  <div id="aimLesson" hidden></div>
   <div id="lessonKeys"></div>
   <p id="lessonText" aria-live="polite"></p>
   <button id="lessonNext" hidden>Next lesson</button>
@@ -103,6 +107,8 @@
   <div id="roster"></div>
 </div>
 <div id="controls" hidden>
+  <div class="playStyle" id="setupStyle"><button>Beginner</button><button>Advanced</button></div>
+  <p id="styleHelp"></p>
   <div class="row"><div class="sides"><button id="keysTab">Keyboard</button><button id="touchTab">Touch</button></div><button id="resetTouch" hidden>Reset touch</button></div>
   <div id="touchOptions" hidden>
     <label>On-screen controls<select id="touchMode"><option value="auto">Automatic</option><option value="on">Always on</option><option value="off">Off</option></select></label>

@@ -4,7 +4,7 @@ import {zones} from './service.js'
 import {friends,lobby} from './friends.js'
 import {modes} from './modes.js'
 import {actionFor,keyLabel,preferences} from './controls.js'
-import {openSettings,settings,setupKey,rules,saveRules} from './setup.js'
+import {playStyle,openSettings,settings,setupKey,rules,saveRules} from './setup.js'
 import {unlock,sound,mute} from './court-audio.js'
 import {shots,dt} from './physics.js'
 import {ready,resize,draw} from './arena.js'
@@ -12,11 +12,15 @@ import {Practice,keys} from './practice.js'
 const $=id=>document.getElementById(id)
 const court=$('arena'),ctx=court.getContext('2d')
 applyTouch()
-$('full').hidden=!document.fullscreenEnabled
+$('full').hidden=false
 const speeds=[.85,1,1.15,.5,.7]
 const input=new Set()
 let speed=0,paused=false,last=0,accumulator=0,game=createGame()
 const buttons=[]
+playStyle('welcomeStyle','welcomeHelp',preferences,()=>{
+  game.beginner=preferences.beginner
+  try{localStorage.setItem('feather.prefs',JSON.stringify(preferences))}catch{}
+})
 let solo,saved
 const coach=tutorial({
   input,sound,unlock,
@@ -78,6 +82,7 @@ function createGame(){
   $('mode').firstChild.textContent=modes[rules.mode]+' '
   const next=new Practice(rules.mode==='rally',sound,rules)
   next.stamina=preferences.aids.stamina
+  next.beginner=preferences.beginner
   next.moveAssist=touchEnabled()&&preferences.touch.assist
   return next
 }
@@ -139,6 +144,7 @@ settings.addEventListener('apply',()=>{
   touch.reset()
   applyTouch()
   resize(court)
+  game.beginner=preferences.beginner
   game.moveAssist=touchEnabled()&&preferences.touch.assist
   game.stamina=preferences.aids.stamina
   if(!game.stamina)game.energy=100
@@ -166,13 +172,41 @@ $('speed').onclick=()=>{
   $('speed').textContent=speeds[speed]+'×'
 }
 $('pause').onclick=pause
-$('full').onclick=async()=>{
-  if(!document.fullscreenEnabled)return
-  try{
-    if(document.fullscreenElement)await document.exitFullscreen()
-    else await document.documentElement.requestFullscreen()
-  }catch{}
+function focusMode(on){
+  document.body.classList.toggle('focusPlay',on)
+  $('full').setAttribute('aria-label',on?'Exit full court':'Fullscreen')
+  resize(court)
 }
+async function expand(landscape){
+  if(landscape&&!document.fullscreenEnabled){document.body.classList.add('sideways');resize(court);return}
+  if(document.fullscreenElement){
+    if(!landscape){await document.exitFullscreen();return}
+  }else if(!landscape&&document.body.classList.contains('focusPlay')){focusMode(false);return}
+  else{
+    try{await document.documentElement.requestFullscreen()}
+    catch{focusMode(true)}
+  }
+  if(landscape){
+    focusMode(false)
+    try{await screen.orientation.lock('landscape')}
+    catch{
+      document.body.classList.add('sideways')
+      resize(court)
+    }
+  }
+}
+document.addEventListener('fullscreenchange',()=>{
+  if(!document.fullscreenElement){document.body.classList.remove('sideways');focusMode(false)}
+})
+$('full').onclick=()=>{
+  if(document.body.classList.contains('sideways')){
+    document.body.classList.remove('sideways')
+    if(document.fullscreenElement)document.exitFullscreen()
+    focusMode(false)
+  }else expand(false)
+}
+$('wide').onclick=()=>expand(true)
+$('dismissTip').onclick=()=>$('rotateTip').hidden=true
 function start(){
   if(room.active){if(game.phase==='over')room.rematch();return}
   if(paused)pause()
@@ -280,7 +314,13 @@ function hud(){
       (shot===2?'Net':'Clear')+'  ·  '+direction+(game.locked?'  ·  Aim locked':'  ·  '+keyLabel('a')+' / '+keyLabel('d')+' to aim')
   }
   if(game.fault&&['incoming','outgoing'].includes(phase))hint='Service fault  ·  '+game.fault
-  label('hint',touchEnabled()?touchHint(game,hint):hint)
+  if(touchEnabled())hint=touchHint(game,hint)
+  if(game.beginner&&phase==='incoming'&&!game.fault){
+    const controls=touchEnabled()?'stick':moveKeys()
+    hint=shot===null?(game.netOnly?'Tap Net or Clear':'Tap a shot')+' · Aim with '+controls:
+      shots[shot].name+' · '+['← Left','Straight','Right →'][aim.x+1]+' · '+['short','normal','deep'][aim.z+1]
+  }else if(game.beginner&&ready&&!over)hint='Tap a shot, then steer · Auto footwork on'
+  label('hint',hint)
   label('result',game.feedback)
   label('stroke',game.stroke?game.stroke+' · '+game.lastShot:'')
   label('value',game.speed)
