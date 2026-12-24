@@ -52,7 +52,7 @@ for(const [id,values] of [['formats',Object.keys(modes)],['levels',Object.keys(l
 }
 $('gameTab').onclick=()=>panel('game')
 const aids={
-  stamina:['Stamina','Smashes lose power below 54%. Below 30%, all returns can drift or hit the net.'],
+  stamina:['Stamina','Running and smashes use stamina. Below 54%, smashes weaken. Below 30%, returns can miss.'],
   landing:['Landing prediction','Blue cross where the incoming shuttle would land untouched.'],
   stance:['Footwork guide','Lime ring where you should stand to hit.'],
   aim:['Aim target','Gold rings show where you’re aiming your return.'],
@@ -108,10 +108,17 @@ for(const [i,kit] of kits.entries()){
   card.onclick=()=>{draft.skins[side]=i;showRoster()}
   $('roster').append(card)
   kitReady.then(()=>{
-    const ctx=card.querySelector('canvas').getContext('2d')
-    const a=athlete(0,0)
-    player(ctx,(x,y,z)=>[210+x*461,815-y*461+z*8],a,0,true,i,true)
+    drawPortrait(card.querySelector('canvas'),i)
   })
+}
+
+export function drawPortrait(canvas,index){
+  const ctx=canvas.getContext('2d')
+  ctx.clearRect(0,0,canvas.width,canvas.height)
+  ctx.save()
+  ctx.scale(canvas.width/420,canvas.width/420)
+  player(ctx,(x,y,z)=>[210+x*461,815-y*461+z*8],athlete(0,0),0,true,index,true)
+  ctx.restore()
 }
 
 export function playStyle(id,help,config,onChange){

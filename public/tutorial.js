@@ -3,7 +3,6 @@ import {Practice,keys} from './practice.js'
 import {keyLabel,actionFor,preferences} from './controls.js'
 
 const $=id=>document.getElementById(id)
-const seen='feather.tutorial.v1'
 const lessons=[
   {
     title:'Find your feet',keys:'wasd',
@@ -77,11 +76,7 @@ export function tutorial({input,sound,swap,restore,unlock}){
     return {...lessons[n],text,cue}
   }
   const active=()=>state!=='off'
-  function remember(){
-    try{localStorage.setItem(seen,'done')}catch{}
-  }
   function close(play=false){
-    remember()
     intro.close()
     if(!active())return
     state='off'
@@ -92,7 +87,6 @@ export function tutorial({input,sound,swap,restore,unlock}){
   }
   function load(n){
     intro.close()
-    remember()
     unlock()
     stage=n
     const lesson=lessonAt(n)
@@ -225,16 +219,8 @@ export function tutorial({input,sound,swap,restore,unlock}){
   $('lessonRetry').onclick=()=>load(stage)
   $('beginLesson').onclick=()=>load(0)
   $('skipWelcome').onclick=()=>close()
-  intro.oncancel=()=>remember()
   return {
     get active(){return active()},
-    welcome(){
-      try{if(localStorage.getItem(seen))return}catch{}
-      if(!$('lobby').open&&!location.hash.startsWith('#join=')&&!new URLSearchParams(location.search).has('join')){
-        intro.showModal()
-        $('beginLesson').focus()
-      }
-    },
     get intro(){return intro.open},
     open(){load(0)},
     step,press,update,

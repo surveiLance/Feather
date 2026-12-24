@@ -133,6 +133,8 @@ export class Practice{
     this.stamina=true
     this.energy=100
     this.rested=0
+    this.runDistance=0
+    this.stillTime=0
     this.shotList=rules.shots?.length?rules.shots:['Drop','Midcourt lift']
     this.level=levels[rules.level]||levels.Normal
     this.player=athlete(0,3.78)
@@ -222,7 +224,23 @@ export class Practice{
       if(!this.duel&&!fault)this.goal=intercept(this.path,this.bot)
     }
   }
-  recoverEnergy(){
+  recoverEnergy(distance=0,depth=0){
+    const live=this.phase==='incoming'||this.phase==='outgoing'||this.phase==='cover'
+    if(this.stamina&&live&&distance>dt*1.25){
+      this.stillTime=0
+      this.runDistance+=distance
+      // Allow a short adjustment before charging for sustained footwork.
+      const billable=Math.min(distance,this.runDistance-.4)
+      if(billable>0){
+        const cost=billable*(.34+.22*Math.abs(depth)/distance)
+        this.energy=Math.max(0,this.energy-cost)
+        this.rested=Math.min(this.rested,.32)
+        return
+      }
+    }else{
+      this.stillTime+=dt
+      if(!live||!this.stamina||this.stillTime>.15)this.runDistance=0
+    }
     this.rested+=dt
     if(this.rested>.58)this.energy=Math.min(100,this.energy+dt*(this.phase==='rest'?11:7))
   }
@@ -399,7 +417,6 @@ export class Practice{
   }
   move(input){
     const a=this.player
-    this.recoverEnergy()
     let x=axis(input,'d','a'),z=axis(input,'s','w')
     const norm=Math.max(1,Math.hypot(x,z))
     const front=this.phase==='incoming'&&this.netOnly
@@ -508,9 +525,11 @@ export class Practice{
       a.vx*=limit
       a.vz*=limit
     }
+    const fromX=a.x,fromZ=a.z
     a.x=clamp(a.x+a.vx*dt,-3.1,3.1)
     a.z=clamp(a.z+a.vz*dt,.55,6.85)
 
+    this.recoverEnergy(flying?0:Math.hypot(a.x-fromX,a.z-fromZ),a.z-fromZ)
     if(Math.abs(a.x)>=3.1)a.vx=0
     if(a.z<=.55||a.z>=6.85)a.vz=0
     const airborne=a.jump>0

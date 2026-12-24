@@ -45,6 +45,7 @@ try{
   await tap('#setupStyle button:last-child')
   await tap('#save')
   await phone.reload()
+  await phone.click('#skipWelcome')
   await phone.waitForSelector('#hit[data-ready=true]')
   assert.ok(await phone.isVisible('[data-shot=k]'))
   assert.equal(await phone.evaluate(()=>JSON.parse(localStorage.getItem('feather.prefs')).beginner),false)

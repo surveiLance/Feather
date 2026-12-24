@@ -2,15 +2,17 @@
 
 A keyboard and touch badminton game with singles and doubles to 21, continuous rallies, configurable practice feeds and invite matches over Supabase Realtime or a local network.
 
+On the home screen, choose a solo mode and difficulty, then select **Play solo**. Use **Multiplayer** to invite friends or add bots. **Choose character** opens the player roster. **Menu** pauses solo play and lets you resume the current game or start a new one.
+
 ## Playing on a phone or tablet
 
 Turn your phone sideways or tap **Landscape** in portrait. Use the fullscreen icon to expand the court. Browsers without native fullscreen get a compact view instead. Use the left stick to move. Tap a shot on the right to prepare it, or hold it and steer with the stick to aim. Swipe up from Smash for a jump smash. When serving, hold Short or High and release in green. Pause to access Restart.
 
-Open **Setup → Controls → Touch** to change the size, opacity and position of the pads. Automatic enables them on touch devices. Choose Always on to try the layout with a mouse, or Off to use only a keyboard. Optional movement assist runs toward contact while you hold a shot in solo play. It starts off and does not apply to the tutorial or local multiplayer.
+Open **Settings → Controls → Touch** to change the size, opacity and position of the pads. Automatic enables them on touch devices. Choose Always on to try the layout with a mouse, or Off to use only a keyboard. Optional movement assist runs toward contact while you hold a shot in solo play. It starts off and does not apply to the tutorial or local multiplayer.
 
 ## First time on court
 
-Choose **Beginner** for Drop, Clear and Smash. Tap Left, Center or Right before or after choosing a shot (A, S or D by default). Each return starts aimed down the middle. Footwork and depth are automatic. **Advanced** keeps manual positioning and hold-to-aim controls. Change styles under **Setup → Controls**. All players in a friend match use the host’s style and stamina setting.
+Choose **Beginner** for Drop, Clear and Smash. Tap Left, Center or Right before or after choosing a shot (A, S or D by default). Each return starts aimed down the middle. Footwork and depth are automatic. **Advanced** keeps manual positioning and hold-to-aim controls. Change styles under **Settings → Controls**. All players in a friend match use the host’s style and stamina setting.
 
 Choose the tutorial on your first visit or select **Tutorial** in the header to replay it. Seven drills cover movement, serve timing, aiming a clear, drops, drives (left placement in Beginner), chasing a net shot and smashing. The prompts use your saved controls. Press Enter after each attempt to continue or try again, R to repeat a drill, or Esc to leave.
 
@@ -20,7 +22,7 @@ Import the repository at its root with the **Other** preset. The included `verce
 
 ## Play over the internet
 
-On the deployed site select **Friends → Create room → Copy link**. Share the invite privately. Each friend opens the same link and taps **Join room**. Choose the teams before everyone selects **Ready to play**. Keep the host tab in the foreground throughout the match.
+On the deployed site select **Multiplayer → Create room → Copy link**. Share the invite privately. Each friend opens the same link and taps **Join room**. Choose the teams before everyone selects **Ready to play**. Keep the host tab in the foreground throughout the match.
 
 ### Teams and bots
 
@@ -40,7 +42,7 @@ Press Enter to start a rally against the computer. B cycles Rally, Footwork, Gam
 
 ## Local network games
 
-Run `npm start` and open http://127.0.0.1:5173 on the host. Select **Friends → Create room**, copy the invite link, and share it privately with a friend on the same trusted Wi-Fi. They open the link and select **Join room**. Choose teams and have all players select **Ready to play**. The host serves first. Select Rematch on all screens after the game. Keep the server running and the host tab open.
+Run `npm start` and open http://127.0.0.1:5173 on the host. Select **Multiplayer → Create room**, copy the invite link, and share it privately with a friend on the same trusted Wi-Fi. They open the link and select **Join room**. Choose teams and have all players select **Ready to play**. The host serves first. Select Rematch on all screens after the game. Keep the server running and the host tab open.
 
 The Node server runs each room in memory over WebSockets. It accepts controls from the human seats and computes shuttle flight, movement, and scoring. Each player sees their own end of the court. If a player disconnects, the room closes. Unstarted rooms expire after 15 minutes. A local-only session can be started with `LOCAL_ONLY=1 npm start`.
 
@@ -48,17 +50,17 @@ The server listens on localhost and the first available private IPv4 interface. 
 
 ## Setup
 
-Open **Setup → Assists** to adjust stamina and visual guides without restarting a rally. Turning stamina off removes both the meter and smash fatigue. In a local match the host sets stamina for everyone when creating the room. Visual settings stay personal.
+Open **Settings → Assists** to adjust stamina and visual guides without restarting a rally. Turning stamina off removes both the meter and smash fatigue. In a local match the host sets stamina for everyone when creating the room. Visual settings stay personal.
 
 The blue cross predicts where an untouched incoming shot will land. The lime ring shows where to stand and the gold rings show your aim. You can toggle each separately, along with the dotted height guide, live height in meters and flight trail. Landing prediction and numeric height start off. The tutorial uses the original guides and stamina for its drills, then restores your settings.
 
-Click the mode beside the Feather logo or open **Setup → Game**. Choose Easy, Normal or Hard. Easy slows incoming shots and gives the bot a shorter defensive reach. Changes to game options restart play and are saved locally.
+Click the mode beside the Feather logo or open **Settings → Game**. Choose Easy, Normal or Hard. Easy slows incoming shots and gives the bot a shorter defensive reach. Changes to game options restart play and are saved locally.
 
 - **Game to 21** plays one singles game against the bot. Every rally scores. Win by two, with a cap at 30. You serve first. Each point gives you about a second to keep moving, then the point winner serves. Enter starts a rematch.
 - **Shot practice** repeats the shots you select, alternating sides on each pass through the list. Try Drop and Midcourt lift to practice moving forward and attacking a short lift.
 - **Rally** keeps a return count. **Footwork** follows a fixed sequence of six targets.
 
-Open **Setup** or press Esc. **Players** lets you select a skin for yourself and your opponent. **Controls** lets you reassign the four shots, movement and jump. Click a key and press its replacement. Two actions swap if the key is already taken. Reset keys restores the defaults. Select **Apply changes** to save both tabs in the current browser.
+Open **Settings** or press Esc. **Players** lets you select a skin for yourself and your opponent. **Controls** lets you reassign the four shots, movement and jump. Click a key and press its replacement. Two actions swap if the key is already taken. Reset keys restores the defaults. Select **Apply changes** to save both tabs in the current browser.
 
 The public game includes three masked head textures in `public/faces.png`. The private original team photo is excluded from Git and the static build.
 
@@ -77,7 +79,7 @@ Move with WASD. The lime ring suggests a stance. The gold marker shows your inte
 
 Hold A or D to steer, or release both to hit straight. W aims deeper and S shorter. Tap L then Space to time a jump smash near the top of the jump. This also works with I for an overhead clear. Space alone jumps immediately. Sideways travel in the air is limited to about 0.59 m. Release the direction keys at contact for a short recovery shuffle toward base. Press a direction to take over immediately. You still have to cover the rest of the distance yourself.
 
-Use L to attack a loose midcourt return. A smash costs 33 stamina and a jump smash costs 43. Below 54%, a smash loses power. Below 30%, the meter turns red and a mishit can go wide, long or into the net. The risk increases with fatigue, poor contact, jumping and aiming wide. Aim toward center for a safer return. The shot uses your stamina at contact before deducting the new smash cost. Stamina recovers between attacks and while you move between points.
+Use L to attack a loose midcourt return. A smash costs 33 stamina and a jump smash costs 43. Below 54%, a smash loses power. Below 30%, the meter turns red and a mishit can go wide, long or into the net. The risk increases with fatigue, poor contact, jumping and aiming wide. Aim toward center for a safer return. The shot uses your stamina at contact before deducting the new smash cost. The first 40 cm of a run are free. Running costs 0.34 points per meter, plus 0.22 per meter of forward or backward movement. Slow down to recover. Between points you recover even while moving.
 
 On short net feeds you can only play J for a net return or I for a deep clear. W accelerates forward. Holding a shot helps close the last steps so A and D can aim independently. Shift overrides the assist for manual footwork. Against a smash, J blocks and I lifts.
 
@@ -103,4 +105,4 @@ To reproduce the edits with Python 3 and FFmpeg, run `python3 tools/trim_court.p
 
 ### Checks
 
-Run `npm test` for simulation checks. With Google Chrome installed, run `npm run build` followed by `node test/tutorial.js`, `node test/mobile.js` and `node test/beginner.js` to check keyboard, touch and beginner controls. Run `node test/online.js` for a live two-browser Supabase rally. Use `node test/teams.js` for two friends against bots, `THREE=1 node test/teams.js` for 2v1 and `FOUR=1 node test/teams.js` for four human seats. With the server running and Google Chrome installed, use `node test/friends.js` for a two-browser multiplayer rally, `node test/modes.js` for practice and scoring, `node test/smoke.js` for keyboard and audio checks, `node test/setup.js` to test saved controls and skins, and `node test/poses.js` for a contact sheet in /private/tmp/strokes.jpg.
+Run `npm test` for simulation checks. With Google Chrome installed, run `npm run build` followed by `node test/menu.js`, `node test/tutorial.js`, `node test/mobile.js` and `node test/beginner.js` to check keyboard, touch and beginner controls. Run `node test/online.js` for a live two-browser Supabase rally. Use `node test/teams.js` for two friends against bots, `THREE=1 node test/teams.js` for 2v1 and `FOUR=1 node test/teams.js` for four human seats. With the server running and Google Chrome installed, use `node test/friends.js` for a two-browser multiplayer rally, `node test/modes.js` for practice and scoring, `node test/smoke.js` for keyboard and audio checks, `node test/setup.js` to test saved controls and skins, and `node test/poses.js` for a contact sheet in /private/tmp/strokes.jpg.

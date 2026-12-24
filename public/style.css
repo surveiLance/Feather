@@ -128,19 +128,10 @@ button[hidden]{display:none}
 @media(max-width:850px),(max-height:650px){#energyBox{width:96px;margin-bottom:10px}#service{padding:7px 12px 11px}#hint{font-size:11px}}
 
 /* First session and on-court coaching */
-#welcome{width:min(458px,93vw);padding:0;background:#0b2132;color:white;border:1px solid #3f6075;border-radius:20px;box-shadow:0 28px 100px #0009;max-height:95dvh;touch-action:pan-y}
-#welcome::backdrop{background:#000f1c96;backdrop-filter:blur(4px)}
-.welcomeCourt{background:radial-gradient(ellipse at 50% 95%,#0d826b,transparent 72%),linear-gradient(175deg,#102f46,#0b2132)}
-.welcomeCourt svg{width:100%;display:block;max-height:21vh}
-.welcomeCopy{padding:23px 33px 25px;text-align:center}
-.welcomeCopy .eyebrow,#lessonCount{color:var(--lime)}
-#welcome h1{font:italic 48px/1 Sport;margin:9px 0 11px}
-#welcome p,#lessonText{color:#c3d6e3;font-size:15px;line-height:1.55;margin:0 0 20px}
-#beginLesson,#lessonNext{width:100%;background:var(--lime);font-weight:700;color:var(--ink)}
-#beginLesson:hover,#lessonNext:hover{background:#deff92}
-#beginLesson kbd{border-color:#16320e52}
-#skipWelcome{margin:4px auto 10px;font-size:14px}
-#welcome small{color:#9ab5c6;font-size:12px}
+#lessonCount{color:var(--lime)}
+#lessonText{color:#c3d6e3;font-size:15px;line-height:1.55;margin:0 0 20px}
+#lessonNext{width:100%;background:var(--lime);font-weight:700;color:var(--ink)}
+#lessonNext:hover{background:#deff92}
 #welcome button:focus-visible,#lesson button:focus-visible{outline:2px solid white;outline-offset:3px}
 #lessonExit{display:none}
 .learning #lessonExit{display:flex;position:absolute;right:3%;top:24px;background:#0a1b2dd9;border:1px solid #ffffff48}
@@ -163,7 +154,7 @@ body.learning:has(#lesson[data-step="7"]) #stats{display:block;left:auto;right:4
 .lessonNav button{padding:0 5px;height:30px;color:#b7cdda;font-size:13px}
 @media(max-width:1150px){#learn span{display:none}#lesson{padding:14px}#lessonText{font-size:14px}}
 @media(max-width:930px){#lesson{width:29vw;left:1%;padding:12px}#lesson h2{font-size:27px}#lessonText{font-size:13px}#lessonKeys kbd{min-width:24px;padding:4px}#lessonKeys{gap:4px}.learning #lessonExit{top:9px}}
-@media(max-width:680px),(max-height:500px){#lesson{left:2%;top:55px;width:96%;transform:none;padding:10px}#lessonProgress,#lessonCount,#lessonKeys,body.learning #stats{display:none!important}#lesson h2{font-size:21px;margin:0 0 5px}#lessonText{font-size:12px;margin:0;line-height:1.35}.lessonNav{position:absolute;top:2px;right:8px;margin:0;padding:0;border:none}#lessonNext{height:30px;margin-top:6px}#welcome h1{font-size:34px}.welcomeCopy{padding:14px 19px}}
+@media(max-width:680px),(max-height:500px){#lesson{left:2%;top:55px;width:96%;transform:none;padding:10px}#lessonProgress,#lessonCount,#lessonKeys,body.learning #stats{display:none!important}#lesson h2{font-size:21px;margin:0 0 5px}#lessonText{font-size:12px;margin:0;line-height:1.35}.lessonNav{position:absolute;top:2px;right:8px;margin:0;padding:0;border:none}#lessonNext{height:30px;margin-top:6px}}
 
 #resetAids{height:32px;font-size:13px;color:var(--lime);padding:0 8px}
 #switches{margin-top:8px}
@@ -224,14 +215,9 @@ body.learning:has(#lesson[data-step="7"]) #stats{display:block;left:auto;right:4
 .touch .lessonNav{position:static;margin:3px 0 0;padding:0}
 .touch .lessonNav button{font-size:12px}
 .touch #lessonNext{height:33px;margin-top:4px}
-.touch #welcome,.touch #welcome *,.touch #lobby,.touch #lobby *{touch-action:pan-y}
-.touch #welcome{max-height:92dvh;overflow:auto}
+#welcome,#welcome *,.touch #lobby,.touch #lobby *{touch-action:pan-y}
 .touch #lobby{max-height:92dvh;overflow:auto}
 @media(orientation:landscape) and (max-height:500px){
-  .touch .welcomeCourt{display:none}
-  .touch #welcome h1{font-size:34px}
-  .touch .welcomeCopy{padding:14px 25px}
-  .touch #welcome p{margin-bottom:10px;font-size:14px}
   .touch #lesson{padding:7px 10px;width:min(29vw,300px)}
   .touch #stats{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 5px;width:151px;line-height:1.25}
   .touch #stats>#energyBox{width:100%;margin-bottom:4px}
@@ -281,8 +267,7 @@ body.learning:has(#lesson[data-step="7"]) #stats{display:block;left:auto;right:4
 .playStyle{display:flex;gap:4px;padding:4px;border-radius:12px;background:#041827}
 .playStyle button{flex:1;height:34px;color:#bdcdd9}
 .playStyle button[aria-pressed=true]{color:var(--lime);background:#223f41;box-shadow:inset 0 0 0 1px #bcf94a75}
-#welcome #welcomeHelp,#styleHelp{color:#bed3e1;margin:7px 0 14px;font-size:13px;line-height:1.4}
-#welcomeStyle{margin-top:10px}
+#styleHelp{color:#bed3e1;margin:7px 0 14px;font-size:13px;line-height:1.4}
 #aimLesson:not([hidden]){display:grid;grid-template-columns:repeat(3,30px) 20px auto;gap:3px;align-items:center;width:max-content;margin:6px 0}
 #aimLesson span{min-width:26px;padding:5px;text-align:center;background:#203a51;border:1px solid #54728a;border-radius:6px;font-size:13px}
 #aimLesson span:first-child{grid-column:2;grid-row:1}
@@ -296,18 +281,12 @@ body.learning:has(#lesson[data-step="7"]) #stats{display:block;left:auto;right:4
 #lesson[data-step="3"] #lessonKeys{display:none}
 #rotateTip{display:none}
 .touch #full:not([hidden]){display:flex}
-.touch.focusPlay header nav>:not(#full):not(#pause),.focusPlay .brand,.focusPlay #mode{display:none}
+.touch.focusPlay header nav>:not(#full):not(#pause):not(#menu),.focusPlay .brand,.focusPlay #mode{display:none}
 .touch.focusPlay #stats{display:none}
 .touch #lesson[data-step="3"][data-state=practice]{max-height:calc(100dvh - 55px - env(safe-area-inset-top))}
 @media(max-height:500px) and (orientation:landscape){
   .touch #lesson[data-step="3"][data-state=practice]{overflow:visible}
   .touch #aimLesson:not([hidden]){position:absolute;top:0;right:calc(100% - 96vw);background:#061927ec;border-radius:9px;padding:6px}
-  .touch #welcome{width:min(92vw,740px)}
-  .touch .welcomeCopy{display:grid;grid-template-columns:1fr 1fr;column-gap:22px;align-items:center}
-  .touch .welcomeCopy .eyebrow,.touch #welcome h1,.touch #welcome p:first-of-type{grid-column:1}
-  .touch #welcomeStyle{grid-area:1/2/3/3}
-  .touch #welcomeHelp{grid-area:3/2}
-  .touch #welcomeNote{grid-column:1/-1}
 }
 @media(orientation:portrait){
   .touch:not(.sideways):not(.learning):not(.focusPlay) #rotateTip:not([hidden]){display:flex;align-items:center;justify-content:center;gap:6px;position:fixed;top:calc(51px + env(safe-area-inset-top));right:6px;background:#071c2df0;padding:2px 6px;border-radius:10px;font-size:11px;z-index:1}
@@ -371,3 +350,77 @@ body.learning:has(#lesson[data-step="7"]) #stats{display:block;left:auto;right:4
 @media(max-height:510px){#lobby:has(#waiting:not([hidden])){width:min(94vw,790px);padding:14px}
 #waiting:not([hidden]){display:grid;grid-template-columns:40% 58%;gap:5px 2%}
 #teams{grid-area:1/2/7/3}#inviteRow:not([hidden]){margin:4px 0}#teamNote{margin:3px 0}#courtFormat{margin:0}#lobby h1{font-size:23px}#roomStatus{margin:2px 0 8px}.seat{min-height:0;padding:6px}.seat span{margin-bottom:3px}}
+
+/* Home and mid-game menu */
+body:has(#welcome[open])>:is(header,footer,#stats,#stick,#overlay,#rotateTip){opacity:0}
+#menu{color:var(--lime)}
+#menu:disabled{display:none}
+#welcome{width:min(880px,94vw);max-width:96vw;max-height:95dvh;padding:0;background:#0b2132;color:white;border:1px solid #456477;border-radius:22px;box-shadow:0 28px 100px #0009;overflow:auto}
+#welcome[open]{display:grid;grid-template-columns:42% 58%}
+#welcome::backdrop{background:#021220a8;backdrop-filter:blur(6px)}
+.locker{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;flex-direction:column;justify-content:space-between;padding:29px 18px;background:repeating-linear-gradient(123deg,transparent 0 51px,#bcfff30e 52px 54px),radial-gradient(ellipse at 50% 54%,#38bc99,#0a6664 58%,#054153)}
+.locker:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 56%,#021822f7);z-index:-1}
+#welcomeTitle{display:flex;align-items:center;gap:8px;font:italic 58px/1 Sport;margin:0}
+#welcomeTitle svg{color:var(--lime)}
+#portrait{position:absolute;bottom:-1%;height:81%;width:auto;z-index:-2;filter:drop-shadow(6px 5px 14px #021e3045)}
+.kitChoice{display:grid;justify-items:center;gap:12px}
+#kitName{font-size:19px;font-weight:bold;text-shadow:0 2px 6px #001421}
+#chooseKit{background:#092234db;border:1px solid #bfe6ee96}
+.homeActions{padding:32px 36px;display:grid;gap:13px;align-content:center}
+#skipWelcome{position:absolute;right:10px;top:10px;font-size:27px;color:#c2d9e4;width:40px;height:40px}
+.homeActions h2{margin:0 0 6px;font:italic 42px/1 Sport;text-transform:uppercase}
+.homePair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.homePair label,.controlTitle{font-size:14px;color:#c4d8e6}
+.homePair select,.homePair button,#multi,#resumeSolo{background:#18364b;color:white;border:1px solid #385469;border-radius:10px}
+.homePair select{display:block;margin-top:6px;width:100%;height:42px;padding:0 9px;font:16px Grotesk;cursor:pointer;color-scheme:dark}
+.homePair select:disabled{opacity:.5}
+#playSolo,#multi,#resumeSolo{font-weight:bold;font-size:18px;height:54px}
+#playSolo,#resumeSolo:not([hidden]){background:var(--lime);color:var(--ink)}
+#welcome:has(#resumeSolo:not([hidden])) #playSolo{background:#224356;color:white}
+#multi{justify-content:flex-start;height:72px;text-align:left;gap:15px;background:#0a444b;border-color:#297579}
+#multi svg:first-child{width:25px;height:25px;color:#77f6da;flex:none}
+#multi svg:last-child{margin-left:auto}
+#multi small{display:block;font-size:13px;color:#b6e9e6;font-weight:400;margin-top:2px}
+#chooseKit:hover,.homePair button:hover,#playSolo:hover,#resumeSolo:hover,#multi:hover{filter:brightness(1.18)}
+.controlTitle{display:flex;justify-content:space-between;border-top:1px solid #314c60;padding-top:16px;margin-top:6px}
+.controlTitle small{color:#a5c0d2}
+#welcomeHelp{font-size:13px;color:#aec8d8;line-height:1.4;min-height:2.8em;margin:-5px 0 0}
+@media(max-width:800px),(max-height:610px){
+  .homeActions{padding:18px;gap:9px}
+  .homeActions h2{font-size:32px}
+  #welcomeTitle{font-size:42px}
+  .locker{padding:22px 8px}
+  #multi{padding:0 10px;gap:8px}
+  #multi small{font-size:12px}
+  #skipWelcome{top:3px;right:4px}
+}
+@media(max-width:640px) and (orientation:portrait){
+  #welcome[open]{grid-template-columns:100%}
+  .locker{height:clamp(140px,23dvh,216px);align-items:flex-start;padding:18px}
+  #portrait{height:104%;right:-4%;bottom:-6%}
+  #welcomeTitle{font-size:36px;gap:3px}
+  #welcomeTitle svg{width:30px}
+  #skipWelcome{background:#041821b8;border-radius:50%;height:32px;width:32px}
+  #chooseKit{font-size:13px;padding:0 9px;height:40px;gap:5px}
+  .kitChoice{gap:7px;justify-items:start}
+  #kitName{font-size:15px}
+  .homeActions h2{display:none}
+}
+@media(max-height:500px) and (orientation:landscape){
+  #welcome[open]{grid-template-columns:38% 62%}
+  .homeActions{padding:10px 16px;gap:6px}
+  .homeActions h2,.controlTitle{display:none}
+  #skipWelcome{right:auto;left:2px;top:2px}
+  #playSolo,#resumeSolo,.homePair button,.homePair select,#welcomeStyle button{height:36px}
+  .homePair select{margin-top:2px}
+  #multi{height:50px}
+  #welcomeHelp{font-size:12px;min-height:0;margin:0}
+  #welcomeTitle{font-size:32px}
+  .locker{padding:12px 4px}
+  .kitChoice{gap:4px}
+  #chooseKit{height:38px;font-size:14px}
+}
+@media(max-width:650px){
+  .touch:not(.sideways) #mode,.touch:not(.sideways) #friends:has(+ #setup:enabled),.touch:not(.sideways) .brand{display:none}
+  .touch:not(.sideways) nav{margin:auto}
+}

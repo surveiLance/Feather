@@ -3,9 +3,10 @@ import {applyTouch,touchControls,touchEnabled,touchHint} from './touch.js'
 import {tutorial} from './tutorial.js'
 import {zones} from './service.js'
 import {friends,lobby} from './friends.js'
-import {modes} from './modes.js'
+import {kits,kitReady} from './kits.js'
+import {modes,levels} from './modes.js'
 import {actionFor,keyLabel,preferences} from './controls.js'
-import {playStyle,openSettings,settings,setupKey,rules,saveRules} from './setup.js'
+import {drawPortrait,playStyle,openSettings,settings,setupKey,rules,saveRules} from './setup.js'
 import {unlock,sound,mute} from './court-audio.js'
 import {shots,dt,fatigueLimit} from './physics.js'
 import {ready,resize,draw} from './arena.js'
@@ -18,11 +19,49 @@ const speeds=[.85,1,1.15,.5,.7]
 const input=new Set()
 let speed=0,paused=false,last=0,accumulator=0,game=createGame()
 const buttons=[]
-playStyle('welcomeStyle','welcomeHelp',preferences,()=>{
-  game.beginner=preferences.beginner
-  refreshBindings()
-  try{localStorage.setItem('feather.prefs',JSON.stringify(preferences))}catch{}
-})
+const home=$('welcome'),modeSelect=$('soloMode'),levelSelect=$('soloLevel')
+for(const [value,label] of Object.entries(modes))modeSelect.add(new Option(label,value))
+for(const level of Object.keys(levels))levelSelect.add(new Option(level,level))
+modeSelect.onchange=()=>levelSelect.disabled=modeSelect.value==='footwork'
+function refreshMenu(){
+  const skin=preferences.skins[0]
+  $('kitName').textContent=kits[skin].name
+  kitReady.then(()=>drawPortrait($('portrait'),skin))
+  $('resumeSolo').hidden=['ready','over'].includes(game.phase)
+  $('playSolo').querySelector('span').textContent=$('resumeSolo').hidden?'Play solo':'New solo game'
+  playStyle('welcomeStyle','welcomeHelp',preferences,()=>{
+    game.beginner=preferences.beginner
+    if(game.beginner&&game.shot===1)game.shot=null
+    refreshBindings()
+    try{localStorage.setItem('feather.prefs',JSON.stringify(preferences))}catch{}
+  })
+}
+function showMenu(){
+  input.clear()
+  touch.reset()
+  modeSelect.value=rules.mode
+  levelSelect.value=rules.level
+  modeSelect.onchange()
+  refreshMenu()
+  home.showModal()
+  $($('resumeSolo').hidden?'playSolo':'resumeSolo').focus()
+}
+$('menu').onclick=showMenu
+$('chooseKit').onclick=()=>openSettings()
+$('homeSettings').onclick=()=>openSettings(true)
+$('multi').onclick=()=>room.open()
+$('resumeSolo').onclick=()=>{
+  home.close()
+  if(paused)pause()
+}
+$('playSolo').onclick=()=>{
+  unlock()
+  saveRules({...rules,mode:modeSelect.value,level:levelSelect.value})
+  home.close()
+  game=createGame()
+  start()
+  hud()
+}
 let solo,saved
 const coach=tutorial({
   input,sound,unlock,
@@ -51,13 +90,14 @@ $('learn').onclick=()=>coach.open()
 function onlineControls(on){
   touch.reset()
   input.clear()
-  for(const id of ['mode','setup','pause','speed','learn'])$(id).disabled=on
+  for(const id of ['mode','setup','pause','speed','learn','menu'])$(id).disabled=on
   $('friends').textContent=on?'Leave room':'Friends'
   $('speed').textContent=on?'0.85×':speeds[speed]+'×'
 }
 let smooth
 const room=friends({
   begin(){
+    home.close()
     smooth=smoothCourt()
     if(!solo)solo=game
     if(paused)pause()
@@ -156,6 +196,9 @@ settings.addEventListener('apply',()=>{
   if(JSON.stringify(game.rules)!==JSON.stringify(rules)){
     if(paused)pause()
     game=createGame()
+    modeSelect.value=rules.mode
+    levelSelect.value=rules.level
+    modeSelect.onchange()
   }
   touch.reset()
   applyTouch()
@@ -168,6 +211,7 @@ settings.addEventListener('apply',()=>{
   refreshBindings()
 })
 settings.onclose=()=>{
+  if(home.open)refreshMenu()
   input.clear()
   refreshBindings()
   hud()
@@ -233,8 +277,9 @@ function start(){
 $('hit').onclick=start
 window.onkeydown=e=>{
   if(e.metaKey||e.altKey||e.ctrlKey)return
-  if(coach.down(e)||lobby.open)return
+  if(lobby.open)return
   if(settings.open){setupKey(e);return}
+  if(coach.down(e))return
   const key=e.key.toLowerCase()
   if(room.active){
     const action=actionFor(key)||(key==='shift'?'shift':null)
@@ -295,7 +340,7 @@ function hud(){
     if(ready)hint=over?'Press Enter for a rematch':rules.level+' bot  ·  First to 21  ·  Win by two'
     if(phase==='rest')hint=game.feedback+'  ·  '+(game.server?'Bot serves next':'You serve next')
   }else if(game.trainer)label('counter',game.feed||rules.shots.join(' / '))
-  if(!game.match&&ready)hint=moveKeys()+' move  ·  Hold a shot to aim  ·  Setup → Game for bot options'
+  if(!game.match&&ready)hint=moveKeys()+' move  ·  Hold a shot to aim  ·  Settings → Game for bot options'
   $('verdict').hidden=!over
   if(over)label('verdict',(game.server?'Bot wins':'You win')+'  '+game.score.join(' – '))
   if(game.online){
@@ -404,5 +449,5 @@ window.onresize=()=>{
 resize(court)
 draw(ctx,game)
 hud()
-coach.welcome()
+if(!lobby.open)showMenu()
 requestAnimationFrame(frame)

@@ -29,6 +29,7 @@ try{
   await click('#levels [value=Easy]')
   await click('#save')
   await page.reload()
+  await page.click('#skipWelcome')
   await page.waitForSelector('#hit[data-ready=true]')
   await page.keyboard.press('Enter')
   await page.waitForSelector('#service:visible')

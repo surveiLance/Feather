@@ -12,7 +12,7 @@ export function applyTouch(){
   for(const [name,value] of Object.entries({size:size/100,inset:inset+'px',lift:lift+'px',opacity:opacity/100})){
     body.style.setProperty('--pad-'+name,value)
   }
-  $('welcomeNote').textContent=touchEnabled()?'Best in landscape · Use both thumbs':'Keyboard required · Replay anytime from Tutorial'
+  $('welcomeNote').textContent=touchEnabled()?'Best in landscape':'Keyboard'
 }
 
 export function touchControls({press,release,blocked}){

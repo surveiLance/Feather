@@ -9,7 +9,7 @@
 <div class="brand"><svg viewBox="0 0 44 44" width="42" height="42" fill="currentColor"><path d="M4 29 13 3l7 1-11 25zm8 0L24 4l8 3-16 24zm6 4L35 9l6 7-19 20zM3 32l15 6A9 9 0 0 1 3 32"/></svg>FEATHER</div>
 <button class="mode" id="mode" title="Choose game and difficulty (B cycles modes)">Rally <kbd>B</kbd></button>
 <div id="counter"></div><div id="verdict" hidden aria-live="polite"></div>
-<nav><button id="learn" title="Replay tutorial" aria-label="Replay tutorial"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.83Q12 12 12 14M12 17v.1"/></svg><span>Tutorial</span></button><button id="friends" title="Play with a friend">Friends</button><button id="setup" title="Court setup (Esc)" aria-label="Court setup" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg><span>Setup</span></button>
+<nav><button id="menu" aria-haspopup="dialog">Menu</button><button id="learn" title="Replay tutorial" aria-label="Replay tutorial"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.83Q12 12 12 14M12 17v.1"/></svg><span>Tutorial</span></button><button id="friends" title="Play with a friend">Friends</button><button id="setup" title="Court setup (Esc)" aria-label="Settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg><span>Settings</span></button>
 <button id="sound" aria-label="Mute sound" title="Mute sound (M)"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button><button id="speed" title="Change playback speed (T)">0.85×</button>
 <button id="pause" title="Pause (P)" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
 <button id="full" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></nav>
@@ -35,32 +35,31 @@
 </div><button id="hit">Start <kbd>Enter</kbd></button></section>
 </footer>
 <dialog id="welcome" aria-labelledby="welcomeTitle">
-  <div class="welcomeCourt" aria-hidden="true">
-    <svg viewBox="0 0 460 155" fill="none">
-      <g stroke="#88f9d6" stroke-width="1.3" opacity=".48">
-        <path d="M82 153 159 36H310L387 153M120 153 176 36M348 153 293 36M147 54H322M109 112H360M234 37V68M234 95V153"/>
-        <path d="M119 68H349L344 95H124Z" fill="#0a2941"/>
-        <path d="M122 75H348M123 82H346M124 89H345"/>
-      </g>
-      <path d="M119 68H349" stroke="#e4fff7" stroke-width="3"/>
-      <path d="M132 133Q190 -42 323 50" stroke="#d4ff62" stroke-width="2.5" stroke-dasharray="5 6"/>
-      <ellipse cx="132" cy="133" rx="21" ry="7" stroke="#d4ff62" stroke-width="3" fill="#d4ff6230"/>
-      <g transform="translate(314,46) rotate(-59)">
-        <path d="M-8 2 -16 -32 -7 -29 0 -34 7 -29 16 -32 8 2Z" fill="white"/>
-        <path d="M-9 -30 -4 0 M0 -31V0M9 -30 4 0" stroke="#8ca8b8" stroke-width="2"/>
-        <path d="M-8 5A8 8 0 0 0 8 5Z" fill="#d4ff62"/>
-      </g>
-    </svg>
+  <div class="locker">
+    <h1 id="welcomeTitle"><svg viewBox="0 0 44 44" width="42" height="42" fill="currentColor"><path d="M4 29 13 3l7 1-11 25zm8 0L24 4l8 3-16 24zm6 4L35 9l6 7-19 20zM3 32l15 6A9 9 0 0 1 3 32"/></svg>FEATHER</h1>
+    <canvas id="portrait" width="600" height="670" aria-hidden="true"></canvas>
+    <div class="kitChoice">
+      <span id="kitName"></span>
+      <button id="chooseKit"><svg viewBox="0 0 24 24"><path d="M8 3 1 7l3 6 3-2v10h10V11l3 2 3-6-7-4a4 4 0 0 1-8 0Z"/></svg>Choose character</button>
+    </div>
   </div>
-  <div class="welcomeCopy">
-    <div class="eyebrow">FEATHER &nbsp; / &nbsp; FIRST SESSION</div>
-    <h1 id="welcomeTitle">LEARN TO PLAY</h1>
-    <p>Take the near side of the court. Try a timed serve, aim your shots and chase down a drop in seven short drills.</p>
+  <div class="homeActions">
+    <button id="skipWelcome" aria-label="Close menu" title="Close menu">×</button>
+    <h2>Play badminton</h2>
+    <button id="resumeSolo" hidden>Resume game</button>
+    <div class="homePair">
+      <label>Solo mode<select id="soloMode"></select></label>
+      <label>Difficulty<select id="soloLevel"></select></label>
+    </div>
+    <button id="playSolo" autofocus><svg viewBox="0 0 24 24"><path d="M6 3v18l14-9Z" fill="currentColor"/></svg><span>Play solo</span></button>
+    <button id="multi"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2M16 4a4 4 0 0 1 0 8m2 2q4 1 4 7"/></svg><span>Multiplayer<small>Invite friends or add bots · Up to 4 players</small></span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+    <div class="homePair">
+      <button id="beginLesson"><svg viewBox="0 0 24 24"><path d="m1 9 11-6 11 6-11 6ZM5 11v6q7 6 14 0v-6m3-2v8"/></svg>Tutorial</button>
+      <button id="homeSettings"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Settings</button>
+    </div>
+    <div class="controlTitle">Controls <small id="welcomeNote"></small></div>
     <div class="playStyle" id="welcomeStyle"><button>Beginner</button><button>Advanced</button></div>
     <p id="welcomeHelp"></p>
-    <button id="beginLesson">Start tutorial <kbd>Enter</kbd></button>
-    <button id="skipWelcome">Skip to the game</button>
-    <small id="welcomeNote">Keyboard required &nbsp;·&nbsp; Replay anytime from Tutorial</small>
   </div>
 </dialog>
 <aside id="lesson" hidden aria-labelledby="lessonTitle">

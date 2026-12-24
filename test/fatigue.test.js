@@ -63,3 +63,32 @@ test('stamina off and pre-smash energy at the threshold avoid the extra risk',t=
   assert.equal(smash.energy,0)
   assert.doesNotMatch(smash.feedback,/Mishit/)
 })
+
+test('running to the net and back costs a few points, with recovery at rest',()=>{
+  const g=new Practice(true)
+  g.phase='outgoing'
+  const run=(key,n)=>{const held=new Set(key);for(let i=0;i<n;i++)g.move(held)}
+  run('w',12)
+  assert.equal(g.energy,100)
+  run('w',63)
+  assert.ok(g.player.z<1)
+  run('s',145)
+  assert.ok(g.player.z>6)
+  assert.ok(g.energy>94&&g.energy<96,g.energy)
+  const low=g.energy
+  run('s',90) // pushing against the baseline
+  assert.ok(g.energy>low)
+  run('',120)
+  assert.equal(g.energy,100)
+})
+
+test('only live ground movement with stamina enabled costs energy',()=>{
+  for(const [phase,stamina] of [['ready',true],['rest',true],['outgoing',false],['cover',true]]){
+    const g=new Practice(true)
+    g.phase=phase
+    g.stamina=stamina
+    for(let i=0;i<65;i++)g.move(new Set('d'))
+    if(phase==='cover')assert.ok(g.energy<100&&g.energy>99)
+    else assert.equal(g.energy,100)
+  }
+})
