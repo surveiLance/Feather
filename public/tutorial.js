@@ -84,6 +84,7 @@ export function tutorial({input,sound,swap,restore,unlock}){
       g.server=0
       g.serve()
     }else g.start()
+    g.tutorial=true
     g.sound=sound
     // One shuttle at a time. The next feed waits until the player is ready.
     g.duel=true

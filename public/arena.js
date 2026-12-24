@@ -1,3 +1,4 @@
+import {preferences,aidDefaults} from './controls.js'
 import {kitReady} from './kits.js'
 import {faceCourt} from './opponent.js'
 import {player} from './player.js'
@@ -122,7 +123,9 @@ export function ring(c,x,z,color,r){
 }
 export function draw(c,game){
   const {p,clock,phase,path,tick}=game
-  const trail=phase==='rest'||phase==='over'?[]:path.slice(Math.max(0,tick-9),tick+1)
+  const aids=game.tutorial?aidDefaults:preferences.aids
+  const flying=phase==='incoming'||phase==='outgoing'
+  const trail=!aids.trail||phase==='rest'||phase==='over'?[]:path.slice(Math.max(0,tick-9),tick+1)
   // Smoothly follow the top of a high clear without changing the court projection.
   const py=project(p.x,p.y,p.z)[1]
   const t=Math.max(0,Math.min(1,(.22*H-py)/(.27*H)))
@@ -138,21 +141,31 @@ export function draw(c,game){
     ring(c,x,z,'#dcff61',.12)
   }
   if(phase==='incoming'&&!game.fault){
-    ring(c,game.guide.x,game.guide.z,'#dcff61',.31)
-    if(game.shot!==null){
+    if(aids.landing){
+      const end=game.online?game.landing:path.at(-1)
+      if(end&&!end.net){
+        const [u,v]=project(end.x,0,end.z)
+        const r=scale*.009
+        ring(c,end.x,end.z,'#64deff',.22)
+        line(c,[[u-r,v],[u+r,v]],'#9aeaff',scale*.0025)
+        line(c,[[u,v-r],[u,v+r]],'#9aeaff',scale*.0025)
+      }
+    }
+    if(aids.stance)ring(c,game.guide.x,game.guide.z,'#dcff61',.31)
+    if(aids.aim&&game.shot!==null){
       const targetX=game.aim.x?game.aim.x*2.28:(game.spot?.x??game.guide.x)
       const targetZ=game.netOnly&&game.shot===2?.78:[5.9,5.2,1.65,4.2][game.shot]
       const depth=Math.max(.58,Math.min(6.48,targetZ+game.aim.z*(game.shot===2?.45:1.15)))
       ring(c,targetX,-depth,'#ffda6d',.31)
       ring(c,targetX,-depth,'#ffda6d',.09)
     }
-    if(p.z>0&&p.y>.26){
-      c.save()
-      c.setLineDash([scale*.004,scale*.007])
-      line(c,[[a,b],[x,y]],'#fff9',scale*.0016)
-      c.restore()
-      ring(c,p.x,p.z,'#ffffff',.108)
-    }
+  }
+  if(aids.height&&flying&&p.y>.26){
+    c.save()
+    c.setLineDash([scale*.004,scale*.007])
+    line(c,[[a,b],[x,y]],'#fff9',scale*.0016)
+    c.restore()
+    ring(c,p.x,p.z,'#ffffff',.108)
   }
   c.fillStyle='#00182d66';c.beginPath();c.ellipse(a,b,scale*.014,scale*.005,0,0,7);c.fill()
   if(p.z>=0)c.drawImage(mesh.canvas,0,-pad)
@@ -177,5 +190,19 @@ export function draw(c,game){
   c.restore()
   if(p.z<0)c.drawImage(mesh.canvas,0,-pad)
   if(!nearer)player(c,project,game.player,clock)
+  if(aids.meters&&flying){
+    const size=Math.max(12,scale*.018)
+    c.font=size+'px Grotesk'
+    const label=Math.max(0,p.y).toFixed(1)+' m'
+    const width=c.measureText(label).width+size
+    const left=x+size*1.6+width<W?x+size*1.6:x-size*1.6-width
+    c.fillStyle='#061827dd'
+    c.beginPath()
+    c.roundRect(left,y-size*.8,width,size*1.6,size*.4)
+    c.fill()
+    c.fillStyle='#fff'
+    c.textBaseline='middle'
+    c.fillText(label,left+size*.5,y)
+  }
   c.restore()
 }

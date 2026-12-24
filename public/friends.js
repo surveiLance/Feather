@@ -37,7 +37,7 @@ export function friends({begin,frame,end}){
     old?.close()
     show('','Connecting…')
     const ws=socket=new WebSocket('ws://'+location.host+'/play')
-    ws.onopen=()=>{if(ws===socket)send({type,code,skin:preferences.skins[0]})}
+    ws.onopen=()=>{if(ws===socket)send({type,code,skin:preferences.skins[0],stamina:preferences.aids.stamina})}
     function disconnect(message){
       if(ws!==socket)return
       leave()
@@ -51,6 +51,7 @@ export function friends({begin,frame,end}){
       if(m.type==='left'){disconnect('Your friend left the room.');return}
       if(m.type==='lobby'){
         $('codeLabel').textContent=m.code
+        $('roomStamina').textContent='Stamina '+(m.stamina===false?'off':'on')
         $('invite').value=m.link||location.origin+'/?join='+m.code
         $('readyUp').disabled=m.ready
         $('readyUp').textContent=m.ready?'Ready ✓':'Ready to play'

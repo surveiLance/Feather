@@ -5,7 +5,7 @@ export function saveRules(newRules){
   rules=newRules
   try{localStorage.setItem('feather.rules',JSON.stringify(rules))}catch{}
 }
-import {actions,defaults,display,preferences,bind} from './controls.js'
+import {actions,aidDefaults,defaults,display,preferences,bind} from './controls.js'
 import {kits,kitReady} from './kits.js'
 import {player} from './player.js'
 import {athlete} from './opponent.js'
@@ -50,7 +50,36 @@ for(const [id,values] of [['formats',Object.keys(modes)],['levels',Object.keys(l
   }
 }
 $('gameTab').onclick=()=>panel('game')
+const aids={
+  stamina:['Stamina','Repeated smashes lose power. The host sets this for both players.'],
+  landing:['Landing prediction','Blue cross where the incoming shuttle would land untouched.'],
+  stance:['Footwork guide','Lime ring where you should stand to hit.'],
+  aim:['Aim target','Gold rings show where you’re aiming your return.'],
+  height:['Height guide','Dotted line from the shuttle to the floor.'],
+  meters:['Height in meters','Live height beside the shuttle.'],
+  trail:['Flight trail','Short streak behind the shuttle.']
+}
+for(const [key,[name,detail]] of Object.entries(aids)){
+  const button=document.createElement('button')
+  button.id='aid-'+key
+  button.setAttribute('role','switch')
+  button.setAttribute('aria-label',name)
+  button.innerHTML='<span>'+name+'<small>'+detail+'</small></span><i aria-hidden="true"></i>'
+  button.onclick=()=>{
+    draft.aids[key]=!draft.aids[key]
+    button.setAttribute('aria-checked',draft.aids[key])
+  }
+  $('switches').append(button)
+}
+function showAids(){
+  for(const key of Object.keys(aids))$('aid-'+key).setAttribute('aria-checked',draft.aids[key])
+}
+$('resetAids').onclick=()=>{draft.aids={...aidDefaults};showAids()}
+$('aidsTab').onclick=()=>panel('aids')
 function panel(controls){
+  const assists=controls==='aids'
+  $('aids').hidden=!assists
+  $('aidsTab').setAttribute('aria-pressed',assists)
   const game=controls==='game'
   $('rules').hidden=!game
   $('gameTab').setAttribute('aria-pressed',game)
@@ -60,6 +89,7 @@ function panel(controls){
   $('controlsTab').setAttribute('aria-pressed',controls===true)
   waiting=null
   if(game)displayRules()
+  else if(assists)showAids()
   else if(controls)showKeys()
   else showRoster()
 }

@@ -12,6 +12,7 @@ try{
   }
   await host.goto(url)
   await host.click('#skipWelcome')
+  for(const id of ['setup','aidsTab','aid-stamina','save'])await host.click('#'+id)
   await host.click('#friends')
   await host.click('#hostRoom')
   await host.waitForSelector('#invite')
@@ -25,6 +26,7 @@ try{
   await host.click('#readyUp')
   await guest.click('#readyUp')
   await host.waitForSelector('#service:visible')
+  for(const page of [host,guest])assert.equal(await page.isVisible('#energyBox'),false)
   await host.keyboard.down('i')
   await host.waitForFunction(()=>document.querySelector('#timing').textContent==='Release now')
   await host.keyboard.up('i')

@@ -163,3 +163,14 @@ body.learning:has(#lesson[data-step="7"]) #stats{display:block;left:auto;right:4
 @media(max-width:1150px){#learn span{display:none}#lesson{padding:14px}#lessonText{font-size:14px}}
 @media(max-width:930px){#lesson{width:29vw;left:1%;padding:12px}#lesson h2{font-size:27px}#lessonText{font-size:13px}#lessonKeys kbd{min-width:24px;padding:4px}#lessonKeys{gap:4px}.learning #lessonExit{top:9px}}
 @media(max-width:680px),(max-height:500px){#lesson{left:2%;top:55px;width:96%;transform:none;padding:10px}#lessonProgress,#lessonCount,#lessonKeys,body.learning #stats{display:none!important}#lesson h2{font-size:21px;margin:0 0 5px}#lessonText{font-size:12px;margin:0;line-height:1.35}.lessonNav{position:absolute;top:2px;right:8px;margin:0;padding:0;border:none}#lessonNext{height:30px;margin-top:6px}#welcome h1{font-size:34px}.welcomeCopy{padding:14px 19px}}
+
+#resetAids{height:32px;font-size:13px;color:var(--lime);padding:0 8px}
+#switches{margin-top:8px}
+#switches button{width:100%;height:auto;min-height:54px;justify-content:space-between;text-align:left;padding:9px 8px;border-top:1px solid #ffffff15;border-radius:5px}
+#switches small{display:block;color:#adc5d4;margin-top:3px;line-height:1.35}
+#switches i{flex:none;width:40px;height:23px;padding:3px;background:#475e70;border-radius:14px}
+#switches i:after{content:"";display:block;width:17px;height:17px;border-radius:50%;background:white;transition:transform .14s}
+#switches [aria-checked=true] i{background:var(--lime)}
+#switches [aria-checked=true] i:after{background:var(--ink);transform:translateX(17px)}
+#roomStamina{color:#adc5d4;margin-bottom:12px}
+@media(max-width:520px){.switch{gap:2px}.switch button{font-size:13px;padding:0 4px}}

@@ -14,10 +14,14 @@ export function bind(bindings,action,key){
   bindings[action]=key
   return true
 }
+export const aidDefaults={stamina:true,landing:false,stance:true,aim:true,height:true,meters:false,trail:true}
 export function readPreferences(){
-  const result={bindings:defaults(),skins:[1,2]}
+  const result={bindings:defaults(),skins:[1,2],aids:{...aidDefaults}}
   try{
-    const {bindings,skins}=JSON.parse(localStorage.getItem('feather.prefs')||'{}')
+    const {bindings,skins,aids}=JSON.parse(localStorage.getItem('feather.prefs')||'{}')
+    for(const key of Object.keys(aidDefaults)){
+      if(typeof aids?.[key]==='boolean')result.aids[key]=aids[key]
+    }
     if(Array.isArray(skins)&&skins.length===2&&skins.every(n=>[0,1,2].includes(n)))result.skins=skins
     if(bindings&&Object.keys(actions).every(a=>allowed(bindings[a]))&&new Set(Object.values(bindings)).size===Object.keys(actions).length)
       result.bindings=Object.fromEntries(Object.keys(actions).map(a=>[a,bindings[a]]))

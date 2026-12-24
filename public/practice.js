@@ -105,6 +105,7 @@ export class Practice{
     this.trainer=rules.mode==='trainer'
     this.score=[0,0]
     this.server=this.match?0:1
+    this.stamina=true
     this.energy=100
     this.rested=0
     this.shotList=rules.shots?.length?rules.shots:['Drop','Midcourt lift']
@@ -551,7 +552,7 @@ export class Practice{
         a.swing=a.duration
         recordImpact(a,this.clock)
         const target=placement(this.p,this.shot,this.aim.x,this.aim.z,q)
-        if(this.shot===3){
+        if(this.shot===3&&this.stamina){
           const freshness=clamp(this.energy/54,0,1)
           q*=.32+.68*freshness
           this.energy=Math.max(0,this.energy-(a.jumpedAtHit?43:33))

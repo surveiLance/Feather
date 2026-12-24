@@ -58,16 +58,21 @@ test('a held net or clear chases forward while the direction aims either side',(
   }
 })
 test('tired smashes lose pace and resting restores stamina',()=>{
-  const smash=energy=>{
+  const smash=(energy,stamina=true)=>{
     const g=new Practice()
     g.press('l')
     advance(g,105)
+    g.stamina=stamina
     g.energy=energy
     g.rested=0
     while(g.phase==='incoming')g.step(idle)
     return g
   }
   const strong=smash(100),weak=smash(10)
+  const unlimited=smash(100,false)
+  assert.equal(unlimited.speed,strong.speed)
+  assert.equal(unlimited.energy,100)
+  assert.equal(smash(10,false).speed,strong.speed)
   assert.equal(strong.energy,67)
   assert.equal(weak.energy,0)
   assert.ok(weak.speed<strong.speed*.8)

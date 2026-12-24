@@ -19,7 +19,7 @@ export function connect(server,lan,port,local){
     let room,index,rate=0,second=0
     const timeout=setTimeout(()=>{if(!room)ws.close()},15000)
     function status(){
-      room.players.forEach((p,i)=>send(p.ws,{type:'lobby',code:room.code,
+      room.players.forEach((p,i)=>send(p.ws,{type:'lobby',code:room.code,stamina:room.stamina,
         link:lan?'http://'+lan+':'+port+'/?join='+room.code:null,
         count:room.players.length,ready:p.ready,other:!!room.players[1-i]?.ready}))
     }
@@ -40,7 +40,7 @@ export function connect(server,lan,port,local){
           if(rooms.size>=12)return error('Room limit reached.')
           let code=randomCode()
           while(rooms.has(code))code=randomCode()
-          target={code,players:[],created:Date.now()}
+          target={code,stamina:m.stamina!==false,players:[],created:Date.now()}
           rooms.set(code,target)
         }else if(m.type==='join'){
           target=rooms.get(m.code)
@@ -58,7 +58,7 @@ export function connect(server,lan,port,local){
       if(m.type==='ready'&&(!room.duel||room.duel.over)){
         player.ready=true
         if(room.players.length===2&&room.players.every(p=>p.ready)){
-          room.duel=new Duel()
+          room.duel=new Duel(room.stamina)
           room.last=performance.now()
           room.pending=0
           room.players.forEach((p,j)=>{

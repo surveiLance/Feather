@@ -2,7 +2,7 @@ import {tutorial} from './tutorial.js'
 import {zones} from './service.js'
 import {friends,lobby} from './friends.js'
 import {modes} from './modes.js'
-import {actionFor,keyLabel} from './controls.js'
+import {actionFor,keyLabel,preferences} from './controls.js'
 import {openSettings,settings,setupKey,rules,saveRules} from './setup.js'
 import {unlock,sound,mute} from './court-audio.js'
 import {shots,dt} from './physics.js'
@@ -70,7 +70,9 @@ $('friends').onclick=()=>{
 window.addEventListener('pointerdown',unlock)
 function createGame(){
   $('mode').firstChild.textContent=modes[rules.mode]+' '
-  return new Practice(rules.mode==='rally',sound,rules)
+  const next=new Practice(rules.mode==='rally',sound,rules)
+  next.stamina=preferences.aids.stamina
+  return next
 }
 $('mode').onclick=()=>{input.clear();openSettings(true)}
 function cycleMode(){
@@ -126,6 +128,8 @@ settings.addEventListener('apply',()=>{
     if(paused)pause()
     game=createGame()
   }
+  game.stamina=preferences.aids.stamina
+  if(!game.stamina)game.energy=100
   refreshBindings()
 })
 settings.onclose=()=>{
@@ -204,7 +208,7 @@ function hud(){
   const {phase,shot,aim}=game
   const over=phase==='over',ready=phase==='ready'||over
   let hint=moveKeys()+' move  ·  Tap a shot to prepare  ·  '+keyLabel(' ')+' jump'
-  if(phase==='incoming')hint='Move to the ring  ·  Tap a shot  ·  '+keyLabel(' ')+' jump'
+  if(phase==='incoming')hint=(preferences.aids.stance?'Move to the ring':'Move into position')+'  ·  Tap a shot  ·  '+keyLabel(' ')+' jump'
   if(phase==='incoming'&&game.player.receiving)hint=keyLabel('j')+' block at net  ·  '+keyLabel('i')+' lift deep'
   if(shot!==null){
     const x=['Left','Straight','Right'][aim.x+1]
@@ -230,6 +234,7 @@ function hud(){
   }
   const serving=phase==='serve'
   const limited=serving||phase==='incoming'&&game.netOnly
+  $('energyBox').hidden=game.stamina===false
   const energy=Math.round(game.energy??100)
   label('energyText',energy+'%')
   $('energyTrack').setAttribute('aria-valuenow',energy)
