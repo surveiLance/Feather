@@ -3,7 +3,7 @@ import {levels,scorePoint,pointWinner} from './modes.js'
 import {athlete,intercept,track} from './opponent.js'
 import {advanceFeet,recoveryVelocity} from './footwork.js'
 import {recordImpact} from './motion.js'
-import {dt,plan,shots,netHeight,trajectory,aimWidth,outside,fatigueLimit} from './physics.js'
+import {dt,plan,shots,netHeight,trajectory,aimWidth,outside,fatigueLimit,smashLimit} from './physics.js'
 
 export const aimKeys=['aimLeft','aimCenter','aimRight']
 export const keys={j:2,k:1,l:3,i:0}
@@ -77,7 +77,7 @@ function touchShot(start,target,loss){
 // make clean contact. The host alone changes launch velocity for a mishit.
 export function mishitRisk(energy,shot,quality,wide,jump){
   const tired=clamp(1-energy/fatigueLimit,0,1)
-  return tired*[.82,1,.74,1.12][shot]*(.12+.19*(1-quality)+(wide?.09:0)+(jump?.06:0))
+  return tired*[.82,1,.74,1.12][shot]*(.05+.11*(1-quality)+(wide?.045:0)+(jump?.03:0))
 }
 function mishit(path,shot,side,roll){
   const {x,y,z,vx,vy,vz}=path[0]
@@ -95,7 +95,7 @@ function mishit(path,shot,side,roll){
   // Lower launch angle. Run this after the normal net-clearance solver.
   return trajectory({x,y,z},{vx,vy:vy-[0,2.7,1.05,2.6][shot]*strength,vz})
 }
-function returnShot(p,shot,target,q,defend,error){
+function returnShot(p,shot,target,q,defend,error,putaway){
   // A low contact demands a lift. An overhead smash can travel downwards.
   let rise=[8.8,1.5,2.35,-3.5][shot]+Math.max(0,2.3-p.y)*2.4
   if(shot===3)rise+=(1-q)*6
@@ -121,7 +121,9 @@ function returnShot(p,shot,target,q,defend,error){
     rise+=.65
   }
   if(error)path=mishit(path,shot,error.side,error.roll)
-  return paced(path,returnPace[shot]*(1-.23*loss))
+  // Shorter paths need a little extra pace to keep a net kill sharp.
+  const boost=putaway?1+.3*clamp(1-p.z/3.05,0,1):1
+  return paced(path,returnPace[shot]*(1-.23*loss)*boost)
 }
 export class Practice{
   constructor(rally=false,sound=()=>{},rules={}){
@@ -232,7 +234,7 @@ export class Practice{
       // Allow a short adjustment before charging for sustained footwork.
       const billable=Math.min(distance,this.runDistance-.4)
       if(billable>0){
-        const cost=billable*(.34+.22*Math.abs(depth)/distance)
+        const cost=billable*(.22+.14*Math.abs(depth)/distance)
         this.energy=Math.max(0,this.energy-cost)
         this.rested=Math.min(this.rested,.32)
         return
@@ -363,7 +365,10 @@ export class Practice{
   findGuide(){
     this.aim={x:0,z:0}
     this.explicitAim=false
-    this.netOnly=this.player.receiving&&this.path.at(-1).z<=2.4
+    // A short landing alone does not make a loose, high return unattackable.
+    const short=this.player.receiving&&this.path.at(-1).z<=2.4
+    const popup=short&&this.path.find(f=>f.z>.16&&f.z<1.35&&f.y>=1.85&&f.vy<0)
+    this.netOnly=short&&!popup
     if(this.netOnly)this.jumpRequested=false
     this.spot=this.path.find(f=>f.z>.7&&f.vy<0&&f.y<2.45)||this.path.at(-1)
     if(this.player.receiving)this.spot=this.path.find(f=>f.z>.48&&f.vy<0&&f.y<=1.12)||this.spot
@@ -371,8 +376,8 @@ export class Practice{
     this.guide={x:this.spot.x+(left?.63:-.44),z:this.spot.z+(this.player.receiving?.78:.34)}
     this.contactTime=this.path.indexOf(this.spot)*dt
     this.putaway=null
-    if(!this.netOnly&&this.player.receiving&&this.bot.stroke===2){
-      const early=this.path.find(f=>f.z>.16&&f.z<1.35&&f.y>1.64&&f.vy<0)
+    if(!this.netOnly&&this.player.receiving&&(popup||this.bot.stroke===2)){
+      const early=popup||this.path.find(f=>f.z>.16&&f.z<1.35&&f.y>1.64&&f.vy<0)
       if(early)this.putaway={x:early.x-.44,z:early.z+.69}
     }
     const drive=this.path.find(f=>f.z>.45&&f.vy<0&&f.y<1.67)||this.spot
@@ -629,12 +634,12 @@ export class Practice{
         if(frames>0&&frames<=10&&this.bot.split>.36)this.bot.split=-frames*dt
       }
       if(q>0 && q>=later && peak<=q){
-        this.quality=q
-        // Reward a balanced attack on a central, hanging lift.
-        if(this.shot===3&&this.p.y>2.04&&Math.abs(this.p.x)<1.05&&
-           this.p.z<a.z+.08&&Math.abs(this.p.x-a.x)<.88&&q>.24){
-          q=this.quality=Math.max(q,.84)
-        }
+        // A high shuttle in front of the racket needs only a short finishing stroke.
+        const inFront=this.p.z<a.z+.08&&Math.abs(this.p.x-a.x)<.88
+        const putaway=this.shot===3&&inFront&&q>.24&&this.p.z<=3.05&&
+          this.p.y>=(this.p.z<1.35?1.8:2.05)
+        if(putaway)q=Math.max(q,.9)
+        else if(this.shot===3&&inFront&&q>.24&&this.p.y>2.04&&Math.abs(this.p.x)<1.05)q=Math.max(q,.84)
         this.stroke=this.shot===0&&this.p.z>a.z+.06?'Recovery':this.p.x<a.x-.12?'Backhand':this.p.y-a.jump>2?'Overhead':'Forehand'
         a.hitOffset=[this.p.x-a.x,this.p.y-a.jump,this.p.z-a.z]
         a.duration=a.receiving?(this.shot===2?.26:.34):[.43,.31,.37,.46][this.shot]
@@ -645,17 +650,17 @@ export class Practice{
         a.swing=a.duration
         recordImpact(a,this.clock)
         const target=placement(this.p,this.shot,this.aim.x,this.aim.z,q,this.doubles)
-        const risk=this.stamina?mishitRisk(this.energy,this.shot,q,this.aim.x!==0,a.jumpedAtHit):0
+        const risk=this.stamina&&!putaway?mishitRisk(this.energy,this.shot,q,this.aim.x!==0,a.jumpedAtHit):0
         const error=risk>0&&Math.random()<risk?{side:this.aim.x,roll:Math.random()}:null
         if(this.beginner&&this.aim.x===0)target.x=0
         if(this.shot===3&&this.stamina){
-          const freshness=clamp(this.energy/54,0,1)
-          q*=.32+.68*freshness
-          this.energy=Math.max(0,this.energy-(a.jumpedAtHit?43:33))
+          if(!putaway)q*=.76+.24*clamp(this.energy/smashLimit,0,1)
+          const cost=putaway?(a.jumpedAtHit?14:8):(a.jumpedAtHit?28:20)
+          this.energy=Math.max(0,this.energy-cost)
           this.rested=0
-          this.quality=q
         }
-        this.path=returnShot(this.p,this.shot,target,q,a.receiving,error)
+        this.quality=q
+        this.path=returnShot(this.p,this.shot,target,q,a.receiving,error,putaway)
         this.tick=0
         this.phase='outgoing'
         this.p=this.path[0]

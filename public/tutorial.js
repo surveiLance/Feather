@@ -43,8 +43,8 @@ const lessons=[
   {
     title:'Finish the rally',keys:'l ',shot:'l',
     text:'Tap {l} to smash a high return. For a jump smash, tap {space} right after {l}. Watch your stamina.',
-    cue:'A smash costs 33 stamina. A jump smash costs 43.',
-    done:'Smashes slow below 54% stamina. Below 30%, aim toward the middle to reduce mishits.'
+    cue:'A smash costs 20 stamina, or 28 with a jump. High finishes near the net cost less.',
+    done:'Below 35%, deep smashes slow down. You can still finish a high shuttle near the net at full power.'
   }
 ]
 

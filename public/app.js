@@ -8,7 +8,7 @@ import {modes,levels} from './modes.js'
 import {actionFor,keyLabel,preferences} from './controls.js'
 import {drawPortrait,playStyle,openSettings,settings,setupKey,rules,saveRules} from './setup.js'
 import {unlock,sound,mute} from './court-audio.js'
-import {shots,dt,fatigueLimit} from './physics.js'
+import {shots,dt,fatigueLimit,smashLimit} from './physics.js'
 import {ready,resize,draw} from './arena.js'
 import {Practice,keys,aimKeys} from './practice.js'
 const $=id=>document.getElementById(id)
@@ -356,7 +356,7 @@ function hud(){
   $('energyBox').classList.toggle('tired',energy<fatigueLimit)
   $('energyTrack').setAttribute('aria-valuenow',energy)
   $('energyFill').style.width=energy+'%'
-  $('energyFill').style.background=energy<fatigueLimit?'#ff8668':energy<55?'#ffce65':'var(--lime)'
+  $('energyFill').style.background=energy<fatigueLimit?'#ff8668':energy<smashLimit?'#ffce65':'var(--lime)'
   $('service').hidden=!serving
   if(serving){
     const k=game.serviceKey

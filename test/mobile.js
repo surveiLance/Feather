@@ -73,7 +73,7 @@ try{
   }
   await jump()
   await state('passed')
-  assert.equal(await phone.textContent('#energyText'),'57%')
+  assert.equal(await phone.textContent('#energyText'),'72%')
   await next(7)
   await phone.reload()
   await phone.click('#skipWelcome')
@@ -94,7 +94,7 @@ try{
   assert.equal(await phone.evaluate(()=>getComputedStyle(document.body).getPropertyValue('--pad-size')),'1.1')
   await jump()
   await phone.waitForFunction(()=>document.querySelector('#stroke').textContent.includes('Smash'))
-  assert.ok(Number.parseInt(await phone.textContent('#energyText'))<67)
+  assert.ok(Number.parseInt(await phone.textContent('#energyText'))<80)
   assert.deepEqual(errors,[])
   console.log('Touch-only tutorial, simultaneous controls, serves, jump smash, portrait and saved settings passed')
 }finally{await browser.close();server.close()}

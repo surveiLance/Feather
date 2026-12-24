@@ -52,7 +52,7 @@ for(const [id,values] of [['formats',Object.keys(modes)],['levels',Object.keys(l
 }
 $('gameTab').onclick=()=>panel('game')
 const aids={
-  stamina:['Stamina','Running and smashes use stamina. Below 54%, smashes weaken. Below 30%, returns can miss.'],
+  stamina:['Stamina','Smashes weaken below 35% and mishits can happen below 15%. High, close finishes stay strong.'],
   landing:['Landing prediction','Blue cross where the incoming shuttle would land untouched.'],
   stance:['Footwork guide','Lime ring where you should stand to hit.'],
   aim:['Aim target','Gold rings show where you’re aiming your return.'],

@@ -4,7 +4,7 @@ export const court={width:6.10,length:13.40,singles:5.18,service:1.98}
 // Keep the aiming rings and physical targets at the same court coordinates.
 export const aimWidth=doubles=>doubles?court.width/2-.24:court.singles/2-.31
 export const outside=(p,doubles=false)=>Math.abs(p.x)>(doubles?court.width:court.singles)/2||Math.abs(p.z)>court.length/2
-export const fatigueLimit=30
+export const fatigueLimit=15,smashLimit=35
 export const netHeight=x=>1.524+.026*(x/3.05)**2
 export const shots=[
   {name:'Clear',rise:8.8,depth:5.9},

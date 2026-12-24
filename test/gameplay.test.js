@@ -57,7 +57,8 @@ test('a held net or clear chases forward while the direction aims either side',(
     assert.ok(shot==='i'?end.z< -5:end.z<0&&end.z> -1)
   }
 })
-test('tired smashes lose pace and resting restores stamina',()=>{
+test('tired smashes lose pace and resting restores stamina',t=>{
+  t.mock.method(Math,'random',()=>.99)
   const smash=(energy,stamina=true)=>{
     const g=new Practice()
     g.press('l')
@@ -73,9 +74,9 @@ test('tired smashes lose pace and resting restores stamina',()=>{
   assert.equal(unlimited.speed,strong.speed)
   assert.equal(unlimited.energy,100)
   assert.equal(smash(10,false).speed,strong.speed)
-  assert.equal(strong.energy,67)
+  assert.equal(strong.energy,80)
   assert.equal(weak.energy,0)
-  assert.ok(weak.speed<strong.speed*.8)
+  assert.ok(weak.speed<strong.speed&&weak.speed>strong.speed*.75,[weak.speed,strong.speed])
   advance(weak,110)
   assert.ok(weak.energy>0)
 })
