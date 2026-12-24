@@ -15,10 +15,17 @@ export function bind(bindings,action,key){
   return true
 }
 export const aidDefaults={stamina:true,landing:false,stance:true,aim:true,height:true,meters:false,trail:true}
+export const touchDefaults={mode:'auto',assist:false,size:100,opacity:92,inset:18,lift:14}
+export const touchRanges={size:[80,125],opacity:[35,100],inset:[4,64],lift:[0,70]}
 export function readPreferences(){
-  const result={bindings:defaults(),skins:[1,2],aids:{...aidDefaults}}
+  const result={bindings:defaults(),skins:[1,2],aids:{...aidDefaults},touch:{...touchDefaults}}
   try{
-    const {bindings,skins,aids}=JSON.parse(localStorage.getItem('feather.prefs')||'{}')
+    const {bindings,skins,aids,touch}=JSON.parse(localStorage.getItem('feather.prefs')||'{}')
+    if(['auto','on','off'].includes(touch?.mode))result.touch.mode=touch.mode
+    if(typeof touch?.assist==='boolean')result.touch.assist=touch.assist
+    for(const [key,[lo,hi]] of Object.entries(touchRanges)){
+      if(Number.isFinite(touch?.[key]))result.touch[key]=Math.max(lo,Math.min(hi,touch[key]))
+    }
     for(const key of Object.keys(aidDefaults)){
       if(typeof aids?.[key]==='boolean')result.aids[key]=aids[key]
     }

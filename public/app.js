@@ -1,3 +1,4 @@
+import {applyTouch,touchControls,touchEnabled,touchHint} from './touch.js'
 import {tutorial} from './tutorial.js'
 import {zones} from './service.js'
 import {friends,lobby} from './friends.js'
@@ -10,6 +11,8 @@ import {ready,resize,draw} from './arena.js'
 import {Practice,keys} from './practice.js'
 const $=id=>document.getElementById(id)
 const court=$('arena'),ctx=court.getContext('2d')
+applyTouch()
+$('full').hidden=!document.fullscreenEnabled
 const speeds=[.85,1,1.15,.5,.7]
 const input=new Set()
 let speed=0,paused=false,last=0,accumulator=0,game=createGame()
@@ -18,6 +21,7 @@ let solo,saved
 const coach=tutorial({
   input,sound,unlock,
   swap(next){
+    touch.reset()
     if(!saved)saved={game,paused}
     if(paused)pause()
     game=next
@@ -26,6 +30,7 @@ const coach=tutorial({
     draw(ctx,game)
   },
   restore(play){
+    touch.reset()
     const previous=saved
     game=previous.game
     saved=null
@@ -38,6 +43,7 @@ const coach=tutorial({
 })
 $('learn').onclick=()=>coach.open()
 function onlineControls(on){
+  touch.reset()
   input.clear()
   for(const id of ['mode','setup','pause','speed','learn'])$(id).disabled=on
   $('friends').textContent=on?'Leave room':'Friends'
@@ -72,6 +78,7 @@ function createGame(){
   $('mode').firstChild.textContent=modes[rules.mode]+' '
   const next=new Practice(rules.mode==='rally',sound,rules)
   next.stamina=preferences.aids.stamina
+  next.moveAssist=touchEnabled()&&preferences.touch.assist
   return next
 }
 $('mode').onclick=()=>{input.clear();openSettings(true)}
@@ -88,23 +95,24 @@ $('sound').onclick=()=>{
   $('sound').title=off?'Enable sound (M)':'Mute sound (M)'
   $('sound').setAttribute('aria-label',$('sound').title)
 }
-for(const [key,i] of Object.entries(keys)){
-  const b=document.createElement('button')
-  b.innerHTML='<kbd></kbd>'+shots[i].name
-  // Pointer input uses the same hold and release timing as the keyboard.
-  b.onpointerdown=e=>{
-    if(paused)return
-    b.setPointerCapture(e.pointerId)
+const touch=touchControls({
+  blocked:()=>paused||settings.open||lobby.open||coach.intro,
+  press(key){
     input.add(key)
     if(coach.active)coach.press(key)
     else if(room.active)room.press(key,true)
     else game.press(key)
-  }
-  b.onlostpointercapture=()=>{
+  },
+  release(key){
     if(!input.delete(key))return
     if(room.active)room.press(key,false)
     else game.release(key)
   }
+})
+for(const [key,i] of Object.entries(keys)){
+  const b=document.createElement('button')
+  b.innerHTML='<kbd></kbd>'+shots[i].name
+  touch.bindShot(b,key)
   b.onclick=e=>{
     if(coach.active||e.detail||paused||game.phase==='serve')return
     if(room.active){room.press(key,true);room.press(key,false)}
@@ -116,7 +124,7 @@ for(const [key,i] of Object.entries(keys)){
 const moveKeys=()=>['w','a','s','d'].map(keyLabel).join('')
 function refreshBindings(){
   for(const [key,i] of Object.entries(keys))buttons[i].querySelector('kbd').textContent=keyLabel(key)
-  court.setAttribute('aria-label','Move and aim with '+moveKeys()+'. '+Object.entries(keys).map(([key,i])=>keyLabel(key)+' for '+shots[i].name).join(', '))
+  court.setAttribute('aria-label',touchEnabled()?'Left stick to move and aim. Tap a shot or swipe up on Smash to jump.':'Move and aim with '+moveKeys()+'. '+Object.entries(keys).map(([key,i])=>keyLabel(key)+' for '+shots[i].name).join(', '))
 }
 refreshBindings()
 $('setup').onclick=()=>{
@@ -128,6 +136,10 @@ settings.addEventListener('apply',()=>{
     if(paused)pause()
     game=createGame()
   }
+  touch.reset()
+  applyTouch()
+  resize(court)
+  game.moveAssist=touchEnabled()&&preferences.touch.assist
   game.stamina=preferences.aids.stamina
   if(!game.stamina)game.energy=100
   refreshBindings()
@@ -141,7 +153,9 @@ settings.onclose=()=>{
 }
 function pause(){
   input.clear()
+  touch.reset()
   paused=!paused
+  document.body.classList.toggle('paused',paused)
   $('pause').querySelector('path').setAttribute('d',paused?'M7 5L18 12 7 19Z':'M8 5v14M16 5v14')
   $('pause').title=paused?'Resume (P)':'Pause (P)'
   $('pause').setAttribute('aria-label',paused?'Resume':'Pause')
@@ -152,7 +166,13 @@ $('speed').onclick=()=>{
   $('speed').textContent=speeds[speed]+'×'
 }
 $('pause').onclick=pause
-$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+$('full').onclick=async()=>{
+  if(!document.fullscreenEnabled)return
+  try{
+    if(document.fullscreenElement)await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  }catch{}
+}
 function start(){
   if(room.active){if(game.phase==='over')room.rematch();return}
   if(paused)pause()
@@ -260,7 +280,7 @@ function hud(){
       (shot===2?'Net':'Clear')+'  ·  '+direction+(game.locked?'  ·  Aim locked':'  ·  '+keyLabel('a')+' / '+keyLabel('d')+' to aim')
   }
   if(game.fault&&['incoming','outgoing'].includes(phase))hint='Service fault  ·  '+game.fault
-  label('hint',hint)
+  label('hint',touchEnabled()?touchHint(game,hint):hint)
   label('result',game.feedback)
   label('stroke',game.stroke?game.stroke+' · '+game.lastShot:'')
   label('value',game.speed)
@@ -300,7 +320,11 @@ function frame(ms){
   requestAnimationFrame(frame)
 }
 await ready
-window.onresize=()=>{resize(court);draw(ctx,game)}
+let sizeFrame
+window.onresize=()=>{
+  cancelAnimationFrame(sizeFrame)
+  sizeFrame=requestAnimationFrame(()=>{resize(court);draw(ctx,game)})
+}
 resize(court)
 draw(ctx,game)
 hud()

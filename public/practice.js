@@ -390,6 +390,15 @@ export class Practice{
         vx=clamp((this.guide.x-a.x)*10,-5.4,5.4)
         vz=clamp(approach*13,-7.55,3)
         this.moving=Math.abs(approach)>.5
+      }else if(this.moveAssist&&held&&!this.locked&&!input.has('shift')){
+        // Give the stick to aiming while the player holds the stroke.
+        // Keep the same acceleration and running speed as manual movement.
+        const pace=Math.min(10,5.6/Math.max(.01,distance))
+        vx=(stance-a.x)*pace
+        vz=(guide.z-a.z)*pace
+        this.anchor.x=a.x
+        this.anchor.z=a.z
+        this.moving=distance>.62
       }else if(held&&this.prep>.1&&!input.has('shift')&&distance<1.15){
         vx=clamp((stance-a.x)*10,-4,4)
         vz=clamp((guide.z-a.z)*10,-4,4)

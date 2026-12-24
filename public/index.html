@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>Feather — Badminton</title>
 <link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css">
 </head><body>
@@ -18,6 +18,10 @@
 <div class="eyebrow">STAMINA <span id="energyText"></span></div>
 <div id="energyTrack" role="meter" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100"><div id="energyFill"></div></div></div><div class="eyebrow">LAUNCH SPEED</div><strong id="value">–</strong> km/h<div id="stroke"></div><div id="result" aria-live="polite">Ready</div></div>
 <div id="overlay" hidden>PAUSED</div>
+<div id="stick" aria-label="Movement and aim joystick" role="group">
+  <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M44 13l6-6 6 6M44 87l6 6 6-6M13 44l-6 6 6 6M87 44l6 6-6 6"/></svg>
+  <div id="thumb"></div>
+</div>
 <footer>
 <div id="service" hidden>
 <div class="serveLabels"><span id="serveTitle">YOUR SERVE</span><span id="timing">Hold a shot</span></div>
@@ -50,7 +54,7 @@
     <p>Take the near side of the court. Try a timed serve, aim your shots and chase down a drop in seven short drills.</p>
     <button id="beginLesson">Start tutorial <kbd>Enter</kbd></button>
     <button id="skipWelcome">Skip to the game</button>
-    <small>Keyboard required &nbsp;·&nbsp; Replay anytime from Tutorial</small>
+    <small id="welcomeNote">Keyboard required &nbsp;·&nbsp; Replay anytime from Tutorial</small>
   </div>
 </dialog>
 <aside id="lesson" hidden aria-labelledby="lessonTitle">
@@ -99,9 +103,19 @@
   <div id="roster"></div>
 </div>
 <div id="controls" hidden>
+  <div class="row"><div class="sides"><button id="keysTab">Keyboard</button><button id="touchTab">Touch</button></div><button id="resetTouch" hidden>Reset touch</button></div>
+  <div id="touchOptions" hidden>
+    <label>On-screen controls<select id="touchMode"><option value="auto">Automatic</option><option value="on">Always on</option><option value="off">Off</option></select></label>
+    <label>Movement assist <input id="touchAssist" type="checkbox"></label>
+    <p>In solo play, hold a shot to run toward contact while steering your aim. Release to move freely.</p>
+    <div id="sliders"></div>
+    <p>Move with the left stick. Hold a shot and steer to aim. Swipe up from Smash to jump. Hold Short or High and release in green to serve.</p>
+  </div>
+  <div id="keyboardOptions">
   <div class="row"><span>Click a key, then press its replacement.</span><button id="reset">Reset keys</button></div>
   <div id="bindings"></div>
   <p id="message" aria-live="polite"></p>
+  </div>
 </div>
 <div class="row finish"><span id="saveNote">Saved in this browser</span><button id="save">Apply changes</button></div>
 </dialog>

@@ -34,7 +34,7 @@ function gradient(g,...colors){
 export function resize(canvas){
   const ratio=Math.min(devicePixelRatio,2,2400/innerWidth)
   W=canvas.width=Math.round(innerWidth*ratio)
-  H=canvas.height=Math.round(innerHeight*ratio)
+  H=canvas.height=Math.round(canvas.clientHeight*ratio)
   pad=Math.ceil(H*.2)
   scale=Math.min(H,W*.85)
   camera.aspect=W/H

@@ -1,6 +1,12 @@
 # Feather
 
-A keyboard badminton game with singles to 21, continuous rallies, configurable practice feeds and local network matches.
+A keyboard and touch badminton game with singles to 21, continuous rallies, configurable practice feeds and local network matches.
+
+## Playing on a phone or tablet
+
+Turn your phone sideways for the clearest view. Use the left stick to move. Tap a shot on the right to prepare it, or hold it and steer with the stick to aim. Swipe up from Smash for a jump smash. When serving, hold Short or High and release in green. Pause to access Restart.
+
+Open **Setup → Controls → Touch** to change the size, opacity and position of the pads. Automatic enables them on touch devices. Choose Always on to try the layout with a mouse, or Off to use only a keyboard. Optional movement assist runs toward contact while you hold a shot in solo play. It starts off and does not apply to the tutorial or local multiplayer.
 
 ## First time on court
 
@@ -83,4 +89,4 @@ To reproduce the edits with Python 3 and FFmpeg, run `python3 tools/trim_court.p
 
 ### Checks
 
-Run `npm test` for simulation checks. With Google Chrome installed, run `npm run build` followed by `node test/tutorial.js` to play through the static build. With the server running and Google Chrome installed, use `node test/friends.js` for a two-browser multiplayer rally, `node test/modes.js` for practice and scoring, `node test/smoke.js` for keyboard and audio checks, `node test/setup.js` to test saved controls and skins, and `node test/poses.js` for a contact sheet in /private/tmp/strokes.jpg.
+Run `npm test` for simulation checks. With Google Chrome installed, run `npm run build` followed by `node test/tutorial.js` and `node test/mobile.js` to play through the static build with keyboard and touch controls. With the server running and Google Chrome installed, use `node test/friends.js` for a two-browser multiplayer rally, `node test/modes.js` for practice and scoring, `node test/smoke.js` for keyboard and audio checks, `node test/setup.js` to test saved controls and skins, and `node test/poses.js` for a contact sheet in /private/tmp/strokes.jpg.

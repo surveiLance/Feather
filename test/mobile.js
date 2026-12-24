@@ -1,0 +1,98 @@
+import {chromium} from 'playwright-core'
+import assert from 'node:assert/strict'
+import {server} from './static-server.js'
+const browser=await chromium.launch({channel:'chrome'})
+try{
+  const phone=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:844,height:390},deviceScaleFactor:1})
+  const errors=[]
+  phone.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
+  phone.on('response',res=>{if(res.status()>=400)errors.push(res.url())})
+  phone.setDefaultTimeout(10000)
+  const cdp=await phone.context().newCDPSession(phone)
+  const fingers=new Map()
+  async function send(type){
+    await cdp.send('Input.dispatchTouchEvent',{type,touchPoints:[...fingers.values()]})
+  }
+  async function down(id,selector,dx=0,dy=0){
+    const box=await phone.locator(selector).boundingBox()
+    assert.ok(box,selector)
+    fingers.set(id,{id,x:box.x+box.width/2+dx,y:box.y+box.height/2+dy})
+    await send('touchStart')
+  }
+  async function up(id){
+    fingers.delete(id)
+    await send('touchEnd')
+  }
+  const snap=name=>phone.screenshot({path:'/private/tmp/mobile-'+name+'.jpg'})
+  const tap=s=>phone.tap(s)
+  const shot=k=>'#shots [data-shot='+k+']'
+  const state=s=>phone.waitForSelector('#lesson[data-state="'+s+'"]')
+  async function next(n){
+    await state('passed')
+    console.log('Touch lesson',n,'passed')
+    await tap('#lessonNext')
+  }
+  await phone.goto('http://127.0.0.1:'+server.address().port)
+  await phone.waitForSelector('#welcome:visible')
+  await snap('welcome')
+  await tap('#beginLesson')
+  await snap('move')
+  await down(1,'#stick',40)
+  await state('passed')
+  await up(1)
+  await next(1)
+  await down(2,shot('i'))
+  await snap('serve')
+  await phone.waitForFunction(()=>document.querySelector('#timing').textContent==='Release now')
+  await up(2)
+  await next(2)
+  await down(2,shot('i'))
+  await down(1,'#stick',42)
+  await phone.waitForTimeout(480)
+  await snap('aim')
+  await state('passed')
+  await up(1)
+  await up(2)
+  await next(3)
+  await tap(shot('j'))
+  await next(4)
+  await tap(shot('k'))
+  await next(5)
+  await down(1,'#stick',0,-38)
+  await phone.waitForTimeout(240)
+  await down(2,shot('j'))
+  await state('passed')
+  await up(2)
+  await up(1)
+  await next(6)
+  async function jump(){
+    await down(2,shot('l'))
+    fingers.get(2).y-=47
+    await send('touchMove')
+    await up(2)
+  }
+  await jump()
+  await state('passed')
+  assert.equal(await phone.textContent('#energyText'),'57%')
+  await next(7)
+  await phone.reload()
+  await phone.waitForSelector('#hit[data-ready=true]')
+  await snap('court')
+  await phone.setViewportSize({width:390,height:844})
+  await phone.waitForTimeout(300)
+  await snap('portrait')
+  await tap('#setup')
+  await tap('#controlsTab')
+  await tap('#touchAssist')
+  await phone.locator('#touch-size').fill('110')
+  await snap('controls')
+  await tap('#save')
+  await phone.reload()
+  await phone.waitForSelector('#hit[data-ready=true]')
+  assert.equal(await phone.evaluate(()=>getComputedStyle(document.body).getPropertyValue('--pad-size')),'1.1')
+  await jump()
+  await phone.waitForFunction(()=>document.querySelector('#stroke').textContent.includes('Smash'))
+  assert.ok(Number.parseInt(await phone.textContent('#energyText'))<67)
+  assert.deepEqual(errors,[])
+  console.log('Touch-only tutorial, simultaneous controls, serves, jump smash, portrait and saved settings passed')
+}finally{await browser.close();server.close()}

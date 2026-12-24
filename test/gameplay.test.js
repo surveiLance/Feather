@@ -95,3 +95,17 @@ test('a mistimed human serve costs exactly one point in a room',()=>{
   assert.equal(d.state(1).phase,'serve')
   assert.equal(d.state(0).phase,'receive')
 })
+
+test('assisted movement reaches a deep left clear while the stick aims right',()=>{
+  const g=new Practice(false,()=>{},{mode:'trainer',shots:['Clear'],level:'Normal'})
+  g.moveAssist=true
+  g.start()
+  g.press('i')
+  const input=new Set(['i','d'])
+  advance(g,1,input)
+  assert.ok(g.player.x<0&&g.player.x>-.01)
+  for(let n=0;n<360&&g.phase==='incoming';n++)g.step(input)
+  assert.equal(g.hits,1)
+  assert.ok(g.player.x<0&&g.player.z>4.6)
+  assert.ok(g.path.at(-1).x>1.2)
+})

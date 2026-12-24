@@ -5,7 +5,8 @@ export function saveRules(newRules){
   rules=newRules
   try{localStorage.setItem('feather.rules',JSON.stringify(rules))}catch{}
 }
-import {actions,aidDefaults,defaults,display,preferences,bind} from './controls.js'
+import {touchEnabled} from './touch.js'
+import {actions,touchRanges,touchDefaults,aidDefaults,defaults,display,preferences,bind} from './controls.js'
 import {kits,kitReady} from './kits.js'
 import {player} from './player.js'
 import {athlete} from './opponent.js'
@@ -90,7 +91,7 @@ function panel(controls){
   waiting=null
   if(game)displayRules()
   else if(assists)showAids()
-  else if(controls)showKeys()
+  else if(controls)controlPanel(touchEnabled()||navigator.maxTouchPoints>0)
   else showRoster()
 }
 function showRoster(){
@@ -113,6 +114,37 @@ for(const [i,kit] of kits.entries()){
   })
 }
 
+function controlPanel(touch){
+  waiting=null
+  $('touchOptions').hidden=$('resetTouch').hidden=!touch
+  $('keyboardOptions').hidden=touch
+  $('keysTab').setAttribute('aria-pressed',!touch)
+  $('touchTab').setAttribute('aria-pressed',touch)
+  if(!touch){showKeys();return}
+  $('touchMode').value=draft.touch.mode
+  $('touchAssist').checked=draft.touch.assist
+  for(const key of Object.keys(touchRanges)){
+    const range=$('touch-'+key)
+    range.value=draft.touch[key]
+    range.oninput()
+  }
+}
+$('keysTab').onclick=()=>controlPanel(false)
+$('touchTab').onclick=()=>controlPanel(true)
+$('touchMode').onchange=e=>draft.touch.mode=e.target.value
+$('touchAssist').onchange=e=>draft.touch.assist=e.target.checked
+$('resetTouch').onclick=()=>{draft.touch={...touchDefaults};controlPanel(true)}
+for(const [key,title] of Object.entries({size:'Size',opacity:'Opacity',inset:'Side inset',lift:'Bottom offset'})){
+  const label=document.createElement('label')
+  const [min,max]=touchRanges[key]
+  label.innerHTML=title+'<input type="range" id="touch-'+key+'" min="'+min+'" max="'+max+'"><output></output>'
+  const range=label.querySelector('input')
+  range.oninput=()=>{
+    draft.touch[key]=range.valueAsNumber
+    label.lastChild.textContent=range.value+(['size','opacity'].includes(key)?'%':' px')
+  }
+  $('sliders').append(label)
+}
 function showKeys(message=tip){
   for(const button of $('bindings').children){
     const action=button.dataset.action

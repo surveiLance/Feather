@@ -1,3 +1,4 @@
+import {touchEnabled} from './touch.js'
 import {Practice,keys} from './practice.js'
 import {keyLabel,actionFor} from './controls.js'
 
@@ -48,12 +49,26 @@ const lessons=[
   }
 ]
 
+const phoneLessons=[
+  ['Push the left stick right to move your player into the lime ring.','Release the stick to stop.'],
+  ['Hold Short or High on the right. Lift your thumb when the line reaches green.','Try either serve.'],
+  ['Hold Clear with your right thumb. Push the stick right and keep both thumbs down through contact.','Watch the gold target.'],
+  ['Tap Drop once. A soft shot draws your opponent toward the net.','Let the shuttle come to you.'],
+  ['Tap Drive. Leave the stick centered to hit straight through midcourt.','Drives give your opponent less time.'],
+  ['Push the stick up to chase the drop. Hold Net for a soft return or use Clear in a match to lift deep.','Move first, then hold Net.'],
+  ['Swipe up from Smash to jump into a high return. A tap gives you a standing smash.','Jump smashes use more stamina.']
+]
 const action=k=>k==='space'?' ':k
 const format=s=>s.replace(/\{(\w+)\}/g,(_,k)=>keyLabel(action(k)))
 
 export function tutorial({input,sound,swap,restore,unlock}){
   const intro=$('welcome'),card=$('lesson')
   let stage=0,state='off',g,launched=false,forward=false
+  const lessonAt=n=>{
+    if(!touchEnabled())return lessons[n]
+    const [text,cue]=phoneLessons[n]
+    return {...lessons[n],text,cue}
+  }
   const active=()=>state!=='off'
   function remember(){
     try{localStorage.setItem(seen,'done')}catch{}
@@ -73,7 +88,7 @@ export function tutorial({input,sound,swap,restore,unlock}){
     remember()
     unlock()
     stage=n
-    const lesson=lessons[n]
+    const lesson=lessonAt(n)
     input.clear()
     forward=false
     launched=n<2
@@ -93,6 +108,7 @@ export function tutorial({input,sound,swap,restore,unlock}){
     document.body.classList.add('learning')
     card.dataset.state=state
     card.dataset.step=String(n+1)
+    card.scrollTop=0
     $('lessonCount').textContent='LESSON '+(n+1)+' / '+lessons.length
     $('lessonTitle').textContent=lesson.title
     $('lessonText').textContent=format(lesson.text)
@@ -117,7 +133,13 @@ export function tutorial({input,sound,swap,restore,unlock}){
     input.clear()
     state=ok?'passed':'retry'
     card.dataset.state=state
+    card.scrollTop=0
     $('lessonCount').textContent=ok?'✓  LESSON '+(stage+1)+' COMPLETE':'TRY AGAIN'
+    if(touchEnabled()){
+      if(ok&&stage===5)message='You reached it! Steer left or right while holding Net to place your return.'
+      if(!ok&&stage===2)message='Try again. Hold Clear, then push the stick right until contact.'
+      if(!ok&&stage===5)message='Push the stick up first, then hold Net while running forward.'
+    }
     $('lessonText').textContent=format(message||lessons[stage].done)
     $('lessonNext').hidden=false
     $('lessonNext').textContent=!ok?'Try again':stage===lessons.length-1?'Play now':'Next lesson'
@@ -131,7 +153,7 @@ export function tutorial({input,sound,swap,restore,unlock}){
   }
   function press(key){
     if(state!=='practice')return
-    const lesson=lessons[stage]
+    const lesson=lessonAt(stage)
     if(stage===0&&key in keys)return
     if(stage===5&&key==='w'){forward=true;launched=true}
     if(lesson.shot&&key in keys&&key!==lesson.shot){
@@ -154,17 +176,17 @@ export function tutorial({input,sound,swap,restore,unlock}){
     if(g.phase!=='rest')return
     if(g.fault){
       result(false,g.fault==='Net'||g.fault==='Short'?'Too early. Keep holding until the white line enters green.':'Too late. Release as soon as the white line enters green.')
-    }else if(g.p.net||g.p.z>=0)result(false,'The shuttle didn’t clear the net. '+format(lessons[stage].text))
+    }else if(g.p.net||g.p.z>=0)result(false,'The shuttle didn’t clear the net. '+format(lessonAt(stage).text))
     else if(stage===2&&g.p.x<1.2)result(false,'Your clear went '+(g.p.x<0?'left':'straight')+'. Hold {i} with {d} until the racket hits.')
     else if(stage===5&&!forward)result(false,'Nice touch. This time, start the chase with {w} before adding {j}.')
     else result(true)
   }
   function update(){
-    const lesson=lessons[stage]
+    const lesson=lessonAt(stage)
     for(const el of $('lessonKeys').children)el.classList.toggle('held',input.has(el.dataset.key))
     const message=state==='practice'?(stage===1&&g.serviceKey?'Release in green':lesson.cue):
       state==='retry'?'Press Enter to retry':stage===lessons.length-1?'Press Enter to play':'Press Enter to continue'
-    $('hint').textContent=format(message)
+    $('hint').textContent=touchEnabled()&&state!=='practice'?'':format(message)
     $('counter').textContent='Tutorial'
     $('hit').hidden=true
     for(const key in keys){
