@@ -8,6 +8,7 @@ try{
   page.setDefaultTimeout(5000)
   await page.goto('http://127.0.0.1:5173/')
   await page.waitForSelector('#hit[data-ready=true]')
+  await page.click('#skipWelcome')
   const press=k=>page.keyboard.press(k)
   const click=id=>page.locator('#'+id).click()
   const screenshot=name=>page.screenshot({path:'/private/tmp/'+name+'.jpg',quality:92})

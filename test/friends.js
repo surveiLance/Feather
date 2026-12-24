@@ -11,6 +11,7 @@ try{
     page.on('pageerror',e=>{console.log(e.message);errors.push(e.message)})
   }
   await host.goto(url)
+  await host.click('#skipWelcome')
   await host.click('#friends')
   await host.click('#hostRoom')
   await host.waitForSelector('#invite')

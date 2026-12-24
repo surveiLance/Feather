@@ -4,6 +4,7 @@ try{
   const page=await browser.newPage({viewport:{width:1200,height:735}})
   await page.goto('http://127.0.0.1:5173/')
   await page.waitForSelector('#hit[data-ready=true]')
+  await page.click('#skipWelcome')
   await page.evaluate(async()=>{
     const {Practice}=await import('/practice.js')
     const {player}=await import('/player.js')

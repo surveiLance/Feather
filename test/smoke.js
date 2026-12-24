@@ -15,6 +15,7 @@ try{
  page.on('pageerror',e=>errors.push(e.message))
  await page.goto('http://127.0.0.1:5173/')
  await page.waitForSelector('#hit[data-ready=true]')
+  await page.click('#skipWelcome')
  await page.screenshot({path:'/private/tmp/feather.jpg'})
  await page.keyboard.press('l')
  await page.keyboard.down('d')

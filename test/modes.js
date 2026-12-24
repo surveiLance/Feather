@@ -9,6 +9,7 @@ try{
   await page.goto('http://127.0.0.1:5173/')
   const click=s=>page.locator(s).click()
   await page.waitForSelector('#hit[data-ready=true]')
+  await page.click('#skipWelcome')
   await click('#mode')
   await click('#formats [value=trainer]')
   await click('#feeds [value="Midcourt lift"]')

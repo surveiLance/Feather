@@ -1,3 +1,4 @@
+import {tutorial} from './tutorial.js'
 import {zones} from './service.js'
 import {friends,lobby} from './friends.js'
 import {modes} from './modes.js'
@@ -13,10 +14,32 @@ const speeds=[.85,1,1.15,.5,.7]
 const input=new Set()
 let speed=0,paused=false,last=0,accumulator=0,game=createGame()
 const buttons=[]
-let solo
+let solo,saved
+const coach=tutorial({
+  input,sound,unlock,
+  swap(next){
+    if(!saved)saved={game,paused}
+    if(paused)pause()
+    game=next
+    accumulator=0
+    hud()
+    draw(ctx,game)
+  },
+  restore(play){
+    const previous=saved
+    game=previous.game
+    saved=null
+    accumulator=0
+    if(previous.paused&&!play)pause()
+    if(play&&game.phase==='ready')game.start()
+    hud()
+    draw(ctx,game)
+  }
+})
+$('learn').onclick=()=>coach.open()
 function onlineControls(on){
   input.clear()
-  for(const id of ['mode','setup','pause','speed'])$(id).disabled=on
+  for(const id of ['mode','setup','pause','speed','learn'])$(id).disabled=on
   $('friends').textContent=on?'Leave room':'Friends'
   $('speed').textContent=on?'0.85×':speeds[speed]+'×'
 }
@@ -71,7 +94,8 @@ for(const [key,i] of Object.entries(keys)){
     if(paused)return
     b.setPointerCapture(e.pointerId)
     input.add(key)
-    if(room.active)room.press(key,true)
+    if(coach.active)coach.press(key)
+    else if(room.active)room.press(key,true)
     else game.press(key)
   }
   b.onlostpointercapture=()=>{
@@ -80,7 +104,7 @@ for(const [key,i] of Object.entries(keys)){
     else game.release(key)
   }
   b.onclick=e=>{
-    if(e.detail||paused||game.phase==='serve')return
+    if(coach.active||e.detail||paused||game.phase==='serve')return
     if(room.active){room.press(key,true);room.press(key,false)}
     else game.press(key)
   }
@@ -134,7 +158,7 @@ function start(){
 $('hit').onclick=start
 window.onkeydown=e=>{
   if(e.metaKey||e.altKey||e.ctrlKey)return
-  if(lobby.open)return
+  if(coach.down(e)||lobby.open)return
   if(settings.open){setupKey(e);return}
   const key=e.key.toLowerCase()
   if(room.active){
@@ -173,7 +197,7 @@ window.onkeyup=e=>{
 window.onblur=()=>{
   if(room.active)for(const key of input)room.press(key,false)
   input.clear()
-  if(!room.active&&!lobby.open&&!settings.open&&game.phase!=='ready'&&!paused)pause()
+  if(!coach.active&&!coach.intro&&!room.active&&!lobby.open&&!settings.open&&game.phase!=='ready'&&!paused)pause()
 }
 function label(id,text){if($(id).textContent!==String(text))$(id).textContent=text}
 function hud(){
@@ -249,11 +273,19 @@ function hud(){
     if(b.lastChild.textContent!==title)b.lastChild.textContent=title
     if(b.ariaPressed!==String(selected))b.setAttribute('aria-pressed',selected)
   })
+  if(coach.active)coach.update()
 }
 function frame(ms){
   if(room.active){
     if(game.online)draw(ctx,game)
-  }else if(!paused&&!settings.open&&!lobby.open){
+  }else if(coach.active){
+    if(!document.hidden){
+      accumulator+=Math.min(.08,(ms-last)/1000)*(game.phase==='serve'||game.phase==='ready'?.85:game.phase==='incoming'?.66:1.15)
+      while(accumulator>=dt){coach.step();accumulator-=dt}
+    }
+    draw(ctx,game)
+    hud()
+  }else if(!paused&&!settings.open&&!lobby.open&&!coach.intro){
     accumulator+=Math.min(.08,(ms-last)/1000)*speeds[speed]
     while(accumulator>=dt){game.step(input);accumulator-=dt}
     draw(ctx,game)
@@ -265,4 +297,7 @@ function frame(ms){
 await ready
 window.onresize=()=>{resize(court);draw(ctx,game)}
 resize(court)
+draw(ctx,game)
+hud()
+coach.welcome()
 requestAnimationFrame(frame)

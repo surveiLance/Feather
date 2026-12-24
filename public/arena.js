@@ -132,6 +132,11 @@ export function draw(c,game){
   const [a,b]=project(p.x,0,p.z)
   const [x,y]=project(p.x,p.y,p.z)
   player(c,project,faceCourt(game.bot),clock,true,game.friendSkin)
+  if(game.lessonTarget){
+    const {x,z}=game.lessonTarget
+    ring(c,x,z,'#dcff61',.36)
+    ring(c,x,z,'#dcff61',.12)
+  }
   if(phase==='incoming'&&!game.fault){
     ring(c,game.guide.x,game.guide.z,'#dcff61',.31)
     if(game.shot!==null){

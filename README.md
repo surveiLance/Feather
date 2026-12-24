@@ -2,6 +2,10 @@
 
 A keyboard badminton game with singles to 21, continuous rallies, configurable practice feeds and local network matches.
 
+## First time on court
+
+Choose the tutorial on your first visit or select **Tutorial** in the header to replay it. Seven drills cover movement, serve timing, aiming a clear, drops, drives, chasing a net shot and smashing. The prompts use your saved controls. Press Enter after each attempt to continue or try again, R to repeat a drill, or Esc to leave.
+
 ## Deploy on Vercel
 
 Import the repository at its root with the **Other** preset. The included `vercel.json` runs `npm run build` and serves `dist/`. No secrets or database are needed. Testers can play solo on the deployment URL. The static build uses drawn faces and hides the local Friends button. Friends rooms depend on the running Node server described below.
@@ -75,4 +79,4 @@ To reproduce the edits with Python 3 and FFmpeg, run `python3 tools/trim_court.p
 
 ### Checks
 
-Run `npm test` for simulation checks. With the server running and Google Chrome installed, use `node test/friends.js` for a two-browser multiplayer rally, `node test/modes.js` for practice and scoring, `node test/smoke.js` for keyboard and audio checks, `node test/setup.js` to test saved controls and skins, and `node test/poses.js` for a contact sheet in /private/tmp/strokes.jpg.
+Run `npm test` for simulation checks. With Google Chrome installed, run `npm run build` followed by `node test/tutorial.js` to play through the static build. With the server running and Google Chrome installed, use `node test/friends.js` for a two-browser multiplayer rally, `node test/modes.js` for practice and scoring, `node test/smoke.js` for keyboard and audio checks, `node test/setup.js` to test saved controls and skins, and `node test/poses.js` for a contact sheet in /private/tmp/strokes.jpg.

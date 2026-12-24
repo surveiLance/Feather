@@ -125,3 +125,41 @@ button[hidden]{display:none}
 #meter.idle #green{opacity:.45}
 #shots button:disabled{opacity:.3}
 @media(max-width:850px),(max-height:650px){#energyBox{width:96px;margin-bottom:10px}#service{padding:7px 12px 11px}#hint{font-size:11px}}
+
+/* First session and on-court coaching */
+#welcome{width:min(458px,93vw);padding:0;background:#0b2132;color:white;border:1px solid #3f6075;border-radius:20px;box-shadow:0 28px 100px #0009;max-height:95dvh;touch-action:pan-y}
+#welcome::backdrop{background:#000f1c96;backdrop-filter:blur(4px)}
+.welcomeCourt{background:radial-gradient(ellipse at 50% 95%,#0d826b,transparent 72%),linear-gradient(175deg,#102f46,#0b2132)}
+.welcomeCourt svg{width:100%;display:block;max-height:21vh}
+.welcomeCopy{padding:23px 33px 25px;text-align:center}
+.welcomeCopy .eyebrow,#lessonCount{color:var(--lime)}
+#welcome h1{font:italic 48px/1 Sport;margin:9px 0 11px}
+#welcome p,#lessonText{color:#c3d6e3;font-size:15px;line-height:1.55;margin:0 0 20px}
+#beginLesson,#lessonNext{width:100%;background:var(--lime);font-weight:700;color:var(--ink)}
+#beginLesson:hover,#lessonNext:hover{background:#deff92}
+#beginLesson kbd{border-color:#16320e52}
+#skipWelcome{margin:4px auto 10px;font-size:14px}
+#welcome small{color:#9ab5c6;font-size:12px}
+#welcome button:focus-visible,#lesson button:focus-visible{outline:2px solid white;outline-offset:3px}
+#lessonExit{display:none}
+.learning #lessonExit{display:flex;position:absolute;right:3%;top:24px;background:#0a1b2dd9;border:1px solid #ffffff48}
+.learning nav,.learning #mode{display:none}
+.learning #stats{display:none}
+body.learning:has(#lesson[data-step="7"]) #stats{display:block;left:auto;right:4%;top:32%}
+#lesson{position:absolute;left:2.5%;top:44%;transform:translateY(-50%);width:min(25vw,310px);padding:20px;border:1px solid #6da2b066;background:#071b2ef2;border-radius:16px;box-shadow:0 12px 38px #00102144}
+#lessonProgress{display:flex;gap:4px;margin-bottom:18px}
+#lessonProgress i{height:4px;background:#315064;border-radius:3px;flex:1}
+#lessonProgress .filled{background:var(--lime)}
+#lesson h2{font:italic 34px/1.05 Sport;text-transform:uppercase;margin:9px 0 15px}
+#lessonKeys,.lessonNav{display:flex;gap:7px;align-items:center}
+#lessonKeys{margin-bottom:15px;flex-wrap:wrap}
+#lessonKeys kbd{display:inline-block;background:#20384d;border:1px solid #58738a;border-bottom-width:3px;padding:6px 9px;text-align:center;min-width:34px;font-size:15px}
+#lessonKeys .held{color:#071625;background:var(--lime);border-color:#b6de50}
+#lessonText{margin-bottom:13px}
+#lesson[data-state=retry] #lessonCount{color:#ffb981}
+#lesson:not([data-state=practice]) #lessonKeys{display:none}
+.lessonNav{justify-content:space-between;border-top:1px solid #ffffff24;margin-top:12px;padding-top:6px}
+.lessonNav button{padding:0 5px;height:30px;color:#b7cdda;font-size:13px}
+@media(max-width:1150px){#learn span{display:none}#lesson{padding:14px}#lessonText{font-size:14px}}
+@media(max-width:930px){#lesson{width:29vw;left:1%;padding:12px}#lesson h2{font-size:27px}#lessonText{font-size:13px}#lessonKeys kbd{min-width:24px;padding:4px}#lessonKeys{gap:4px}.learning #lessonExit{top:9px}}
+@media(max-width:680px),(max-height:500px){#lesson{left:2%;top:55px;width:96%;transform:none;padding:10px}#lessonProgress,#lessonCount,#lessonKeys,body.learning #stats{display:none!important}#lesson h2{font-size:21px;margin:0 0 5px}#lessonText{font-size:12px;margin:0;line-height:1.35}.lessonNav{position:absolute;top:2px;right:8px;margin:0;padding:0;border:none}#lessonNext{height:30px;margin-top:6px}#welcome h1{font-size:34px}.welcomeCopy{padding:14px 19px}}
