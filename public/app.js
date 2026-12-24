@@ -380,15 +380,13 @@ function hud(){
   }else if(game.beginner&&ready&&!over)hint='Tap a shot · Aim defaults to center'
   if(game.teamGame){
     label('counter','Us  '+game.score[0]+'   –   '+game.score[1]+'  Them')
-    if(phase==='receive')hint=game.servingName==='Partner'?'Partner serving · Cover the back':game.claim?'Receive serve':'Partner receiving · Cover the back'
-    else if(phase==='cover')hint='Partner receiving · Cover the back'
+    if(phase==='receive')hint=game.servingName==='Partner'?'Partner serving':game.claim?'Receive serve':'Partner receiving'
+    else if(phase==='cover')hint='Partner receiving'
     else if(phase==='rest')hint=game.feedback+' · '+game.servingName+' to serve'
-    else if(phase==='outgoing'&&game.base&&!game.fault){
-      const base=game.base
-      hint=base.z<3?'Cover the net':base.z>4?'Cover the back':base.x<0?'Defend left':'Defend right'
-      if(preferences.aids.stance)hint+=' · Move to the blue ring'
+    else if(game.doubles&&!game.fault){
+      if(phase==='outgoing')hint=''
+      else if(phase==='incoming'&&shot===null&&!game.player.receiving&&!game.beginner)hint='Blue cross · Shuttle landing'
     }
-    else if(phase==='incoming'&&game.partner&&!game.fault&&game.shot===null)hint=game.claim?'Your return · '+hint:'Partner’s side · Cover the gap'
     if(over)label('verdict',(game.server?'They win':'You win')+'  '+game.score.join(' – '))
   }
   label('hint',hint)
@@ -408,10 +406,11 @@ function hud(){
     const selected=String(i===aim.x+1)
     if(b.ariaPressed!==selected)b.setAttribute('aria-pressed',selected)
   })
+  const defending=phase==='incoming'&&game.player.receiving&&game.smashIncoming&&!limited
   buttons.forEach((b,i)=>{
     const selected=serving?keys[game.serviceKey]===i:i===shot
     b.disabled=(limited&&(i===1||i===3))||phase==='receive'||phase==='cover'
-    const title=serving?(i===2?'Short':i===0?'High':shots[i].name):limited&&i===2?'Net':shots[i].name
+    const title=serving?(i===2?'Short':i===0?'High':shots[i].name):limited&&i===2?'Net':defending&&i===2?'Block':defending&&i===0?'Lift':shots[i].name
     if(b.lastChild.textContent!==title)b.lastChild.textContent=title
     if(b.ariaPressed!==String(selected))b.setAttribute('aria-pressed',selected)
   })

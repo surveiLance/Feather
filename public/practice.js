@@ -12,7 +12,7 @@ const feeds=[[.52,4.7],[2.25,5.85],[-1.65,4.35],[1.6,2.95],[-1.9,6.25],[.4,3.6]]
 const origin={x:0,y:2.2,z:-4.8}
 const axis=(input,a,b)=>Number(input.has(a))-Number(input.has(b))
 
-export function contact(player,p,shot,prep){
+export function contact(player,p,shot,prep,assist=0){
   const x=p.x-player.x, ahead=player.z-p.z, h=p.y-player.jump
   const defend=player.receiving&&(shot===0||shot===2)
   const lunge=defend&&p.z<2.1&&ahead>0
@@ -21,7 +21,7 @@ export function contact(player,p,shot,prep){
   const rescue=!defend&&shot===0&&ahead<-.06
   const backhand=x<-.12
   const reach=Math.hypot(x-(backhand?-.09:.17),ahead-(rescue?-.18:.12),h-1.43)
-  if(h<.28||h>(rescue?2.36:2.61)||ahead<(rescue?-1.03:-.44)||reach>(backhand?1.25:1.42)+(lunge?.115:0)||p.z<=0||p.vy>=0)return 0
+  if(h<.28||h>(rescue?2.36:2.61)||ahead<(rescue?-1.03:-.44)||reach>(backhand?1.25:1.42)+(lunge?.115:0)+assist*.15||p.z<=0||p.vy>=0)return 0
   const putaway=shot===3&&player.receiving&&p.z<1.35&&h>1.61
   const height=putaway?1.86:defend?1.02:rescue?1.98:high?2.45:shot===1?1.67:2.14
   const spacing=Math.abs(x)-(high?.44:shot===2?.5:.65)
@@ -30,7 +30,7 @@ export function contact(player,p,shot,prep){
     +Math.max(0,.25-prep)*1.3+Math.hypot(player.vx,player.vz)*(lunge?.032:.059)
     +Math.max(0,-ahead)*(rescue?.34:.9)+Math.max(0,.26-Math.abs(x))*.82
     +Math.max(0,reach-1.16)*.5
-  return clamp(1-error*.77-penalty+(putaway?.29:0),.04,1)
+  return clamp(1-error*.77-penalty+(putaway?.29:0)+assist*.25,.04,1)
 }
 export function placement(p,shot,x,z,q,doubles=false){
   const side=x===0?p.x:x*aimWidth(doubles)
@@ -364,6 +364,8 @@ export class Practice{
   }
   findGuide(){
     this.aim={x:0,z:0}
+    this.smashIncoming=this.player.receiving&&this.bot.stroke===3
+    this.defenseAssist=0
     this.explicitAim=false
     // A short landing alone does not make a loose, high return unattackable.
     const short=this.player.receiving&&this.path.at(-1).z<=2.4
@@ -415,6 +417,14 @@ export class Practice{
         this.anchor={x,z,backhand:this.spot.x-x<-.12}
       }
       this.shot=keys[key]
+      // A short defensive tap commits to one lunge. Allow reaction time
+      // either side of the ideal contact without extending the flight.
+      this.defenseAssist=0
+      if(!this.cpu&&this.player.receiving&&(key==='j'||key==='i')){
+        const lead=this.contactTime-this.tick*dt
+        if(this.netOnly)this.defenseAssist=.7
+        else if(this.smashIncoming)this.defenseAssist=clamp(1-Math.max(0,Math.abs(lead-.13)-.15)/.19,0,1)
+      }
       if(!this.player.swing)this.player.stroke=this.shot
       this.prep=0
       if(!this.beginner)this.aim={x:0,z:0}
@@ -460,11 +470,16 @@ export class Practice{
       const running=(x||z)&&(input.has('shift')||distance>.62)
       this.moving=!!running
       const held=input.has(['i','k','j','l'][this.shot])
-      if(front&&!input.has('shift')){
+      if(!front&&this.defenseAssist>0&&!input.has('shift')&&distance<=2.15){
+        const pace=Math.min(14,6.3/Math.max(.01,distance))
+        vx=(stance-a.x)*pace
+        vz=(guide.z-a.z)*pace
+        this.moving=distance>.55
+      }else if(front&&!input.has('shift')){
         // Run through the approach while A/D can already aim across court.
         const approach=this.guide.z-a.z
-        vx=clamp((this.guide.x-a.x)*10,-5.4,5.4)
-        vz=clamp(approach*13,-7.55,3)
+        vx=clamp((this.guide.x-a.x)*12,-6.1,6.1)
+        vz=clamp(approach*14,-8.15,3)
         this.moving=Math.abs(approach)>.5
       }else if((this.beginner||this.moveAssist&&held)&&!this.locked&&!input.has('shift')){
         // Give the stick to aiming while the player holds the stroke.
@@ -603,15 +618,15 @@ export class Practice{
     }
     if(this.shot!==null){
       const a=this.player
-      let q=contact(a,this.p,this.shot,this.prep)
+      let q=contact(a,this.p,this.shot,this.prep,this.defenseAssist)
       const next=this.path[this.tick+1]
-      const later=next?contact(a,next,this.shot,this.prep+dt):0
+      const later=next?contact(a,next,this.shot,this.prep+dt,this.defenseAssist):0
       // Start the shoulder turn before the forearm and wrist accelerate.
       const lead=this.shot===1?18:26
       let peak=0,frames=0
       for(let offset=0;offset<=lead && this.path[this.tick+offset];offset++){
         const point=this.path[this.tick+offset]
-        const score=contact(a,point,this.shot,this.prep+offset*dt)
+        const score=contact(a,point,this.shot,this.prep+offset*dt,this.defenseAssist)
         if(score>peak){
           peak=score
           frames=offset
@@ -634,6 +649,7 @@ export class Practice{
         if(frames>0&&frames<=10&&this.bot.split>.36)this.bot.split=-frames*dt
       }
       if(q>0 && q>=later && peak<=q){
+        if(this.defenseAssist&&this.smashIncoming&&q>.16)q=Math.max(q,.58*this.defenseAssist)
         // A high shuttle in front of the racket needs only a short finishing stroke.
         const inFront=this.p.z<a.z+.08&&Math.abs(this.p.x-a.x)<.88
         const putaway=this.shot===3&&inFront&&q>.24&&this.p.z<=3.05&&

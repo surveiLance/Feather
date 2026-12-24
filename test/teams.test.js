@@ -72,6 +72,7 @@ test('only the diagonal receiver returns a serve and all four views share a sing
   d.press(0,'i',false);d.step()
   assert.ok(d.games[1].path.at(-1).z<=5.94)
   assert.equal(d.state(3).phase,'cover')
+  assert.deepEqual(d.state(3).landing,d.state(1).landing)
   d.press(3,'i',true)
   assert.equal(d.games[3].shot,null)
   d.press(1,'i',true)

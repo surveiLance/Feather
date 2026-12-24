@@ -91,3 +91,39 @@ test('run diagonally into a left drop after queuing a net shot',()=>{
   assert.ok(g.player.z<2&&g.player.x<0)
   assert.ok(g.path.at(-1).z<0&&g.path.at(-1).z>-.96)
 })
+
+test('a timed defensive tap helps cover a nearby smash but cannot reach across court',()=>{
+  for(const key of ['j','i']){
+    for(const x of [.9,2.9]){
+      const g=new Practice(false,()=>{},{mode:'trainer',shots:['Smash'],level:'Normal'})
+      g.player.x=x
+      g.start()
+      advance(g,24)
+      g.press(key)
+      g.release(key)
+      assert.equal(g.defenseAssist,1)
+      for(let t=0;t<120&&g.phase==='incoming';t++)g.step(idle)
+      if(x>2)assert.equal(g.phase,'rest')
+      else{
+        assert.equal(g.phase,'outgoing')
+        const end=g.path.at(-1)
+        assert.ok(!end.net&&end.z<0)
+        assert.ok(key==='j'?end.z> -1.4:end.z< -5)
+      }
+    }
+  }
+})
+
+test('a single late tap chases a net shot without holding forward',()=>{
+  for(const key of ['j','i']){
+    const g=new Practice(false,()=>{},{mode:'trainer',shots:['Net shot'],level:'Normal'})
+    g.player.x=1.45
+    g.start()
+    advance(g,89)
+    g.press(key)
+    g.release(key)
+    hit(g)
+    assert.ok(g.player.z<2.5)
+    assert.ok(g.path.at(-1).z<0)
+  }
+})

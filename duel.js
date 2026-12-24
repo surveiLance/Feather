@@ -124,7 +124,7 @@ export class Duel{
     return {player:athlete(g.player),bot:athlete(this.games[1-i].player),clock:g.clock,
       phase:g.phase,p:g.p,trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
       stamina:g.stamina,beginner:g.beginner,landing:g.phase==='incoming'?g.path.at(-1):undefined,
-      spot:g.spot,netOnly:g.netOnly,serviceKey:g.serviceKey,charge:g.charge,fault:g.fault,energy:g.energy,
+      spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,serviceKey:g.serviceKey,charge:g.charge,fault:g.fault,energy:g.energy,
       shot:g.shot,aim:g.aim,guide:g.guide,locked:g.locked,moving:g.moving,putaway:g.putaway,
       stroke:g.stroke,lastShot:g.lastShot,feedback:g.feedback,speed:g.speed,
       score:[this.score[i],this.score[1-i]],server:Number(this.server!==i),

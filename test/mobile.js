@@ -20,8 +20,8 @@ try{
     await send('touchStart')
   }
   async function up(id){
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[fingers.get(id)]})
     fingers.delete(id)
-    await send('touchEnd')
   }
   const snap=name=>phone.screenshot({path:'/private/tmp/mobile-'+name+'.jpg'})
   const tap=s=>phone.tap(s)
@@ -79,6 +79,17 @@ try{
   await phone.click('#skipWelcome')
   await phone.waitForSelector('#hit[data-ready=true]')
   await snap('court')
+  assert.ok((await phone.locator(shot('j')).boundingBox()).width>75)
+  await down(1,'#stick',-46)
+  await down(2,shot('i'))
+  await up(1)
+  await phone.waitForSelector('#stick:not(.active)')
+  assert.equal(await phone.locator('#thumb').evaluate(el=>el.style.transform),'')
+  await up(2)
+  await down(1,'#stick',-46)
+  fingers.clear()
+  await send('touchCancel')
+  await phone.waitForSelector('#stick:not(.active)')
   await phone.setViewportSize({width:390,height:844})
   await phone.waitForTimeout(300)
   await snap('portrait')

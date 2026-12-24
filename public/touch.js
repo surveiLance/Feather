@@ -46,7 +46,12 @@ export function touchControls({press,release,blocked}){
     const dx=e.clientX-origin.x,dy=e.clientY-origin.y
     const [x,y]=rotated()?[dy,-dx]:[dx,dy]
     const length=Math.hypot(x,y),radius=origin.r
-    const scale=Math.min(1,radius/Math.max(1,length))
+    if(length<radius*.3){
+      thumb.style.transform=''
+      directions(0,0)
+      return
+    }
+    const scale=Math.min(1,radius/length)
     thumb.style.transform='translate('+x*scale+'px,'+y*scale+'px)'
     // Eight directions, with a dead zone and broad straight-ahead sectors.
     const threshold=Math.max(radius*.23,length*.41)
@@ -57,14 +62,22 @@ export function touchControls({press,release,blocked}){
     const box=pad.getBoundingClientRect()
     origin={x:box.left+box.width/2,y:box.top+box.height/2,r:box.width*.32}
     owner=e.pointerId
-    pad.setPointerCapture(owner)
+    try{pad.setPointerCapture(owner)}catch{}
     pad.classList.add('active')
     steer(e)
   }
-  pad.onpointermove=steer
-  pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{
-    if(owner===e.pointerId)reset()
+  // A second thumb can interrupt Safari's capture before the stick sees up.
+  const finish=e=>{if(owner===e.pointerId)reset()}
+  window.addEventListener('pointermove',steer,true)
+  window.addEventListener('pointerup',finish,true)
+  window.addEventListener('pointercancel',finish,true)
+  pad.onlostpointercapture=finish
+  const checkTouches=e=>{
+    if(owner!==null&&![...e.touches].some(t=>pad.contains(t.target)))reset()
   }
+  for(const type of ['touchend','touchcancel'])document.addEventListener(type,checkTouches,true)
+  window.addEventListener('pagehide',reset)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)reset()})
   function bindShot(button,key){
     button.dataset.shot=key
     let id=null,startY,jumped
@@ -118,7 +131,8 @@ export function touchHint(game,hint){
   if(phase==='serve')return 'Hold Short or High · Release in green'
   if(phase==='incoming'&&!game.fault){
     if(shot!==null)return (game.locked?'Locked':'Aim')+' · '+['Left','Straight','Right'][aim.x+1]+' · '+['Short','Normal','Deep'][aim.z+1]
-    if(game.netOnly)return 'Move up · Net or Clear'
+    if(game.netOnly)return 'Tap Net or Clear to chase'
+    if(game.player.receiving&&game.smashIncoming)return 'Tap Block or Lift as the smash approaches'
     return 'Hold a shot to aim · Swipe Smash up to jump'
   }
   if(phase==='outgoing'&&!game.fault)return 'Recover toward center'

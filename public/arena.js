@@ -141,13 +141,6 @@ export function draw(c,game){
   if(game.partner){
     near.push(game.partner)
     near.sort((a,b)=>a.player.z-b.player.z)
-    if(aids.stance&&game.base){
-      c.save()
-      c.setLineDash([scale*.009,scale*.006])
-      ring(c,game.base.x,game.base.z,'#66e5ff',.36)
-      c.restore()
-    }
-    ring(c,game.player.x,game.player.z,'#66e5ff',.37)
     const [mx,my]=project(game.player.x,game.player.jump+1.99,game.player.z)
     const d=scale*.012
     line(c,[[mx-d,my-d],[mx+d,my-d],[mx,my+d*.55]],'#72f5ff',0,true)
@@ -157,8 +150,8 @@ export function draw(c,game){
     ring(c,x,z,'#dcff61',.36)
     ring(c,x,z,'#dcff61',.12)
   }
-  if(phase==='incoming'&&!game.fault){
-    if(aids.landing){
+  if((phase==='incoming'||game.doubles&&phase==='cover')&&!game.fault){
+    if(game.doubles||aids.landing){
       const end=game.online?game.landing:path.at(-1)
       if(end&&!end.net){
         const [u,v]=project(end.x,0,end.z)
@@ -168,7 +161,7 @@ export function draw(c,game){
         line(c,[[u,v-r],[u,v+r]],'#9aeaff',scale*.0025)
       }
     }
-    if(aids.stance&&(!game.partner||game.claim))ring(c,game.guide.x,game.guide.z,'#dcff61',.31)
+    if(!game.doubles&&aids.stance)ring(c,game.guide.x,game.guide.z,'#dcff61',.31)
     if(game.aimDrill){
       const side=game.aimDrill===-1?-1:1
       const z=side<0?-1.67:-5.9

@@ -188,8 +188,12 @@ body.learning:has(#lesson[data-step="7"]) #stats{display:block;left:auto;right:4
 #stick svg{position:absolute;inset:0;fill:none;stroke:#dff8ffbd;stroke-linecap:round;stroke-linejoin:round;stroke-width:2}
 #thumb{width:39%;height:39%;border:1px solid #cbecff99;border-radius:50%;background:linear-gradient(150deg,#6387a1,#23405a);box-shadow:0 4px 12px #00111e66}
 #stick.active #thumb{background:var(--lime);border-color:#ebffac}
-.touch #shots{right:max(env(safe-area-inset-right),var(--edge));pointer-events:none}
-.touch #shots button{position:absolute;pointer-events:auto;border-radius:50%;width:40%;height:40%;min-width:0;border:1px solid #bbdef788;box-shadow:0 3px 10px #00152755;background:linear-gradient(140deg,#24475d,#081c30);padding:0;font-size:clamp(11px,calc(var(--cluster) * .085),16px);font-weight:600}
+.touch #stick>*{pointer-events:none}
+.touch #shots{
+  --actions:min(calc(var(--cluster) * 1.15),46vw,55dvh);
+  width:var(--actions);height:var(--actions);
+  right:max(env(safe-area-inset-right),var(--edge));pointer-events:none}
+.touch #shots button{position:absolute;pointer-events:auto;border-radius:50%;width:41%;height:41%;min-width:0;border:1px solid #bbdef788;box-shadow:0 3px 10px #00152755;background:linear-gradient(140deg,#24475d,#081c30);padding:0;font-size:clamp(11px,calc(var(--actions) * .085),16px);font-weight:600}
 .touch #shots [data-shot=i]{top:0;left:30%}
 .touch #shots [data-shot=j]{left:0;top:30%}
 .touch #shots [data-shot=k]{bottom:0;left:30%}
@@ -315,7 +319,7 @@ body.learning:has(#lesson[data-step="7"]) #stats{display:block;left:auto;right:4
   .sideways #stats{top:70px}
   .sideways #lessonExit{top:5px}
   .sideways #stick{left:max(var(--edge),env(safe-area-inset-top))}
-  .sideways #shots{right:max(var(--edge),env(safe-area-inset-bottom))}
+  .touch.sideways #shots{--actions:min(calc(var(--cluster) * 1.15),46dvh,55vw);right:max(var(--edge),env(safe-area-inset-bottom))}
   .sideways #aimLesson:not([hidden]){position:absolute;left:68dvh;top:0;background:#061927dc;padding:6px;border-radius:10px}
   .sideways #lesson[data-step="3"][data-state=practice]{overflow:visible}
 }
