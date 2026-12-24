@@ -1,28 +1,28 @@
-// Trusted friend matches. Only the host advances the simulation.
+// Trusted friend matches. The host advances the shared court and score.
 // The unlisted topic acts as a bearer invite. No service key or database writes.
 import {RealtimeClient} from '@supabase/realtime-js'
 import {project,publishable} from './public/online-config.js'
-import {Duel} from './duel.js'
+import {MatchRoom} from './match-room.js'
 
 const id=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('').toUpperCase()
 const valid=value=>typeof value==='string'&&/^[A-F0-9]{32}$/.test(value)
-const skin=n=>[0,1,2].includes(n)?n:1
+const compact=(_,v)=>typeof v==='number'?Math.round(v*1000)/1000:v
 
-export function remoteRoom({type,code,skin:look,stamina,beginner},receive){
-  const host=type==='host',self=id()
-  if(host)code=id()
+export function remoteRoom(options,receive){
+  const host=options.type==='host',self=id(),code=host?id():options.code
   if(!valid(code))throw Error('Invalid invite')
   const client=new RealtimeClient(project.replace('https:','wss:')+'/realtime/v1',{params:{apikey:publishable}})
-  const channel=client.channel('feather:v1:'+code)
-  let peer,duel,connected=false,closed=false,ready=false,otherReady=false,peerSkin=1
-  let lastSeen=performance.now(),last=0,pending=0,lastFrame=0,timer,heartbeat
-  const tell=(type,data={},to=peer)=>{
+  const channel=client.channel('feather:v2:'+code)
+  const court=host?new MatchRoom(options):null
+  const peers=new Map()
+  let owner,me,connected=false,closed=false,lastSeen=performance.now(),lastFrame=0,timer,heartbeat
+  const tell=(type,data={},to=owner)=>{
     if(!connected||closed)return
     channel.send({type:'broadcast',event:'court',payload:{from:self,to,type,...data}}).catch(()=>fail())
   }
   function close(){
     if(closed)return
-    if(peer)tell('leave')
+    if(host||owner)tell('leave')
     closed=true
     clearInterval(timer)
     clearInterval(heartbeat)
@@ -33,101 +33,87 @@ export function remoteRoom({type,code,skin:look,stamina,beginner},receive){
     close()
     receive({type:'error',message})
   }
-  function lobby(){
-    receive({type:'lobby',code,link:location.origin+location.pathname+'#join='+code,
-      stamina,beginner,ready,other:otherReady,count:peer?2:1})
+  function status(){
+    const link=location.origin+location.pathname+'#join='+code
+    receive({...court.status(0),code,link})
+    for(const [token,p] of peers)tell('status',{lobby:{...court.status(p.id),code}},token)
   }
   function tick(){
-    if(!duel||duel.over||closed)return
     const now=performance.now()
-    pending+=Math.min(100,now-last)*.102
-    last=now
-    while(pending>=1){duel.step();pending--}
-    // Keep the host rendering locally, send only the guest's view at 20 Hz.
-    if(now-lastFrame>=48||duel.over){
+    if(closed||!court.step(now))return
+    // Batch all guest views into one broadcast, independent of player count.
+    if(peers.size&&(now-lastFrame>=(peers.size===3?63:48)||court.match.over)){
       lastFrame=now
-      const state=duel.state(1)
-      tell('frame',{state})
+      const views={}
+      for(const p of peers.values())views[p.id]=court.frame(p.id).state
+      tell('frame',{views:JSON.parse(JSON.stringify(views,compact))})
     }
-    receive({type:'frame',state:duel.state(0)})
+    receive(court.frame(0))
   }
-  function update(){
-    if(!host)return
-    if(ready&&otherReady){
-      ready=otherReady=false
-      duel=new Duel(stamina,beginner)
-      last=performance.now()
-      pending=lastFrame=0
-      tell('begin',{skin:look})
-      receive({type:'begin',skin:peerSkin})
+  function handle(i,m){
+    if(m.type==='setup'&&court.configure(i,m))status()
+    if(m.type==='key')court.press(i,m.key,m.down)
+    if(m.type!=='ready'||court.match&&!court.match.over)return
+    if(court.ready(i)){
+      lastFrame=0
+      for(const [token,p] of peers)tell('begin',{message:court.begin(p.id)},token)
+      receive(court.begin(0))
       clearInterval(timer)
       timer=setInterval(tick,16)
       tick()
-    }else{
-      if(peer)tell('status',{stamina,beginner,ready,otherReady})
-      if(!duel)lobby()
-      else if(ready)receive({type:'rematch'})
-    }
+    }else if(!court.match)status()
+    else if(i===0)receive({type:'rematch'})
+    else for(const [token,p] of peers)if(p.id===i)tell('rematch',{},token)
   }
   function send(m){
     if(closed)return
-    if(m.type==='ready'&&(!duel||duel.over)){
-      ready=true
-      if(host)update()
-      else tell('ready')
-    }
-    if(m.type==='key'){
-      if(host)duel?.press(0,m.key,m.down)
-      else tell('input',{key:m.key,down:m.down})
-    }
+    if(host)handle(0,m)
+    else if(owner)tell('command',{command:m})
   }
   channel.on('broadcast',{event:'court'},({payload:m})=>{
     if(closed||!valid(m?.from)||m.from===self||m.to&&m.to!==self)return
-    if(host&&m.type==='join'){
-      if(peer&&peer!==m.from){tell('full',{},m.from);return}
-      if(!duel){
-        peer=m.from
-        peerSkin=skin(m.skin)
-        lastSeen=performance.now()
-        update()
+    if(host){
+      if(m.type==='join'){
+        if(peers.has(m.from)){if(!court.match)status();return}
+        const next=peers.size+1
+        if(!court.add(next,m.skin)){tell('full',{},m.from);return}
+        peers.set(m.from,{id:next,seen:performance.now()})
+        status()
+        return
       }
+      const p=peers.get(m.from)
+      if(!p)return
+      p.seen=performance.now()
+      if(m.type==='leave'){fail('A player left the room.');return}
+      if(m.type==='command'&&m.command)handle(p.id,m.command)
       return
     }
-    if(!host&&!peer&&m.type==='full'){fail('This match already has two players.');return}
-    if(!host&&!peer&&m.type==='status')peer=m.from
-    if(m.from!==peer)return
+    if(!owner&&m.type==='full'){fail('Court full or match in progress.');return}
+    if(!owner&&m.type==='status'&&m.lobby){owner=m.from;me=m.lobby.me}
+    if(m.from!==owner)return
     lastSeen=performance.now()
-    if(m.type==='leave'){fail('Your friend left the room.');return}
-    if(host){
-      if(m.type==='ready'&&(!duel||duel.over)){otherReady=true;update()}
-      if(m.type==='input'&&typeof m.down==='boolean')duel?.press(1,m.key,m.down)
-    }else if(m.type==='status'){
-      stamina=m.stamina
-      beginner=m.beginner
-      ready=m.otherReady
-      otherReady=m.ready
-      if(!duel)lobby()
-      else if(ready)receive({type:'rematch'})
-    }else if(m.type==='begin'){
-      duel={over:false}
-      receive({type:'begin',skin:skin(m.skin)})
-    }else if(m.type==='frame'&&duel&&m.state?.player&&m.state?.bot&&Array.isArray(m.state.trail)){
-      duel.over=m.state.phase==='over'
-      receive({type:'frame',state:m.state})
+    if(m.type==='leave'){fail('The host closed the room.');return}
+    if(m.type==='status')receive(m.lobby)
+    if(m.type==='begin')receive(m.message)
+    if(m.type==='rematch')receive({type:'rematch'})
+    if(m.type==='frame'){
+      const state=m.views?.[me]
+      if(state?.player&&state.bot&&Array.isArray(state.trail))receive({type:'frame',state})
     }
-  }).subscribe(status=>{
+  }).subscribe(statusCode=>{
     if(closed)return
-    if(status!=='SUBSCRIBED'){fail('Could not connect to the court. Try opening a new invite.');return}
+    if(statusCode!=='SUBSCRIBED'){fail('Could not connect to the court. Try opening a new invite.');return}
     connected=true
     lastSeen=performance.now()
-    if(host)lobby()
-    else tell('join',{skin:look})
+    if(host)status()
+    else tell('join',{skin:options.skin})
     heartbeat=setInterval(()=>{
-      if(!host&&!peer){
+      if(!host&&!owner){
         if(performance.now()-lastSeen>12000)fail('No host found. Ask for a fresh invite.')
-        else tell('join',{skin:look})
-      }else if(peer){
-        if(performance.now()-lastSeen>15000)fail('Your friend disconnected.')
+        else tell('join',{skin:options.skin})
+      }else if(!host||peers.size){
+        const oldest=host?Math.min(...Array.from(peers.values(),p=>p.seen)):lastSeen
+        if(performance.now()-oldest>15000)fail('A player disconnected.')
         else tell('ping')
       }
     },2500)

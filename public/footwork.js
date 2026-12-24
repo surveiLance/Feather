@@ -74,7 +74,7 @@ export function advanceFeet(a,dt){
     const i=f.i
     const oldX=f.x
     f.planted=false
-    const width=.27-.073*run+.048*twist
+    const width=.27-.073*run+.048*twist+.056*(a.brakeLoad||0)
     const fore=.065+.173*twist+.112*retreat-.19*a.back*a.wind
     let dx=i*(width*Math.cos(pivot)-fore*Math.sin(pivot))
     let dz=i*(fore*Math.cos(pivot)+width*Math.sin(pivot))
@@ -163,7 +163,7 @@ export function advanceFeet(a,dt){
       const settling=speed<.2
       if(!settling||error>.074||f.lift>.001||Math.abs(yaw-f.yaw)>.5){
         const duration=lerp(.144,.111,run)
-        const lead=duration+lerp(.045,.038,run)
+        const lead=duration+lerp(.045,.038,run)-.032*(a.brakeLoad||0)
         swingFoot(f,a.x+dx+a.vx*lead,a.z+dz+a.vz*lead,yaw,duration,.057+.112*run)
         a.cadence=lerp(.129,.097,run)
       }

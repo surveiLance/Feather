@@ -67,6 +67,8 @@ export function pose(a,time){
   const hop=exchange*Math.sin(Math.PI*clamp((seconds+.092)/.198))*(a.jump?0:1)
   const [leftLift,rightLift]=a.feet?.map(f=>f.lift)||[0,0]
   const lift=Math.max(leftLift,rightLift)
+  const brake=(a.brakeLoad||0)*(1-release)*(1-lunge)
+  const driveStep=clamp(-a.vz/6,-1,1)*(1-wind)*(1-release)*(1-lunge)
   const stride=clamp((rightLift-leftLift)*6,-1,1)*speed*(1-wind)*(1-release)
   const travel=clamp(a.vx/5.6,-1,1)*(1-wind)*(1-release)*(1-lunge)
   const push=stride*(1-.55*Math.abs(travel))
@@ -74,7 +76,7 @@ export function pose(a,time){
   const split=splitPose(a.split)
   const turn=a.turn||0, escape=Math.abs(turn)
   const hip=.808-.068*defense+.035*split.air-.118*split.load+.009*Math.sin(time*4.5)+.22*lift
-    -.069*speed-.10*low-.055*stretch-.181*lunge+.044*wind-.042*follow
+    -.069*speed-.061*brake-.10*low-.055*stretch-.181*lunge+.044*wind-.042*follow
     +.031*hop-.073*land
   // The pelvis initiates the stroke. The rib cage follows as the racket
   // accelerates, rolls over contact, and folds forward through the finish.
@@ -84,11 +86,11 @@ export function pose(a,time){
   const reach=release*(1-.7*low)
   const unwind=power*follow*(1-2*back)
   const hipPrep=wind*(1-ease(clamp(weight/.76)))*(remaining?0:1)
-  const hipYaw=(.06-.31*cross+.41*hipPrep*(1-2*back)-.38*unwind-.51*back*reach-.22*push-.18*travel-.22*kick)*(1-escape)-turn*1.98
-  const rotation=(.14-.38*cross+.98*prep*(1-2*back)-1.40*back*reach-1.04*unwind+.31*push-.24*travel-.32*kick)*(1-escape)-2.52*turn
+  const hipYaw=(.06-.31*cross+.41*hipPrep*(1-2*back)-.38*unwind-.51*back*reach-.22*push-.18*travel-.085*driveStep-.22*kick)*(1-escape)-turn*1.98
+  const rotation=(.14-.38*cross+.98*prep*(1-2*back)-1.40*back*reach-1.04*unwind+.31*push-.24*travel+.10*driveStep-.32*kick)*(1-escape)-2.52*turn
   const shift=.086*prep*(1-2*back)-.068*unwind+.084*side*lunge+.011*a.vx-.05*land-.062*kick-.036*push
   const roll=(.204*reach-.145*prep-.178*unwind)*(1-.54*back)+.108*kick+.078*push-.085*travel
-  const flex=.146+.064*defense+.099*speed+.105*split.load+.17*lunge+.08*low-.22*prep+.191*power*follow
+  const flex=.146+.064*defense+.085*speed+.048*driveStep+.045*brake+.105*split.load+.17*lunge+.08*low-.22*prep+.191*power*follow
   const lean=shift+.11*cross+side*lunge*.11+a.vx*.02+(.16*stretch+.154*back*release+.07*prep)*(1-2*back)-.105*unwind-.057*reach*(1-back)-.135*kick
   const depth=-flex*Math.cos(turn*2.52)
   const shoulder=hip+Math.sqrt(Math.max(.08,.534**2-depth**2-(lean-shift)**2))+.031*reach
@@ -176,11 +178,11 @@ export function pose(a,time){
   if(!remaining||t>0)tip=hand.map((v,j)=>v+racketLength*shaft[j])
   const elbow=hinge(right,hand,[.86-.76*back,-.72,.56-.6*back],.319)
   const freeHand=mix([lean-.28,shoulder-.30,-.565],[-.21,shoulder+.385-.49*(a.low||0),-.57],prep*(1-back))
-  freeHand[0]+=.67*cross
+  freeHand[0]+=.67*cross-.12*brake-.065*Math.abs(travel)
   freeHand[2]+=.29*cross
   freeHand[2]+=.96*escape+.25*follow+.48*lunge-.23*push+.31*kick
   freeHand[0]-=.22*lunge+.12*land+.21*kick
-  freeHand[1]+=.15*land+.14*lunge
+  freeHand[1]+=.15*land+.14*lunge+.13*brake+.07*push
   freeHand[0]-=.17*follow+.14*back
   freeHand[1]-=.16*follow+.095*back
   if(a.serviceSide)freeHand.splice(0,3,-.29*a.serviceSide,1.12,-.41)

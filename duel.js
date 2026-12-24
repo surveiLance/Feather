@@ -1,9 +1,9 @@
-import {Practice,keys} from './public/practice.js'
+import {Practice,keys,aimKeys} from './public/practice.js'
 import {scorePoint,pointWinner} from './public/modes.js'
 import {dt} from './public/physics.js'
 
 const mirror=p=>({...p,x:-p.x,z:-p.z,vx:-p.vx,vz:-p.vz})
-const controls=new Set([...Object.keys(keys),'w','a','s','d',' ','shift'])
+const controls=new Set([...aimKeys,...Object.keys(keys),'w','a','s','d',' ','shift'])
 
 // Both athletes run in their own near-court coordinates. Only the receiver
 // advances collision physics. The hitter remains free to recover.

@@ -1,3 +1,4 @@
+import {smoothCourt} from './smoothing.js'
 import {applyTouch,touchControls,touchEnabled,touchHint} from './touch.js'
 import {tutorial} from './tutorial.js'
 import {zones} from './service.js'
@@ -8,7 +9,7 @@ import {playStyle,openSettings,settings,setupKey,rules,saveRules} from './setup.
 import {unlock,sound,mute} from './court-audio.js'
 import {shots,dt} from './physics.js'
 import {ready,resize,draw} from './arena.js'
-import {Practice,keys} from './practice.js'
+import {Practice,keys,aimKeys} from './practice.js'
 const $=id=>document.getElementById(id)
 const court=$('arena'),ctx=court.getContext('2d')
 applyTouch()
@@ -19,6 +20,7 @@ let speed=0,paused=false,last=0,accumulator=0,game=createGame()
 const buttons=[]
 playStyle('welcomeStyle','welcomeHelp',preferences,()=>{
   game.beginner=preferences.beginner
+  refreshBindings()
   try{localStorage.setItem('feather.prefs',JSON.stringify(preferences))}catch{}
 })
 let solo,saved
@@ -53,14 +55,17 @@ function onlineControls(on){
   $('friends').textContent=on?'Leave room':'Friends'
   $('speed').textContent=on?'0.85×':speeds[speed]+'×'
 }
+let smooth
 const room=friends({
   begin(){
+    smooth=smoothCourt()
     if(!solo)solo=game
     if(paused)pause()
     onlineControls(true)
   },
   frame(state){
     game=state
+    if(state.guest)smooth.push(state)
     for(const args of state.events)sound(...args)
     hud()
     if(state.countdown)$('hint').textContent='Starting in '+state.countdown
@@ -126,10 +131,21 @@ for(const [key,i] of Object.entries(keys)){
   $('shots').append(b)
   buttons[i]=b
 }
+const lanes=Array.from($('lanes').children)
+lanes.forEach((button,i)=>{
+  button.onclick=()=>{
+    if(paused||!game.beginner||game.phase!=='incoming')return
+    const key=aimKeys[i]
+    if(room.active){room.press(key,true);room.press(key,false)}
+    else game.press(key)
+    button.blur()
+  }
+})
 const moveKeys=()=>['w','a','s','d'].map(keyLabel).join('')
 function refreshBindings(){
+  lanes.forEach((b,i)=>b.querySelector('kbd').textContent=keyLabel('asd'[i]))
   for(const [key,i] of Object.entries(keys))buttons[i].querySelector('kbd').textContent=keyLabel(key)
-  court.setAttribute('aria-label',touchEnabled()?'Left stick to move and aim. Tap a shot or swipe up on Smash to jump.':'Move and aim with '+moveKeys()+'. '+Object.entries(keys).map(([key,i])=>keyLabel(key)+' for '+shots[i].name).join(', '))
+  court.setAttribute('aria-label',touchEnabled()?'Left stick to move and aim. Tap a shot or swipe up on Smash to jump.':'Move and aim with '+moveKeys()+'. '+Object.entries(keys).filter(([k])=>!game.beginner||k!=='k').map(([key,i])=>keyLabel(key)+' for '+shots[i].name).join(', '))
 }
 refreshBindings()
 $('setup').onclick=()=>{
@@ -144,6 +160,7 @@ settings.addEventListener('apply',()=>{
   touch.reset()
   applyTouch()
   resize(court)
+  if(preferences.beginner&&!game.beginner&&game.shot===1)game.shot=null
   game.beginner=preferences.beginner
   game.moveAssist=touchEnabled()&&preferences.touch.assist
   game.stamina=preferences.aids.stamina
@@ -316,24 +333,42 @@ function hud(){
   if(game.fault&&['incoming','outgoing'].includes(phase))hint='Service fault  ·  '+game.fault
   if(touchEnabled())hint=touchHint(game,hint)
   if(game.beginner&&phase==='incoming'&&!game.fault){
-    const controls=touchEnabled()?'stick':moveKeys()
-    hint=shot===null?(game.netOnly?'Tap Net or Clear':'Tap a shot')+' · Aim with '+controls:
-      shots[shot].name+' · '+['← Left','Straight','Right →'][aim.x+1]+' · '+['short','normal','deep'][aim.z+1]
-  }else if(game.beginner&&ready&&!over)hint='Tap a shot, then steer · Auto footwork on'
+    hint=shot===null?(game.netOnly?'Net or Clear':'Pick a shot')+' · Tap a target':
+      (game.netOnly&&shot===2?'Net':shots[shot].name)+' · '+['← Left','Center','Right →'][aim.x+1]
+  }else if(game.beginner&&ready&&!over)hint='Tap a shot · Aim defaults to center'
+  if(game.teamGame){
+    label('counter','Us  '+game.score[0]+'   –   '+game.score[1]+'  Them')
+    if(phase==='receive')hint=game.servingName==='Partner'?'Partner serving · Cover the back':game.claim?'Receive serve':'Partner receiving · Cover the back'
+    else if(phase==='cover')hint='Partner receiving · Cover the back'
+    else if(phase==='rest')hint=game.feedback+' · '+game.servingName+' to serve'
+    else if(phase==='outgoing'&&game.base&&!game.fault){
+      const base=game.base
+      hint=base.z<3?'Cover the net':base.z>4?'Cover the back':base.x<0?'Defend left':'Defend right'
+      if(preferences.aids.stance)hint+=' · Move to the blue ring'
+    }
+    else if(phase==='incoming'&&game.partner&&!game.fault&&game.shot===null)hint=game.claim?'Your return · '+hint:'Partner’s side · Cover the gap'
+    if(over)label('verdict',(game.server?'They win':'You win')+'  '+game.score.join(' – '))
+  }
   label('hint',hint)
   label('result',game.feedback)
   label('stroke',game.stroke?game.stroke+' · '+game.lastShot:'')
   label('value',game.speed)
-  if(over&&game.online&&game.server)label('verdict','Friend wins  '+game.score.join(' – '))
+  if(over&&game.online&&!game.teamGame&&game.server)label('verdict','Friend wins  '+game.score.join(' – '))
   $('hit').hidden=!!game.online&&!over
   if($('hit').dataset.ready!==String(ready)||$('hit').dataset.over!==String(over)){
     $('hit').dataset.over=over
     $('hit').dataset.ready=ready
     $('hit').innerHTML=over?'Rematch <kbd>Enter</kbd>':ready?'Start <kbd>Enter</kbd>':'Restart <kbd>R</kbd>'
   }
+  buttons[1].hidden=!!game.beginner
+  $('lanes').hidden=!game.beginner||phase!=='incoming'||!!game.fault
+  if(!$('lanes').hidden)lanes.forEach((b,i)=>{
+    const selected=String(i===aim.x+1)
+    if(b.ariaPressed!==selected)b.setAttribute('aria-pressed',selected)
+  })
   buttons.forEach((b,i)=>{
     const selected=serving?keys[game.serviceKey]===i:i===shot
-    b.disabled=(limited&&(i===1||i===3))||phase==='receive'
+    b.disabled=(limited&&(i===1||i===3))||phase==='receive'||phase==='cover'
     const title=serving?(i===2?'Short':i===0?'High':shots[i].name):limited&&i===2?'Net':shots[i].name
     if(b.lastChild.textContent!==title)b.lastChild.textContent=title
     if(b.ariaPressed!==String(selected))b.setAttribute('aria-pressed',selected)
@@ -342,7 +377,7 @@ function hud(){
 }
 function frame(ms){
   if(room.active){
-    if(game.online)draw(ctx,game)
+    if(game.online)draw(ctx,game.guest?smooth.sample(ms):game)
   }else if(coach.active){
     if(!document.hidden){
       accumulator+=Math.min(.08,(ms-last)/1000)*(game.phase==='serve'||game.phase==='ready'?.85:game.phase==='incoming'?.66:1.15)

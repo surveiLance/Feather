@@ -118,13 +118,16 @@ export function playStyle(id,help,config,onChange){
   const buttons=Array.from($(id).children)
   function render(){
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',config.beginner===(i===0)))
-    $(help).textContent=config.beginner?'Tap a shot, then steer. Your player moves to the shuttle and remembers your aim.':'Move into place. Hold a shot to aim and release to lock.'
+    $(help).textContent=config.beginner?'Tap Drop, Clear or Smash. Choose left, center or right. Footwork and depth are automatic.':'Move into place. Hold a shot to aim and release to lock.'
   }
   buttons.forEach((b,i)=>b.onclick=()=>{config.beginner=i===0;render();onChange?.()})
   render()
 }
 function controlPanel(touch){
-  const syncAssist=()=>$('touchAssist').disabled=draft.beginner
+  const syncAssist=()=>{
+    $('touchAssist').disabled=draft.beginner
+    $('bindings').querySelector('[data-action=k]').hidden=draft.beginner
+  }
   playStyle('setupStyle','styleHelp',draft,syncAssist)
   syncAssist()
   waiting=null

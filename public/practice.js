@@ -5,6 +5,7 @@ import {advanceFeet,recoveryVelocity} from './footwork.js'
 import {recordImpact} from './motion.js'
 import {dt,plan,shots,netHeight} from './physics.js'
 
+export const aimKeys=['aimLeft','aimCenter','aimRight']
 export const keys={j:2,k:1,l:3,i:0}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const feeds=[[.52,4.7],[2.25,5.85],[-1.65,4.35],[1.6,2.95],[-1.9,6.25],[.4,3.6]]
@@ -175,7 +176,7 @@ export class Practice{
     actor.stroke=short?2:0
     actor.duration=actor.swing=.33
     recordImpact(actor,this.clock)
-    const {path,fault}=servicePath(this.p,dir,side,this.serviceKey,this.charge,touchShot)
+    const {path,fault}=servicePath(this.p,dir,side,this.serviceKey,this.charge,touchShot,this.doubles)
     this.fault=fault
     this.sound('hit',short?.32:.62,!!this.server,actor.stroke,this.p.x,this.p.y)
     this.path=paced(path,(this.server?this.level.pace:1)*(short?.9:1.13))
@@ -318,6 +319,8 @@ export class Practice{
     this.findGuide()
   }
   findGuide(){
+    this.aim={x:0,z:0}
+    this.explicitAim=false
     this.netOnly=this.player.receiving&&this.path.at(-1).z<=2.4
     if(this.netOnly)this.jumpRequested=false
     this.spot=this.path.find(f=>f.z>.7&&f.vy<0&&f.y<2.45)||this.path.at(-1)
@@ -338,16 +341,21 @@ export class Practice{
     if(!this.beginner&&this.shot!==null&&keys[key]===this.shot&&this.prep>=.13)this.locked=true
   }
   press(key){
+    if(this.beginner&&key==='k')return
     if(this.phase==='ready' && (key==='enter'||key in keys))this.start()
     if(this.phase==='serve'){
       if(!this.serviceKey&&(key==='j'||key==='i'))this.serviceKey=key
       return
     }
     if(this.fault&&this.phase!=='ready')return
-    if(this.beginner&&this.phase==='incoming'&&this.shot!==null){
-      // A short touch may begin and end between animation frames.
-      if(key==='a'||key==='d')this.aim.x=key==='a'?-1:1
-      if(!this.netOnly&&(key==='w'||key==='s'))this.aim.z=key==='w'?1:-1
+    if(this.beginner&&this.phase==='incoming'){
+      // Keep a tap even when the pointer is released between simulation steps.
+      const button=aimKeys.indexOf(key)
+      const direction=['a','s','d'].indexOf(key)
+      if(button>=0||direction>=0){
+        this.explicitAim=true
+        this.aim={x:(button>=0?button:direction)-1,z:0}
+      }
     }
     if(this.phase==='incoming'&&this.netOnly&&key!=='j'&&key!=='i')return
     if(key===' '&&!this.player.jump&&!this.player.vy)this.jumpRequested=true
@@ -362,7 +370,7 @@ export class Practice{
       this.shot=keys[key]
       if(!this.player.swing)this.player.stroke=this.shot
       this.prep=0
-      this.aim={x:0,z:0}
+      if(!this.beginner)this.aim={x:0,z:0}
     }
   }
   move(input){
@@ -392,8 +400,8 @@ export class Practice{
       this.prep+=dt
       if(this.beginner){
         // A brief direction is enough. Centering the stick keeps the choice.
-        if(x)this.aim.x=x
-        if(z&&!front)this.aim.z=-z
+        if(!this.explicitAim&&x)this.aim.x=x
+        this.aim.z=0
       }else if(!this.locked)this.aim={x,z:front&&z<0?0:-z}
       // Run to the shuttle after queueing a shot. In range, soften WASD
       // into small balance steps for aiming. Shift always keeps full speed.
@@ -435,6 +443,14 @@ export class Practice{
         vz=clamp((this.anchor.z+dz*f+z*.105-a.z)*12,-3,3)
       }
     }
+    if(this.cpu){
+      if(this.cover){
+        vx=(this.cover.x-a.x)*5
+        vz=(this.cover.z-a.z)*5
+      }
+      const limit=Math.min(1,this.cpu.speed/Math.max(.01,Math.hypot(vx,vz)))
+      vx*=limit;vz*=limit
+    }
     // A queued overhead takes off just before the projected interception.
     // Space by itself remains an immediate jump. Carry a small amount of
     // momentum through takeoff and allow very little steering in the air.
@@ -458,6 +474,9 @@ export class Practice{
     }
     const flying=a.jump>0||a.vy>0
     const accel=(flying?.76:front?51:a.split>.13&&a.split<.28?39:32)*dt
+    // Weight shifts onto the braking leg before a change of direction.
+    const braking=clamp(-(vx-a.vx)*a.vx/32-(vz-a.vz)*a.vz/32,0,1)
+    a.brakeLoad=(a.brakeLoad||0)+(braking-(a.brakeLoad||0))*.11
     a.vx+=clamp(vx-a.vx,-accel,accel)
     a.vz+=clamp(vz-a.vz,-accel,accel)
     if(flying){
@@ -583,6 +602,8 @@ export class Practice{
         a.swing=a.duration
         recordImpact(a,this.clock)
         const target=placement(this.p,this.shot,this.aim.x,this.aim.z,q)
+        if(this.doubles&&this.aim.x)target.x*=1.16
+        if(this.beginner&&this.aim.x===0)target.x=0
         if(this.shot===3&&this.stamina){
           const freshness=clamp(this.energy/54,0,1)
           q*=.32+.68*freshness

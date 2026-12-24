@@ -1,6 +1,6 @@
 # Feather
 
-A keyboard and touch badminton game with singles to 21, continuous rallies, configurable practice feeds and invite matches over Supabase Realtime or a local network.
+A keyboard and touch badminton game with singles and doubles to 21, continuous rallies, configurable practice feeds and invite matches over Supabase Realtime or a local network.
 
 ## Playing on a phone or tablet
 
@@ -10,9 +10,9 @@ Open **Setup → Controls → Touch** to change the size, opacity and position o
 
 ## First time on court
 
-Choose **Beginner** to tap a shot, let your player chase it and steer with a brief direction. **Advanced** keeps manual positioning and hold-to-aim controls. Change styles under **Setup → Controls**. Both players in a friend match use the host’s style and stamina setting.
+Choose **Beginner** for Drop, Clear and Smash. Tap Left, Center or Right before or after choosing a shot (A, S or D by default). Each return starts aimed down the middle. Footwork and depth are automatic. **Advanced** keeps manual positioning and hold-to-aim controls. Change styles under **Setup → Controls**. All players in a friend match use the host’s style and stamina setting.
 
-Choose the tutorial on your first visit or select **Tutorial** in the header to replay it. Seven drills cover movement, serve timing, aiming a clear, drops, drives, chasing a net shot and smashing. The prompts use your saved controls. Press Enter after each attempt to continue or try again, R to repeat a drill, or Esc to leave.
+Choose the tutorial on your first visit or select **Tutorial** in the header to replay it. Seven drills cover movement, serve timing, aiming a clear, drops, drives (left placement in Beginner), chasing a net shot and smashing. The prompts use your saved controls. Press Enter after each attempt to continue or try again, R to repeat a drill, or Esc to leave.
 
 ## Deploy on Vercel
 
@@ -20,7 +20,13 @@ Import the repository at its root with the **Other** preset. The included `verce
 
 ## Play over the internet
 
-On the deployed site select **Friends → Create room → Copy link**. Share the invite privately. Your friend opens the link and taps **Join room**. Both players select **Ready to play**. Keep the host tab in the foreground throughout the match.
+On the deployed site select **Friends → Create room → Copy link**. Share the invite privately. Each friend opens the same link and taps **Join room**. Choose the teams before everyone selects **Ready to play**. Keep the host tab in the foreground throughout the match.
+
+### Teams and bots
+
+A court holds four total players, including bots. The host can pick **Pair with me** to put a friend on Team A, or **Move to B** to play against each other. Use **+ Add bot** in an open seat, then choose Easy, Normal or Hard for that individual bot. The × removes it. Changes reset readiness. Leave one seat open for 2v1, or fill all four for doubles. A solo host can also play with three bots.
+
+A cyan triangle marks your player. The lime ring indicates the suggested receiver’s stance and the dashed cyan ring shows where to cover. After a lift, defend side by side. On attack, cover the net and back court. Only the diagonal receiver can take the serve. Either teammate can take the next return. The serving pair switches courts when it wins a point. Doubles uses the wide sidelines and the shorter rear service line. Three-player games use the same court with the solo player covering both service sides.
 
 The host browser runs the simulation and score. Supabase Realtime Broadcast carries controls and snapshots. Rooms use unlisted, randomly generated channel names. Anyone with the link can access the public channel. Use this for casual games with trusted friends. There is no login, persistent match history or dedicated authoritative server. A disconnect ends the room. Traffic counts toward the configured Supabase project’s Realtime and bandwidth quotas.
 
@@ -34,15 +40,15 @@ Press Enter to start a rally against the computer. B cycles Rally, Footwork, Gam
 
 ## Local network games
 
-Run `npm start` and open http://127.0.0.1:5173 on the host. Select **Friends → Create room**, copy the invite link, and share it privately with a friend on the same trusted Wi-Fi. They open the link and select **Join room**. Both choose **Ready to play**. The host serves first. Select Rematch on both screens after the game. Keep the server running and the host tab open.
+Run `npm start` and open http://127.0.0.1:5173 on the host. Select **Friends → Create room**, copy the invite link, and share it privately with a friend on the same trusted Wi-Fi. They open the link and select **Join room**. Choose teams and have all players select **Ready to play**. The host serves first. Select Rematch on all screens after the game. Keep the server running and the host tab open.
 
-The Node server runs each two-player game in memory over WebSockets. It accepts controls from the two seats and computes shuttle flight, movement, and scoring. Each player sees their own end of the court. If either player disconnects, the room closes. Unstarted rooms expire after 15 minutes. A local-only session can be started with `LOCAL_ONLY=1 npm start`.
+The Node server runs each room in memory over WebSockets. It accepts controls from the human seats and computes shuttle flight, movement, and scoring. Each player sees their own end of the court. If a player disconnects, the room closes. Unstarted rooms expire after 15 minutes. A local-only session can be started with `LOCAL_ONLY=1 npm start`.
 
 The server listens on localhost and the first available private IPv4 interface. The invite link allows access to the game assets for the room, including the court sounds. The original team image is only served via localhost. This is a trusted LAN test using HTTP, with no public hosting or internet relay. If Wi-Fi changes, restart the server and share a new link.
 
 ## Setup
 
-Open **Setup → Assists** to adjust stamina and visual guides without restarting a rally. Turning stamina off removes both the meter and smash fatigue. In a local match the host sets stamina for both players when creating the room. Visual settings stay personal.
+Open **Setup → Assists** to adjust stamina and visual guides without restarting a rally. Turning stamina off removes both the meter and smash fatigue. In a local match the host sets stamina for everyone when creating the room. Visual settings stay personal.
 
 The blue cross predicts where an untouched incoming shot will land. The lime ring shows where to stand and the gold rings show your aim. You can toggle each separately, along with the dotted height guide, live height in meters and flight trail. Landing prediction and numeric height start off. The tutorial uses the original guides and stamina for its drills, then restores your settings.
 
@@ -97,4 +103,4 @@ To reproduce the edits with Python 3 and FFmpeg, run `python3 tools/trim_court.p
 
 ### Checks
 
-Run `npm test` for simulation checks. With Google Chrome installed, run `npm run build` followed by `node test/tutorial.js`, `node test/mobile.js` and `node test/beginner.js` to check keyboard, touch and beginner controls. Run `node test/online.js` for a live two-browser Supabase rally. With the server running and Google Chrome installed, use `node test/friends.js` for a two-browser multiplayer rally, `node test/modes.js` for practice and scoring, `node test/smoke.js` for keyboard and audio checks, `node test/setup.js` to test saved controls and skins, and `node test/poses.js` for a contact sheet in /private/tmp/strokes.jpg.
+Run `npm test` for simulation checks. With Google Chrome installed, run `npm run build` followed by `node test/tutorial.js`, `node test/mobile.js` and `node test/beginner.js` to check keyboard, touch and beginner controls. Run `node test/online.js` for a live two-browser Supabase rally. Use `node test/teams.js` for two friends against bots, `THREE=1 node test/teams.js` for 2v1 and `FOUR=1 node test/teams.js` for four human seats. With the server running and Google Chrome installed, use `node test/friends.js` for a two-browser multiplayer rally, `node test/modes.js` for practice and scoring, `node test/smoke.js` for keyboard and audio checks, `node test/setup.js` to test saved controls and skins, and `node test/poses.js` for a contact sheet in /private/tmp/strokes.jpg.

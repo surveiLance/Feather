@@ -130,3 +130,25 @@ test('beginner remembers a short aim tap and runs to contact after release',()=>
   assert.equal(g.hits,1)
   assert.ok(g.path.at(-1).x>1)
 })
+
+test('beginner disables drive, centers automatically and accepts aim before or after a shot',()=>{
+  for(const direction of ['aimLeft','aimCenter','aimRight',null]){
+    const g=new Practice(true)
+    g.beginner=true
+    g.press('k')
+    assert.equal(g.phase,'ready')
+    g.start()
+    g.press('k')
+    assert.equal(g.shot,null)
+    if(direction)g.press('aimLeft')
+    g.press('i')
+    if(direction&&direction!=='aimLeft')g.press(direction)
+    g.step(new Set('w'))
+    assert.equal(g.aim.z,0)
+    while(g.phase==='incoming')g.step(idle)
+    const x=g.path.at(-1).x
+    if(direction==='aimLeft')assert.ok(x< -1.2)
+    else if(direction==='aimRight')assert.ok(x>1.2)
+    else assert.ok(Math.abs(x)<.1)
+  }
+})

@@ -1,0 +1,74 @@
+import {Duel} from './duel.js'
+import {TeamMatch,difficulties} from './teams.js'
+
+// One roster for both transports. Seat parity determines the team.
+// Stable participant IDs keep input ownership separate from court positions.
+export class MatchRoom{
+  constructor({stamina,beginner,skin}){
+    this.stamina=stamina!==false
+    this.beginner=beginner===true
+    this.seats=[null,null,null,null]
+    this.add(0,skin)
+  }
+  add(id,skin){
+    const slot=this.seats.indexOf(null)
+    if(this.match||slot<0||this.slot(id)>=0)return false
+    this.seats[slot]={id,skin:[0,1,2].includes(skin)?skin:1,ready:false}
+    this.reset()
+    return true
+  }
+  slot(id){return this.seats.findIndex(s=>s&&!s.bot&&s.id===id)}
+  humans(){return this.seats.filter(s=>s&&!s.bot)}
+  reset(){for(const p of this.humans())p.ready=false}
+  get canStart(){return !!(this.seats[1]||this.seats[3])}
+  status(id){
+    return {type:'lobby',stamina:this.stamina,beginner:this.beginner,seats:this.seats,
+      me:id,canStart:this.canStart,count:this.humans().length,ready:this.seats[this.slot(id)]?.ready}
+  }
+  configure(id,{slot,choice}){
+    if(id!==0||this.match||![1,2,3].includes(slot))return false
+    const current=this.seats[slot]
+    if(choice==='partner'&&slot!==2&&current&&!current.bot){
+      this.seats[slot]=this.seats[2]
+      this.seats[2]=current
+    }else if(choice==='opponent'&&slot===2&&current&&!current.bot){
+      const dest=[1,3].find(i=>!this.seats[i])??1
+      this.seats[slot]=this.seats[dest]
+      this.seats[dest]=current
+    }else if(!current||current.bot){
+      if(choice==='remove')this.seats[slot]=null
+      else if(Object.hasOwn(difficulties,choice)){
+        const mate=this.seats[slot^2]
+        this.seats[slot]={bot:choice,skin:current?.skin??((mate?.skin??slot)+1)%3}
+      }else return false
+    }else return false
+    this.reset()
+    return true
+  }
+  ready(id){
+    if(this.match&&!this.match.over||!this.canStart)return false
+    const p=this.seats[this.slot(id)]
+    if(!p)return false
+    p.ready=true
+    if(!this.humans().every(s=>s.ready))return false
+    const singles=this.humans().length===2&&this.seats[1]&&!this.seats[2]&&!this.seats[3]
+    this.match=singles?new Duel(this.stamina,this.beginner):new TeamMatch(this.seats,this.stamina,this.beginner)
+    this.reset()
+    this.last=performance.now()
+    this.pending=0
+    return true
+  }
+  press(id,key,down){
+    const slot=this.slot(id)
+    if(slot>=0)this.match?.press(slot,key,down===true)
+  }
+  step(now){
+    if(!this.match||this.match.over)return false
+    this.pending+=Math.min(100,now-this.last)*.102
+    this.last=now
+    while(this.pending>=1){this.match.step();this.pending--}
+    return true
+  }
+  frame(id){return {type:'frame',state:this.match.state(this.slot(id))}}
+  begin(id){return {type:'begin',skin:this.seats.find((s,j)=>s&&j%2!==this.slot(id)%2).skin}}
+}

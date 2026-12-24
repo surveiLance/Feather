@@ -337,3 +337,36 @@ body.learning:has(#lesson[data-step="7"]) #stats{display:block;left:auto;right:4
   .sideways #lesson[data-step="3"][data-state=practice]{overflow:visible}
 }
 @media(max-width:365px){.touch nav button{padding:0 4px}.touch #friends{font-size:10px}}
+
+#lanes:not([hidden]){display:flex;pointer-events:auto;gap:3px;border-radius:12px;padding:3px;background:#081928f5;border:1px solid #a4cfef40}
+#lanes button{min-width:76px;padding:0 10px;color:#dceaf6;height:38px}
+#lanes button[aria-pressed=true]{background:#ffda6d;color:var(--ink)}
+#lanes button[aria-pressed=true] kbd{border-color:#07152655}
+.touch #lanes:not([hidden]){position:fixed;bottom:var(--base);right:max(env(safe-area-inset-right),var(--edge));width:var(--cluster);height:calc(var(--cluster)*.27);z-index:4;box-sizing:border-box;gap:1px;padding:2px}
+.touch #lanes button{min-width:0;flex:1;padding:0;font-size:clamp(11px,calc(var(--cluster)*.077),14px);height:100%}
+.touch.sideways #lanes:not([hidden]){right:max(var(--edge),env(safe-area-inset-bottom))}
+#bindings button[hidden]{display:none}
+
+#lobby{width:min(506px,94vw);max-height:94dvh;overflow:auto;padding:20px}
+#lobby h1{font-size:30px}
+#roomStatus{margin:7px 0 15px;font-size:14px}
+#waiting>.eyebrow,#codeLabel,#roomStamina{display:inline-block;vertical-align:middle;margin:0 9px 0 0}
+#codeLabel{font-size:21px;letter-spacing:2px}
+#roomStamina{font-size:12px}
+#courtFormat{margin:15px 0 8px;color:#bfd1df;font-size:13px;white-space:pre}
+#teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#teams strong{display:block;font:21px Sport;color:#79e6ff;letter-spacing:1px;margin-bottom:6px}
+#teams>div+div strong{color:#ffda75}
+.seat{background:#102e43;border:1px solid #365269;border-radius:10px;padding:9px 10px;min-height:80px;margin-bottom:6px}
+.seat.yourSeat{border-color:var(--lime);color:var(--lime)}
+.seat span{display:block;font-size:14px;margin-bottom:6px}
+.seat button,.seat select{display:inline-flex;font:13px Grotesk;color:white;border-radius:6px;height:32px;background:#22435a;border:0;padding:0 10px;vertical-align:middle}
+.seat select{width:calc(100% - 39px);padding:0 4px}
+.seat button[data-choice=remove]{margin-left:5px;width:34px;font-size:19px}
+.seat button[data-choice=Normal]{color:var(--lime)}
+.seat button:hover{background:#365e78}
+#teamNote{color:#b1c6d4;font-size:12px;margin:6px 0 14px}
+@media(max-width:450px){#lobby{padding:14px}.seat{padding:8px}.seat button{padding:0 6px}#teams{gap:6px}}
+@media(max-height:510px){#lobby:has(#waiting:not([hidden])){width:min(94vw,790px);padding:14px}
+#waiting:not([hidden]){display:grid;grid-template-columns:40% 58%;gap:5px 2%}
+#teams{grid-area:1/2/7/3}#inviteRow:not([hidden]){margin:4px 0}#teamNote{margin:3px 0}#courtFormat{margin:0}#lobby h1{font-size:23px}#roomStatus{margin:2px 0 8px}.seat{min-height:0;padding:6px}.seat span{margin-bottom:3px}}

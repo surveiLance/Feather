@@ -29,7 +29,10 @@
 <div id="meter"><i id="green"></i><i id="needle"></i></div>
 </div>
 <div id="hint">WASD to move</div>
-<section id="tools"><div id="shots"></div><button id="hit">Start <kbd>Enter</kbd></button></section>
+<section id="tools"><div id="shots"></div>
+<div id="lanes" role="group" aria-label="Aim your return" hidden>
+<button aria-label="Aim left"><kbd></kbd>Left</button><button aria-label="Aim center"><kbd></kbd>Center</button><button aria-label="Aim right"><kbd></kbd>Right</button>
+</div><button id="hit">Start <kbd>Enter</kbd></button></section>
 </footer>
 <dialog id="welcome" aria-labelledby="welcomeTitle">
   <div class="welcomeCourt" aria-hidden="true">
@@ -72,7 +75,7 @@
 </aside>
 <button id="lessonExit">Exit tutorial <kbd>Esc</kbd></button>
 <dialog id="lobby" aria-labelledby="roomTitle">
-<div class="row"><h1 id="roomTitle">PLAY A FRIEND</h1><button id="leaveRoom" aria-label="Leave room">×</button></div>
+<div class="row"><h1 id="roomTitle">PLAY WITH FRIENDS</h1><button id="leaveRoom" aria-label="Leave room">×</button></div>
 <p id="roomStatus" aria-live="polite"></p>
 <div id="connect">
 <button id="hostRoom">Create room</button>
@@ -81,6 +84,9 @@
 <div id="waiting" hidden>
 <div class="eyebrow">ROOM CODE</div><div id="codeLabel"></div><div id="roomStamina"></div>
 <div id="inviteRow" class="inviteLine" hidden><input readonly id="invite" aria-label="Invite link"><button id="copyLink">Copy link</button></div>
+<div id="courtFormat"></div>
+<div id="teams"></div>
+<p id="teamNote"></p>
 <button id="readyUp">Ready to play</button>
 </div>
 </dialog>

@@ -1,0 +1,286 @@
+import {Practice,keys,aimKeys} from './public/practice.js'
+import {dt} from './public/physics.js'
+import {athlete} from './public/opponent.js'
+import {scorePoint} from './public/modes.js'
+
+const mirror=p=>({...p,x:-p.x,z:-p.z,vx:-p.vx,vz:-p.vz})
+const controls=new Set([...Object.keys(keys),...aimKeys,'w','a','s','d',' ','shift'])
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+const snapshot=a=>({...a,level:undefined,feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
+export const difficulties={
+  Easy:{delay:.29,speed:3.8,attack:0,spread:.6},
+  Normal:{delay:.18,speed:4.9,attack:.32,spread:.82},
+  Hard:{delay:.095,speed:5.6,attack:.62,spread:1}
+}
+
+// Seats 0 and 2 play together, as do 1 and 3. Each seat simulates movement
+// in near-court coordinates. Both receivers see the same immutable flight.
+export class TeamMatch{
+  constructor(seats,stamina=true,beginner=false){
+    this.seats=seats
+    this.ids=[0,1,2,3].filter(i=>seats[i])
+    this.teams=[0,1].map(t=>this.ids.filter(i=>i%2===t))
+    this.doubles=this.ids.length>2
+    this.score=[0,0]
+    this.server=0
+    this.rally=0
+    this.over=false
+    this.wait=2.5
+    this.events=seats.map(()=>[])
+    this.input=seats.map(()=>new Set())
+    this.games=seats.map((seat,i)=>{
+      if(!seat)return null
+      const g=new Practice(false,(kind,power,far,shot,x,y,jump)=>{
+        for(const j of this.ids){
+          if(this.seats[j].bot)continue
+          const away=i%2!==j%2
+          this.events[j].push([kind,power,away,shot,away?-x:x,y,jump])
+        }
+      })
+      g.stamina=stamina
+      g.beginner=beginner
+      g.duel=true
+      g.doubles=this.doubles
+      g.cpu=difficulties[seat.bot]
+      g.moveAssist=!!g.cpu
+      g.player=athlete(i<2?.85:-.85,i<2?3:4.7)
+      return g
+    })
+  }
+  press(i,key,down){
+    if(!controls.has(key)||this.over||(!this.rally&&this.wait>0)||!this.games[i])return
+    const g=this.games[i],held=this.input[i]
+    if(!down){
+      if(held.delete(key))g.release(key)
+      return
+    }
+    if(held.has(key)||this.serving&&this.server!==i)return
+    held.add(key)
+    if(this.wait||g.fault||g.phase==='cover')return
+    if(g.phase==='incoming'&&key in keys&&(!g.netOnly||key==='j'||key==='i')){
+      const mate=this.games[i^2]
+      if(mate?.cpu){
+        this.claim=i
+        mate.shot=null
+        mate.player.approach=null
+        this.input[i^2].clear()
+      }
+    }
+    g.press(key)
+  }
+  serve(){
+    this.wait=0
+    this.rally++
+    this.serving=true
+    this.shots=0
+    const t=this.server%2,parity=this.score[t]%2
+    const others=this.teams[1-t]
+    this.receiver=others[parity%others.length]
+    this.claim=this.receiver
+    const h=this.games[this.server]
+    h.server=0
+    h.score=[this.score[t],this.score[1-t]]
+    h.serve()
+    const sign=parity?-1:1
+    this.serveTime=0
+    for(const i of this.ids){
+      this.input[i].clear()
+      const g=this.games[i]
+      g.cover=null
+      if(i===this.server)continue
+      const receiver=i===this.receiver
+      g.player=receiver?athlete(sign*.87,3.04):athlete(-sign*1.02,i%2===t?4.88:4.52)
+      g.phase='receive'
+      g.stroke=g.fault=''
+      g.shot=g.serviceKey=null
+      g.jumpRequested=g.netOnly=false
+      g.feedback=receiver?'Receive serve':'Cover partner'
+      g.speed='–'
+      g.p=i%2===t?h.p:mirror(h.p)
+      g.path=[g.p]
+      g.tick=0
+    }
+  }
+  pass(from,service=false){
+    const h=this.games[from],t=from%2
+    this.hitter=from
+    this.serving=false
+    this.shots++
+    const path=h.path.map(mirror)
+    const defend=service?h.serviceShort:h.player.stroke!==0
+    this.incoming=this.teams[1-t]
+    this.eligible=service?[this.receiver]:this.incoming.slice()
+    for(const i of this.ids){
+      const g=this.games[i],receiving=i%2!==t
+      g.goal=null
+      g.shot=null
+      g.jumpRequested=false
+      g.player.approach=null
+      g.cover=null
+      g.path=receiving?path:h.path
+      g.p=g.path[0]
+      g.tick=0
+      g.fault=h.fault
+      g.phase=receiving?(this.eligible.includes(i)?'incoming':'cover'):'outgoing'
+      if(receiving){
+        g.bot=h.player
+        g.player.split=0
+        g.player.recovery=null
+        g.player.receiving=defend
+        g.findGuide()
+        if(service&&defend)g.netOnly=true
+      }
+      if(g.cpu)this.input[i].clear()
+    }
+    const cost=i=>{
+      const g=this.games[i]
+      return distance(g.player,g.guide)+(g.cpu?.delay||.1)*2
+    }
+    this.eligible.sort((a,b)=>cost(a)-cost(b))
+    this.claim=this.eligible[0]
+    // Preserve the front/back assignment until the next strike.
+    this.front=h.player.z<3.2?from:from^2
+    this.elapsed=0
+    this.planBot()
+  }
+  planBot(){
+    const g=this.games[this.claim]
+    if(!g.cpu||g.fault)return
+    const high=!g.player.receiving&&g.spot.y>1.9
+    const roll=Math.random()
+    const pressure=clamp((this.shots-6)/20,0,1)
+    const aggressive=g.cpu.attack>0&&high&&g.energy>35&&roll<g.cpu.attack+pressure*.23
+    const shot=aggressive?'l':roll>.66||pressure>.5&&high&&roll<.24?'j':'i'
+    const rivals=this.teams[1-this.claim%2].map(i=>this.games[i].player)
+    const space=side=>Math.min(...rivals.map(a=>Math.hypot(a.x+side*2.3,a.z-(shot==='j'?1.5:5.6))))
+    const side=space(1)>space(-1)?1:-1
+    const delay=g.cpu.delay+pressure*(.18+g.cpu.delay)+Math.random()*.045
+    this.plan={shot,delay,side:Math.random()<g.cpu.spread?side:0}
+  }
+  cover(i){
+    const g=this.games[i],a=g.player,m=this.games[i^2]?.player
+    if(!m)return {x:0,z:3.55}
+    const attacking=i%2===this.hitter%2&&this.games[this.hitter].player.stroke!==0
+    const side=a.x<m.x?-1:1
+    if(attacking){
+      // Follow a short attack in, leaving the rear court to the other player.
+      return i===this.front?{x:clamp(this.games[this.hitter].path.at(-1).x*.38,-1,1),z:2.05}:{x:-m.x*.23,z:4.86}
+    }
+    if(i%2===this.claim%2&&this.games[this.claim].spot.z<2.6)return {x:-m.x*.38,z:4.45}
+    return {x:side*1.38,z:3.8}
+  }
+  moveBots(){
+    for(const i of this.ids){
+      const g=this.games[i]
+      if(!g.cpu)continue
+      g.cover=null
+      if(i===this.claim&&g.phase==='incoming'&&!g.fault){
+        if(this.elapsed>=this.plan.delay&&g.shot===null){
+          const {shot,side}=this.plan
+          g.press(shot)
+          this.input[i].add(shot)
+          g.aim={x:side,z:0}
+          if(side)this.input[i].add(side<0?'a':'d')
+        }
+      }else{
+        g.cover=this.cover(i)
+        const mate=this.games[i^2]?.player
+        if(mate&&distance(g.player,mate)<1.05){
+          const sign=g.player.x<mate.x?-1:1
+          g.cover.x=clamp(g.cover.x+sign*.72,-2.4,2.4)
+        }
+      }
+    }
+  }
+  point(winner,reason){
+    const serving=this.server%2
+    this.over=scorePoint(this.score,winner)
+    // Only a pair that wins on its own serve changes service courts.
+    const pair=this.teams[winner]
+    if(serving===winner)pair.reverse()
+    this.server=pair[(this.score[winner]%2)%pair.length]
+    this.serving=false
+    for(const i of this.ids){
+      const g=this.games[i]
+      g.phase=this.over?'over':'rest'
+      g.feedback=(winner===i%2?'Your point':'Their point')+reason
+      g.shot=g.cover=null
+      g.jumpRequested=false
+      g.player.approach=null
+      this.input[i].clear()
+    }
+    this.wait=.98
+  }
+  step(){
+    if(this.over)return
+    if(this.wait>0){
+      if(this.rally)for(const i of this.ids)this.games[i].afterPoint(this.input[i])
+      this.wait-=dt
+      if(this.wait<=0)this.serve()
+      return
+    }
+    if(this.serving){
+      const h=this.games[this.server]
+      this.serveTime+=dt
+      if(h.cpu&&this.serveTime>.84){
+        h.serviceKey=this.rally%3===0?'i':'j'
+        h.charge=h.serviceKey==='i'?.68:.43
+        h.launchServe()
+      }
+      if(h.phase==='serve')h.chargeServe()
+      for(const i of this.ids)if(i!==this.server){
+        const g=this.games[i]
+        g.clock+=dt
+        g.recoverEnergy()
+        g.player.split+=dt
+      }
+      if(h.phase==='outgoing')this.pass(this.server,true)
+      return
+    }
+    this.elapsed+=dt
+    this.moveBots()
+    for(const i of this.ids)if(!this.eligible.includes(i)){
+      const g=this.games[i]
+      g.clock+=dt
+      g.move(this.input[i])
+    }
+    // Only the first legal contact may turn the flight around.
+    for(const i of this.eligible){
+      const g=this.games[i]
+      g.step(this.input[i])
+      if(g.phase==='outgoing'){this.pass(i);return}
+    }
+    const r=this.games[this.eligible[0]]
+    for(const i of this.ids){
+      const g=this.games[i]
+      g.tick=r.tick
+      g.p=g.path[g.tick]
+    }
+    if(r.phase==='rest'){
+      const out=Math.abs(r.p.x)>(this.doubles?3.05:2.59)||r.p.z>6.7
+      const lost=r.fault||r.p.net||out
+      this.point(lost?1-this.hitter%2:this.hitter%2,r.fault?' · '+r.fault+' serve':r.p.net?' · Net':out?' · Out':'')
+    }
+  }
+  state(i){
+    const g=this.games[i],side=i%2
+    const other=this.teams[1-side]
+    const extra=j=>({player:snapshot(this.games[j].player),skin:this.seats[j].skin})
+    const server=this.server
+    const covering=this.seats[i^2]&&['incoming','outgoing','cover'].includes(g.phase)&&
+      (g.phase==='outgoing'||this.claim!==i)&&g.shot===null
+    return {player:snapshot(g.player),bot:snapshot(this.games[other[0]].player),clock:g.clock,
+      partner:this.seats[i^2]?extra(i^2):null,rival:other.length>1?extra(other[1]):null,
+      friendSkin:this.seats[other[0]].skin,teamGame:true,doubles:this.doubles,
+      servingName:server===i?'You':server===(i^2)?'Partner':'Opponent',
+      claim:this.claim===i,base:covering?this.cover(i):null,
+      phase:g.phase,p:g.p,trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
+      stamina:g.stamina,beginner:g.beginner,landing:g.phase==='incoming'?g.path.at(-1):undefined,
+      spot:g.spot,netOnly:g.netOnly,serviceKey:g.serviceKey,charge:g.charge,fault:g.fault,energy:g.energy,
+      shot:g.shot,aim:g.aim,guide:g.guide,locked:g.locked,moving:g.moving,putaway:g.putaway,
+      stroke:g.stroke,lastShot:g.lastShot,feedback:g.feedback,speed:g.speed,
+      score:[this.score[side],this.score[1-side]],server:Number(server%2!==side),
+      countdown:!this.rally?Math.ceil(this.wait/.85):0,events:this.events[i].splice(0)}
+  }
+}

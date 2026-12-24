@@ -134,7 +134,24 @@ export function draw(c,game){
   c.drawImage(base.canvas,0,-pad)
   const [a,b]=project(p.x,0,p.z)
   const [x,y]=project(p.x,p.y,p.z)
-  player(c,project,faceCourt(game.bot),clock,true,game.friendSkin)
+  const rivals=[{player:game.bot,skin:game.friendSkin}]
+  if(game.rival)rivals.push(game.rival)
+  for(const r of rivals.sort((a,b)=>b.player.z-a.player.z))player(c,project,faceCourt(r.player),clock,true,r.skin)
+  const near=[{player:game.player}]
+  if(game.partner){
+    near.push(game.partner)
+    near.sort((a,b)=>a.player.z-b.player.z)
+    if(aids.stance&&game.base){
+      c.save()
+      c.setLineDash([scale*.009,scale*.006])
+      ring(c,game.base.x,game.base.z,'#66e5ff',.36)
+      c.restore()
+    }
+    ring(c,game.player.x,game.player.z,'#66e5ff',.37)
+    const [mx,my]=project(game.player.x,game.player.jump+1.99,game.player.z)
+    const d=scale*.012
+    line(c,[[mx-d,my-d],[mx+d,my-d],[mx,my+d*.55]],'#72f5ff',0,true)
+  }
   if(game.lessonTarget){
     const {x,z}=game.lessonTarget
     ring(c,x,z,'#dcff61',.36)
@@ -151,17 +168,19 @@ export function draw(c,game){
         line(c,[[u,v-r],[u,v+r]],'#9aeaff',scale*.0025)
       }
     }
-    if(aids.stance)ring(c,game.guide.x,game.guide.z,'#dcff61',.31)
+    if(aids.stance&&(!game.partner||game.claim))ring(c,game.guide.x,game.guide.z,'#dcff61',.31)
     if(game.aimDrill){
-      const start=project(0,.05,-4.5),end=project(2.28,.05,-5.9)
+      const side=game.aimDrill===-1?-1:1
+      const z=side<0?-1.67:-5.9
+      const start=project(0,.05,z+1),end=project(side*2.28,.05,z)
       const r=scale*.014
       line(c,[start,end],'#ffda6d',scale*.004)
-      line(c,[[end[0]-r*1.4,end[1]-r*.65],end,[end[0]-r,end[1]+r]],'#ffda6d',scale*.004)
-      ring(c,2.28,-5.9,'#ffda6d',.38)
+      line(c,[[end[0]-side*r*1.4,end[1]-r*.65],end,[end[0]-side*r,end[1]+r]],'#ffda6d',scale*.004)
+      ring(c,side*2.28,z,'#ffda6d',.38)
     }
-    if(aids.aim&&game.shot!==null){
-      const targetX=game.aim.x?game.aim.x*2.28:(game.spot?.x??game.guide.x)
-      const targetZ=game.netOnly&&game.shot===2?.78:[5.9,5.2,1.65,4.2][game.shot]
+    if(aids.aim&&(game.shot!==null||game.beginner&&!game.aimDrill)){
+      const targetX=game.aim.x?game.aim.x*(game.doubles?2.645:2.28):game.beginner?0:(game.spot?.x??game.guide.x)
+      const targetZ=game.netOnly&&game.shot===2?.78:game.shot===null?3.4:[5.9,5.2,1.65,4.2][game.shot]
       const depth=Math.max(.58,Math.min(6.48,targetZ+game.aim.z*(game.shot===2?.45:1.15)))
       ring(c,targetX,-depth,'#ffda6d',.31)
       ring(c,targetX,-depth,'#ffda6d',.09)
@@ -176,8 +195,7 @@ export function draw(c,game){
   }
   c.fillStyle='#00182d66';c.beginPath();c.ellipse(a,b,scale*.014,scale*.005,0,0,7);c.fill()
   if(p.z>=0)c.drawImage(mesh.canvas,0,-pad)
-  const nearer=p.z>=game.player.z
-  if(nearer)player(c,project,game.player,clock)
+  for(const r of near)if(p.z>=r.player.z)player(c,project,r.player,clock,false,r.skin)
   if(trail.length>1){
     const path=trail.map(t=>project(t.x,t.y,t.z))
     const g=gradient(c.createLinearGradient(...path[0],x,y),'#fffffa00','#fffffaca')
@@ -196,7 +214,7 @@ export function draw(c,game){
   c.fillStyle='#182438';c.fillRect(-4,2,8,2)
   c.restore()
   if(p.z<0)c.drawImage(mesh.canvas,0,-pad)
-  if(!nearer)player(c,project,game.player,clock)
+  for(const r of near)if(p.z<r.player.z)player(c,project,r.player,clock,false,r.skin)
   if(aids.meters&&flying){
     const size=Math.max(12,scale*.018)
     c.font=size+'px Grotesk'

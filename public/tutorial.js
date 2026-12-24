@@ -65,7 +65,13 @@ export function tutorial({input,sound,swap,restore,unlock}){
   const intro=$('welcome'),card=$('lesson')
   let stage=0,state='off',g,launched=false,forward=false
   const lessonAt=n=>{
-    if(preferences.beginner&&n===2)return {...lessons[n],text:touchEnabled()?'Tap Clear, then flick the stick right. Your player moves to the shuttle.':'Tap {i}, then press {d} to aim right. Your player moves to the shuttle.',cue:'The gold target remembers your last direction.'}
+    if(preferences.beginner){
+      const phone=touchEnabled()
+      if(n===2)return {...lessons[n],keys:'di',text:phone?'Tap Right, then Clear. Your player runs to the shuttle.':'Tap {d} for right, then {i} for Clear. No need to hold either key.',cue:'Choose a side before or after your shot.'}
+      if(n===3)return {...lessons[n],text:phone?'Tap Drop. Leave Center selected to play straight down the middle.':'Tap {j} to drop down the middle. Center is selected for every new shot.',cue:phone?'Tap Center to reset your aim.':'Tap {s} to reset your aim.'}
+      if(n===4)return {title:'Drop to the left',shot:'j',keys:'aj',text:phone?'Tap Left and then Drop. Look for the gold target near the net.':'Tap {a} to aim left and {j} to drop. Your player handles the depth.',cue:'Change sides any time before contact.',done:'That landed short on the left. Try switching sides to move your opponent.'}
+      if(n===5)return {...lessons[n],keys:'j',text:phone?'Tap Net to return a short shot. Your player runs forward automatically.':'Tap {j} for a soft net return. Your player runs forward automatically.',cue:'Use Clear to lift it deep instead.',done:'You reached it! A net return keeps your opponent up front.'}
+    }
     if(!touchEnabled())return lessons[n]
     const [text,cue]=phoneLessons[n]
     return {...lessons[n],text,cue}
@@ -102,7 +108,7 @@ export function tutorial({input,sound,swap,restore,unlock}){
     }else g.start()
     g.tutorial=true
     g.beginner=preferences.beginner
-    g.aimDrill=n===2
+    g.aimDrill=n===2?1:g.beginner&&n===4?-1:0
     g.sound=sound
     // One shuttle at a time. The next feed waits until the player is ready.
     g.duel=true
@@ -116,8 +122,8 @@ export function tutorial({input,sound,swap,restore,unlock}){
     $('lessonTitle').textContent=lesson.title
     $('lessonText').textContent=format(lesson.text)
     const demo=$('aimLesson')
-    demo.hidden=n!==2
-    if(n===2){
+    demo.hidden=n!==2||g.beginner
+    if(n===2&&!g.beginner){
       const names=touchEnabled()?['↑','←','↓','→','Clear']:['w','a','s','d','i'].map(keyLabel)
       demo.replaceChildren(...names.map((name,i)=>{
         const item=document.createElement('span')
@@ -149,14 +155,14 @@ export function tutorial({input,sound,swap,restore,unlock}){
     card.dataset.state=state
     card.scrollTop=0
     $('lessonCount').textContent=ok?'✓  LESSON '+(stage+1)+' COMPLETE':'TRY AGAIN'
-    if(touchEnabled()){
+    if(touchEnabled()&&!g.beginner){
       if(ok&&stage===5)message='You reached it! Steer left or right while holding Net to place your return.'
       if(!ok&&stage===2)message='Try again. Hold Clear, then push the stick right until contact.'
       if(!ok&&stage===5)message='Push the stick up first, then hold Net while running forward.'
     }
     $('aimLesson').hidden=true
-    if(stage===2&&preferences.beginner)message=ok?'Deep to the right. Next time, try aiming left or adding depth.':touchEnabled()?'Tap Clear, then flick the stick right.':'Tap {i}, then tap {d} before contact.'
-    $('lessonText').textContent=format(message||lessons[stage].done)
+    if(stage===2&&preferences.beginner)message=ok?'Deep to the right. Your next shot starts in the center.':touchEnabled()?'Tap Right, then Clear.':'Tap {i}, then tap {d} before contact.'
+    $('lessonText').textContent=format(message||lessonAt(stage).done)
     $('lessonNext').hidden=false
     $('lessonNext').textContent=!ok?'Try again':stage===lessons.length-1?'Play now':'Next lesson'
     $('lessonRetry').hidden=!ok
@@ -170,8 +176,9 @@ export function tutorial({input,sound,swap,restore,unlock}){
   function press(key){
     if(state!=='practice')return
     const lesson=lessonAt(stage)
+    if(g.beginner&&key==='k')return
     if(stage===0&&key in keys)return
-    if(stage===5&&key==='w'){forward=true;launched=true}
+    if(!g.beginner&&stage===5&&key==='w'){forward=true;launched=true}
     if(lesson.shot&&key in keys&&key!==lesson.shot){
       $('lessonText').textContent='Try '+keyLabel(lesson.shot)+' for this shot. '+format(lesson.text)
       return
@@ -194,7 +201,8 @@ export function tutorial({input,sound,swap,restore,unlock}){
       result(false,g.fault==='Net'||g.fault==='Short'?'Too early. Keep holding until the white line enters green.':'Too late. Release as soon as the white line enters green.')
     }else if(g.p.net||g.p.z>=0)result(false,'The shuttle didn’t clear the net. '+format(lessonAt(stage).text))
     else if(stage===2&&g.p.x<1.2)result(false,'Your clear went '+(g.p.x<0?'left':'straight')+'. Hold {i} with {d} until the racket hits.')
-    else if(stage===5&&!forward)result(false,'Nice touch. This time, start the chase with {w} before adding {j}.')
+    else if(g.beginner&&stage===4&&g.p.x> -1.2)result(false,lessonAt(stage).text)
+    else if(!g.beginner&&stage===5&&!forward)result(false,'Nice touch. This time, start the chase with {w} before adding {j}.')
     else result(true)
   }
   function update(){
