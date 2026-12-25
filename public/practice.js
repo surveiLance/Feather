@@ -471,7 +471,7 @@ export class Practice{
     bot.stroke=attack?3:short?2:rise<6?1:0
     this.player.receiving=attack||short||rise<5.5
     recordImpact(bot,this.clock)
-    this.sound('hit',bot.stroke===2?.31:.75,true,bot.stroke,from.x,from.y)
+    this.sound('hit',bot.stroke===2?.31:.75,true,bot.stroke,from.x,from.y,bot.jump>.045)
     if(loose)pace=1
     else if(this.rally||this.trainer)pace*=this.level.pace*(short?.86:1)
     if(attack)pace*=crossPace(start.x,targetX)

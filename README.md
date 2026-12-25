@@ -115,7 +115,7 @@ The supplied Prannoy and Weng rally informed the overhead landing and recovery a
 
 The sounds in `public/` are short cuts from two videos. The smash, jump smash, clear, drop, lift, two drives and two net shots come from a clip of a singles rally, each named by following the shuttle after the hit. That clip has no clean block, so that take, four shoe taps, three chirps and five longer skids are from our own court video. `public/court-audio.js` chooses takes by stroke, power and height, never the same take twice in a row, and varies pitch slightly. The hall echo is part of the recordings, so a smash only gets a little extra weight. Most steps are plain taps. Rubber chirps now and then and skids on hard stops. The far side is quieter and slightly filtered. **Settings → Sound** has separate volumes for racket hits and footsteps, with buttons to hear each one. [Research on perceived badminton impact sounds](https://www.jstage.jst.go.jp/article/jjske/20/2/20_TJSKE-D-20-00060/_pdf) informed the balance.
 
-The metallic ring on each hit is added while playing, and the crowd shout on smashes is made in the browser by `public/crowd.js`. Both have a slider in Settings → Sound.
+The metallic ring on each hit is added while playing, and the crowd shout on every jump smash and some standing ones is made in the browser by `public/crowd.js`. Both have a slider in Settings → Sound.
 
 To cut the sounds again with Python 3 and FFmpeg, run `python3 tools/trim_court.py "/path/to/the/court-video.MOV" public`. Add `--rally` to cut the hits from the rally clip. The script contains the timestamps and fades.
 

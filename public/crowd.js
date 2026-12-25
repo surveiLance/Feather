@@ -5,9 +5,13 @@ const rand=(a,b)=>a+Math.random()*(b-a)
 // First three resonances of the mouth as "hey" opens and closes.
 const from=[690,1720,2600],to=[480,2150,2850]
 
-// How hard to shout, 0 to 1. Longer rallies get the hall going.
-export function smashShout(stroke,power,hits){
-  return stroke===3&&power>.55?Math.min(1,.34+.055*Math.max(0,hits-1)):0
+// How hard to shout, 0 to 1. A jump smash always gets the hall going. A
+// standing smash only does at times, more often as the rally grows.
+export function smashShout(stroke,power,hits,jumped=false,luck=Math.random()){
+  if(stroke!==3||power<=.55)return 0
+  const shots=Math.max(0,hits-1)
+  if(!jumped&&luck>=Math.min(.9,.4+.06*shots))return 0
+  return Math.min(1,(jumped?.6:.34)+.055*shots)
 }
 function voice(ctx,out,breath,length){
   const at=.03+.07*(Math.random()+Math.random())/2,end=at+length*rand(.75,1.1)

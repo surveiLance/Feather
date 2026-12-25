@@ -227,7 +227,7 @@ export function friends({begin,frame,end,net,rematch}){
     choice('Stamina',m.stamina?'Running and smashing tire you out':'Nobody gets tired',[['On',true],['Off',false]],m.stamina,rule('stamina'),host)
     choice('Controls',m.beginner?'Players run to the shuttle by themselves':'Everyone moves and aims by hand',[['Beginner',true],['Advanced',false]],m.beginner,rule('beginner'),host)
     choice('Play to','Win by two points',[['11',11],['21',21]],m.target,rule('target'),host)
-    choice('Crowd shout','On smashes. Only changes what you hear',[['On',true],['Off',false]],preferences.sound.crowd>0,on=>{
+    choice('Crowd shout','On jump smashes and some others. Only changes what you hear',[['On',true],['Off',false]],preferences.sound.crowd>0,on=>{
       preferences.sound.crowd=on?preferences.sound.crowd||soundDefaults.crowd:0
       save()
       setSound()

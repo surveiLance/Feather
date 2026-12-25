@@ -25,13 +25,13 @@ applyTouch()
 let rallyHits=0,lastHit=0
 function sound(...args){
   courtSound(...args)
-  const [kind,power=1,,stroke=0]=args
+  const [kind,power=1,,stroke=0,,,jumped]=args
   if(kind!=='hit')return
   const now=performance.now()
   if(now-lastHit>3000)rallyHits=0
   lastHit=now
   rallyHits++
-  if(!coach.active&&!game?.warm&&!game?.trainer)shout(smashShout(stroke,power,rallyHits))
+  if(!coach.active&&!game?.warm&&!game?.trainer)shout(smashShout(stroke,power,rallyHits,jumped))
 }
 $('full').hidden=false
 const speeds=[.85,1,1.15,.5,.7]
@@ -504,7 +504,7 @@ function replaying(ms){
   showReplay(view)
   if(!view)return false
   const {hit}=view
-  if(hit)sound('hit',hit.last?1:.45,false,hit.last&&view.clip.kill?3:1,hit.x,hit.y)
+  if(hit)sound('hit',hit.last?1:.45,false,hit.last&&view.clip.kill?3:1,hit.x,hit.y,hit.last&&view.clip.title.includes('jump smash'))
   drawReplay(ctx,view.game,view,calm.matches)
   return true
 }

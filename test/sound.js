@@ -52,6 +52,8 @@ try{
   await page.click('#save')
   await page.waitForFunction(()=>document.querySelector('#shots button'))
   await heard()
+  // A standing smash only gets a shout at times. Settle the choice.
+  await page.evaluate(()=>{Math.random=()=>.1})
   await page.keyboard.press('l')
   await page.waitForFunction(()=>document.querySelector('#stroke').textContent.includes('Smash'))
   await page.waitForTimeout(150)

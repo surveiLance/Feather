@@ -156,13 +156,13 @@ const single=['jumpSmash','smash','clear','drop','lift','defend']
 const ringing={jumpSmash:.12,smash:.12,clear:.12,drop:.35,lift:.35,medium:.35,net:.35}
 // The take and tone for one contact.
 export function shotTone(stroke,power,height,jumped){
-  if(stroke===3&&jumped&&height>1.95)return ['jumpSmash',1.05+.25*power,{rate:.95,low:1.5,body:.1*power,hall:.12}]
+  if(stroke===3&&jumped&&height>1.5)return ['jumpSmash',1.05+.25*power,{rate:.95,low:1.5,body:.1*power,hall:.12}]
   if(stroke===2&&height>1.7)return ['drop',.4+.3*power,{}]
   if(stroke===2||power<.34)return ['net',.26+.2*power,{}]
   if(stroke===0&&height<1.18)return ['lift',.36+.3*power,{}]
   if(height<1.18)return ['defend',.32+.22*power,{}]
-  if(stroke===3&&height>1.5)return ['smash',.45+.7*power,{hall:.08}]
-  if(stroke===0)return ['clear',.68+.42*power,{hall:.05}]
+  if(stroke===3&&height>1.5)return ['smash',.35+.52*power,{hall:.08}]
+  if(stroke===0)return ['clear',.58+.36*power,{hall:.05}]
   return ['medium',.32+.42*power,{rate:stroke===1?1.04:1,hall:0}]
 }
 export function sound(kind,power=1,far=false,stroke=0,x=0,height=2,jumped=false){
@@ -196,7 +196,7 @@ export function shout(level){
   const takes=voices[level<.5?0:level<.8?1:2],source=context.createBufferSource(),gain=context.createGain()
   source.buffer=takes[Math.random()<.5?0:1]
   source.playbackRate.value=vary(.04)
-  gain.gain.value=.12+.3*level
+  gain.gain.value=.2+.36*level
   source.connect(gain).connect(mix.crowd)
   // People react just after the hit, so the crack stays clear.
   source.start(context.currentTime+.05)
