@@ -11,8 +11,6 @@ RATE = 48000
 # high-pass (Hz), peak level.
 TAKES = [
     # Racket hits, picked by matching the sound with the swing on screen.
-    ("clear1", 54.584, 210, 65, 150, .92),
-    ("clear2", 57.855, 220, 65, 150, .92),
     ("defend", 47.275, 130, 35, 250, .78),
     # Shoes: short contacts, then rubber skids and chirps.
     ("step1", 47.145, 75, 25, 160, .60),
@@ -31,13 +29,14 @@ TAKES = [
 
 # Racket hits from the rally clip, each named by following the shuttle after it.
 # A hit there is a crack with a second tap about 32 ms later, which tells it
-# from a shoe. There is no overhead clear and no clean block in the clip, so
-# clear1, clear2 and defend stay from the first video.
+# from a shoe. There is no clean block, so defend stays from the first video.
+# The last number is lead-in (ms): the racket whips through the air before the
+# smash, and that swish is half of its sound. The hall ring stays in as well.
 RALLY = [
-    ("jumpSmash", 5.797, 300, 95, 90, .98),
-    ("smash", 5.797, 240, 80, 120, .95),
-    ("drop1", 8.479, 190, 60, 150, .92),
-    ("drop2", 11.530, 180, 60, 150, .92),
+    ("jumpSmash", 5.797, 320, 270, 60, .98, 38),
+    ("smash", 5.797, 310, 250, 60, .98, 38),
+    ("clear", 11.530, 330, 230, 60, .95, 26),
+    ("drop", 8.479, 190, 60, 150, .92),
     ("lift", 4.418, 205, 65, 200, .90),
     ("medium1", 2.990, 120, 50, 200, .86),
     ("medium2", 3.622, 105, 40, 200, .86),
@@ -46,7 +45,7 @@ RALLY = [
 ]
 
 
-def trim(source, out, name, at, duration, fade, cutoff, peak, search=(-6, 45)):
+def trim(source, out, name, at, duration, fade, cutoff, peak, lead=1, search=(-6, 45)):
     before = 60
     raw = subprocess.check_output([
         'ffmpeg', '-v', 'error', '-ss', f'{at - before / 1000:.4f}',
@@ -59,10 +58,10 @@ def trim(source, out, name, at, duration, fade, cutoff, peak, search=(-6, 45)):
     if sys.byteorder == 'big':
         samples.byteswap()
     # Start right at the contact: the first sample near the marked time that
-    # reaches a fifth of the local peak, less a millisecond of lead-in.
+    # reaches a fifth of the local peak, less the lead-in.
     low, high = (before + search[0]) * 48, (before + search[1]) * 48
     loudest = max(map(abs, samples[low:high]))
-    start = next(i for i in range(low, high) if abs(samples[i]) > loudest * .2) - 48
+    start = next(i for i in range(low, high) if abs(samples[i]) > loudest * .2) - lead * 48
     samples = samples[start:start + duration * 48]
     if len(samples) != duration * 48:
         raise ValueError(f'Missing audio for {name}')

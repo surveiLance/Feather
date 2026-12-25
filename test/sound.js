@@ -24,7 +24,7 @@ try{
   await page.waitForTimeout(400)
   await page.click('#soundTests button:nth-child(1)')
   await page.waitForFunction(()=>document.documentElement.dataset.crowd)
-  for(const [n,lengths] of [[1,[210,220]],[2,[240]],[3,[300]],[4,[190,180]],[5,[75,80]]]){
+  for(const [n,lengths] of [[1,[330]],[2,[310]],[3,[320]],[4,[190]],[5,[75,80]]]){
     await heard()
     await page.click('#soundTests button:nth-child('+n+')')
     assert.ok((await heard()).some(ms=>lengths.includes(ms)),'preview '+n)
@@ -56,7 +56,7 @@ try{
   await page.waitForFunction(()=>document.querySelector('#stroke').textContent.includes('Smash'))
   await page.waitForTimeout(150)
   const smash=await heard()
-  assert.ok(smash.some(ms=>ms<=300)&&smash.some(ms=>ms>1000),'the crowd shouts on a smash')
+  assert.ok(smash.some(ms=>ms===310||ms===320)&&smash.some(ms=>ms>1000),'the crowd shouts on a smash')
   await page.reload()
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('feather.prefs')).sound)
   assert.deepEqual(saved,{shots:80,ring:60,steps:0,crowd:60})
