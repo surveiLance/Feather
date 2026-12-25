@@ -86,9 +86,25 @@ export class MatchRoom{
     this.pending=0
     return true
   }
-  press(id,key,down){
+  press(id,key,down,charge){
     const slot=this.slot(id)
-    if(slot>=0)this.match?.press(slot,key,down===true)
+    if(slot<0||!this.match)return
+    // Remote servers release against the meter they saw, a round trip ago.
+    const g=this.match.games[slot]
+    if(down!==true&&Number.isFinite(charge)&&g?.phase==='serve'&&g.serviceKey===key)
+      g.charge=Math.min(g.charge,Math.max(0,g.charge-.35,charge))
+    this.match.press(slot,key,down===true)
+  }
+  // Key releases can be lost with a connection. Let go of everything, and
+  // return a half-charged serve to the server instead of launching a fault.
+  hold(){
+    if(!this.match)return
+    this.seats.forEach((seat,slot)=>{
+      if(!seat||seat.bot)return
+      this.match.input[slot].clear()
+      const g=this.match.games[slot]
+      if(g.phase==='serve'){g.serviceKey=null;g.charge=0}
+    })
   }
   step(now){
     if(!this.match||this.match.over)return false

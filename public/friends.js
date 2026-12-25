@@ -7,8 +7,8 @@ const online=document.documentElement.hasAttribute('data-static')
 const params=new URLSearchParams(online?location.hash.slice(1):location.search)
 const invited=params.get('join')
 let socket,active=false,skin
-export function friends({begin,frame,end}){
-  let remote,attempt=0,coop=false,stopBrowsing,listingOK=true
+export function friends({begin,frame,end,net}){
+  let remote,latest,attempt=0,coop=false,stopBrowsing,listingOK=true
   const modes=[...$('roomMode').children]
   modes.forEach((b,i)=>b.onclick=()=>{
     coop=i===1
@@ -153,6 +153,8 @@ export function friends({begin,frame,end}){
     const old=socket
     socket=null
     old?.close()
+    net('')
+    latest=null
     if(active)end()
     active=false
     lobby.close()
@@ -200,6 +202,11 @@ export function friends({begin,frame,end}){
     function handle(m){
       if(m.type==='error'){disconnect(m.message);return}
       if(m.type==='left'){disconnect('Your friend left the room.');return}
+      if(m.type==='net'){
+        if(active)net(m.text)
+        else if(m.text)$('roomStatus').textContent=m.text
+        return
+      }
       if(m.type==='listing'){listingOK=m.ok;if(lastLobby)visibility(lastLobby);return}
       if(m.type==='lobby'){
         lastLobby=m
@@ -221,6 +228,7 @@ export function friends({begin,frame,end}){
       }
       if(m.type==='begin'){
         active=true
+        latest=null
         skin=m.skin
         lobby.close()
         begin()
@@ -233,6 +241,7 @@ export function friends({begin,frame,end}){
         s.guest=online&&type==='join'
         s.friendSkin??=skin
         s.match=s.rally=s.online=true
+        latest=s
         frame(s)
       }
     }
@@ -260,7 +269,10 @@ export function friends({begin,frame,end}){
     get active(){return active},
     open(){show('connect',invited?'Choose how to join this court.':welcome)},
     leave,
-    press(key,down){send({type:'key',key,down})},
+    press(key,down){
+      const charge=!down&&latest?.phase==='serve'&&latest.serviceKey===key?latest.charge:undefined
+      send({type:'key',key,down,charge})
+    },
     rematch(){send({type:'ready'})}
   }
 }

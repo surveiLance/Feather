@@ -1,4 +1,4 @@
-// Interpolate the rendered athletes between guest snapshots. The current
+// Play guest snapshots back at the pace the host recorded them. The current
 // score, controls, service timing and hit detection always use the latest state.
 const mix=(a,b,t)=>a+(b-a)*t
 function blend(a,b,t,fields){
@@ -15,28 +15,49 @@ function athlete(a,b,t){
   if(a.feet&&b.feet)result.feet=b.feet.map((f,i)=>blend(a.feet[i],f,t,['x','z','yaw','lift']))
   return result
 }
+const live=['incoming','outgoing','cover']
 export function smoothCourt(){
-  let previous,current,start=0,duration=0
+  let frames=[],lags=[],shift
   function sample(ms){
-    if(!previous||!duration||ms>=start+duration)return current
-    const t=Math.max(0,(ms-start)/duration)
-    const view={...current}
-    for(const k of ['player','bot'])view[k]=athlete(previous[k],current[k],t)
-    for(const k of ['partner','rival'])if(current[k]&&previous[k])
-      view[k]={...current[k],player:athlete(previous[k].player,current[k].player,t)}
-    if(current.phase===previous.phase&&['incoming','outgoing','cover'].includes(current.phase)){
-      view.p=blend(previous.p,current.p,t,['x','y','z'])
-      view.path=current.path.slice(0,Math.max(1,current.path.length-Math.round((1-t)*duration*.102)))
-      view.tick=view.path.length-1
+    if(!frames.length)return undefined
+    const at=ms-shift
+    while(frames.length>1&&frames[1].t<=at)frames.shift()
+    const [a,b]=frames
+    if(!b||at<=a.t)return a.state
+    const from=a.state,to=b.state
+    // Let resets between rallies cut straight to the new positions.
+    if(!live.includes(to.phase)&&to.phase!=='rest')return from
+    const t=(at-a.t)/(b.t-a.t)
+    const view={...to}
+    for(const k of ['player','bot'])view[k]=athlete(from[k],to[k],t)
+    for(const k of ['partner','rival'])if(to[k]&&from[k])
+      view[k]={...to[k],player:athlete(from[k].player,to[k].player,t)}
+    if(live.includes(from.phase)&&live.includes(to.phase)){
+      view.p=blend(from.p,to.p,t,['x','y','z'])
+      if(from.phase===to.phase){
+        view.path=to.path.slice(0,Math.max(1,to.path.length-Math.round((1-t)*(b.t-a.t)*.102)))
+        view.tick=view.path.length-1
+      }
     }
     return view
   }
-  function push(state){
-    const now=performance.now()
-    previous=current&&current.phase!== 'rest'&&state.phase!=='ready'&&state.phase!=='serve'&&state.phase!=='receive'?sample(now):null
-    duration=Math.min(67,Math.max(12,now-start))
-    start=now
-    current=state
+  // Returns how long until this snapshot appears.
+  function push(state,now=performance.now()){
+    const t=Number.isFinite(state.t)?state.t:now
+    const last=frames.at(-1)
+    if(last&&t<=last.t)return 0
+    // The quickest arrival tracks the clock offset. The spread above it is
+    // network jitter, which the buffer has to absorb along with one frame.
+    lags.push(now-t)
+    if(lags.length>50)lags.shift()
+    const sorted=[...lags].sort((a,b)=>a-b)
+    const jitter=sorted[Math.floor((sorted.length-1)*.92)]-sorted[0]
+    const target=sorted[0]+Math.min(180,66+jitter)
+    // Ease into a new delay so playback never visibly jumps.
+    shift=shift===undefined||Math.abs(target-shift)>500?target:shift+Math.max(-3,Math.min(8,target-shift))
+    frames.push({t,state})
+    if(frames.length>20)frames.shift()
+    return Math.max(0,t+shift-now)
   }
   return {sample,push}
 }

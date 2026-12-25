@@ -31,6 +31,8 @@ kbd{font:12px Grotesk;border:1px solid #fff4;min-width:21px;padding:2px 4px;bord
 #hit:hover{background:#dcff89}
 #hit kbd{border-color:#19250966}
 #hint{font-size:14px;text-shadow:0 1px 5px #001425}
+#net{position:absolute;top:32%;left:50%;transform:translate(-50%);max-width:80%;padding:12px 22px;border-radius:12px;background:#061927ee;border:1px solid #a4cfef40;font-size:18px;text-align:center;pointer-events:none;z-index:5}
+#net[hidden]{display:none}
 #overlay{position:absolute;inset:0;background:#06121c7a;pointer-events:none;font:54px Sport;text-align:center;padding-top:40vh}
 @media(max-width:850px),(max-height:630px){
 header{padding:10px 3%;gap:10px}.mode{display:none}.brand{font-size:25px}.brand svg{width:25px}

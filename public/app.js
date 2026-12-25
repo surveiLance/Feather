@@ -105,10 +105,15 @@ const room=friends({
   },
   frame(state){
     game=state
-    if(state.guest)smooth.push(state)
-    for(const args of state.events)sound(...args)
+    // Guests hear a hit when the buffered picture reaches it.
+    const wait=state.guest?smooth.push(state):0
+    if(state.events.length)setTimeout(()=>{for(const args of state.events)sound(...args)},wait)
     hud()
     if(state.countdown)$('hint').textContent='Starting in '+state.countdown
+  },
+  net(text){
+    label('net',text)
+    $('net').hidden=!text
   },
   end(){
     game=solo
@@ -418,7 +423,7 @@ function hud(){
 }
 function frame(ms){
   if(room.active){
-    if(game.online)draw(ctx,game.guest?smooth.sample(ms):game)
+    if(game.online)draw(ctx,game.guest&&smooth.sample(ms)||game)
   }else if(coach.active){
     if(!document.hidden){
       accumulator+=Math.min(.08,(ms-last)/1000)*(game.phase==='serve'||game.phase==='ready'?.85:game.phase==='incoming'?.66:1.15)
