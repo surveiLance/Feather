@@ -103,10 +103,12 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     })
   }
   solid(()=>bone([shift-.075,hip,0],[shift+.075,hip,0],.104,.104,shorts))
-  function arm(start,joint,hand){solid(()=>{
+  function arm(root,joint,hand){solid(()=>{
+    // Sleeves sit into the shirt, below the collar line.
+    const start=[root[0],root[1]-(preview?0:.032),root[2]]
     bone(start,joint,.055,.043,flesh)
     bone(joint,hand,.044,.031,flesh)
-    const sleeve=kit.glasses&&start===right?['#730819','#ec242f','#ff4b40','#991428']:
+    const sleeve=kit.glasses&&root===right?['#730819','#ec242f','#ff4b40','#991428']:
       whiteBack?['#111932','#23365b','#111837']:fabric
     bone(start,mix(start,joint,.6),.067,.068,sleeve,true)
     if(whiteBack)bone(start,mix(start,joint,.21),.067,.068,['#8d9cb6','#fff','#ced6df'],true)
@@ -125,7 +127,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   const hideLeft=armBehind(left,freeHand),hideRight=armBehind(right,wrist)
   if(hideLeft)arm(left,freeElbow,freeHand)
   if(hideRight)arm(right,elbow,wrist)
-  const neck=[lean*1.04,shoulder+.113,pivot[2]-.047]
+  const neck=[lean*1.04,shoulder+(front&&!preview?.15:.113),pivot[2]-.047]
   solid(()=>bone(pivot,neck,.078,.062,flesh))
 
   // Each cross-section is an ellipse with its own twist, width and depth.
@@ -181,7 +183,8 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   c.restore()
   if(!hideLeft)arm(left,freeElbow,freeHand)
   if(!hideRight)arm(right,elbow,wrist)
-  const head=map([neck[0]-.03*mood.ear,shoulder+.212-.035*mood.slump+.012*mood.roar,pivot[2]-.082-.05*mood.slump])
+  // From the front the chin must clear the collar.
+  const head=map([neck[0]-.03*mood.ear,shoulder+(front&&!preview?.252:.212)-.035*mood.slump+.012*mood.roar,pivot[2]-.082-.05*mood.slump])
   // Keep the gaze steadier than the pumping shoulders through a recovery.
   const gaze=dir*((lean-shift)*.46-roll*.16-.018*a.vx)
   drawHead(c,kit,head,s,front,gaze,Math.sin(rotation)*.78)

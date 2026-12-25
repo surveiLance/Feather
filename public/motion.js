@@ -44,7 +44,15 @@ function impactDirection(shoulder,target,reach,amount){
 }
 
 // Follow through from the grip at contact even after the body has moved.
-export function recordImpact(a,time){
+// Low serve: the racket is held level at waist height across the body, with
+// the strings behind the cork. The free hand always holds the shuttle.
+function serveGrip(wind=0){
+  const hand=[.20,1.0,-.40+.5*wind]
+  const axis=unit(sub([-.29,1.05-.1*wind,-.385+.8*wind],hand))
+  return {hand,axis,tip:hand.map((v,j)=>v+racketLength*axis[j])}
+}
+export function recordImpact(a,time,service=false){
+  if(service){a.strikeAxis=serveGrip().axis;return}
   a.strikeAxis=null
   const {tip,hand}=pose(a,time)
   a.strikeAxis=unit(sub(tip,hand))
@@ -214,9 +222,8 @@ export function pose(a,time){
     to(tip,[lean+.34,shoulder-.95,depth-.42],slump)
   }
   if(a.serviceSide){
-    // Keep the cork in the free hand and draw the head back below it.
-    hand=[.19,1.18,-.49]
-    tip=[-.29*a.serviceSide,.95-wind,-.32+wind]
+    // Keep the cork in the free hand and draw the strings back from it.
+    ;({hand,tip}=serveGrip(wind))
   }
   // Hold a fixed length from grip to the string bed as the forearm turns.
   const shaft=unit(sub(tip,hand))
@@ -224,15 +231,21 @@ export function pose(a,time){
   // Reaching up, the elbow points back and lifts beside the ear instead of
   // hanging, so the arm reads as one long line through contact.
   const reachUp=ease(clamp((hand[1]-shoulder-.12)/.34))*(1-back)*(1-escape)
-  const elbow=hinge(right,hand,[.86-.76*back-.66*reachUp,-.72+.74*reachUp,.56-.6*back+.4*reachUp],.319)
+  // Between strokes the elbows hang close to the ribs.
+  const relaxed=(1-lifted)*(1-weight)*(1-ease(clamp(remaining*4)))*(1-show)
+  const elbow=hinge(right,hand,[.86-.76*back-.66*reachUp-.42*relaxed*(1-back),-.72+.74*reachUp,.56-.6*back+.4*reachUp],.319)
   const freeHand=mix([lean-.31,hip+.19+.06*defense,depth*.55-.29],[-.21,shoulder+.385-.49*(a.low||0),-.57],Math.max(prep,.8*raise)*(1-back))
   freeHand[0]+=.67*cross-.12*brake-.065*Math.abs(travel)
   freeHand[2]+=.29*cross
   freeHand[2]+=.96*escape+.25*follow+.48*lunge-.23*push+.31*kick
   freeHand[0]-=.22*lunge+.12*land+.21*kick
   freeHand[1]+=.15*land+.14*lunge+.13*brake+.07*push
-  freeHand[0]-=.17*follow+.14*back
-  freeHand[1]-=.16*follow+.095*back
+  freeHand[0]-=.14*back
+  freeHand[1]-=.095*back
+  // After an overhead the free arm folds in at the stomach as the racket
+  // comes across. It never trails out beside it.
+  const tuck=follow*(1-back)*(1-(a.low||0))*(1-escape)*.85
+  ;[lean-.13,hip+.27,depth*.6-.30].forEach((v,j)=>{freeHand[j]+=(v-freeHand[j])*tuck})
   // The free arm swings opposite the racket and flies out for balance.
   freeHand[0]-=.10*Math.abs(swayX)+.08*swayX+.06*open
   freeHand[1]+=-.10*push+.10*Math.abs(swayX)-.05*sprint
@@ -244,7 +257,7 @@ export function pose(a,time){
     to([lean-.17,shoulder+.19,depth-.05],ear)
     to([lean-.24,shoulder-.52,depth-.14],slump)
   }
-  if(a.serviceSide)freeHand.splice(0,3,-.29*a.serviceSide,1.12,-.41)
-  const freeElbow=hinge(left,freeHand,[-.8,-.7,.35],.308)
+  if(a.serviceSide)freeHand.splice(0,3,-.29,1.12,-.41)
+  const freeElbow=hinge(left,freeHand,[-.8+.38*relaxed,-.7,.35],.308)
   return {hip,shift,hipYaw,roll,pivot,rotation,left,right,elbow,freeHand,freeElbow,hand,tip,lean,speed,lunge,side,mood:{slump,roar,ear}}
 }

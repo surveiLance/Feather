@@ -185,7 +185,7 @@ export class Practice{
     this.feedback=this.server?'Bot serves':'You serve'
     this.stroke=''
     this.speed='–'
-    const start={x:dir*.43*side,z:dir*3.12,y:1.08}
+    const start={x:dir*(.72*side-.29),z:dir*3.12,y:1.08}
     this.phase='serve'
     const actor=this.server?this.bot:this.player
     actor.serviceSide=side
@@ -219,10 +219,10 @@ export class Practice{
     const short=this.serviceKey==='j'
     const actor=this.server?this.bot:this.player
     actor.serviceSide=0
-    actor.hitOffset=[-.29*side,1.08,-.41]
+    actor.hitOffset=[-.29,1.08,-.41]
     actor.stroke=short?2:0
     actor.duration=actor.swing=.33
-    recordImpact(actor,this.clock)
+    recordImpact(actor,this.clock,true)
     const {path,fault}=servicePath(this.p,dir,side,this.serviceKey,this.charge,touchShot,this.doubles)
     this.fault=fault
     this.sound('hit',short?.32:.62,!!this.server,actor.stroke,this.p.x,this.p.y)

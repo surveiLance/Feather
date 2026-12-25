@@ -186,3 +186,26 @@ test('the upper body leans into a run, settles after a stop and never snaps',()=
   assert.ok(Math.max(...back.map(p=>p.rotation))>.6,'side-on when running back')
   run('w',45);run('a',45);run('d',45)
 })
+
+test('a serve holds the racket level at waist height in front, from both courts and through the hit',()=>{
+  for(const score of [[0,0],[1,0]]){
+    const g=new Practice(false,()=>{},{mode:'match'})
+    g.score=score
+    g.serve()
+    const check=when=>{
+      const p=pose(g.player,g.clock)
+      assert.ok(Math.abs(p.tip[1]-p.hand[1])<.12,'level '+when)
+      assert.ok(p.hand[1]>.9&&p.hand[1]<1.15,'waist high '+when)
+      assert.ok(p.hand[2]<-.2&&p.tip[2]<-.15,'in front '+when)
+      assert.ok(p.tip[0]<p.hand[0]-.4,'across the body '+when)
+      return p
+    }
+    check('waiting')
+    g.press('i')
+    for(let i=0;i<80;i++){g.step(new Set('i'));check('charging')}
+    const {x,y,z}=g.p
+    g.release('i')
+    const p=check('at contact')
+    assert.ok(Math.hypot(p.tip[0]+g.player.x-x,p.tip[1]-y,p.tip[2]+g.player.z-z)<.02,'strings meet the shuttle')
+  }
+})
