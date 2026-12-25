@@ -95,7 +95,7 @@ On short net feeds you can only play J for a net return or I for a deep clear. W
 
 A split step happens automatically around the opponent's contact. If you get caught too far forward, try a clear to turn for a recovery shot. A balanced backhand can be effective. Late, stretched drops tend to float farther into court.
 
-Match point, long rallies you win and your side's jump smash kills play back in slow motion from a moving court camera. Press Enter or Skip to leave a replay, or turn off Kill replays under Assists. Online, a great point starts a five second vote when two or more people are playing. The replay runs if more people say yes than no, and the next serve waits until everyone has finished or skipped.
+After every point in a match a small prompt at the side offers a replay. Press Y or tap Replay to watch it. You see up to four shots that led to it, then the last one in slow motion, from a moving court camera. Match point plays by itself. Press Enter or Skip to leave a replay, or turn off Replays under Assists. Online, asking gives the others four seconds to answer, and it plays if more people say yes than no. The next serve then waits until everyone has finished or skipped. If nobody asks, the match is never held up.
 
 ## Development
 

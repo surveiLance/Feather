@@ -15,21 +15,27 @@ function rally(r,{air=.3,by='player',end='rest',from=0,...rest}={}){
   go(29,()=>({phase:end,smashed:true}))
   return ms
 }
-test('your jump smash winner is replayed, but not every point',()=>{
-  const r=new Replay()
-  let ms=rally(r)
-  assert.ok(r.active)
-  let shown=0,hits=0,view
-  while((view=r.view(ms+=16.7))){shown++;if(view.hit)hits++}
-  assert.ok(shown*16.7>1800&&shown*16.7<5000,'lasts '+shown*16.7)
-  assert.equal(hits,1)
-  assert.equal(r.active,false)
-  for(const expected of [false,false,true]){ms=rally(r,{from:ms});assert.equal(r.active,expected);r.stop()}
-})
-test('ordinary points, their smashes and online rallies play on',()=>{
-  for(const o of [{air:0},{by:'bot'},{online:true}]){
-    const r=new Replay();rally(r,o);assert.equal(r.active,false,JSON.stringify(o))
+test('every point is offered once and only plays when asked',()=>{
+  for(const o of [{},{air:0},{by:'bot'},{online:true}]){
+    const r=new Replay()
+    let ms=rally(r,o)
+    const rest=game({phase:'rest',smashed:true,...o})
+    assert.equal(r.active,false)
+    assert.ok(r.offer(rest,ms))
+    assert.ok(r.play(rest,ms))
+    assert.equal(r.offer(rest,ms),false)
+    let shown=0,hits=0,view
+    while((view=r.view(ms+=16.7))){shown++;if(view.hit)hits++}
+    assert.ok(shown*16.7>1800&&shown*16.7<5000,'lasts '+shown*16.7)
+    assert.equal(hits,1)
+    assert.equal(r.offer(rest,ms),false,'not offered again')
+    ms=rally(r,{...o,from:ms})
+    assert.ok(r.offer(rest,ms),'the next point is offered too')
   }
+})
+test('a serve that ran out of time has nothing to show',()=>{
+  const r=new Replay(),ms=rally(r,{feedback:'Your point · Time'})
+  assert.equal(r.offer(game({phase:'rest'}),ms),false)
 })
 test('the last rally is always replayed, unless nobody finished it',()=>{
   for(const o of [{air:0},{by:'bot'},{online:true}]){
@@ -58,47 +64,47 @@ function room(){
   r.ready(0);r.ready(1)
   let now=r.last
   const run=s=>{for(let i=0;i<s*50;i++)r.step(now+=20)}
-  // End a rally with a jump smash, as if it had just been played.
-  const kill=()=>{
-    run(4)
-    r.match.games[1-r.match.receiver].player.jumpedAtHit=true
-    r.match.smashed=true
-    r.match.award(0,'')
-  }
-  return {r,run,kill}
+  while(!r.match.rally)run(.1)
+  const point=()=>{r.match.award(0,'');run(.8)}
+  return {r,run,point}
 }
-test('friends vote on a replay and the next serve waits for it',()=>{
-  const {r,run,kill}=room()
-  run(3);kill()
-  assert.equal(r.frame(0).state.poll,null)
-  run(1.6)
-  assert.equal(r.frame(0).state.poll.stage,'vote')
+test('every point offers a replay without holding up the next serve',()=>{
+  const {r,run,point}=room()
+  for(let i=0;i<3;i++){
+    point()
+    assert.equal(r.frame(0).state.poll.stage,'vote')
+    run(3.6)
+    assert.equal(r.poll,null)
+    assert.ok(r.match.wait<=0,'served on time')
+  }
+})
+test('a request holds the serve until everyone has watched or skipped',()=>{
+  const {r,run,point}=room()
+  point()
   assert.ok(r.vote(0,'yes'));assert.ok(!r.vote(7,'yes'));assert.ok(!r.vote(0,'maybe'))
   assert.deepEqual([r.ballot(1).yes,r.ballot(1).count,r.ballot(1).mine,r.ballot(0).mine],[1,2,undefined,true])
-  const wait=r.match.wait
+  run(3.7);assert.equal(r.poll.stage,'vote','time left to answer')
   r.vote(1,'yes');run(.1)
   assert.equal(r.ballot(0).stage,'play')
-  run(3);assert.equal(r.match.wait,wait)
+  run(3);assert.ok(r.match.wait>0)
   r.vote(0,'done');run(.5);assert.ok(r.poll,'still on for the other player')
   r.vote(1,'done');run(.1);assert.equal(r.poll,null)
-  run(3);assert.ok(r.match.serving,'the match carries on')
-  // Not again straight away.
-  r.match.smashed=true;r.match.award(0,'');run(2);assert.equal(r.poll,null)
+  assert.ok(r.match.wait>0);run(1.5);assert.ok(r.match.wait<=0,'the match carries on')
 })
-test('a tied, refused or ignored vote never holds up the match',()=>{
-  for(const votes of [['yes','no'],['no','no'],[]]){
-    const {r,run,kill}=room()
-    run(3);kill();run(1.6)
+test('a refused, tied or abandoned replay never freezes the match',()=>{
+  for(const votes of [['yes','no'],['no','no'],['no']]){
+    const {r,run,point}=room()
+    point()
     votes.forEach((v,i)=>r.vote(i,v))
-    run(votes.length?.1:5.2)
-    assert.equal(r.poll,null)
-    run(3);assert.ok(r.match.serving)
+    run(3.6)
+    assert.equal(r.poll,null);assert.ok(r.match.wait<=0)
   }
-  // Someone who voted yes and then walked off cannot freeze it either.
-  const {r,run,kill}=room()
-  run(3);kill();run(1.6);r.vote(0,'yes');run(5.2)
+  // One player asks, nobody answers, and nobody reports back.
+  const {r,run,point}=room()
+  point();r.vote(0,'yes');run(4.2)
   assert.equal(r.poll.stage,'play')
-  run(9.2);assert.equal(r.poll,null)
+  run(16.2);assert.equal(r.poll,null)
+  run(1.5);assert.ok(r.match.wait<=0)
 })
 test('even a serve that nobody returns can be replayed',()=>{
   const r=new Replay();let ms=0
@@ -106,4 +112,26 @@ test('even a serve that nobody returns can be replayed',()=>{
   for(let i=0;i<60;i++)r.record(game({phase:'outgoing',online:true,player:man({swing:Math.max(0,.46-i*.0125)})}),ms+=16.7)
   for(let i=0;i<29;i++)r.record(game({phase:'rest',online:true}),ms+=16.7)
   assert.ok(r.play(game({phase:'rest',online:true}),ms))
+})
+test('the shots that set it up are shown first, close to match speed',()=>{
+  const r=new Replay();let ms=0
+  r.record(game({phase:'serve'}),ms)
+  // Eight shots, one every second, from alternating sides.
+  for(let n=0;n<8;n++)for(let i=0;i<60;i++){
+    const a=man({jump:n===7?.3:0,swing:Math.max(0,.46-i*.0125)})
+    r.record(game(n%2?{phase:'outgoing',player:a}:{phase:'incoming',bot:a}),ms+=16.7)
+  }
+  for(let i=0;i<29;i++)r.record(game({phase:'rest',smashed:true}),ms+=16.7)
+  assert.ok(r.play(game({phase:'rest',smashed:true}),ms))
+  const hits=[],start=ms;let view
+  while((view=r.view(ms+=16.7)))if(view.hit)hits.push(view.hit.last)
+  assert.deepEqual(hits,[false,false,false,false,true])
+  assert.ok(ms-start>6000&&ms-start<13000,'lasts '+(ms-start))
+})
+test('warm-ups and lessons never offer a replay',()=>{
+  for(const o of [{match:false},{tutorial:true}]){
+    const r=new Replay(),ms=rally(r,o)
+    assert.equal(r.offer(game({phase:'rest',...o}),ms),false)
+    assert.equal(r.frames.length,0)
+  }
 })

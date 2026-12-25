@@ -5,10 +5,10 @@ import {cleanName,skinCount,targets,validSkin} from './public/modes.js'
 import {flip} from './public/toss.js'
 import {isRacket,validRacket} from './public/rackets.js'
 import {restTime} from './public/celebrate.js'
-import {longRally} from './public/replay.js'
 
-// A vote on whether to watch a great point again, in seconds.
-const voteTime=5,watchTime=9,cheerTime=1.2,voteGap=3
+// Anyone can ask to watch a point again, in seconds. The next serve is only
+// held once somebody has asked.
+const answerTime=4,watchTime=16,cheerTime=.5,serveSoon=.4
 
 // One roster for both transports. Seat parity determines the team.
 // Stable participant IDs keep input ownership separate from court positions.
@@ -120,9 +120,7 @@ export class MatchRoom{
     this.match.target=this.target
     this.match.toss(this.flip())
     this.reset()
-    this.turns=this.rally=0
-    this.points=voteGap
-    this.polls=0
+    this.rally=this.polls=0
     this.last=performance.now()
     this.pending=0
     return true
@@ -185,29 +183,25 @@ export class MatchRoom{
     this.pending+=Math.min(100,now-this.last)*.102
     this.last=now
     while(this.pending>=1){
-      if(this.poll)this.waitForPoll()
+      if(this.poll)this.count()
+      const held=this.poll&&(this.poll.stage==='play'||this.match.wait<=serveSoon)
+      if(held)this.match.rest(this.match.wait)
       else{this.match.step();this.review()}
       this.pending--
     }
     return true
   }
-  // Offer a replay of jump smash kills and long rallies, but not every time.
+  // Offer a replay after every point.
   review(){
     const m=this.match
     if(m.over||!m.rally||!(m.wait>0)||this.rally===m.rally||m.wait>restTime-cheerTime)return
-    const shots=m.turn-this.turns,hitter=m.games[m.hitter??1-m.receiver]
     this.rally=m.rally
-    this.turns=m.turn
-    this.points++
-    const great=m.smashed&&hitter?.player.jumpedAtHit||shots>=longRally
-    if(!great||this.points<=voteGap||this.humans().length<2)return
-    this.points=0
-    this.poll={id:++this.polls,stage:'vote',left:voteTime,votes:new Map(),done:new Set()}
+    if(/ · Time| serve/.test(m.games[0].feedback))return
+    this.poll={id:++this.polls,stage:'vote',left:m.wait-serveSoon,votes:new Map(),done:new Set()}
   }
-  // The next serve waits. Everyone keeps celebrating in the meantime.
-  waitForPoll(){
-    const {poll,match}=this,people=this.humans()
-    match.rest(match.wait)
+  // Nobody asking costs no time. One request gives the others a moment to answer.
+  count(){
+    const {poll}=this,people=this.humans()
     // The room runs 102 steps in a second.
     poll.left-=1/102
     if(poll.stage==='vote'){
@@ -215,13 +209,20 @@ export class MatchRoom{
       const yes=[...poll.votes.values()].filter(Boolean).length
       if(yes>poll.votes.size-yes){poll.stage='play';poll.left=watchTime}
       else this.poll=null
-    }else if(poll.left<=0||people.every(p=>poll.done.has(p.id)))this.poll=null
+    }else if(poll.left<=0||people.every(p=>poll.done.has(p.id))){
+      this.poll=null
+      // A moment to get ready for the serve.
+      this.match.wait=Math.max(this.match.wait,1)
+    }
   }
   // 'yes' or 'no' while voting, then 'done' once someone finished or skipped.
   vote(id,say){
     const {poll}=this
     if(!poll||this.slot(id)<0)return false
-    if(poll.stage==='vote'&&(say==='yes'||say==='no'))poll.votes.set(id,say==='yes')
+    if(poll.stage==='vote'&&(say==='yes'||say==='no')){
+      if(say==='yes'&&![...poll.votes.values()].includes(true))poll.left=answerTime
+      poll.votes.set(id,say==='yes')
+    }
     else if(poll.stage==='play'&&say==='done')poll.done.add(id)
     else return false
     return true

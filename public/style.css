@@ -813,18 +813,20 @@ body:has(#welcome[open])>#drillPanel{display:none}
 #replay s{display:block;height:100%;background:var(--lime)}
 #replay button{position:absolute;z-index:1;right:max(20px,env(safe-area-inset-right));bottom:calc(9% + 16px);height:46px;padding:0 24px;pointer-events:auto;background:#061927e6;border:1px solid #ffffff59;color:white;font-size:16px}
 .replaying>:is(header,footer,#score,#call,#cheers,#energyBox,#shotSpeed,#verdict,#stick,#lanes),.replaying :is(#stats,#poll,#drillPanel,#rotateTip,#stick,#shots,#hint,#cheers,#call,#score,#lanes,#energyBox){visibility:hidden}
-/* Friends vote on whether to watch a great point again. */
-#poll{position:absolute;z-index:5;left:50%;top:max(150px,23%);transform:translate(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;width:min(340px,92vw);padding:14px 16px 17px;border-radius:14px;overflow:hidden;background:#061927f2;border:1px solid #ccfa5480;text-align:center}
+/* A replay is offered at the side after every point, clear of the court. */
+#poll{position:absolute;z-index:5;right:max(20px,env(safe-area-inset-right));top:24%;display:flex;flex-wrap:wrap;gap:7px;width:190px;padding:11px 12px 14px;border-radius:12px;overflow:hidden;background:#061927e6;border:1px solid #a4cfef40}
 #poll[hidden]{display:none}
-#poll strong{width:100%;font:28px/1.05 Sport;text-transform:uppercase}
-#poll span{width:100%;font-size:15px}
-#poll button{flex:1;height:46px;font-size:16px}
+#poll.asked{border-color:#ccfa54b0}
+#poll span{width:100%;font-size:14px}
+#poll button{flex:1;height:40px;padding:0 8px;font-size:15px;white-space:nowrap}
 #poll button[hidden]{display:none}
-#poll button[value=yes]{background:var(--lime);color:#0c2016}
+#poll button[value=yes]{background:#23443a;color:var(--lime)}
+#poll.asked button[value=yes]{background:var(--lime);color:#0c2016}
 #poll button[value=no]{background:#23384a;color:white}
-#poll i{position:absolute;left:0;right:0;bottom:0;height:4px;background:#ffffff1f}
+#poll i{position:absolute;left:0;right:0;bottom:0;height:3px;background:#ffffff1f}
 #poll s{display:block;height:100%;background:var(--lime)}
 .touch :is(#poll,#replay) kbd{display:none}
-.touch #poll{top:calc(92px + env(safe-area-inset-top));padding:9px 12px 13px;gap:6px}
-.touch #poll strong{font-size:21px}.touch #poll span{font-size:13px}
-.polling #cheers{visibility:hidden}
+.touch #poll{top:calc(56px + env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));width:158px;padding:7px 9px 10px;gap:5px}
+.touch #poll span{font-size:12px}
+.touch #poll button{height:44px}
+body:has(#welcome[open])>#poll,.finished>#poll{display:none}

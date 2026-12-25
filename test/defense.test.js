@@ -74,7 +74,9 @@ test('defending a smash offers either a short block or an upward backhand lift',
   assert.ok(lift.depth>5.4&&lift.height>block.height+.16)
 })
 
-test('run diagonally into a left drop after queuing a net shot',()=>{
+test('run diagonally into a left drop after queuing a net shot',t=>{
+  // The bot drops here, not the surprise drive it sometimes plays.
+  t.mock.method(Math,'random',()=>.9)
   const g=new Practice(true)
   Object.assign(g.player,{x:.55,z:4.55})
   g.hits=2

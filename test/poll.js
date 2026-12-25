@@ -1,13 +1,7 @@
 import assert from 'node:assert/strict'
-import {readFile} from 'node:fs/promises'
-import {build} from 'esbuild'
 import {chromium} from 'playwright-core'
 import {server} from './static-server.js'
 // Two friends online vote on a replay, watch it together, and play on.
-// Every rally counts as a long one here, so the first point starts a vote.
-const bundle=await build({entryPoints:['online.js'],bundle:true,write:false,format:'esm',plugins:[{name:'short',setup(b){
-  b.onLoad({filter:/public\/replay\.js$/},async a=>({contents:(await readFile(a.path,'utf8')).replace('longRally=16','longRally=2')}))
-}}]})
 const browser=await chromium.launch({channel:'chrome',args:['--no-proxy-server']})
 try{
   const url='http://127.0.0.1:'+server.address().port,errors=[]
@@ -15,7 +9,6 @@ try{
     const page=await browser.newPage(options)
     page.setDefaultTimeout(16000)
     page.on('pageerror',e=>errors.push(e.message))
-    await page.route('**/remote.js',r=>r.fulfill({contentType:'text/javascript',body:bundle.outputFiles[0].text}))
     await page.addInitScript(()=>localStorage.setItem('feather.tutorial','done'))
     return page
   }
@@ -38,8 +31,9 @@ try{
   await Promise.all([host,guest].map(p=>p.waitForSelector('#poll:visible')))
   await Promise.all([host,guest].map((p,i)=>p.screenshot({path:'/private/tmp/poll-'+i+'.png'})))
   await host.keyboard.press('y')
-  await host.waitForFunction(()=>document.querySelector('#poll span').textContent.includes('1 of 2 voted'))
-  await guest.waitForFunction(()=>document.querySelector('#poll span').textContent.includes('1 of 2 want'))
+  await host.waitForFunction(()=>document.querySelector('#poll span').textContent.includes('1 of 2'))
+  await guest.waitForFunction(()=>document.querySelector('#poll span').textContent.includes('wants a replay'))
+  await guest.screenshot({path:'/private/tmp/poll-asked.png'})
   await guest.tap('#poll [value=yes]')
   await Promise.all([host,guest].map(p=>p.waitForSelector('#replay:visible')))
   assert.equal(await host.isVisible('#poll'),false)

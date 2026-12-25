@@ -1,11 +1,11 @@
 // Slow-motion replays. The last few seconds of every rally are kept as small
 // pictures of the court, then played back when a point deserves another look.
-const keep=3400       // how much of the rally to remember, in milliseconds
+const keep=10500       // how much of the rally to remember, in milliseconds
 const pause=450       // let the shuttle land and the crowd react first
 const lead=480,tail=260
+const before=4,longest=7000 // shots shown before the last one, and their time limit
 export const longRally=16
-const gap=2           // points between replays during a match
-const pace=.42,crawl=.2
+const pace=.42,crawl=.2,quick=.95
 const people=['player','bot','partner','rival']
 const plain=['match','doubles','teamGame','online','seat','names','server','friendSkin','friendRacket','loose','phase','fault','energy','claim','clock','feedback']
 
@@ -51,77 +51,105 @@ export function lastHit(frames){
   }
   return null
 }
+// Every stroke in these pictures, oldest first.
+export function strokesIn(frames){
+  const out=[]
+  for(let i=1;i<frames.length;i++)if(lastHit([frames[i-1],frames[i]]))out.push({at:frames[i].at,x:frames[i].p.x,y:frames[i].p.y})
+  return out
+}
 export class Replay{
   constructor(){this.clear()}
+  // A different game. Nothing recorded so far belongs to it.
   clear(){
-    this.frames=[];this.live=this.since=0
+    this.forget()
+    this.landed=0
+    this.ready=null
+  }
+  // The last rally is over.
+  forget(){
+    this.frames=[]
     this.waiting=this.active=false
     this.clip=null
     this.strokes=0
   }
   // Call once per drawn frame with the game as it stands.
   record(game,ms,on=true){
-    if(!on||!game.match||game.tutorial){if(this.frames.length||this.active)this.clear();return}
+    // Matches only. Warm-ups and lessons just carry on.
+    if(!on||!game.match||game.tutorial){if(this.frames.length||this.active||this.ready)this.clear();return}
     const done=game.phase==='rest'||game.phase==='over'
+    // Nothing new happens while a replay is on, unless friends play on.
+    if(this.active){if(!done)this.clear();return}
     if(!done&&game.phase!=='incoming'&&game.phase!=='outgoing'&&game.phase!=='cover'){
       // The next serve is here. Forget the last rally, but keep one picture
       // from before the serve so its swing can be found later.
-      if(this.frames.length||this.clip)this.clear()
+      if(this.frames.length||this.clip)this.forget()
       this.landed=0
+      this.ready=null
       if(game.phase==='serve'||game.phase==='receive')this.frames.push(snapshot(game,ms))
       return
     }
-    if(!done&&this.landed)this.clear(),this.landed=0
+    if(!done&&this.landed)this.forget(),this.landed=0
     if(!this.landed||ms-this.landed<tail+120){
       this.frames.push(snapshot(game,ms))
       while(this.frames[0].at<ms-keep)this.frames.shift()
     }
     if(done&&!this.landed){
       this.landed=ms
-      this.points=(this.points??gap)+1
-      this.clip=this.choose(game)
-      if(this.clip&&game.phase==='rest')this.points=0
+      const clip=this.choose(game)
+      if(game.phase==='over')this.clip=clip
+      else this.ready=clip
     }
     if(!done&&this.frames.length>1&&lastHit(this.frames.slice(-2)))this.strokes++
     this.waiting=!!this.clip&&!this.active
     if(this.waiting&&ms-this.landed>=pause){this.active=true;this.waiting=false;this.time=this.clip.from;this.last=ms;this.began=ms}
   }
-  // The room voted to watch it again. False when this screen has nothing to show.
+  // Whether the last point can be watched now. Each one is shown once.
+  offer(game,ms){return !!this.ready&&!this.active&&game.phase==='rest'&&ms-this.landed>=pause}
+  // False when this screen has nothing to show.
   play(game,ms){
-    this.clip=this.choose(game,true)
+    this.clip=this.ready
+    this.ready=null
     this.active=!!this.clip
     if(this.active){this.time=this.clip.from;this.last=ms}
     return this.active
   }
-  // Every match-winning rally, your side's jump smash kills and long rallies
-  // that you win. Between friends online, the room votes instead.
-  choose(game,asked=false){
+  // Match point plays by itself. Every other point is offered.
+  choose(game){
     const hit=lastHit(this.frames)
     if(!hit||/ · Time| serve/.test(game.feedback||''))return null
     const over=game.phase==='over'
     const ours=hit.k==='player'||hit.k==='partner',long=this.strokes>=longRally
-    if(!over&&!asked&&(game.online||game.server||this.points<=gap||!(game.smashed&&hit.air&&ours||long)))return null
     const contact=this.frames[hit.i].at,end=this.landed+tail
     const a=who(this.frames[hit.i],hit.k),turn=ours?1:-1,p=this.frames.findLast(f=>f.at<=this.landed)?.p||game.p
     const whose=hit.k==='player'?'Your ':hit.k==='partner'?'Your partner’s ':'Their '
-    return {contact,end,from:Math.max(this.frames[0].at,contact-lead,this.landed-2300),kill:!!game.smashed,struck:false,
+    // The shots that set it up come first, then the last one in slow motion.
+    const close=Math.max(this.frames[0].at,contact-lead)
+    const strokes=strokesIn(this.frames).filter(s=>s.at<contact&&s.at>contact-longest).slice(-before)
+    const from=strokes.length?Math.min(close,Math.max(this.frames[0].at,strokes[0].at-300)):close
+    return {frames:this.frames,contact,end,close,from,strokes,kill:!!game.smashed,struck:false,
       hitter:{x:a.x*turn,z:a.z*turn},land:{x:p.x,z:p.z},
-      title:game.smashed?whose+(hit.air?'jump smash':'smash'):long?this.strokes+' shot rally':over?'Match point':''}
+      title:game.smashed?whose+(hit.air?'jump smash':'smash'):long?this.strokes+' shot rally':over?'Match point':game.server?'Their point':'Your point'}
   }
   stop(){this.active=this.waiting=false;this.clip=null}
   // The picture to draw now, or null once the replay has finished.
   view(ms){
-    const {clip,frames}=this
+    const {clip}=this,{frames}=clip
     const passed=Math.min(60,Math.max(0,ms-this.last))
     this.last=ms
     const near=Math.abs(this.time-clip.contact)<90
-    this.time+=passed*(clip.kill&&near?crawl:pace)
+    // Ease from match speed into slow motion for the last shot.
+    const slow=Math.max(0,Math.min(1,(this.time-clip.close+350)/350))
+    this.time+=passed*(clip.kill&&near?crawl:quick+(pace-quick)*slow)
     if(this.time>=Math.min(clip.end,frames.at(-1).at)){this.stop();return null}
     let i=frames.findIndex(f=>f.at>this.time)
     i=Math.max(1,i)
     const a=frames[i-1],b=frames[i]
-    const hit=!clip.struck&&this.time>=clip.contact
-    if(hit)clip.struck=true
+    let hit=null
+    if(clip.strokes[0]&&this.time>=clip.strokes[0].at)hit={...clip.strokes.shift(),last:false}
+    else if(!clip.struck&&this.time>=clip.contact){
+      clip.struck=true
+      hit={x:a.p.x,y:a.p.y,last:true}
+    }
     const done=(this.time-clip.from)/(clip.end-clip.from)
     return {game:between(a,b,(this.time-a.at)/Math.max(1,b.at-a.at)),hit,done,clip,time:this.time}
   }

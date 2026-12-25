@@ -208,14 +208,21 @@ function hall(c){
 }
 // Where the camera stands for a stroke, and what it watches. It starts low
 // beside the hitter, holds on the contact, then rises to show the landing.
-export function filmAt({hitter,land},time,contact,from,end,p){
+// The shots before it are filmed from further back, with the whole court in view.
+export function filmAt({hitter,land,contact,close,from,end},time,p){
   const {x,z}=hitter,far=z<0,side=x>0?-1:1
   const body=[x,1.45,z],ball=[p.x,p.y,p.z]
   const start=far?[x*.4+side*2.1,1.5,2.6]:[x+side*3.1,1.2,z+5.6]
   const strike=far?[x*.5+side*1.3,1.8,1.5]:[x+side*1.9,1.9,z+4.9]
   const last=far?[land.x*.6+side*1.4,3.2,land.z+6.4]:[x*.6+side*1.5,3.7,Math.max(4.6,z+3.2)]
+  if(time<close){
+    const drift=(time-from)/Math.max(1,close-from),t=ease((time-close+800)/800)
+    const wide=[side*(4.6-1.6*drift),4.6-.5*drift,13.2-.8*drift]
+    const watch=[p.x*.4,1+Math.min(3,p.y)*.25,p.z*.25-.6]
+    return {at:mixed(wide,start,t),look:mixed(watch,mixed(body,ball,.12),t),zoom:.98-.26*t}
+  }
   if(time<contact){
-    const t=ease((time-from)/Math.max(1,contact-from))
+    const t=ease((time-close)/Math.max(1,contact-close))
     return {at:mixed(start,strike,t),look:mixed(body,ball,.12+.33*t),zoom:.72+.1*t}
   }
   const t=ease((time-contact)/Math.max(1,end-contact)*1.25)
@@ -225,7 +232,7 @@ export function filmAt({hitter,land},time,contact,from,end,p){
 export function drawReplay(c,game,view,calm=false){
   if(calm){draw(c,game);return}
   const {clip,time}=view
-  const {at,look,zoom}=filmAt(clip,time,clip.contact,clip.from,clip.end,game.p)
+  const {at,look,zoom}=filmAt(clip,time,game.p)
   camera.position.set(...at)
   camera.lookAt(...look)
   // Pull back to keep a high shuttle and the players in one picture.

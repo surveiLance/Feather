@@ -42,6 +42,12 @@ async function play(name,options){
     await page.evaluate(()=>{match.score=[0,0];match.server=0})
   }
   assert.ok(last.smashed&&last.air)
+  // Offered at the side, and only played when you ask.
+  await page.waitForSelector('#poll:visible')
+  assert.equal(await page.isVisible('#replay'),false)
+  await page.screenshot({path:'/private/tmp/offer-'+name+'.png'})
+  if(options.hasTouch)await page.tap('#poll [value=yes]')
+  else await page.keyboard.press('y')
   await page.waitForSelector('#replay:visible')
   const frozen=await page.evaluate(()=>match.wait)
   await page.waitForTimeout(1300)

@@ -64,7 +64,7 @@ const aids={
   height:['Height guide','Dotted line from the shuttle to the floor.'],
   meters:['Height in meters','Live height beside the shuttle.'],
   trail:['Flight trail','Short streak behind the shuttle.'],
-  replay:['Kill replays','Slow-motion replay of match point and your jump smash kills.']
+  replay:['Replays','Offer a slow-motion replay after every point.']
 }
 for(const [key,[name,detail]] of Object.entries(aids)){
   const button=document.createElement('button')

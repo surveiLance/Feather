@@ -446,30 +446,41 @@ function showReplay(view){
   const title=$('replay').querySelector('em')
   if(title.textContent!==view.clip.title)title.textContent=view.clip.title
 }
-// Friends vote on a replay, because the next serve waits for it.
-let answered=0,watched=0,finished=0
-const canVote=()=>room.active&&game.poll?.stage==='vote'&&game.poll.mine===undefined&&answered!==game.poll.id
+// A small prompt offers a replay after every point. Against bots it plays at
+// once. Online the others get to answer, because the next serve waits for it.
+let answered=0,watched=0,finished=0,shownAt=0
+const canVote=()=>room.active?game.poll?.stage==='vote'&&game.poll.mine===undefined&&answered!==game.poll.id:
+  !coach.active&&!paused&&preferences.aids.replay&&replay.offer(game,shownAt)
 function castVote(say){
   if(!canVote())return
+  if(!room.active){
+    if(say==='yes')replay.play(game,performance.now())
+    else replay.ready=null
+    return
+  }
   answered=game.poll.id
   room.vote(say)
 }
 for(const b of $('poll').querySelectorAll('button'))b.onclick=()=>{b.blur();castVote(b.value)}
-function showPoll(){
+function showPoll(ms){
+  shownAt=ms
   const poll=room.active&&game.poll||null,box=$('poll')
   // A new match counts its votes from one again.
   if(!poll)answered=watched=finished=0
   // Replays switched off here count as a no.
-  if(!preferences.aids.replay)castVote('no')
-  const open=poll?.stage==='vote'&&preferences.aids.replay
-  if(box.hidden===open){box.hidden=!open;document.body.classList.toggle('polling',open)}
+  if(room.active&&!preferences.aids.replay)castVote('no')
+  const mine=canVote(),asked=poll?.yes>0
+  const open=preferences.aids.replay&&(mine||poll?.stage==='vote'&&asked)
+  if(box.hidden===open)box.hidden=!open
   if(!open)return
-  const voted=!canVote()
-  for(const b of box.querySelectorAll('button'))b.hidden=voted
-  const text=voted?'Waiting for the others · '+poll.voted+' of '+poll.count+' voted':poll.yes?poll.yes+' of '+poll.count+' want to watch':'Everyone votes'
+  const [yes,no]=box.querySelectorAll('button')
+  yes.hidden=!mine
+  no.hidden=!mine||!asked
+  const text=!mine?'Asking the others · '+poll.voted+' of '+poll.count:asked?(poll.count>2?poll.yes+' of '+poll.count+' want a replay':'Your friend wants a replay'):'See that again?'
   const note=box.querySelector('span')
   if(note.textContent!==text)note.textContent=text
-  box.querySelector('s').style.width=poll.left*20+'%'
+  box.classList.toggle('asked',!!asked)
+  box.querySelector('s').style.width=Math.min(100,(poll?poll.left/(asked?4:2.8):(game.match?.wait??game.wait??0)/3.3)*100)+'%'
 }
 // Start the replay the room asked for, and tell the room when we are done.
 function watchTogether(ms){
@@ -482,14 +493,18 @@ function watchTogether(ms){
   if(!replay.active&&finished!==poll.id){finished=poll.id;room.vote('done')}
 }
 // Draws the replay when one is running. False means draw the game as usual.
+let filming=null
 function replaying(ms){
   if(coach.active){replay.clear();showReplay(null);return false}
+  const source=room.active?room:game
+  if(source!==filming){filming=source;replay.clear()}
   replay.record(game,ms,preferences.aids.replay)
   if(room.active)watchTogether(ms)
   const view=replay.active?replay.view(ms):null
   showReplay(view)
   if(!view)return false
-  if(view.hit)sound('hit',1,false,view.clip.kill?3:1,view.game.p.x,view.game.p.y)
+  const {hit}=view
+  if(hit)sound('hit',hit.last?1:.45,false,hit.last&&view.clip.kill?3:1,hit.x,hit.y)
   drawReplay(ctx,view.game,view,calm.matches)
   return true
 }
@@ -692,7 +707,7 @@ function hud(){
   if(coach.active)coach.update()
 }
 function frame(ms){
-  showPoll()
+  showPoll(ms)
   if(room.active){
     room.tick()
     if(game.online&&!replaying(ms))draw(ctx,game)
