@@ -268,7 +268,7 @@ export class TeamMatch{
       g.jumpRequested=false
       g.player.approach=null
       this.input[i].clear()
-      if(g.cpu){g.celebrates=winner===i%2;react(g.player,g.celebrates)}
+      if(g.cpu){g.celebrates=winner===i%2;react(g.player,g.celebrates,!!this.games[i^2])}
     }
     if(!this.over)this.keepRunning()
     this.wait=restTime
@@ -289,7 +289,16 @@ export class TeamMatch{
         h.charge=h.serviceKey==='i'?.68:.43
         h.launchServe()
       }
-      if(h.phase==='serve'&&!this.remote.has(this.server))h.chargeServe()
+      if(h.phase==='serve'){
+        if(this.remote.has(this.server))h.serveLeft-=dt/h.rate
+        else h.chargeServe()
+        // A remote serve may already be on its way here.
+        if(h.serveLeft<=(this.remote.has(this.server)?-2.5:0)){
+          h.player.serviceSide=0
+          this.point(1-this.server%2,' · Time')
+          return
+        }
+      }
       for(const r of this.remote.values())r.puppet.step()
       for(const i of this.ids)if(i!==this.server){
         const g=this.games[i]
@@ -398,6 +407,7 @@ export class TeamMatch{
       stamina:g.stamina,beginner:g.beginner,landing:g.phase==='incoming'||g.phase==='cover'?g.path.at(-1):undefined,
       spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,serviceKey:g.serviceKey,charge:g.charge,fault:g.fault,energy:g.energy,
       shot:g.shot,aim:g.aim,guide:g.guide,locked:g.locked,moving:g.moving,putaway:g.putaway,
+      serveLeft:this.games[server].serveLeft,
       stroke:g.stroke,lastShot:g.lastShot,feedback:g.feedback,speed:g.speed,
       score:[this.score[side],this.score[1-side]],server:Number(server%2!==side),
       countdown:!this.rally?Math.ceil(this.wait/.85):0,events:this.events[i].splice(0)}

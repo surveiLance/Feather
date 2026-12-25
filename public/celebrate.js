@@ -2,10 +2,16 @@
 // walk to the serving positions so nobody is moved mid-animation.
 import {athlete} from './opponent.js'
 
-export const restTime=2.7,walkTime=1.15,readyTime=1,cheerTime=1.55
-export const cheers={c:{id:'pump',name:'Fist pump'},v:{id:'roar',name:'Roar'},b:{id:'ear',name:'Louder!'}}
-const kinds=Object.values(cheers).map(c=>c.id)
-export const poses=[...kinds,'slump']
+export const restTime=3.7,walkTime=1.15,readyTime=1
+// Shown to whoever won the point, and to whoever lost it.
+export const cheers={c:{id:'pump',name:'Fist pump'},v:{id:'roar',name:'Roar'},b:{id:'ear',name:'Louder!'},n:{id:'aegyo',name:'Aegyo'}}
+export const sorrows={c:{id:'throw',name:'Throw racket'},v:{id:'cry',name:'Cry'},b:{id:'shrug',name:'Shrug'}}
+export const seconds={pump:1.55,roar:1.55,ear:1.55,aegyo:2.3,slump:1.55,throw:2.4,cry:2.4,shrug:1.8}
+export const poses=Object.keys(seconds)
+export const cheerTime=Math.max(...Object.values(seconds))
+const ids=set=>Object.values(set).map(c=>c.id)
+// Nobody runs on their knees or while their racket is on the floor.
+export const grounded=a=>a.cheer?.t>0&&(a.cheer.kind==='cry'||a.cheer.kind==='throw')
 
 export function cheer(a,kind,delay=0){
   if(!poses.includes(kind)||a.cheer&&a.cheer.t<.45&&!delay)return false
@@ -18,15 +24,19 @@ export function stepCheer(a,dt){
   const c=a.cheer
   if(!c)return
   const before=c.t
-  c.t+=dt
+  c.t+=c.rush?dt*3:dt
   if(before<0&&c.t>=0&&c.kind==='roar'&&!a.jump)a.vy=2.25
-  if(c.t>=cheerTime)a.cheer=null
+  if(c.t>=seconds[c.kind])a.cheer=null
 }
-// Bots show how they feel about it too.
-export function react(a,won,roll=Math.random()){
+// Finish sooner when the walk to the next serve is about to start.
+export function hurry(a,left){
+  if(a.cheer)a.cheer.rush=seconds[a.cheer.kind]-a.cheer.t>left-walkTime
+}
+// Bots show how they feel about it too. Shrugging needs a partner to blame.
+export function react(a,won,partner=false,roll=Math.random()){
   a.cheer=null
-  if(won)cheer(a,kinds[Math.floor(roll*kinds.length)]||kinds[0],.22+roll*.3)
-  else cheer(a,'slump',.12+roll*.2)
+  const kinds=won?ids(cheers):partner?[...ids(sorrows),'slump']:['throw','cry','slump']
+  cheer(a,kinds[Math.min(kinds.length-1,Math.floor(roll*kinds.length))],.12+Math.random()*.2)
 }
 // Start a serve where the player already stands, without resetting their feet.
 export function stand(previous,x,z){

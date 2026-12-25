@@ -18,7 +18,7 @@ export const kits=[
 ]
 for(const kit of kits)kit.mask=new Path2D(kit.clip)
 
-export function drawHead(c,kit,center,s,front,angle,yaw){
+export function drawHead(c,kit,center,s,front,angle,yaw,look=0){
   c.save()
   c.translate(...center)
   c.rotate(angle)
@@ -39,6 +39,13 @@ export function drawHead(c,kit,center,s,front,angle,yaw){
     ear(1);ear(-1)
     c.fillStyle=kit.skin[3]
     c.beginPath();c.ellipse(0,.05,.406,.414,0,0,7);c.fill()
+    // Looking sideways from behind shows a cheek and the nose.
+    if(look&&!front){
+      c.fillStyle=kit.skin[1]
+      c.beginPath();c.ellipse(.17*look,.10,.35,.31,0,0,7);c.fill()
+      c.beginPath();c.ellipse(.50*look,.10,.055,.06,0,0,7);c.fill()
+      c.translate(-.09*look,0)
+    }
     const hair=c.createRadialGradient(-.14,-.35,.024,.04,-.25,.61)
     hair.addColorStop(0,kit.blue?'#39394c':'#38302d')
     hair.addColorStop(.54,kit.hair);hair.addColorStop(1,'#090910')

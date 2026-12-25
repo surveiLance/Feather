@@ -32,6 +32,7 @@ export class SoloDoubles{
       const g=this.match.games[i]
       g.stamina=this.stamina
       g.beginner=this.beginner
+      g.rate=this.rate||.85
       if(!this.stamina)g.energy=100
     }
     this.match.games[0].moveAssist=this.moveAssist

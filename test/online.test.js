@@ -243,3 +243,16 @@ test('celebrations and the walk back show on both screens',()=>{
   const {player}=w.guest.view()
   assert.ok(Math.abs(Math.abs(player.x)-.72)<.01)
 })
+
+test('a slow serve costs the point on both screens, whoever is serving',()=>{
+  const w=connect({latency:90})
+  while(w.guest.g.phase!=='receive')w.step()
+  let guard=9999
+  while(w.guest.g.phase!=='rest'&&guard--)w.step()
+  assert.deepEqual(w.match.score,[0,1])
+  assert.match(w.guest.g.feedback,/Time/)
+  while(w.guest.g.phase!=='serve'&&guard--)w.step()
+  while(w.guest.g.phase!=='rest'&&guard--)w.step()
+  assert.deepEqual(w.match.score,[1,1])
+  assert.ok(guard>0)
+})

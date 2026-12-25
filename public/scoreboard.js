@@ -12,6 +12,7 @@ export function reason(game){
   const [us,them]=names(game)
   const loser=game.server?us:them
   const feedback=game.feedback||''
+  if(feedback.includes(' · Time'))return loser+' took too long to serve'
   if(feedback.includes(' serve'))return loser+' missed the serve'
   if(feedback.includes('Net'))return loser+' hit the net'
   if(feedback.includes('Out'))return loser+' hit it out'

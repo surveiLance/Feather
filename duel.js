@@ -129,7 +129,18 @@ export class Duel{
     this.skew.step()
     if(this.serving){
       for(const a of this.remote.values())a.puppet.step()
-      if(!this.remote.has(1-i)&&h.phase==='serve')h.chargeServe()
+      if(h.phase==='serve'){
+        const away=this.remote.has(1-i)
+        if(away)h.serveLeft-=dt/h.rate
+        else h.chargeServe()
+        // A remote serve may already be on its way here.
+        if(h.serveLeft<=(away?-2.5:0)){
+          this.serving=false
+          h.player.serviceSide=0
+          this.award(i,' · Time')
+          return
+        }
+      }
       r.clock+=dt
       r.recoverEnergy()
       if(h.phase==='outgoing'){
@@ -156,11 +167,15 @@ export class Duel{
     if(r.phase==='rest')this.point(i,r)
   }
   point(i,r){
-    this.server=r.fault||pointWinner(true,r.p)===0?i:1-i
+    this.award(r.fault||pointWinner(true,r.p)===0?i:1-i,
+      r.fault?' · '+r.fault+' serve':r.p.net?' · Net':outside(r.p)?' · Out':'')
+  }
+  award(winner,reason){
+    this.server=winner
     this.over=scorePoint(this.score,this.server,this.target)
     for(const [j,g] of this.games.entries()){
       g.phase=this.over?'over':'rest'
-      g.feedback=(j===this.server?'Your point':'Friend’s point')+(r.fault?' · '+r.fault+' serve':r.p.net?' · Net':outside(r.p)?' · Out':'')
+      g.feedback=(j===this.server?'Your point':'Friend’s point')+reason
       g.jumpRequested=false
       this.input[j].clear()
     }
@@ -212,6 +227,7 @@ export class Duel{
       stamina:g.stamina,beginner:g.beginner,landing:g.phase==='incoming'?g.path.at(-1):undefined,
       spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,serviceKey:g.serviceKey,charge:g.charge,fault:g.fault,energy:g.energy,
       shot:g.shot,aim:g.aim,guide:g.guide,locked:g.locked,moving:g.moving,putaway:g.putaway,
+      serveLeft:this.games[this.server].serveLeft,
       stroke:g.stroke,lastShot:g.lastShot,feedback:g.feedback,speed:g.speed,
       score:[this.score[i],this.score[1-i]],server:Number(this.server!==i),
       countdown:this.rally===0?Math.ceil(this.wait/.85):0,events:this.events[i].splice(0)}

@@ -326,6 +326,8 @@ export class GuestMatch{
       }else g.afterPoint(held)
       return
     }
+    // The serve clock ran out before anyone hit the shuttle.
+    if(this.ending&&(phase==='serve'&&!g.serviceKey||phase==='receive')){this.settle();return}
     if(phase==='serve'){
       g.chargeServe()
       if(g.phase==='outgoing')this.answer(true)
@@ -361,13 +363,18 @@ export class GuestMatch{
     }
     // Let the shuttle land before the score changes.
     if(this.ending&&!(this.act?.kind==='hit')&&(this.missed||this.flight?.done||!this.flight&&g.phase!=='incoming')){
-      g.phase=this.ending
-      this.left=Number.isFinite(this.state.wait)?Math.min(restTime,this.state.wait):restTime
-      g.feedback=this.state.feedback
-      g.shot=null
-      g.jumpRequested=false
-      g.player.approach=null
+      this.settle()
     }
+  }
+  settle(){
+    const {g}=this
+    g.phase=this.ending
+    this.left=Number.isFinite(this.state.wait)?Math.min(restTime,this.state.wait):restTime
+    g.feedback=this.state.feedback
+    g.shot=g.serviceKey=null
+    g.jumpRequested=false
+    g.player.serviceSide=0
+    g.player.approach=null
   }
   packet(){
     const {g}=this
@@ -387,6 +394,7 @@ export class GuestMatch{
       landing:g.phase==='incoming'||g.phase==='cover'?g.path.at(-1):undefined,
       claim:!covering&&s.claim,partnerClaim:!covering&&s.partnerClaim,
       spot:g.spot,guide:g.guide,smashIncoming:g.smashIncoming,netOnly:g.netOnly,serviceKey:g.serviceKey,charge:g.charge,
+      serveLeft:g.phase==='serve'?g.serveLeft:s.serveLeft,
       fault:g.fault,energy:g.energy,shot:g.shot,aim:g.aim||{x:0,z:0},locked:g.locked,moving:g.moving,putaway:g.putaway,
       stroke:g.stroke,lastShot:g.lastShot,feedback:g.feedback,speed:g.speed,events:this.events.splice(0)}
   }

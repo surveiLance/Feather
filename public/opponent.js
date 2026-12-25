@@ -55,6 +55,17 @@ export function track(bot,goal,tick,ready,feed=null){
   }
   advanceFeet(bot,dt)
 }
+// Ease to a stop and stay put, for a player on their knees.
+export function settle(a){
+  a.vx*=.82;a.vz*=.82
+  a.x+=a.vx*dt;a.z+=a.vz*dt
+  a.jump=Math.max(0,a.jump+a.vy*dt)
+  a.vy=a.jump?a.vy-9.81*dt:0
+  a.swing=Math.max(0,a.swing-dt)
+  a.wind*=.88
+  a.approach=null
+  advanceFeet(a,dt)
+}
 export function faceCourt(bot){
   // The renderer turns local offsets through 180 degrees. Only absolute
   // court positions (body and planted shoes) need mirroring here.

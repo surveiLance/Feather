@@ -1,4 +1,5 @@
 import {reach as racketLength} from './rackets.js'
+import {seconds as cheerSeconds} from './celebrate.js'
 import {splitPose,strokePhase} from './footwork.js'
 const clamp=(x,l=0,h=1)=>Math.max(l,Math.min(h,x))
 const ease=t=>t*t*(3-2*t)
@@ -80,9 +81,16 @@ export function pose(a,time){
   const lift=Math.max(leftLift,rightLift)
   // Celebrations and disappointment between points.
   const mood=a.cheer&&a.cheer.t>0?a.cheer:null
-  const show=mood?ease(clamp(mood.t/.2))*(1-ease(clamp((mood.t-1.2)/.35))):0
+  const show=mood?ease(clamp(mood.t/(mood.kind==='cry'?.42:.24)))*(1-ease(clamp((mood.t-cheerSeconds[mood.kind]+.4)/.4))):0
   const is=kind=>mood?.kind===kind?show:0
   const pump=is('pump'),roar=is('roar'),ear=is('ear'),slump=is('slump')
+  const aegyo=is('aegyo'),shrug=is('shrug'),cry=is('cry'),toss=is('throw')
+  // Both fists rock from cheek to cheek. A sob shakes the whole back.
+  const rock=mood?Math.sin(mood.t*10.5):0,sob=mood?Math.sin(mood.t*21)*cry:0
+  // The racket is slammed, lies on the floor, then gets picked up again.
+  const slam=toss*ease(clamp((mood?.t-.26)/.19||0))
+  const stoop=toss*ease(clamp((mood?.t-1.35)/.32||0))
+  const look=Math.sign(a.mate||0)*shrug
   const beat=mood?Math.abs(Math.sin(mood.t*6.6)):0
   const brake=(a.brakeLoad||0)*(1-release)*(1-lunge)
   const driveStep=clamp(-a.vz/6,-1,1)*(1-wind)*(1-release)*(1-lunge)
@@ -100,9 +108,10 @@ export function pose(a,time){
   const raise=(a.raise||0)*(1-wind)*(1-release)*(1-lunge)*(1-escape0)
   const open=Math.max(ease(clamp((a.vz-.9)/3.6))*loose,.9*raise*(1-back))
   const turn=a.turn||0, escape=Math.abs(turn)
-  const hip=.808-.068*defense+.035*split.air-.118*split.load+.009*Math.sin(time*4.5)+.22*lift
+  const stance=.808-.068*defense+.035*split.air-.118*split.load+.009*Math.sin(time*4.5)+.22*lift
     -.069*speed-.061*brake-.10*low-.055*stretch-.181*lunge+.044*wind-.042*follow
-    +.031*hop-.073*land-(.05+.05*beat)*pump-.045*slump
+    +.031*hop-.073*land-(.05+.05*beat)*pump-.045*slump-.035*(1+Math.abs(rock))*aegyo-.07*slam-.20*stoop
+  const hip=stance+(.455+.008*sob-stance)*cry
   // The pelvis initiates the stroke. The rib cage follows as the racket
   // accelerates, rolls over contact, and folds forward through the finish.
   const power=(drop?.49:drive?.69:smash?1.12:.94)*(1-.68*defense)
@@ -112,15 +121,15 @@ export function pose(a,time){
   const unwind=power*follow*(1-2*back)
   const hipPrep=wind*(1-ease(clamp(weight/.76)))*(remaining?0:1)
   const hipYaw=(.06-.31*cross+.41*hipPrep*(1-2*back)-.38*unwind-.51*back*reach-.38*plant+.50*open+.42*(a.cross||0)*travel-.27*push*(1-.5*open)-.18*travel-.085*driveStep-.22*kick)*(1-escape)-turn*1.98
-  const rotation=(.14-.38*cross+.98*prep*(1-2*back)-1.40*back*reach-1.04*unwind+.74*open+.39*push*(1-.6*open)-.24*travel+.10*driveStep-.32*kick-.45*pump-.35*ear)*(1-escape)-2.52*turn
-  const shift=.086*prep*(1-2*back)-.068*unwind+.084*side*lunge-.105*plant+.011*a.vx-.045*swayX-.05*land-.062*kick-.036*push
+  const rotation=(.14-.38*cross+.98*prep*(1-2*back)-1.40*back*reach-1.04*unwind+.74*open+.39*push*(1-.6*open)-.24*travel+.10*driveStep-.32*kick-.45*pump-.35*ear+.14*rock*aegyo+.72*look)*(1-escape)-2.52*turn
+  const shift=.086*prep*(1-2*back)-.068*unwind+.084*side*lunge-.105*plant+.011*a.vx-.045*swayX-.05*land-.062*kick-.036*push+.05*rock*aegyo
   const roll=(.204*reach-.145*prep-.178*unwind)*(1-.54*back)+.108*kick+.078*push-.085*travel
-  const flex=.146+.064*defense+.085*speed+.07*sprint*clamp(-a.vz/5)-.09*swayZ-.05*open+.048*driveStep+.045*brake+.105*split.load+(.17-.15*back)*lunge+(.08-.05*back)*low-.22*prep+.191*power*follow+.13*pump+.17*slump-.10*roar
+  const flex=.146+.064*defense+.085*speed+.07*sprint*clamp(-a.vz/5)-.09*swayZ-.05*open+.048*driveStep+.045*brake+.105*split.load+(.17-.15*back)*lunge+(.08-.05*back)*low-.22*prep+.191*power*follow+.13*pump+.17*slump-.10*roar+(.19+.02*sob)*cry+.16*slam+.17*stoop
   const lean=shift+.11*cross+side*lunge*.11+a.vx*.02+.085*swayX+(.16*stretch+.154*back*release*(1-.62*plant)+.07*prep)*(1-2*back)-.105*unwind-.057*reach*(1-back)-.135*kick
   const depth=-flex*Math.cos(turn*2.52)
   const shoulder=hip+Math.sqrt(Math.max(.08,.534**2-depth**2-(lean-shift)**2))+.031*reach
   const pivot=[lean,shoulder,depth]
-  const arm=i=>[lean+i*.179*Math.cos(rotation),shoulder+i*roll*.39,depth+i*.179*Math.sin(rotation)]
+  const arm=i=>[lean+i*.179*Math.cos(rotation),shoulder+i*roll*.39+.05*shrug-.02*cry,depth+i*.179*Math.sin(rotation)]
   const right=arm(1),left=arm(-1)
 
   // Waiting: elbow relaxed, hand at the waist and the racket head by the hip.
@@ -220,6 +229,38 @@ export function pose(a,time){
     // Lost it: arms hang and the racket drops.
     to(hand,[lean+.25,shoulder-.50,depth-.16],slump)
     to(tip,[lean+.34,shoulder-.95,depth-.42],slump)
+    // Aegyo: fists at the eyes like a crying baby, rocking side to side.
+    to(hand,[lean+.15+.055*rock,shoulder+.19-.03*rock,depth-.23],aegyo)
+    to(tip,[lean+.36+.12*rock,shoulder+.62,depth-.16],aegyo)
+    // Shrug: palms out, shoulders up.
+    const heave=.05*Math.sin(clamp(mood.t/1.5)*Math.PI*3)
+    to(hand,[lean+.45,shoulder-.17+heave,depth-.27],shrug)
+    to(tip,[lean+.88,shoulder-.10+heave,depth-.46],shrug)
+    // On the knees with the face in both hands.
+    to(hand,[lean+.085,shoulder+.135+.01*sob,depth-.25],cry)
+    // Throw: wind up over the shoulder, slam, arms hang, bend and pick up.
+    to(hand,[lean+.38,shoulder+.36,depth+.16],toss*(1-slam))
+    to(tip,[lean+.50,shoulder+.72,depth+.42],toss*(1-slam))
+    to(hand,[lean+.24,shoulder-.42,depth-.30],slam)
+    to(tip,[lean+.30,shoulder-.72,depth-.66],slam)
+    // The head swings over the top and forward, never straight through the hand.
+    const over=Math.sin(Math.PI*slam)*.8
+    to(hand,[lean+.32,shoulder+.02,depth-.40],over)
+    to(tip,[lean+.36,shoulder+.10,depth-.95],over)
+    to(hand,[lean+.27,shoulder-.52,depth-.26],stoop)
+  }
+  let racket=null
+  if(cry||toss){
+    const [gone,back]=cry?[.16,2.02]:[.43,1.70]
+    const u=clamp((mood.t-gone)/(cry?.3:.72)),away=ease(clamp((mood.t-gone)/.07))*(1-ease(clamp((mood.t-back)/.2)))
+    if(away>0){
+      // Down hard, one big bounce and a small one, spinning as it goes.
+      const drop=clamp(u/.26),hops=cry?0:u<.26?0:u<.72?.34*Math.sin(Math.PI*(u-.26)/.46):.07*Math.sin(Math.PI*(u-.72)/.28)
+      const grip=[.40+.10*u,Math.max(.045,(shoulder-.42)*(1-drop*drop))+hops,-.40-.22*ease(u)]
+      const spin=cry?1.2*(1-u):7.6*(1-u)**2
+      const flat=[.42,-.91]
+      racket={away,hand:grip,tip:[grip[0]+racketLength*flat[0]*Math.cos(spin),Math.max(.045,grip[1]+racketLength*Math.sin(spin)*.8),grip[2]+racketLength*flat[1]*Math.cos(spin)]}
+    }
   }
   if(a.serviceSide){
     // Keep the cork in the free hand and draw the strings back from it.
@@ -228,6 +269,7 @@ export function pose(a,time){
   // Hold a fixed length from grip to the string bed as the forearm turns.
   const shaft=unit(sub(tip,hand))
   if(!remaining||t>0)tip=hand.map((v,j)=>v+racketLength*shaft[j])
+  if(racket)racket={hand:mix(hand,racket.hand,racket.away),tip:mix(tip,racket.tip,racket.away)}
   // Reaching up, the elbow points back and lifts beside the ear instead of
   // hanging, so the arm reads as one long line through contact.
   const reachUp=ease(clamp((hand[1]-shoulder-.12)/.34))*(1-back)*(1-escape)
@@ -256,8 +298,12 @@ export function pose(a,time){
     to([lean-.42,shoulder+.40+.05*Math.sin(time*13),depth+.02],roar)
     to([lean-.17,shoulder+.19,depth-.05],ear)
     to([lean-.24,shoulder-.52,depth-.14],slump)
+    to([lean-.15+.055*rock,shoulder+.19+.03*rock,depth-.23],aegyo)
+    to([lean-.45,shoulder-.17+.05*Math.sin(clamp(mood.t/1.5)*Math.PI*3),depth-.27],shrug)
+    to([lean-.085,shoulder+.135+.01*sob,depth-.25],cry)
+    to([lean-.25,shoulder-.46,depth-.18],toss)
   }
   if(a.serviceSide)freeHand.splice(0,3,-.29,1.12,-.41)
   const freeElbow=hinge(left,freeHand,[-.8+.38*relaxed,-.7,.35],.308)
-  return {hip,shift,hipYaw,roll,pivot,rotation,left,right,elbow,freeHand,freeElbow,hand,tip,lean,speed,lunge,side,mood:{slump,roar,ear}}
+  return {hip,shift,hipYaw,roll,pivot,rotation,left,right,elbow,freeHand,freeElbow,hand,tip,racket,lean,speed,lunge,side,mood:{slump,roar,ear,aegyo,cry,shrug,look,rock,sob}}
 }

@@ -139,9 +139,11 @@ export function draw(c,game){
     area(0,-1.98,-game.player.serviceSide*(game.doubles?3.05:2.59),game.doubles?-5.94:-6.7,'#dcff6142')
   const [a,b]=project(p.x,0,p.z)
   const [x,y]=project(p.x,p.y,p.z)
+  // Which side a teammate stands on, for a shrug in their direction.
+  const beside=(pair,r)=>{const other=pair.find(o=>o!==r);return other?other.player.x-r.player.x:0}
   const rivals=[{player:game.bot,skin:game.friendSkin,racket:game.friendRacket}]
   if(game.rival)rivals.push(game.rival)
-  for(const r of rivals.sort((a,b)=>b.player.z-a.player.z))player(c,project,faceCourt(r.player),clock,true,r.skin,false,r.racket)
+  for(const r of rivals.sort((a,b)=>b.player.z-a.player.z))player(c,project,{...faceCourt(r.player),mate:beside(rivals,r)},clock,true,r.skin,false,r.racket)
   const near=[{player:game.player}]
   if(game.partner){
     near.push(game.partner)
@@ -190,7 +192,7 @@ export function draw(c,game){
   }
   c.fillStyle='#00182d66';c.beginPath();c.ellipse(a,b,scale*.014,scale*.005,0,0,7);c.fill()
   if(p.z>=0)c.drawImage(mesh.canvas,0,-pad)
-  for(const r of near)if(p.z>=r.player.z)player(c,project,r.player,clock,false,r.skin,false,r.racket)
+  for(const r of near)if(p.z>=r.player.z)player(c,project,{...r.player,mate:beside(near,r)},clock,false,r.skin,false,r.racket)
   if(trail.length>1){
     const path=trail.map(t=>project(t.x,t.y,t.z))
     const g=gradient(c.createLinearGradient(...path[0],x,y),'#fffffa00','#fffffaca')
@@ -209,7 +211,7 @@ export function draw(c,game){
   c.fillStyle='#182438';c.fillRect(-4,2,8,2)
   c.restore()
   if(p.z<0)c.drawImage(mesh.canvas,0,-pad)
-  for(const r of near)if(p.z<r.player.z)player(c,project,r.player,clock,false,r.skin,false,r.racket)
+  for(const r of near)if(p.z<r.player.z)player(c,project,{...r.player,mate:beside(near,r)},clock,false,r.skin,false,r.racket)
   // Last, so the net never hides who you are.
   if(game.partner){
     const [mx,my]=project(game.player.x,game.player.jump+1.99,game.player.z)

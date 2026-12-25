@@ -1,7 +1,7 @@
 import {chargeTime,servicePath} from './service.js'
 import {levels,scorePoint,pointWinner} from './modes.js'
-import {athlete,intercept,track} from './opponent.js'
-import {restTime,walkTime,readyTime,cheer,react,stand,strollTo} from './celebrate.js'
+import {athlete,intercept,settle,track} from './opponent.js'
+import {restTime,walkTime,readyTime,seconds,cheer,grounded,hurry,react,stand,strollTo} from './celebrate.js'
 import {advanceFeet,recoveryVelocity} from './footwork.js'
 import {recordImpact} from './motion.js'
 import {Routine} from './warmup.js'
@@ -139,10 +139,13 @@ function returnShot(p,shot,target,q,defend,error,putaway){
   return paced(path,returnPace[shot]*(1-.23*loss)*boost*(shot===3?crossPace(p.x,target.x):1))
 }
 const still=new Set()
+// Real matches allow 25 seconds between points to be ready to serve.
+export const serveLimit=25
 export class Practice{
   constructor(rally=false,sound=()=>{},rules={}){
     this.rules=rules
     this.match=rules.mode==='match'
+    this.rate=.85
     this.trainer=rules.mode==='trainer'
     this.score=[0,0]
     this.server=this.match?0:1
@@ -193,6 +196,7 @@ export class Practice{
     this.serviceKey=null
     this.charge=0
     this.fault=''
+    this.serveLeft=serveLimit
     this.netOnly=false
     this.p={...start,vx:0,vy:0,vz:0}
     this.path=[this.p]
@@ -206,10 +210,24 @@ export class Practice{
       this.wait=readyTime
     }
   }
+  award(winner,reason){
+    this.server=winner
+    const won=scorePoint(this.score,winner)
+    this.feedback=(winner?'Bot':'You')+(won?' won the game':' · Point')+reason
+    this.phase=won?'over':'rest'
+    this.wait=restTime
+    this.player.serviceSide=this.bot.serviceSide=0
+    react(this.bot,winner===1)
+  }
   chargeServe(){
     this.clock+=dt
     this.recoverEnergy()
-    if(!this.serviceKey)return
+    if(!this.serviceKey){
+      // Counts real seconds at any game speed. Lessons never run out.
+      if((this.match||this.duel)&&!this.tutorial)this.serveLeft-=dt/this.rate
+      if(this.serveLeft<=0&&!this.duel)this.award(1,' · Time')
+      return
+    }
     this.charge=Math.min(1,this.charge+dt/chargeTime)
     this.player.wind=.06+.18*this.charge
     if(this.charge>=1)this.launchServe()
@@ -268,13 +286,18 @@ export class Practice{
   // `spot` is where this player starts the next rally, `left` the time until then.
   afterPoint(input,spot=null,left=0){
     this.clock+=dt
-    this.stroll=spot&&left<walkTime?strollTo(this.player,spot,left):null
-    this.move(input)
+    this.restLeft=spot?left:Infinity
+    if(spot)hurry(this.player,left)
+    const down=grounded(this.player)
+    this.stroll=down?[0,0]:spot&&left<walkTime?strollTo(this.player,spot,left):null
+    this.move(down?still:input)
     this.stroll=null
     this.player.approach=null
   }
   cheer(kind){
     if(this.phase!=='rest'&&this.phase!=='over')return false
+    // Too late to act it out before the next serve.
+    if(this.restLeft-walkTime<seconds[kind]/3+.1)return false
     return cheer(this.player,kind)
   }
   start(from=origin){
@@ -662,7 +685,9 @@ export class Practice{
       const x=.72*(this.score[this.server]%2?-1:1)
       this.afterPoint(input,{x,z:3.53},this.wait)
       if(this.wait<walkTime){this.bot.homeX=x;this.bot.home=3.53}
-      track(this.bot,null,0,false)
+      hurry(this.bot,this.wait)
+      if(grounded(this.bot))settle(this.bot)
+      else track(this.bot,null,0,false)
       if((this.wait-=dt)<=0)this.serve()
       return
     }
@@ -800,12 +825,8 @@ export class Practice{
       this.shot=null
       this.jumpRequested=false
       if(this.match){
-        this.server=this.fault?1-this.server:pointWinner(this.phase==='incoming',this.p)
-        const won=scorePoint(this.score,this.server)
-        this.feedback=(this.server?'Bot':'You')+(won?' won the game':' · Point')+ (this.fault?' · '+this.fault+' serve':this.p.net?' · Net':outside(this.p)?' · Out':'')
-        this.phase=won?'over':'rest'
-        this.wait=restTime
-        react(this.bot,this.server===1)
+        const winner=this.fault?1-this.server:pointWinner(this.phase==='incoming',this.p)
+        this.award(winner,this.fault?' · '+this.fault+' serve':this.p.net?' · Net':outside(this.p)?' · Out':'')
       }else{
         this.phase='rest'
         this.wait=.64

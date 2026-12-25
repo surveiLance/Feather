@@ -13,7 +13,7 @@ import {ready,resize,draw} from './arena.js'
 import {Practice,keys,aimKeys} from './practice.js'
 import {SoloDoubles} from './doubles.js'
 import {scoreboard,suggest} from './scoreboard.js'
-import {cheers} from './celebrate.js'
+import {cheers,sorrows} from './celebrate.js'
 import {warmups,repChoices,readWarm} from './warmup.js'
 const $=id=>document.getElementById(id)
 const court=$('arena'),ctx=court.getContext('2d')
@@ -246,18 +246,28 @@ function createGame(){
   return next
 }
 $('mode').onclick=()=>{input.clear();openSettings(true)}
-// C, V and B celebrate between points. A key you gave to a shot keeps its shot.
+// Between points C, V, B and N celebrate a point won, and C, V and B mourn one
+// lost. A key you gave to a shot keeps its shot.
+const reactions=()=>game.server?sorrows:cheers
 function celebrate(key){
-  const {id}=cheers[key]
+  const id=reactions()[key]?.id
+  if(!id)return
   if(paused||coach.active)return
   if(room.active)room.cheer(id)
   else game.cheer?.(id)
 }
-for(const [key,{name}] of Object.entries(cheers)){
-  const b=document.createElement('button')
-  b.innerHTML='<kbd>'+key.toUpperCase()+'</kbd>'+name
-  b.onclick=()=>{b.blur();celebrate(key)}
-  $('cheers').append(b)
+let offered
+function offer(){
+  const set=reactions()
+  if(set===offered)return
+  offered=set
+  $('cheers').replaceChildren(...Object.entries(set).map(([key,{name}])=>{
+    const b=document.createElement('button')
+    b.innerHTML='<kbd>'+key.toUpperCase()+'</kbd>'+name
+    b.onclick=()=>{b.blur();celebrate(key)}
+    return b
+  }))
+  $('cheers').setAttribute('aria-label',set===cheers?'Celebrate':'React')
 }
 $('sound').onclick=()=>{
   const off=mute()
@@ -474,7 +484,13 @@ function hud(){
   $('energyFill').style.width=energy+'%'
   $('energyFill').style.background=energy<fatigueLimit?'#ff8668':energy<smashLimit?'#ffce65':'var(--lime)'
   $('service').hidden=!serving
+  // Counting down matters most near the end, so that is when it turns red.
+  const left=Math.max(0,Math.ceil(game.serveLeft??0))
+  const timed=!!game.match&&!game.tutorial&&!coach.active&&Number.isFinite(game.serveLeft)
+  $('serveClock').hidden=!timed
   if(serving){
+    label('serveClock',left+'s')
+    $('serveClock').classList.toggle('late',left<=5)
     const k=game.serviceKey
     const [lo,hi]=zones[k||'j']
     const power=game.charge||0
@@ -487,6 +503,7 @@ function hud(){
     hint='Hold '+keyLabel('j')+' for short or '+keyLabel('i')+' for high  ·  Release in green'
   }
   if(phase==='receive')hint=game.online?'Your friend is about to serve':'Get ready. The bot is about to serve'
+  if(phase==='receive'&&game.online&&timed&&left<=10&&left>0)hint+=' · '+left+'s left'
   if(phase==='incoming'&&game.netOnly){
     const direction=shot===null?'':aim.x<0?'Left':aim.x>0?'Right':'Straight'
     hint=shot===null?keyLabel('w')+' forward  ·  Hold '+keyLabel('j')+' net or '+keyLabel('i')+' clear  ·  '+keyLabel('a')+' / '+keyLabel('d')+' aim':
@@ -519,6 +536,7 @@ function hud(){
     else if(phase==='outgoing')hint=warm.mixed?'Next: '+warm.drill.name:warm.drill.tip
     else if(phase==='rest')hint='No problem. Another one is coming.'
   }
+  offer()
   $('cheers').hidden=!game.match||!!game.tutorial||coach.active||!['rest','over'].includes(phase)
   drillBar()
   if(phase==='intro')hint='Starting in '+game.countdown
@@ -568,6 +586,7 @@ function frame(ms){
     hud()
   }else if(!paused&&!home.open&&!settings.open&&!lobby.open&&!coach.intro){
     accumulator+=Math.min(.08,(ms-last)/1000)*speeds[speed]
+    game.rate=speeds[speed]
     while(accumulator>=dt){game.step(input);accumulator-=dt}
     game.sync?.()
     draw(ctx,game)

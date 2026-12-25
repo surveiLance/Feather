@@ -8,7 +8,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   const dir=far?-1:1
   const map=([x,y,z=0])=>project(a.x+x*dir,y+a.jump,a.z+dir*z)
   const s=Math.abs(map([1,1])[0]-map([0,1])[0])
-  const {hip,shift,hipYaw,roll,pivot,rotation,left,right,elbow,freeHand,freeElbow,hand:wrist,tip,lean,mood}=pose(a,time)
+  const {hip,shift,hipYaw,roll,pivot,rotation,left,right,elbow,freeHand,freeElbow,hand:wrist,tip,racket:loose,lean,mood}=pose(a,time)
   const shoulder=pivot[1]
   // Relaxed, front-facing locker-room stance for comparing the three kits.
   if(preview){
@@ -73,7 +73,9 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     const {i,lift}=f
     const yaw=f.yaw??i*.32
     const x=dir*(f.x-a.x),z=dir*(f.z-a.z)
-    const ankle=[x,.096+lift,z]
+    // Kneeling: shins flat on the floor behind the knees.
+    const kneel=mood.cry
+    const ankle=mix([x,.096+lift,z],[shift+i*.15,.075,.30],kneel)
     const thigh=[shift+i*.096*Math.cos(hipYaw),hip,i*.096*Math.sin(hipYaw)]
     const knee=mix(thigh,ankle,.505)
     const delta=ankle.map((v,j)=>v-thigh[j])
@@ -95,10 +97,12 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     const hem=mix(thigh,knee,kit.glasses?.52:.65)
     bone(thigh,hem,.112,.103,shorts,true)
     line([[thigh[0]+i*.094,hip-.02,thigh[2]],[hem[0]+i*.088,hem[1]+.02,hem[2]]],.009,kit.glasses?"#e5ebed":"#2c323b")
-    const heel=[x,.068+lift,z+.026]
-    const toe=[x+.182*Math.sin(yaw),.041+lift-.20*lift,z-.182*Math.cos(yaw)]
+    const heel=mix([x,.068+lift,z+.026],[ankle[0],.085,.31],kneel)
+    const toe=mix([x+.182*Math.sin(yaw),.041+lift-.20*lift,z-.182*Math.cos(yaw)],[ankle[0]+i*.03,.05,.45],kneel)
+    // From the front the thighs hide the shoes of someone kneeling.
+    if(front&&kneel>.6)return
     bone(heel,toe,.06,.054,shoes)
-    line([[x,.018+lift,z+.04],[toe[0],toe[1]-.03,toe[2]]],.022,'#c1c8cd')
+    if(kneel<.5)line([[x,.018+lift,z+.04],[toe[0],toe[1]-.03,toe[2]]],.022,'#c1c8cd')
     line([heel,mix(toe,heel,.39)],.038,trim)
     })
   }
@@ -114,8 +118,20 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     if(whiteBack)bone(start,mix(start,joint,.21),.067,.068,['#8d9cb6','#fff','#ced6df'],true)
     bone(joint,mix(joint,hand,.31),.043,.046,flesh)
     oval(map(hand),rim?.052:.041,rim?.058:.047,rim?'#0a1422':skin)
-    if(!rim&&hand===wrist&&(!preview||racketIndex>=0))racket()
+    if(!rim&&hand===wrist&&!loose&&(!preview||racketIndex>=0))racket()
   })}
+  // Cartoon tears spraying out from both sides of the face.
+  function tears(head){
+    for(const side of [-1,1])for(let n=0;n<3;n++){
+      const t=(a.cheer.t*1.7+n/3+(side>0?.16:0))%1
+      const x=head[0]+side*s*(.13+.27*t),y=head[1]+s*(.02-.34*t+.72*t*t)
+      c.save();c.translate(x,y);c.rotate(side*(-.9+1.5*t))
+      c.globalAlpha=Math.min(1,(1-t)*3)
+      c.fillStyle='#8fe3ff';c.strokeStyle='#0a3a5c';c.lineWidth=.008*s
+      c.beginPath();c.moveTo(0,-.05*s);c.quadraticCurveTo(.034*s,.004*s,0,.028*s);c.quadraticCurveTo(-.034*s,.004*s,0,-.05*s)
+      c.stroke();c.fill();c.restore()
+    }
+  }
   function racket(){
     const slice=a.stroke===2?(a.approach?.weight||a.swing/(a.duration||.34)):0
     // In the locker the racket rests upright beside the arm.
@@ -123,6 +139,10 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     drawRacket(c,map(wrist),end,s,racketIndex,{slice})
     oval(map(wrist),.036,.042,light)
   }
+  // Out of the hand: on its way to the floor, or lying there.
+  if(loose)drawRacket(c,map(loose.hand),map(loose.tip),s,racketIndex)
+  // Fists at the eyes go over the face when it looks at the camera.
+  const covering=front&&!preview&&mood.aegyo+mood.cry>.35
   const armBehind=(start,hand)=>preview||dir*(start[2]*.62+hand[2]*.38-pivot[2])<-.025
   const hideLeft=armBehind(left,freeHand),hideRight=armBehind(right,wrist)
   if(hideLeft)arm(left,freeElbow,freeHand)
@@ -181,12 +201,17 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   const badge=map(mix(pivot,rings[2].center,.33))
   chestMark(c,kit,...badge,s,dir*(Math.atan2(lean-shift,shoulder-hip)-roll*.42),Math.abs(Math.cos(rotation)),front)
   c.restore()
-  if(!hideLeft)arm(left,freeElbow,freeHand)
-  if(!hideRight)arm(right,elbow,wrist)
+  const frontArms=()=>{
+    if(!hideLeft)arm(left,freeElbow,freeHand)
+    if(!hideRight)arm(right,elbow,wrist)
+  }
+  if(!covering)frontArms()
   // From the front the chin must clear the collar.
-  const head=map([neck[0]-.03*mood.ear,shoulder+(front&&!preview?.252:.212)-.035*mood.slump+.012*mood.roar,pivot[2]-.082-.05*mood.slump])
+  const head=map([neck[0]-.03*mood.ear+.035*mood.look-.03*mood.rock*mood.aegyo,shoulder+(front&&!preview?.252:.212)-.035*mood.slump+.012*mood.roar-.055*mood.cry-.02*mood.shrug,pivot[2]-.082-.05*mood.slump-.06*mood.cry])
   // Keep the gaze steadier than the pumping shoulders through a recovery.
-  const gaze=dir*((lean-shift)*.46-roll*.16-.018*a.vx)
-  drawHead(c,kit,head,s,front,gaze,Math.sin(rotation)*.78)
+  const gaze=dir*((lean-shift)*.46-roll*.16-.018*a.vx-.17*mood.rock*mood.aegyo+.10*mood.shrug+.05*mood.sob)
+  drawHead(c,kit,head,s,front,gaze,Math.sin(rotation)*.78,mood.look)
+  if(covering)frontArms()
+  if(mood.cry>.6)tears(head)
   c.restore()
 }
