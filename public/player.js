@@ -31,6 +31,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   let rim=false
   function solid(shape){rim=true;shape();rim=false;shape()}
   function bone(start,end,r,b,colors,sleeve=false){
+    r*=kit.bulk||1;b*=kit.bulk||1
     if(rim){r+=.011;b+=.011;colors=['#0a1422','#0a1422']}
     const [x,y]=map(start),[u,v]=map(end)
     const len=Math.hypot(x-u,y-v)

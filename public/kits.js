@@ -20,7 +20,9 @@ export const kits=[
    skin:['#95593c','#cf9470','#f3c09b','#c38460'],hair:'#1d1210',width:.88,rect:[0,0,117,140]},
   {name:'Fern · Brown',fern:true,color:'#4d3532',shade:'#2a1a19',light:'#6f504b',trim:'#cfd3d6',low:true,specs:true,longHair:true,
    pants:['#857c6b','#c9c0ac','#e2dac8','#b5ab96','#7d7463'],
-   skin:['#8a5236','#c58a64','#ebb58d','#b67a57'],hair:'#15110f',width:.9,size:1.08,rect:[0,0,124,133]}
+   skin:['#8a5236','#c58a64','#ebb58d','#b67a57'],hair:'#15110f',width:.9,size:1.08,rect:[0,0,124,133]},
+  {name:'Jubilee · White',jubilee:true,color:'#e4e6ea',shade:'#a9afba',light:'#ffffff',trim:'#7a1f33',low:true,
+   skin:['#a5684b','#dda07c','#ffd0ab','#cf8f6c'],hair:'#14110f',width:1.22,bulk:1.18,size:1.06,rect:[0,0,111,140]}
 ]
 for(const kit of kits)if(kit.clip)kit.mask=new Path2D(kit.clip)
 
@@ -189,6 +191,26 @@ export function chestMark(c,kit,x,y,s,angle,width,front){
       // A swimmer drawn in one line, rising out of the waves.
       c.stroke(new Path2D('M-16 44a19 19 0 1 0 .1 0M-34 88Q-66 116 -58 168L-92 210M-34 88Q-4 96 8 130L60 158 104 140M-58 168Q-20 176 14 212L74 226M-26 112Q-6 142 -22 170M8 130Q18 160 2 186'))
       c.stroke(new Path2D('M-190 246Q-140 214 -92 236Q-44 262 6 236Q70 206 120 232Q152 246 190 226M-190 274Q-120 246 -56 270Q10 292 70 262Q126 244 190 262M-190 300Q-90 278 -10 300Q80 316 190 290'))
+    }
+  }else if(kit.jubilee){
+    // College lettering on a gentle arch, with a thin outline. Plain back.
+    if(front){
+      const word='JUBILEE'
+      c.font='bold 82px Georgia';c.lineJoin='round'
+      const gaps=[...word].map(l=>c.measureText(l).width+3),total=gaps.reduce((a,b)=>a+b)
+      c.save();c.scale(252/total,.94)
+      let at=-total/2
+      for(const [i,l] of [...word].entries()){
+        const middle=at+gaps[i]/2,k=middle/(total/2)
+        c.save();c.translate(middle,58+22*k*k);c.rotate(k*.12)
+        c.strokeStyle='#7a1f33';c.lineWidth=11;c.strokeText(l,0,0)
+        c.strokeStyle='#fff';c.lineWidth=5;c.strokeText(l,0,0)
+        c.fillStyle='#7a1f33';c.fillText(l,0,0)
+        c.restore()
+        at+=gaps[i]
+      }
+      c.restore()
+      c.fillStyle='#7a1f33';c.font='bold 24px Georgia';c.fillText('EST. 1967',0,112,130)
     }
   }else if(kit.fern){
     // Fern leaves climbing one side, with small gold beads. The back is plain.

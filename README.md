@@ -70,7 +70,7 @@ Click the mode beside the Feather logo or open **Settings → Game**. Choose Eas
 
 Open **Settings** or press Esc. **Players** lets you select a character and one of three rackets for yourself and your opponent. **Controls** lets you reassign the four shots, movement and jump. Click a key and press its replacement. Two actions swap if the key is already taken. Reset keys restores the defaults. Select **Apply changes** to save both tabs in the current browser.
 
-The public game includes five masked head textures in `public/faces.png`. The private original team photo is excluded from Git and the static build.
+The public game includes six masked head textures in `public/faces.png`. The private original team photo is excluded from Git and the static build.
 
 ## How to play
 
