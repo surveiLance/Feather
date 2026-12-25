@@ -100,6 +100,7 @@ The simulation runs at 120 Hz with quadratic drag and tuned playback rates. The 
 The supplied Prannoy and Weng rally informed the overhead landing and recovery around 6.6–7.8 seconds, the turn for a late clear around 29–30.5 seconds and the split and low reach around 54–55 seconds. These are hand-tuned, right-handed interpretations. The video isn't needed to play.
 
 - Stance width and the load before the first push were informed by [a study of elite split steps](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0316632). The game never makes you wait for an animation before moving.
+- Between shots the upper body follows the legs through a spring in `carryWeight` (`public/footwork.js`). It leans into a push-off, carries past a stop and lets the racket head arrive late. Players open their racket side to run back.
 - The leg exchange follows [Badminton England's overhead drill](https://www.badmintonengland.co.uk/wp-content/uploads/2021/04/TRP-Social-Distance_-Full-Module-new.pdf#page=7). In a prepared forehand smash, the non-racket foot lands about 0.1 simulation seconds after contact and the racket foot follows at about 0.2 seconds.
 - The lower hand and more gradual extension on a drop draw on [a motion study of clears, smashes and drops](https://www.jstage.jst.go.jp/article/jcoaching/30/2/30_193/_article/-char/en).
 

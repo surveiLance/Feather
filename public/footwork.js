@@ -47,7 +47,23 @@ function travel(f,dt){
   }
 }
 
+// The body trails its own legs. Push off and the chest dives into the run,
+// stop and it carries on for a moment before settling. A springy follower
+// of the acceleration gives both without any scripted poses.
+function carryWeight(a,dt){
+  const b=a.sway||(a.sway={x:0,z:0,dx:0,dz:0,vx:a.vx,vz:a.vz,stride:0})
+  // Arms swing with the legs but do not jolt when a shoe lands.
+  const [left,right]=a.feet?.map(f=>f.lift)||[0,0]
+  b.stride+=(clamp((right-left)*6,-1,1)-b.stride)*.2
+  for(const [k,d,v] of [['x','dx','vx'],['z','dz','vz']]){
+    const push=clamp((a[v]-b[v])/dt/32,-1,1)
+    b[v]=a[v]
+    b[d]+=((push-b[k])*210-b[d]*17)*dt
+    b[k]=clamp(b[k]+b[d]*dt,-1.1,1.1)
+  }
+}
 export function advanceFeet(a,dt){
+  carryWeight(a,dt)
   const speed=Math.hypot(a.vx,a.vz)
   const run=clamp(speed/5.6)
   if(!a.feet){

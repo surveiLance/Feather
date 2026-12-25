@@ -7,7 +7,7 @@ const mirror=p=>({...p,x:-p.x,z:-p.z,vx:-p.vx,vz:-p.vz})
 const controls=new Set([...Object.keys(keys),...aimKeys,'w','a','s','d',' ','shift'])
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-const snapshot=a=>({...a,level:undefined,feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
+const snapshot=a=>({...a,level:undefined,sway:a.sway&&{x:a.sway.x,z:a.sway.z,stride:a.sway.stride},feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
 export const difficulties={
   Easy:{delay:.29,speed:3.8,attack:0,spread:.6},
   Normal:{delay:.18,speed:4.9,attack:.32,spread:.82},

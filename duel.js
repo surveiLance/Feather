@@ -120,7 +120,7 @@ export class Duel{
   }
   state(i){
     const g=this.games[i]
-    const athlete=a=>({...a,level:undefined,feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
+    const athlete=a=>({...a,level:undefined,sway:a.sway&&{x:a.sway.x,z:a.sway.z,stride:a.sway.stride},feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
     return {player:athlete(g.player),bot:athlete(this.games[1-i].player),clock:g.clock,
       phase:g.phase,p:g.p,trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
       stamina:g.stamina,beginner:g.beginner,landing:g.phase==='incoming'?g.path.at(-1):undefined,

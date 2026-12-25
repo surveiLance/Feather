@@ -138,3 +138,33 @@ test('an upright backhand lands on the racket foot across the body, then uncross
     assert.ok(right.x>left.x+.1,key+' feet uncross')
   }
 })
+
+test('the upper body leans into a run, settles after a stop and never snaps',()=>{
+  const g=new Practice()
+  const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]))
+  let before
+  const run=(key,ticks)=>{
+    const poses=[]
+    for(let i=0;i<ticks;i++){
+      g.step(new Set(key))
+      const p=pose(g.player,g.clock)
+      if(before){
+        assert.ok(distance(before.tip,p.tip)<.12,'racket at '+key+i)
+        assert.ok(distance(before.freeHand,p.freeHand)<.1,'free hand at '+key+i)
+        assert.ok(Math.abs(before.rotation-p.rotation)<.2,'shoulders at '+key+i)
+      }
+      poses.push(before=p)
+    }
+    return poses
+  }
+  run('',30)
+  const right=run('d',40)
+  assert.ok(Math.max(...right.map(p=>p.lean))>.15)
+  assert.ok(Math.max(...right.map(p=>p.tip[1]))-Math.min(...right.map(p=>p.tip[1]))>.1,'racket arm is not frozen')
+  const stop=run('',80)
+  assert.ok(Math.min(...stop.map(p=>p.lean))<stop.at(-1).lean-.01,'weight carries past the stop')
+  assert.ok(Math.abs(stop.at(-1).lean-stop.at(-8).lean)<.01,'then it settles')
+  const back=run('s',45)
+  assert.ok(Math.max(...back.map(p=>p.rotation))>.6,'side-on when running back')
+  run('w',45);run('a',45);run('d',45)
+})

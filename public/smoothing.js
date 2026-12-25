@@ -12,6 +12,7 @@ function athlete(a,b,t){
   if(b.swing<=a.swing)result.swing=mix(a.swing,b.swing,t)
   if(b.split>=a.split)result.split=mix(a.split,b.split,t)
   if(a.approach&&b.approach)result.approach=blend(a.approach,b.approach,t,['weight'])
+  if(a.sway&&b.sway)result.sway=blend(a.sway,b.sway,t,['x','z','stride'])
   if(a.feet&&b.feet)result.feet=b.feet.map((f,i)=>blend(a.feet[i],f,t,['x','z','yaw','lift']))
   return result
 }

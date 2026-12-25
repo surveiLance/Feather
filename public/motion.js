@@ -72,11 +72,17 @@ export function pose(a,time){
   const lift=Math.max(leftLift,rightLift)
   const brake=(a.brakeLoad||0)*(1-release)*(1-lunge)
   const driveStep=clamp(-a.vz/6,-1,1)*(1-wind)*(1-release)*(1-lunge)
-  const stride=clamp((rightLift-leftLift)*6,-1,1)*speed*(1-wind)*(1-release)
+  const stride=(a.sway?.stride??clamp((rightLift-leftLift)*6,-1,1))*speed*(1-wind)*(1-release)
   const travel=clamp(a.vx/5.6,-1,1)*(1-wind)*(1-release)*(1-lunge)
   const push=stride*(1-.55*Math.abs(travel))
   const kick=exchange*Math.sin(Math.PI*clamp((seconds+.044)/.23))
   const split=splitPose(a.split)
+  // Free movement between shots. Fades out as a stroke or a guard begins.
+  const loose=(1-wind)*(1-release)*(1-lunge)*(1-escape0)*(1-.6*defense)
+  const swayX=(a.sway?.x||0)*loose,swayZ=(a.sway?.z||0)*loose
+  const sprint=ease(clamp((speed-.35)/.55))*loose
+  // Players open their racket side to run back, and square up going forward.
+  const open=ease(clamp((a.vz-.9)/3.6))*loose
   const turn=a.turn||0, escape=Math.abs(turn)
   const hip=.808-.068*defense+.035*split.air-.118*split.load+.009*Math.sin(time*4.5)+.22*lift
     -.069*speed-.061*brake-.10*low-.055*stretch-.181*lunge+.044*wind-.042*follow
@@ -89,12 +95,12 @@ export function pose(a,time){
   const reach=release*(1-.7*low)
   const unwind=power*follow*(1-2*back)
   const hipPrep=wind*(1-ease(clamp(weight/.76)))*(remaining?0:1)
-  const hipYaw=(.06-.31*cross+.41*hipPrep*(1-2*back)-.38*unwind-.51*back*reach-.38*plant-.22*push-.18*travel-.085*driveStep-.22*kick)*(1-escape)-turn*1.98
-  const rotation=(.14-.38*cross+.98*prep*(1-2*back)-1.40*back*reach-1.04*unwind+.31*push-.24*travel+.10*driveStep-.32*kick)*(1-escape)-2.52*turn
-  const shift=.086*prep*(1-2*back)-.068*unwind+.084*side*lunge-.105*plant+.011*a.vx-.05*land-.062*kick-.036*push
+  const hipYaw=(.06-.31*cross+.41*hipPrep*(1-2*back)-.38*unwind-.51*back*reach-.38*plant+.50*open-.27*push*(1-.5*open)-.18*travel-.085*driveStep-.22*kick)*(1-escape)-turn*1.98
+  const rotation=(.14-.38*cross+.98*prep*(1-2*back)-1.40*back*reach-1.04*unwind+.74*open+.39*push*(1-.6*open)-.24*travel+.10*driveStep-.32*kick)*(1-escape)-2.52*turn
+  const shift=.086*prep*(1-2*back)-.068*unwind+.084*side*lunge-.105*plant+.011*a.vx-.045*swayX-.05*land-.062*kick-.036*push
   const roll=(.204*reach-.145*prep-.178*unwind)*(1-.54*back)+.108*kick+.078*push-.085*travel
-  const flex=.146+.064*defense+.085*speed+.048*driveStep+.045*brake+.105*split.load+.17*lunge+.08*low-.22*prep+.191*power*follow
-  const lean=shift+.11*cross+side*lunge*.11+a.vx*.02+(.16*stretch+.154*back*release*(1-.62*plant)+.07*prep)*(1-2*back)-.105*unwind-.057*reach*(1-back)-.135*kick
+  const flex=.146+.064*defense+.085*speed+.07*sprint*clamp(-a.vz/5)-.09*swayZ-.05*open+.048*driveStep+.045*brake+.105*split.load+.17*lunge+.08*low-.22*prep+.191*power*follow
+  const lean=shift+.11*cross+side*lunge*.11+a.vx*.02+.085*swayX+(.16*stretch+.154*back*release*(1-.62*plant)+.07*prep)*(1-2*back)-.105*unwind-.057*reach*(1-back)-.135*kick
   const depth=-flex*Math.cos(turn*2.52)
   const shoulder=hip+Math.sqrt(Math.max(.08,.534**2-depth**2-(lean-shift)**2))+.031*reach
   const pivot=[lean,shoulder,depth]
@@ -102,6 +108,12 @@ export function pose(a,time){
   const right=arm(1),left=arm(-1)
 
   const ready=[lean+.54-.64*cross,shoulder+.215-.11*speed-.34*defense,-.74+.205*push-.14*defense]
+  // Racket arm: carried lower at speed, pumps against the stride, and the
+  // light racket head arrives late whenever the body changes direction.
+  const bounce=(lift-.05)*sprint
+  ready[0]+=-.20*swayX+.05*push+.10*open
+  ready[1]+=-.17*sprint+.10*push+.5*bounce-.05*Math.abs(swayX)
+  ready[2]+=-.15*swayZ+.16*open
   const base=1-(a.low||0)
   const overhead=extension?base+(clamp((extension[1]-1.48)/.62)-base)*ease(clamp(weight*2)):base
   const highTip=mix([.55,shoulder+.62,.35],[-.37,shoulder+.435,-.45],back)
@@ -112,6 +124,9 @@ export function pose(a,time){
   // Guide the grip through the stroke independently of the string bed.
   // In particular, the wrist stays in front as the head crosses the body.
   const guard=[lean+.35-.31*cross,shoulder-.23-.04*speed,depth-.37+.17*push-.09*defense]
+  guard[0]+=-.045*swayX+.03*push
+  guard[1]+=-.085*sprint+.085*push+.3*bounce
+  guard[2]+=-.05*swayZ+.10*open
   const highWrist=mix([.395,shoulder+.152,.095],[-.29,shoulder+.045,-.445],back)
   const sideWrist=mix([.45,shoulder-.17,-.17],[-.305+.255*cross,shoulder-.16,-.415-.31*cross],back)
   const coil=mix(mix(sideWrist,highWrist,overhead),[-.34*turn,shoulder-.135,.455],escape)
@@ -188,6 +203,10 @@ export function pose(a,time){
   freeHand[1]+=.15*land+.14*lunge+.13*brake+.07*push
   freeHand[0]-=.17*follow+.14*back
   freeHand[1]-=.16*follow+.095*back
+  // The free arm swings opposite the racket and flies out for balance.
+  freeHand[0]-=.10*Math.abs(swayX)+.08*swayX+.06*open
+  freeHand[1]+=-.10*push+.10*Math.abs(swayX)-.05*sprint
+  freeHand[2]-=.16*push*sprint+.10*open
   if(a.serviceSide)freeHand.splice(0,3,-.29*a.serviceSide,1.12,-.41)
   const freeElbow=hinge(left,freeHand,[-.8,-.7,.35],.308)
   return {hip,shift,hipYaw,roll,pivot,rotation,left,right,elbow,freeHand,freeElbow,hand,tip,lean,speed,lunge,side}
