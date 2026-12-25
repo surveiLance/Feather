@@ -12,9 +12,9 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const full=a=>({...a,level:undefined,sway:a.sway&&{x:a.sway.x,z:a.sway.z,stride:a.sway.stride},feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
 export const difficulties={
-  Easy:{delay:.29,speed:3.8,attack:.3,drive:.3,spread:.6,punish:.4,steady:1.25},
-  Normal:{delay:.18,speed:4.9,attack:.62,drive:.5,spread:.82,punish:.8,steady:1},
-  Hard:{delay:.095,speed:5.6,attack:.86,drive:.55,spread:1,punish:.96,steady:.75}
+  Easy:{delay:.29,speed:3.8,attack:.14,drive:.3,spread:.6,punish:.3,steady:1.25},
+  Normal:{delay:.18,speed:4.9,attack:.34,drive:.5,spread:.82,punish:.6,steady:1},
+  Hard:{delay:.095,speed:5.6,attack:.56,drive:.55,spread:1,punish:.8,steady:.75}
 }
 
 // Seats 0 and 2 play together, as do 1 and 3. Each seat simulates movement
@@ -76,13 +76,16 @@ export class TeamMatch{
     g.press(key)
   }
   // How hard this shuttle is for a player. The lowest in a pair takes it.
-  burden(i){
+  // `asked` means they pressed a shot, so where they stand decides it.
+  burden(i,asked=false){
     const g=this.games[i],m=this.games[i^2],a=g.player,b=m?.player
     let cost=distance(a,g.guide)+(g.cpu?.delay||.1)*2
     if(!m)return cost
     const human=!g.cpu&&!!m.cpu
     // Whoever is up at the net stays there. A partner covers behind them.
     if(g.guide.z>3.9&&a.z<3.1&&(b.z>a.z+.5||human&&b.z>a.z-.9))cost+=2
+    // Both back corners are a bot partner's, even once you drift off the net.
+    else if(human&&!asked&&g.guide.z>3.9&&a.z<4.4&&b.z>a.z-.9)cost+=2
     if(g.guide.z<2.9&&a.z>b.z+.8)cost+=.8
     // A bot leaves the fun of a loose one to a player who can reach it.
     if(g.loose&&g.cpu&&!m.cpu)cost+=1.1
@@ -93,11 +96,24 @@ export class TeamMatch{
   take(i){
     const mate=this.games[i^2]
     if(!mate?.cpu||this.claim===i)return
-    if(this.eligible.includes(i^2)&&this.burden(i)>this.burden(i^2)+.4)return
+    if(this.eligible.includes(i^2)&&this.burden(i,true)>this.burden(i^2)+.4)return
     this.claim=i
+    this.offered=true
     mate.shot=null
     mate.player.approach=null
     this.input[i^2].clear()
+  }
+  // You are not going for a deep one, so a bot partner chases it instead.
+  handOver(){
+    const i=this.claim,g=this.games[i],mate=this.games[i^2]
+    if(this.offered||g.cpu||!mate?.cpu||this.flow||this.elapsed<.3)return
+    this.offered=true
+    if(!this.eligible.includes(i^2)||g.phase!=='incoming'||g.shot!==null||g.beginner||g.moveAssist||g.guide.z<3)return
+    const left=distance(g.player,g.guide)
+    if(left<.9||left<this.gap-.3||distance(mate.player,g.guide)>left+2.5)return
+    this.claim=i^2
+    this.planBot()
+    if(this.plan)this.plan.delay=this.elapsed
   }
   keepRunning(){
     for(const [i,held] of this.held.entries())
@@ -211,6 +227,9 @@ export class TeamMatch{
     const mate=this.games[from^2]
     if(h.cpu&&mate&&!mate.cpu&&mate.player.z<3.1)this.front=from^2
     this.elapsed=0
+    const first=this.games[this.claim]
+    this.offered=false
+    this.gap=distance(first.player,first.guide)
     this.planBot()
     const away=this.remote.get(this.claim)
     this.flow=away?new Flight(h.path,away.delay.ms*ticksPerMs):null
@@ -222,7 +241,9 @@ export class TeamMatch{
     const high=!g.player.receiving&&g.spot.y>1.9
     const roll=Math.random()
     const pressure=clamp((this.shots-6)/20,0,1)
-    const aggressive=g.loose?g.energy>12&&roll<g.cpu.punish:g.cpu.attack>0&&high&&g.energy>24&&roll<g.cpu.attack+pressure*.23
+    // Partners go for it a little more often than the other side does.
+    const eager=this.games[this.claim^2]&&!this.games[this.claim^2].cpu?1.35:1
+    const aggressive=g.loose?g.energy>12&&roll<g.cpu.punish*eager:high&&g.energy>24&&roll<g.cpu.attack*eager+pressure*.12
     // Flat shuttles come back flat. That is where drive exchanges start.
     const path=g.path,end=path.at(-1)
     const flat=!g.loose&&end.z>3.3&&g.driveGuide&&path.some(f=>f.z>1.2&&f.z<5.2&&f.y>1.15&&f.y<1.75&&f.vy<0)&&
@@ -338,6 +359,7 @@ export class TeamMatch{
     }
     this.elapsed+=dt
     this.skew.step()
+    this.handOver()
     this.moveBots()
     for(const r of this.remote.values()){
       r.puppet.step()

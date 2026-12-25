@@ -212,6 +212,7 @@ export function remoteRoom(options,receive){
     }
     if(m.type==='key'&&i===0&&!held)court.press(i,m.key,m.down)
     if(m.type==='cheer'&&i===0)court.cheer(0,m.kind)
+    if(m.type==='replay')court.vote(i,m.say)
     if(m.type!=='ready'||live())return
     if(court.ready(i)){
       ad?.close()

@@ -62,7 +62,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     for(const p of coords)c.lineTo(...p)
     c.closePath();c.fillStyle=g;c.fill()
   }
-  const shorts=kit.pants||['#08090e','#222530','#14161c','#080a0e']
+  const shorts=kit.pants||kit.shorts||['#08090e','#222530','#14161c','#080a0e']
   const fabric=[shade,shirt,kit.light,shirt,shade]
   const shoes=['#7192ae','#fff','#f4fbff']
   oval(project(a.x,0,a.z),.41,.088,'#051b3236')
@@ -90,10 +90,10 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     oval(project(f.x,0,f.z),.128,.045,'rgba(0,32,53,'+(.34*shadow)+')',yaw*.35)
     bone(knee,ankle,.054,.037,flesh)
     bone(knee,mix(knee,ankle,.34),.056,.066,flesh)
-    bone(mix(knee,ankle,kit.low?.86:.48),ankle,.055,.043,shoes)
+    bone(mix(knee,ankle,kit.sock?.68:kit.low?.86:.48),ankle,.055,.043,kit.sock||shoes)
     const sock=mix(knee,ankle,.53)
     if(kit.pants)bone(knee,mix(knee,ankle,.93),.098,.108,shorts,true)
-    if(!kit.low)line([[sock[0]-.044,sock[1],sock[2]],[sock[0]+.044,sock[1],sock[2]]],.011,trim)
+    if(!kit.low&&!kit.sock)line([[sock[0]-.044,sock[1],sock[2]],[sock[0]+.044,sock[1],sock[2]]],.011,trim)
     bone(thigh,knee,.094,.063,flesh)
     const hem=mix(thigh,knee,kit.pants?1:kit.trifecta?.40:kit.glasses?.52:.65)
     bone(thigh,hem,.112,.103,shorts,!kit.pants)
@@ -105,7 +105,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
       c.fill(new Path2D('M-46 22Q-34 -14 6 -22L48 -28Q34 -6 6 -4L-6 -2 12 6 -10 8Q-28 10 -46 22Z'))
       c.restore()
     }
-    if(!kit.pants)line([[thigh[0]+i*.094,hip-.02,thigh[2]],[hem[0]+i*.088,hem[1]+.02,hem[2]]],.009,kit.glasses?"#e5ebed":"#2c323b")
+    if(!kit.pants)line([[thigh[0]+i*.094,hip-.02,thigh[2]],[hem[0]+i*.088,hem[1]+.02,hem[2]]],.009,kit.glasses?"#e5ebed":kit.seam||"#2c323b")
     const heel=mix([x,.068+lift,z+.026],[ankle[0],.085,.31],kneel)
     const toe=mix([x+.182*Math.sin(yaw),.041+lift-.20*lift,z-.182*Math.cos(yaw)],[ankle[0]+i*.03,.05,.45],kneel)
     // From the front the thighs hide the shoes of someone kneeling.
@@ -158,6 +158,11 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     bone(joint,hand,.044,.031,flesh)
     const sleeve=kit.glasses&&root===right?['#730819','#ec242f','#ff4b40','#991428']:fabric
     bone(start,mix(start,joint,.6),.067,.068,sleeve,true)
+    if(kit.cuff){
+      c.lineCap='butt'
+      line([mix(start,joint,.53),mix(start,joint,.62)],.135*(kit.bulk||1),kit.cuff)
+      c.lineCap='round'
+    }
     if(!rim)sleeveMarks(start,mix(start,joint,.6),root)
     bone(joint,mix(joint,hand,.31),.043,.046,flesh)
     oval(map(hand),rim?.052:.041,rim?.058:.047,rim?'#0a1422':skin)

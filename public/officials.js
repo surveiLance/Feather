@@ -37,9 +37,10 @@ export function signals(game,people=officials(game)){
   return out
 }
 const raised={}
-export function drawOfficials(c,project,game){
+export function drawOfficials(c,project,game,seen){
   const people=officials(game),calls=signals(game,people)
   for(const o of people){
+    if(seen&&!seen(o))continue
     const call=calls[o.id]
     const r=raised[o.id]||(raised[o.id]={t:0,call:''})
     if(call)r.call=call

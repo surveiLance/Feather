@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict'
+import {chromium} from 'playwright-core'
+import {server} from './static-server.js'
+// Serve, jump smash a winner, and check the slow-motion replay around it.
+const browser=await chromium.launch({channel:'chrome'})
+const errors=[]
+async function play(name,options){
+  const page=await browser.newPage(options)
+  page.setDefaultTimeout(12000)
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.goto('http://127.0.0.1:'+server.address().port)
+  await page.waitForSelector('#welcome[open]')
+  await page.evaluate(async()=>{
+    const {Practice}=await import('/practice.js')
+    const step=Practice.prototype.step
+    // The bot returns the serve, then cannot reach your next shot.
+    Practice.prototype.step=function(input){
+      globalThis.match=this
+      if(this.phase==='outgoing'&&this.hits)this.goal=null
+      this.energy=100
+      step.call(this,input)
+    }
+  })
+  const point=async()=>{
+    await page.waitForSelector('#service:visible')
+    await page.keyboard.down('i')
+    await page.waitForFunction(()=>document.querySelector('#timing').textContent==='Release now')
+    await page.keyboard.up('i')
+    await page.waitForFunction(()=>match.phase==='incoming')
+    await page.keyboard.press('l')
+    await page.keyboard.press(' ')
+    await page.waitForFunction(()=>['rest','over'].includes(match.phase))
+    return page.evaluate(()=>({smashed:match.smashed,air:match.player.jumpedAtHit,score:[...match.score],hits:match.hits}))
+  }
+  await page.click('#playSolo')
+  let last
+  // A miss is possible, so allow a few tries for a clean winner.
+  for(let i=0;i<5;i++){
+    last=await point()
+    if(last.smashed&&last.air&&last.score[0])break
+    console.log(name,'trying again',JSON.stringify(last))
+    await page.evaluate(()=>{match.score=[0,0];match.server=0})
+  }
+  assert.ok(last.smashed&&last.air)
+  await page.waitForSelector('#replay:visible')
+  const frozen=await page.evaluate(()=>match.wait)
+  await page.waitForTimeout(1300)
+  assert.equal(await page.evaluate(()=>match.wait),frozen,'the match waits')
+  assert.equal(await page.isVisible('#shots'),false)
+  await page.screenshot({path:'/private/tmp/replay-'+name+'.png'})
+  await page.waitForSelector('#replay',{state:'hidden'})
+  // Match point always gets one, before the results. It can be skipped.
+  await page.waitForSelector('#service:visible')
+  await page.evaluate(()=>{match.score=[20,3]})
+  await point()
+  await page.waitForSelector('#replay:visible')
+  assert.equal(await page.isVisible('#results'),false)
+  await page.waitForTimeout(700)
+  await page.screenshot({path:'/private/tmp/replay-'+name+'-end.png'})
+  if(options.hasTouch)await page.tap('#skipReplay')
+  else await page.keyboard.press('Enter')
+  assert.equal(await page.isVisible('#replay'),false)
+  await page.waitForSelector('#results:visible')
+  // Turned off, the next match point goes straight to the results.
+  await page.evaluate(async()=>{(await import('/controls.js')).preferences.aids.replay=false})
+  await page.click('#again')
+  await page.waitForSelector('#service:visible')
+  await page.evaluate(()=>{match.score=[20,3]})
+  await point()
+  await page.waitForSelector('#results:visible')
+  assert.equal(await page.isVisible('#replay'),false)
+  await page.close()
+}
+try{
+  await Promise.all([play('desk',{viewport:{width:1366,height:768}}),play('phone',{viewport:{width:844,height:390},isMobile:true,hasTouch:true})])
+  assert.deepEqual(errors,[])
+  console.log('Jump smash replay, paused match, match point, skip and setting passed')
+}finally{await browser.close();server.close()}

@@ -9,7 +9,8 @@ import {drawPortrait,playStyle,openSettings,settings,setupKey,rules,saveRules} f
 import {unlock,sound as courtSound,mute,shout} from './court-audio.js'
 import {smashShout} from './crowd.js'
 import {shots,dt,fatigueLimit,smashLimit} from './physics.js'
-import {ready,resize,draw} from './arena.js'
+import {ready,resize,draw,drawReplay} from './arena.js'
+import {Replay} from './replay.js'
 import {Practice,keys,aimKeys} from './practice.js'
 import {SoloDoubles} from './doubles.js'
 import {castGame,castPicker} from './cast.js'
@@ -431,6 +432,67 @@ function start(){
   game.start()
 }
 $('hit').onclick=start
+const replay=new Replay()
+const calm=matchMedia('(prefers-reduced-motion:reduce)')
+$('skipReplay').onclick=e=>{e.currentTarget.blur();replay.stop();showReplay(null)}
+function showReplay(view){
+  const on=!!view
+  if($('replay').hidden===on){
+    $('replay').hidden=!on
+    document.body.classList.toggle('replaying',on)
+  }
+  if(!on)return
+  $('replay').querySelector('s').style.width=Math.round(view.done*100)+'%'
+  const title=$('replay').querySelector('em')
+  if(title.textContent!==view.clip.title)title.textContent=view.clip.title
+}
+// Friends vote on a replay, because the next serve waits for it.
+let answered=0,watched=0,finished=0
+const canVote=()=>room.active&&game.poll?.stage==='vote'&&game.poll.mine===undefined&&answered!==game.poll.id
+function castVote(say){
+  if(!canVote())return
+  answered=game.poll.id
+  room.vote(say)
+}
+for(const b of $('poll').querySelectorAll('button'))b.onclick=()=>{b.blur();castVote(b.value)}
+function showPoll(){
+  const poll=room.active&&game.poll||null,box=$('poll')
+  // A new match counts its votes from one again.
+  if(!poll)answered=watched=finished=0
+  // Replays switched off here count as a no.
+  if(!preferences.aids.replay)castVote('no')
+  const open=poll?.stage==='vote'&&preferences.aids.replay
+  if(box.hidden===open){box.hidden=!open;document.body.classList.toggle('polling',open)}
+  if(!open)return
+  const voted=!canVote()
+  for(const b of box.querySelectorAll('button'))b.hidden=voted
+  const text=voted?'Waiting for the others · '+poll.voted+' of '+poll.count+' voted':poll.yes?poll.yes+' of '+poll.count+' want to watch':'Everyone votes'
+  const note=box.querySelector('span')
+  if(note.textContent!==text)note.textContent=text
+  box.querySelector('s').style.width=poll.left*20+'%'
+}
+// Start the replay the room asked for, and tell the room when we are done.
+function watchTogether(ms){
+  const poll=game.poll
+  if(poll?.stage!=='play'){if(replay.active&&game.phase==='rest')replay.stop();return}
+  if(watched!==poll.id){
+    watched=poll.id
+    if(preferences.aids.replay)replay.play(game,ms)
+  }
+  if(!replay.active&&finished!==poll.id){finished=poll.id;room.vote('done')}
+}
+// Draws the replay when one is running. False means draw the game as usual.
+function replaying(ms){
+  if(coach.active){replay.clear();showReplay(null);return false}
+  replay.record(game,ms,preferences.aids.replay)
+  if(room.active)watchTogether(ms)
+  const view=replay.active?replay.view(ms):null
+  showReplay(view)
+  if(!view)return false
+  if(view.hit)sound('hit',1,false,view.clip.kill?3:1,view.game.p.x,view.game.p.y)
+  drawReplay(ctx,view.game,view,calm.matches)
+  return true
+}
 const end=results({
   levels:Object.keys(levels),level:()=>rules.level,
   setLevel:level=>saveRules({...rules,level}),
@@ -445,6 +507,16 @@ window.onkeydown=e=>{
   if(settings.open){setupKey(e);return}
   if(coach.down(e))return
   const key=e.key.toLowerCase()
+  if(canVote()&&(key==='y'||key==='n')){
+    e.preventDefault()
+    castVote(key==='y'?'yes':'no')
+    return
+  }
+  if(replay.active&&[' ','enter','escape'].includes(key)){
+    e.preventDefault()
+    if(!e.repeat)$('skipReplay').click()
+    return
+  }
   if(room.active){
     const action=actionFor(key)||(key==='shift'?'shift':null)
     if(action||key==='enter')e.preventDefault()
@@ -591,7 +663,7 @@ function hud(){
   $('shotSpeed').hidden=!Number(game.speed)
   scoreboard(game)
   if(over&&game.online&&!game.teamGame&&game.server)label('verdict',rival+' wins  '+game.score.join(' – '))
-  end.update(game,names(game),over&&!!game.match&&!game.tutorial&&!coach.active)
+  end.update(game,names(game),over&&!!game.match&&!game.tutorial&&!coach.active&&!replay.active&&!replay.waiting)
   if(end.open)$('verdict').hidden=true
   $('hit').hidden=over&&!!game.match||!!game.online&&!over
   if($('hit').dataset.ready!==String(ready)||$('hit').dataset.over!==String(over)){
@@ -620,9 +692,10 @@ function hud(){
   if(coach.active)coach.update()
 }
 function frame(ms){
+  showPoll()
   if(room.active){
     room.tick()
-    if(game.online)draw(ctx,game)
+    if(game.online&&!replaying(ms))draw(ctx,game)
   }else if(coach.active){
     if(!document.hidden){
       accumulator+=Math.min(.08,(ms-last)/1000)*(game.phase==='serve'||game.phase==='ready'?.85:game.phase==='incoming'?.66:1.15)
@@ -631,11 +704,14 @@ function frame(ms){
     draw(ctx,game)
     hud()
   }else if(!paused&&!home.open&&!settings.open&&!lobby.open&&!coach.intro){
-    accumulator+=Math.min(.08,(ms-last)/1000)*speeds[speed]
-    game.rate=speeds[speed]
-    while(accumulator>=dt){game.step(input);accumulator-=dt}
-    game.sync?.()
-    draw(ctx,game)
+    // The match waits while a replay is on.
+    if(!replay.active){
+      accumulator+=Math.min(.08,(ms-last)/1000)*speeds[speed]
+      game.rate=speeds[speed]
+      while(accumulator>=dt){game.step(input);accumulator-=dt}
+      game.sync?.()
+    }
+    if(!replaying(ms))draw(ctx,game)
     hud()
   }
   last=ms

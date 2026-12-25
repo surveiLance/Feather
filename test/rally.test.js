@@ -37,7 +37,9 @@ test('a deep clear turns toward the shuttle and recovers to face the court',()=>
   assert.ok(Math.abs(g.player.turn)<.1)
 })
 
-test('opponent lifts a low shuttle and attacks open space on a weak return',()=>{
+test('opponent lifts a low shuttle and attacks open space on a weak return',t=>{
+  // No surprise drive in the middle of this one.
+  t.mock.method(Math,'random',()=>.9)
   const g=new Practice(true)
   g.player.x=1.4
   g.hits=3

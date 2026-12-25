@@ -25,7 +25,10 @@ export const kits=[
    skin:['#a5684b','#dda07c','#ffd0ab','#cf8f6c'],hair:'#14110f',width:1.22,bulk:1.18,size:1.06,rect:[0,0,111,140]},
   // `racket` is the one this player owns. Picking them picks it too.
   {name:'Polo · White',polo:true,color:'#e6e8ea',shade:'#b0b6bd',light:'#ffffff',trim:'#8d99a6',racket:3,
-   skin:['#7d4c33','#b57e58','#dda67c','#a26c49'],hair:'#101014',width:.94,rect:[0,0,117,140]}
+   skin:['#7d4c33','#b57e58','#dda67c','#a26c49'],hair:'#101014',width:.94,rect:[0,0,117,140]},
+  {name:'Orange · Blue',orange:true,color:'#f08c1c',shade:'#a95608',light:'#ffb04a',trim:'#23262e',cuff:'#17181d',specs:true,
+   shorts:['#2a6ea8','#4fa3e0','#79c0f2','#3f8fcc','#2a6ea8'],seam:'#1b2f45',sock:['#0f1218','#2b303b','#171a21'],
+   skin:['#7c4a30','#b9805a','#e2ab7e','#a56d4a'],hair:'#121013',width:.97,rect:[0,0,107,140]}
 ]
 for(const kit of kits)if(kit.clip)kit.mask=new Path2D(kit.clip)
 
@@ -210,6 +213,18 @@ export function chestMark(c,kit,x,y,s,angle,width,front){
       }
     }else{
       c.beginPath();c.moveTo(-104,-190);c.quadraticCurveTo(-128,-128,-112,-104);c.quadraticCurveTo(0,-72,112,-104);c.quadraticCurveTo(128,-128,104,-190);c.closePath();c.fill();c.stroke()
+    }
+  }else if(kit.orange){
+    // Dark round collar. A small mark and looping script on the front.
+    c.strokeStyle='#17181d';c.lineCap='round';c.lineJoin='round'
+    if(front){
+      c.fillStyle='#17181d'
+      c.fill(new Path2D('M-104 -26L-84 -58 -74 -58 -90 -30 -72 -52 -62 -50 -82 -14Z'))
+      c.lineWidth=12
+      c.stroke(new Path2D('M-92 78Q-92 40 -60 42Q-28 46 -34 82Q-42 112 -70 106Q-92 100 -92 78M-34 74Q-26 40 4 42Q34 48 28 82Q18 112 -8 104Q-30 96 -34 74M28 74Q44 44 62 52Q74 62 66 104M66 70Q80 44 100 52'))
+    }else{
+      c.lineWidth=5;c.strokeStyle='#9a5208'
+      c.stroke(new Path2D('M-34 -30Q0 -44 34 -32M-20 -16L6 -6 26 -20'))
     }
   }else if(kit.jubilee){
     // College lettering on a gentle arch, with a thin outline. Plain back.

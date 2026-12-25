@@ -17,6 +17,15 @@ export function project(x,y,z){
   vector.set(x,y,z).project(camera)
   return [(1+vector.x)*W/2,(1-vector.y)*H/2]
 }
+// The far wall in metres, measured once the normal view is set.
+const wall={z:-10,h:1,panel:1,seats:1}
+function aimCamera(){
+  camera.zoom=1
+  camera.position.set(0,8.4,18.3)
+  camera.rotation.set(-.458,0,0)
+  camera.updateProjectionMatrix()
+  camera.updateMatrixWorld()
+}
 function layer(){
   const el=document.createElement('canvas')
   el.width=W;el.height=H+pad
@@ -41,15 +50,16 @@ export function resize(canvas){
   pad=Math.ceil(H*.2)
   scale=Math.min(H,W*.85)
   camera.aspect=W/H
-  camera.position.set(0,8.4,18.3)
-  camera.rotation.x=-.458
   camera.fov=360/Math.PI*Math.atan(H/(3.72*scale))
-  camera.updateProjectionMatrix()
-  camera.updateMatrixWorld()
+  aimCamera()
   const c=base=layer()
   const foot=project(0,0,-10)[1]
   const top=foot-.062*scale
   const sw=Math.max(W,(top+pad)*3)
+  const metre=project(1,0,wall.z)[0]-project(0,0,wall.z)[0]
+  wall.h=.062*scale/(foot-project(0,1,wall.z)[1])
+  wall.panel=.284*scale/metre
+  wall.seats=sw/metre
   c.drawImage(bg,(W-sw)/2,top-sw/3,sw,sw/3)
   c.fillStyle=gradient(c.createLinearGradient(0,0,0,foot),'#04132855','#07182a22','#08162288')
   c.fillRect(0,-pad,W,foot+pad)
@@ -82,14 +92,7 @@ export function resize(canvas){
     line(c,[[x,z],[a,z],[a,b],[x,b]].map(([u,v])=>project(u,0,v)),color,0,true)
   }
   const green=gradient(c.createLinearGradient(0,foot,0,H),'#05736f','#04957e','#05987c','#087365','#00594f')
-  strip(-3.38,-7.05,3.38,7.05,green)
-  for(let k=-3;k<=3;k++)strip(k-.49,-7.03,k+.49,7.03,k%2?'#ffffff04':'#00000004')
-  const white='#f2fff2'
-  for(const i of [-1,1]){
-    for(const x of [3.03,2.57])strip(i*x-.02,-6.7,i*x+.02,6.7,white)
-    for(const z of [1.98,5.94,6.68])strip(-3.05,i*z-.02,3.05,i*z+.02,white)
-    strip(-.02,i*1.98,.02,i*6.68,white)
-  }
+  court(strip,green)
   // Pool of overhead light and subtle matte floor grain.
   c.fillStyle=gradient(c.createRadialGradient(W/2,H*.54,0,W/2,H*.54,scale*.89),'#cdfff312','#001d3205','#00112470','#001124aa')
   c.fillRect(0,foot,W,H-foot)
@@ -100,21 +103,37 @@ export function resize(canvas){
   }
   c.putImageData(pixels,0,Math.floor(foot)+pad)
   mesh=layer()
+  drawNet(mesh)
+  for(const side of [-1,1]){
+    const [a,b]=project(3.08*side,0,0)
+    line(c,[[a,b],[a+side*.15*scale,b+scale*.035]],'#0015284d',scale*.009)
+  }
+}
+function court(strip,green){
+  strip(-3.38,-7.05,3.38,7.05,green)
+  for(let k=-3;k<=3;k++)strip(k-.49,-7.03,k+.49,7.03,k%2?'#ffffff04':'#00000004')
+  const white='#f2fff2'
+  for(const i of [-1,1]){
+    for(const x of [3.03,2.57])strip(i*x-.02,-6.7,i*x+.02,6.7,white)
+    for(const z of [1.98,5.94,6.68])strip(-3.05,i*z-.02,3.05,i*z+.02,white)
+    strip(-.02,i*1.98,.02,i*6.68,white)
+  }
+}
+function drawNet(mesh,size=scale){
   const N=(x,h=0)=>project(x,netHeight(x)-h,0)
   const row=h=>Array.from({length:61},(_,i)=>N((i-30)*.102,h))
   line(mesh,[...row(0),...row(.76).reverse()],'#041f2c3d',0,true)
-  for(let i=0;i<=24;i++) line(mesh,row(i*.0316),'#02243999',scale*.00085)
-  for(let i=-100;i<=100;i++)line(mesh,[N(i*.0305),N(i*.0305,.76)],'#022439aa',scale*.00085)
-  line(mesh,row(0),'#faffff',scale*.005)
-  line(mesh,row(.76),'#e6ffffac',scale*.0016)
+  for(let i=0;i<=24;i++) line(mesh,row(i*.0316),'#02243999',size*.00085)
+  for(let i=-100;i<=100;i++)line(mesh,[N(i*.0305),N(i*.0305,.76)],'#022439aa',size*.00085)
+  line(mesh,row(0),'#faffff',size*.005)
+  line(mesh,row(.76),'#e6ffffac',size*.0016)
   for(const side of [-1,1]){
     const x=3.08*side
     const [a,b]=project(x,0,0)
-    line(c,[[a,b],[a+side*.15*scale,b+scale*.035]],'#0015284d',scale*.009)
-    line(mesh,[[a,b],project(x,1.59,0)],'#172841',scale*.009)
-    line(mesh,[[a,b],project(x,1.59,0)],'#ffcf48',scale*.005)
-    mesh.fillStyle='#101f32';mesh.fillRect(a-.022*scale,b-.014*scale,.044*scale,.02*scale)
-    mesh.fillStyle='#f6cd54';mesh.fillRect(a-.022*scale,b-.014*scale,.044*scale,.004*scale)
+    line(mesh,[[a,b],project(x,1.59,0)],'#172841',size*.009)
+    line(mesh,[[a,b],project(x,1.59,0)],'#ffcf48',size*.005)
+    mesh.fillStyle='#101f32';mesh.fillRect(a-.022*size,b-.014*size,.044*size,.02*size)
+    mesh.fillStyle='#f6cd54';mesh.fillRect(a-.022*size,b-.014*size,.044*size,.004*size)
   }
 }
 export function ring(c,x,z,color,r){
@@ -124,44 +143,147 @@ export function ring(c,x,z,color,r){
   c.fillStyle=color+'30';c.fill()
   c.strokeStyle=color;c.lineWidth=scale*.002;c.stroke()
 }
+// ---- Replay camera ----
+// Replays are filmed from a camera on the court. Nothing can be prepared for
+// it in advance, so the hall and net are drawn again for every picture.
+let film=null
+const near=.6
+const depth=(x,y,z)=>-vector.set(x,y,z).applyMatrix4(camera.matrixWorldInverse).z
+const mixed=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t)
+const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
+// Keep the part of a shape that is in front of the camera.
+function cut(points){
+  const out=[]
+  points.forEach((a,i)=>{
+    const b=points[(i+1)%points.length],da=depth(...a)-near,db=depth(...b)-near
+    if(da>=0)out.push(a)
+    if(da*db<0)out.push(mixed(a,b,da/(da-db)))
+  })
+  return out.map(p=>project(...p))
+}
+function shape(c,points,color){
+  const seen=cut(points)
+  if(seen.length>2)line(c,seen,color,0,true)
+}
+// Hang a flat picture on the far wall, x and y in metres.
+function hang(c,x,y,w,h,width,height,paint){
+  if(depth(x,y,wall.z)<1||depth(x+w,y,wall.z)<1||depth(x,y+h,wall.z)<1||depth(x+w,y+h,wall.z)<1)return
+  const o=project(x,y+h,wall.z),a=project(x+w,y+h,wall.z),b=project(x,y,wall.z),d=project(x+w,y,wall.z)
+  // Split the difference between the near and far edges.
+  const across=[(a[0]-o[0]+d[0]-b[0])/2,(a[1]-o[1]+d[1]-b[1])/2]
+  if(Math.max(o[0],a[0],b[0],d[0])<0||Math.min(o[0],a[0],b[0],d[0])>W)return
+  c.save()
+  c.transform(across[0]/width,across[1]/width,(b[0]-o[0])/height,(b[1]-o[1])/height,o[0],o[1])
+  paint()
+  c.restore()
+}
+function hall(c){
+  c.fillStyle='#050f1c';c.fillRect(0,0,W,H)
+  // The stands in strips, so they turn with the camera.
+  const {h,panel,seats}=wall,parts=40
+  for(let k=-1;k<=1;k++)for(let i=0;i<parts;i++){
+    const w=seats/parts,x=(k-.5)*seats+i*w
+    // Every other copy is mirrored so the crowd has no seam.
+    const from=k?parts-1-i:i,sw=bg.width/parts
+    hang(c,x,h,w+.02,seats/3,sw,bg.height,()=>{
+      if(k){c.translate(sw,0);c.scale(-1,1)}
+      c.drawImage(bg,from*sw,0,sw,bg.height,0,0,sw+1,bg.height)
+      c.fillStyle='#07182a66';c.fillRect(0,0,sw+1,bg.height)
+    })
+  }
+  shape(c,[[-60,0,wall.z],[60,0,wall.z],[60,0,40],[-60,0,40]],'#1a4c70')
+  for(let i=-9;i<=9;i++)hang(c,(i-.5)*panel,0,panel+.02,h,284,62,()=>{
+    c.fillStyle=['#0b2846','#083d53','#102541'][Math.abs(i)%3];c.fillRect(0,0,285,63)
+    c.translate(142,0)
+    c.fillStyle='#bcd6dc';c.textAlign='center';c.textBaseline='middle'
+    if(i%2===0){
+      c.font='29px Sport';c.fillText('FEATHER',18,31)
+      c.translate(-63,15);c.scale(.72,.72);c.fillStyle='#caff53'
+      c.fill(new Path2D(document.querySelector('.brand path').getAttribute('d')))
+    }else{c.font='19px Grotesk';c.fillText('◈   C O U R T   0 1',0,31)}
+  })
+  court((x,z,a,b,color)=>shape(c,[[x,0,z],[a,0,z],[a,0,b],[x,0,b]],color),'#07917c')
+  c.fillStyle=gradient(c.createRadialGradient(W/2,H*.6,0,W/2,H*.6,Math.max(W,H)*.75),'#cdfff30a','#00112400','#00112488')
+  c.fillRect(0,0,W,H)
+}
+// Where the camera stands for a stroke, and what it watches. It starts low
+// beside the hitter, holds on the contact, then rises to show the landing.
+export function filmAt({hitter,land},time,contact,from,end,p){
+  const {x,z}=hitter,far=z<0,side=x>0?-1:1
+  const body=[x,1.45,z],ball=[p.x,p.y,p.z]
+  const start=far?[x*.4+side*2.1,1.5,2.6]:[x+side*3.1,1.2,z+5.6]
+  const strike=far?[x*.5+side*1.3,1.8,1.5]:[x+side*1.9,1.9,z+4.9]
+  const last=far?[land.x*.6+side*1.4,3.2,land.z+6.4]:[x*.6+side*1.5,3.7,Math.max(4.6,z+3.2)]
+  if(time<contact){
+    const t=ease((time-from)/Math.max(1,contact-from))
+    return {at:mixed(start,strike,t),look:mixed(body,ball,.12+.33*t),zoom:.72+.1*t}
+  }
+  const t=ease((time-contact)/Math.max(1,end-contact)*1.25)
+  const landing=[land.x,.35,land.z]
+  return {at:mixed(strike,last,t),look:mixed(mixed(body,ball,.45),mixed(ball,landing,.45),t),zoom:.82-.02*t}
+}
+export function drawReplay(c,game,view,calm=false){
+  if(calm){draw(c,game);return}
+  const {clip,time}=view
+  const {at,look,zoom}=filmAt(clip,time,clip.contact,clip.from,clip.end,game.p)
+  camera.position.set(...at)
+  camera.lookAt(...look)
+  // Pull back to keep a high shuttle and the players in one picture.
+  camera.zoom=zoom/(1+.16*Math.max(0,game.p.y-2.8))
+  camera.updateProjectionMatrix()
+  camera.updateMatrixWorld()
+  film=clip.hitter
+  try{draw(c,game)}finally{film=null;aimCamera()}
+}
 export function draw(c,game){
   const {clock,phase,path,tick,toss}=game
+  // How much bigger things look than from the usual seat, by distance.
+  const closer=(x,y,z)=>20.1*camera.zoom/Math.max(near,depth(x,y,z))
+  // Nobody but the hitter may stand in front of the lens.
+  const seen=a=>!film||depth(a.x,1,a.z)>(Math.hypot(a.x-film.x,a.z-film.z)<.9?1.7:3.6)
+  const net=()=>{
+    if(!film)c.drawImage(mesh.canvas,0,-pad)
+    else if(depth(0,1,0)>near+.4&&depth(3.1,1,0)>near&&depth(-3.1,1,0)>near)drawNet(c,scale*closer(0,1,0))
+  }
   const p=toss?shuttleAt(toss,tosserOf(game)):game.p
   // Whoever clears the shuttle to decide the serve swings for real.
   const body=(a,who)=>toss?.by===who?tossBody(a,toss.t):a
-  const aids=game.tutorial?aidDefaults:preferences.aids
+  const aids=game.replay?{trail:true}:game.tutorial?aidDefaults:preferences.aids
   const flying=phase==='incoming'||phase==='outgoing'
   const trail=!aids.trail||phase==='rest'||phase==='over'?[]:path.slice(Math.max(0,tick-9),tick+1)
   // Smoothly follow the top of a high clear without changing the court projection.
   const py=project(p.x,p.y,p.z)[1]
   const t=Math.max(0,Math.min(1,(.22*H-py)/(.27*H)))
   c.save()
-  c.translate(0,Math.round(pad*.73*t*t*(3-2*t)))
-  c.drawImage(base.canvas,0,-pad)
-  const area=(x,z,u,v,color)=>line(c,[[x,z],[u,z],[u,v],[x,v]].map(([x,z])=>project(x,0,z)),color,0,true)
+  if(film)hall(c)
+  else{
+    c.translate(0,Math.round(pad*.73*t*t*(3-2*t)))
+    c.drawImage(base.canvas,0,-pad)
+  }
+  const area=(x,z,u,v,color)=>film?shape(c,[[x,0,z],[u,0,z],[u,0,v],[x,0,v]],color):line(c,[[x,z],[u,z],[u,v],[x,v]].map(([x,z])=>project(x,0,z)),color,0,true)
   // Singles ignores the side lanes, so shade everything that counts as out.
   if(!game.doubles)for(const i of [-1,1])area(i*2.6,-6.7,i*3.05,6.7,'#04243a8c')
   if(phase==='serve'&&game.player.serviceSide&&!game.server)
     area(0,-1.98,-game.player.serviceSide*(game.doubles?3.05:2.59),game.doubles?-5.94:-6.7,'#dcff6142')
   const [a,b]=project(p.x,0,p.z)
   const [x,y]=project(p.x,p.y,p.z)
-  if(game.match&&!game.tutorial)drawOfficials(c,project,toss?{...game,p}:game)
+  if(game.match&&!game.tutorial)drawOfficials(c,project,toss?{...game,p}:game,film&&(o=>depth(o.x,1,o.z)>7))
   // Which side a teammate stands on, for a shrug in their direction.
   const beside=(pair,r)=>{const other=pair.find(o=>o!==r);return other?other.player.x-r.player.x:0}
   const rivals=[{player:body(game.bot,'bot'),skin:game.friendSkin,racket:game.friendRacket}]
   if(game.rival)rivals.push(game.rival)
-  for(const r of rivals.sort((a,b)=>b.player.z-a.player.z))player(c,project,{...faceCourt(r.player),mate:beside(rivals,r)},clock,true,r.skin,false,r.racket)
-  const near=[{player:body(game.player,'player')}]
+  for(const r of rivals.sort((a,b)=>b.player.z-a.player.z))if(seen(faceCourt(r.player)))player(c,project,{...faceCourt(r.player),mate:beside(rivals,r)},clock,true,r.skin,false,r.racket)
+  const ours=[{player:body(game.player,'player')}]
   if(game.partner){
-    near.push({...game.partner,player:body(game.partner.player,'partner')})
-    near.sort((a,b)=>a.player.z-b.player.z)
+    ours.push({...game.partner,player:body(game.partner.player,'partner')})
+    ours.sort((a,b)=>a.player.z-b.player.z)
   }
   if(game.lessonTarget){
     const {x,z}=game.lessonTarget
     ring(c,x,z,'#dcff61',.36)
     ring(c,x,z,'#dcff61',.12)
   }
-  if((phase==='incoming'||game.doubles&&phase==='cover')&&!game.fault){
+  if((phase==='incoming'||game.doubles&&phase==='cover')&&!game.fault&&!game.replay){
     if(game.doubles||aids.landing){
       const end=game.landing||!game.teamGame&&!game.online&&path.at(-1)
       if(end&&!end.net){
@@ -198,20 +320,20 @@ export function draw(c,game){
     ring(c,p.x,p.z,'#ffffff',.108)
   }
   if(toss)drawPointer(c,project,p,toss)
-  if(!p.lying){c.fillStyle='#00182d66';c.beginPath();c.ellipse(a,b,scale*.014,scale*.005,0,0,7);c.fill()}
-  if(p.z>=0)c.drawImage(mesh.canvas,0,-pad)
-  for(const r of near)if(p.z>=r.player.z)player(c,project,{...r.player,mate:beside(near,r)},clock,false,r.skin,false,r.racket)
+  if(!p.lying){c.fillStyle='#00182d66';c.beginPath();c.ellipse(a,b,scale*.014*(film?closer(p.x,0,p.z):1),scale*.005*(film?closer(p.x,0,p.z):1),0,0,7);c.fill()}
+  if(p.z>=0)net()
+  for(const r of ours)if(seen(r.player)&&p.z>=r.player.z)player(c,project,{...r.player,mate:beside(ours,r)},clock,false,r.skin,false,r.racket)
   if(trail.length>1){
     const path=trail.map(t=>project(t.x,t.y,t.z))
     const g=gradient(c.createLinearGradient(...path[0],x,y),chance(game)?'#ff9a3c00':'#fffffa00',chance(game)?'#ffb13c':'#fffffaca')
-    line(c,path,g,scale*(chance(game)?.007:.003))
+    line(c,path,g,scale*(film?.0035*closer(p.x,p.y,p.z):chance(game)?.007:.003))
   }
   if(p.lying)drawLying(c,project,p,scale)
   else{
   c.save();c.translate(x,y)
   const [u,v]=project(p.x+p.vx*.005,p.y+p.vy*.005,p.z+p.vz*.005)
   c.rotate(p.vx||p.vy?Math.atan2(v-y,u-x)-Math.PI/2:-.54)
-  const size=scale*.00122*18.3/(18.3-p.z)
+  const size=scale*.00122*(film?closer(p.x,p.y,p.z):18.3/(18.3-p.z))
   c.scale(size,size)
   c.shadowColor='#001325aa';c.shadowBlur=4
   line(c,[[-9,-13],[-4,3],[4,3],[9,-13],[5,-11],[3,-14],[0,-12],[-3,-14],[-5,-11]],'#fff',0,true)
@@ -221,8 +343,8 @@ export function draw(c,game){
   c.fillStyle='#182438';c.fillRect(-4,2,8,2)
   c.restore()
   }
-  if(p.z<0)c.drawImage(mesh.canvas,0,-pad)
-  for(const r of near)if(p.z<r.player.z)player(c,project,{...r.player,mate:beside(near,r)},clock,false,r.skin,false,r.racket)
+  if(p.z<0)net()
+  for(const r of ours)if(seen(r.player)&&p.z<r.player.z)player(c,project,{...r.player,mate:beside(ours,r)},clock,false,r.skin,false,r.racket)
   // Names float above everyone else in an online match.
   const tag=(name,x,y,z)=>{
     if(!name||name==='Bot')return
@@ -234,14 +356,14 @@ export function draw(c,game){
     c.fillStyle='#fff';c.fillText(name,u,v)
     c.restore()
   }
-  if(game.names){
+  if(game.names&&!film){
     for(const [r,name] of [[rivals.find(r=>r!==game.rival),game.names.bot],[game.rival,game.names.rival]]){
       if(r){const a=faceCourt(r.player);tag(name,a.x,a.jump+1.86,a.z)}
     }
     if(game.partner)tag(game.names.partner,game.partner.player.x,game.partner.player.jump+1.99,game.partner.player.z)
   }
   // Last, so the net never hides who you are.
-  if(game.partner){
+  if(game.partner&&!film){
     const [mx,my]=project(game.player.x,game.player.jump+1.99,game.player.z)
     const d=scale*.012
     line(c,[[mx-d,my-d],[mx+d,my-d],[mx,my+d*.55]],'#72f5ff',0,true)

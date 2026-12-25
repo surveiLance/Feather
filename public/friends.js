@@ -385,6 +385,7 @@ export function friends({begin,frame,end,net,rematch}){
     },
     cheer(kind){send({type:'cheer',kind})},
     rematch(){send({type:'ready'})},
+    vote(say){send({type:'replay',say})},
     regroup(tab){wanted=tab;send({type:'lobby'})}
   }
 }

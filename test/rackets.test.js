@@ -61,7 +61,7 @@ test('a quick game ends at 11, win by two, capped at 15',()=>{
 test('every character can be picked online, and doubles uses four different ones',()=>{
   const room=new MatchRoom({skin:3})
   assert.equal(room.seats[0].skin,3)
-  room.look(0,{skin:7})
+  room.look(0,{skin:8})
   assert.equal(room.seats[0].skin,3)
   for(const skins of [[0,1],[3,1],[2,3]]){
     const {seats}=new SoloDoubles({level:'Normal'},()=>{},{skins,rackets:[0,1]},{}).match

@@ -32,7 +32,7 @@ export function readRules(){
   }
 }
 // Characters in public/kits.js.
-export const skinCount=7
+export const skinCount=8
 export const validSkin=n=>Number.isInteger(n)&&n>=0&&n<skinCount
 // Names come from other players' devices, so keep them short and plain.
 export const nameLimit=14

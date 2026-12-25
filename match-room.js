@@ -4,6 +4,11 @@ import {readStroke} from './public/netplay.js'
 import {cleanName,skinCount,targets,validSkin} from './public/modes.js'
 import {flip} from './public/toss.js'
 import {isRacket,validRacket} from './public/rackets.js'
+import {restTime} from './public/celebrate.js'
+import {longRally} from './public/replay.js'
+
+// A vote on whether to watch a great point again, in seconds.
+const voteTime=5,watchTime=9,cheerTime=1.2,voteGap=3
 
 // One roster for both transports. Seat parity determines the team.
 // Stable participant IDs keep input ownership separate from court positions.
@@ -47,7 +52,7 @@ export class MatchRoom{
   }
   slot(id){return this.seats.findIndex(s=>s&&!s.bot&&s.id===id)}
   humans(){return this.seats.filter(s=>s&&!s.bot)}
-  reset(){for(const p of this.humans())p.ready=false}
+  reset(){for(const p of this.humans())p.ready=false;this.poll=null}
   get canStart(){return (!this.coop||!!this.seats[2])&&!!(this.seats[1]||this.seats[3])}
   status(id){
     return {type:'lobby',coop:this.coop,listed:this.listed,stamina:this.stamina,beginner:this.beginner,target:this.target,seats:this.seats,
@@ -115,6 +120,9 @@ export class MatchRoom{
     this.match.target=this.target
     this.match.toss(this.flip())
     this.reset()
+    this.turns=this.rally=0
+    this.points=voteGap
+    this.polls=0
     this.last=performance.now()
     this.pending=0
     return true
@@ -176,10 +184,56 @@ export class MatchRoom{
     if(!this.match)return false
     this.pending+=Math.min(100,now-this.last)*.102
     this.last=now
-    while(this.pending>=1){this.match.step();this.pending--}
+    while(this.pending>=1){
+      if(this.poll)this.waitForPoll()
+      else{this.match.step();this.review()}
+      this.pending--
+    }
     return true
   }
-  frame(id){return {type:'frame',state:this.match.state(this.slot(id))}}
+  // Offer a replay of jump smash kills and long rallies, but not every time.
+  review(){
+    const m=this.match
+    if(m.over||!m.rally||!(m.wait>0)||this.rally===m.rally||m.wait>restTime-cheerTime)return
+    const shots=m.turn-this.turns,hitter=m.games[m.hitter??1-m.receiver]
+    this.rally=m.rally
+    this.turns=m.turn
+    this.points++
+    const great=m.smashed&&hitter?.player.jumpedAtHit||shots>=longRally
+    if(!great||this.points<=voteGap||this.humans().length<2)return
+    this.points=0
+    this.poll={id:++this.polls,stage:'vote',left:voteTime,votes:new Map(),done:new Set()}
+  }
+  // The next serve waits. Everyone keeps celebrating in the meantime.
+  waitForPoll(){
+    const {poll,match}=this,people=this.humans()
+    match.rest(match.wait)
+    // The room runs 102 steps in a second.
+    poll.left-=1/102
+    if(poll.stage==='vote'){
+      if(poll.left>0&&poll.votes.size<people.length)return
+      const yes=[...poll.votes.values()].filter(Boolean).length
+      if(yes>poll.votes.size-yes){poll.stage='play';poll.left=watchTime}
+      else this.poll=null
+    }else if(poll.left<=0||people.every(p=>poll.done.has(p.id)))this.poll=null
+  }
+  // 'yes' or 'no' while voting, then 'done' once someone finished or skipped.
+  vote(id,say){
+    const {poll}=this
+    if(!poll||this.slot(id)<0)return false
+    if(poll.stage==='vote'&&(say==='yes'||say==='no'))poll.votes.set(id,say==='yes')
+    else if(poll.stage==='play'&&say==='done')poll.done.add(id)
+    else return false
+    return true
+  }
+  ballot(id){
+    const {poll}=this
+    if(!poll)return null
+    const votes=[...poll.votes.values()]
+    return {id:poll.id,stage:poll.stage,left:Math.max(0,poll.left),yes:votes.filter(Boolean).length,voted:votes.length,
+      count:this.humans().length,mine:poll.votes.get(id),done:poll.done.has(id)}
+  }
+  frame(id){return {type:'frame',state:{...this.match.state(this.slot(id)),poll:this.ballot(id)}}}
   begin(id){
     const {skin,racket}=this.seats.find((s,j)=>s&&j%2!==this.slot(id)%2)
     return {type:'begin',skin,racket,names:this.seats.map(s=>s?.bot?'Bot':s?.name||'')}

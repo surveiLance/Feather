@@ -54,7 +54,10 @@ test('defending a smash offers either a short block or an upward backhand lift',
   function receive(key){
     const g=new Practice(true)
     g.press('i')
+    const random=Math.random
+    Math.random=()=>.3
     for(let i=0;i<320&&g.count<2;i++)g.step(idle)
+    Math.random=random
     assert.equal(g.bot.stroke,3)
     advance(g,16)
     g.press(key)

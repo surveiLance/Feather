@@ -77,6 +77,7 @@ export function connect(server,lan,port,local){
         else status()
       }
       if(m.type==='cheer')court.cheer(index,m.kind)
+      if(m.type==='replay')court.vote(index,m.say)
       if(m.type==='key')court.press(index,m.key,m.down,m.charge)
     })
     ws.on('close',()=>{

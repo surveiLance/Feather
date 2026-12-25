@@ -859,8 +859,7 @@ export class Practice{
         this.warm?.hit(this.shot,!landed.net&&!outside(landed))
         // Give a bot something high and it often goes for the smash.
         const easy=this.level===levels.Easy
-        this.hunt=pops||this.shot===0&&(this.hits%(easy?4:2)===1||
-          !this.tutorial&&Math.random()<(easy?.3:this.level===levels.Hard?.75:.5))
+        this.hunt=pops||this.shot===0&&(this.tutorial?this.hits%2===1:Math.random()<(easy?.18:this.level===levels.Hard?.6:.38))
         if(this.rally&&!outside(this.path.at(-1),this.doubles)){
           this.goal=intercept(this.path,this.bot,this.warm?this.warm.drill.feed==='Smash':this.hunt)
           if(this.goal&&this.shot===3&&!this.warm){

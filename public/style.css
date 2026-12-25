@@ -61,9 +61,9 @@ footer{gap:4px;padding-bottom:8px}#hint{font-size:12px}nav{gap:4px}nav button{he
 .sides button{height:31px;font-size:14px;padding:0 12px;color:#b5c9d6}
 .sides button[aria-pressed=true]{background:#2d4659;color:white;border-radius:7px}
 #roster,#rackets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 0}
-#roster{grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+#roster{grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
 #rackets{grid-template-columns:repeat(4,minmax(0,1fr))}
-#lobbySkins{grid-template-columns:repeat(7,1fr)!important;gap:5px}
+#lobbySkins{grid-template-columns:repeat(8,1fr)!important;gap:4px}
 #lobbyRackets{grid-template-columns:repeat(4,1fr)!important}
 :is(#roster,#rackets) button{display:block;position:relative;height:auto;padding:0 0 11px;background:#132e42;border:1px solid #335165;border-radius:12px;overflow:hidden;font-size:14px}
 :is(#roster,#rackets) button:hover{border-color:#7b9cb2}
@@ -783,13 +783,13 @@ body:has(#welcome[open])>#drillPanel{display:none}
   #levelPick.two:not([hidden]){font-size:11px;line-height:1.1}
   #levelPick.two .playStyle{margin:2px 0 0}#levelPick.two .playStyle button{height:27px;font-size:13px}
 }
-#castList{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+#castList{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
 #castList button{height:auto;flex-direction:column;gap:6px;padding:0 0 9px;font-size:14px;background:#10293d;border:1px solid #9cbbd433;overflow:hidden;white-space:nowrap}
 #castList canvas{width:100%;height:auto;aspect-ratio:1;background:radial-gradient(#3d7187,#1c3f56)}
 #castList [aria-pressed=true]{border-color:var(--lime);color:var(--lime)}
 @media(max-width:640px){#castPick canvas{width:34px;height:38px;object-fit:cover}#castPick button{gap:5px;padding-right:4px}#castPick b{font-size:12px}#castPick small{font-size:10px}}
 @media(max-height:830px),(max-width:640px){#welcome:has(#castPick:not([hidden])) #gameInfo{display:none}}
-@media(max-height:500px){#castPick button{height:38px}#castPick canvas{width:32px;height:34px}#castBox{padding:10px 16px}#castList{grid-template-columns:repeat(8,minmax(0,1fr));margin-top:6px}#castList button{font-size:12px}}
+@media(max-height:500px){#castPick button{height:38px}#castPick canvas{width:32px;height:34px}#castBox{padding:10px 16px}#castList{grid-template-columns:repeat(9,minmax(0,1fr));margin-top:6px}#castList button{font-size:12px}}
 @media(max-height:500px) and (orientation:landscape){#welcome:has(#resumeSolo:not([hidden])) #welcomeHelp{display:none}}
 @media(max-height:500px) and (orientation:landscape){#welcome:has(#resumeSolo:not([hidden])) .homeActions{gap:4px;padding-block:6px}}
 #results[data-online="1"] #resultMore{grid-template-columns:1fr 1fr}
@@ -799,3 +799,32 @@ body:has(#welcome[open])>#drillPanel{display:none}
   #welcome:has(#levelPick.two) #welcomeHelp{display:none}
   #welcome:has(#levelPick.two):has(#resumeSolo:not([hidden])) #welcomeStyle{display:none}
 }
+@media(max-width:640px){#castList{gap:5px}#castList button{font-size:12px}}
+@media(max-height:500px){#castBox{width:min(620px,94vw)}#castList{gap:5px}}
+/* Slow-motion replay: film bars, a tag and a way out. */
+#replay{position:fixed;inset:0;z-index:6;pointer-events:none}
+#replay[hidden]{display:none}
+#replay::before,#replay::after{content:"";position:absolute;left:0;right:0;height:9%;background:#020a12}
+#replay::before{top:0}#replay::after{bottom:0}
+#replay b{position:absolute;z-index:1;left:max(20px,env(safe-area-inset-left));top:0;height:9%;display:flex;align-items:center;gap:10px;font:26px/1 Sport;text-transform:uppercase;color:white}
+#replay b::before{content:"";width:12px;height:12px;border-radius:50%;background:#ff5b4a}
+#replay em{position:absolute;z-index:1;right:max(20px,env(safe-area-inset-right));top:0;height:9%;display:flex;align-items:center;font:normal 22px/1 Sport;text-transform:uppercase;color:var(--lime)}
+#replay i{position:absolute;z-index:1;left:0;right:0;bottom:9%;height:3px;background:#ffffff2e}
+#replay s{display:block;height:100%;background:var(--lime)}
+#replay button{position:absolute;z-index:1;right:max(20px,env(safe-area-inset-right));bottom:calc(9% + 16px);height:46px;padding:0 24px;pointer-events:auto;background:#061927e6;border:1px solid #ffffff59;color:white;font-size:16px}
+.replaying>:is(header,footer,#score,#call,#cheers,#energyBox,#shotSpeed,#verdict,#stick,#lanes),.replaying :is(#stats,#poll,#drillPanel,#rotateTip,#stick,#shots,#hint,#cheers,#call,#score,#lanes,#energyBox){visibility:hidden}
+/* Friends vote on whether to watch a great point again. */
+#poll{position:absolute;z-index:5;left:50%;top:max(150px,23%);transform:translate(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;width:min(340px,92vw);padding:14px 16px 17px;border-radius:14px;overflow:hidden;background:#061927f2;border:1px solid #ccfa5480;text-align:center}
+#poll[hidden]{display:none}
+#poll strong{width:100%;font:28px/1.05 Sport;text-transform:uppercase}
+#poll span{width:100%;font-size:15px}
+#poll button{flex:1;height:46px;font-size:16px}
+#poll button[hidden]{display:none}
+#poll button[value=yes]{background:var(--lime);color:#0c2016}
+#poll button[value=no]{background:#23384a;color:white}
+#poll i{position:absolute;left:0;right:0;bottom:0;height:4px;background:#ffffff1f}
+#poll s{display:block;height:100%;background:var(--lime)}
+.touch :is(#poll,#replay) kbd{display:none}
+.touch #poll{top:calc(92px + env(safe-area-inset-top));padding:9px 12px 13px;gap:6px}
+.touch #poll strong{font-size:21px}.touch #poll span{font-size:13px}
+.polling #cheers{visibility:hidden}

@@ -327,7 +327,9 @@ export class GuestMatch{
     const {phase}=g
     if(phase==='rest'||phase==='over'){
       if(phase==='rest'){
-        this.left-=dt
+        // The host holds the next serve while everyone votes on a replay.
+        if(this.state.poll)this.left=this.state.wait
+        else this.left-=dt
         g.afterPoint(held,this.state.spots,Math.max(.12,this.left))
       }else g.afterPoint(held)
       return

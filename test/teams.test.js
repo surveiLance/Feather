@@ -172,6 +172,19 @@ test('a finished match can go back to the lobby with everyone still in it',()=>{
   assert.equal(room.match.doubles,true)
 })
 
+test('a partner takes both back corners after you drift off the net, unless you go for it',()=>{
+  for(const x of [-2.2,2.2]){
+    const m=new TeamMatch([{id:0,skin:0},{bot:'Normal',skin:1},{bot:'Normal',skin:2},{bot:'Normal',skin:0}])
+    m.eligible=[0,2];m.claim=2
+    const [a,,b]=m.games
+    a.player.x=x*.3;a.player.z=3.7
+    b.player.x=-x*.6;b.player.z=4.6
+    for(const g of [a,b])g.guide={x,z:5.6}
+    assert.ok(m.burden(2)<m.burden(0),'the partner runs across to '+x)
+    m.take(0)
+    assert.equal(m.claim,0,'pressing a shot makes it yours')
+  }
+})
 test('a partner covers the back while you hold the net',()=>{
   const m=new TeamMatch([{id:0,skin:0},{bot:'Normal',skin:0},{bot:'Normal',skin:0},{bot:'Normal',skin:0}])
   m.wait=0;m.rally=1

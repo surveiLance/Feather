@@ -62,9 +62,6 @@ export function scoreboard(game){
       title=game.server?(['Friend','Other team'].includes(labels[1])?'Their point':labels[1]+(/ & |^Bots$/.test(labels[1])?' score':' scores')):'Your point!'
       detail=reason(game)
       if(game.smashed&&!game.server)title='Kill! Your point'
-    }else if(chance(game)){
-      title='Loose!'
-      detail=game.partner?.bot&&game.partnerClaim?'Your partner has it':'Smash it'
     }else if(game.toss&&!game.countdown){
       const shown=game.toss.t>=pointAt
       title=shown?servesFirst(game):'Who serves first?'

@@ -21,7 +21,7 @@ export function readSound(saved){
   return Object.fromEntries(Object.entries(soundDefaults).map(([key,value])=>
     [key,Number.isFinite(saved?.[key])?Math.max(0,Math.min(100,Math.round(saved[key]))):value]))
 }
-export const aidDefaults={stamina:true,landing:false,stance:true,aim:true,height:true,meters:false,trail:true}
+export const aidDefaults={stamina:true,landing:false,stance:true,aim:true,height:true,meters:false,trail:true,replay:true}
 export const touchDefaults={mode:'auto',assist:false,size:100,opacity:92,inset:18,lift:14}
 export const touchRanges={size:[80,125],opacity:[35,100],inset:[4,64],lift:[0,70]}
 // New players start with Beginner controls. Returning players keep theirs.
