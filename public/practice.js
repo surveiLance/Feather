@@ -350,14 +350,14 @@ export class Practice{
     if(this.warm){
       const drill=this.warm.feed()
       // A smash needs height. After a low return, lift once and reset.
-      const feed=drill.feed==='Smash'&&from.y<2.02?'Clear':drill.feed
+      const feed=drill.feed==='Smash'&&from.y<2.02?'High lift':drill.feed
       attack=feed==='Smash'
       short=feed==='Net shot'
       const wide=(this.count%2?1:-1)*(this.level===levels.Easy?.45:this.level===levels.Normal?.75:1.1)
       const params={
-        Clear:[6,9.4],Drive:[5.6,3.15],Lift:[5.75,9],Smash:[5.4,-1.85],'Net shot':[1.12,2],'Midcourt lift':[4.75,8.8]
+        Clear:[6,9.4],Drive:[5.6,3.15],Smash:[5.4,-1.85],'Net shot':[1.12,2],'High lift':[5.5,10.2]
       }[feed]
-      targetX=wide*(short||feed==='Midcourt lift'?.6:1);targetZ=params[0];rise=params[1]
+      targetX=wide*(short||feed==='High lift'?.6:1);targetZ=params[0];rise=params[1]
       pace=1.1
       this.player.home=drill.you
       bot.home=drill.bot

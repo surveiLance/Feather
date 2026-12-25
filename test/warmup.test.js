@@ -56,3 +56,16 @@ test('mixed changes the shot every time and only the asked shot counts',()=>{
   }
   assert.deepEqual(readWarm({list:['net','bad','net'],reps:7}),{list:['net'],reps:5,mixed:false})
 })
+
+test('the default order flows from net into a high lift to the back for smashes',()=>{
+  assert.deepEqual(readWarm().list,['clear','drive','net','smash','defend'])
+  assert.deepEqual(readWarm({list:['clear','drive','drop','smash','defend','net']}).list,readWarm().list,'the old default is updated')
+  const g=new Practice(false,()=>{},{mode:'warmup',level:'Normal',warm:{list:['net','smash'],reps:5}})
+  g.beginner=true
+  g.start()
+  rally(g,g=>g.warm.live==='smash')
+  assert.ok(g.path.at(-1).z>5.1,'deep '+g.path.at(-1).z)
+  assert.ok(Math.max(...g.path.map(p=>p.y))>4,'high')
+  rally(g,g=>g.warm.counts.smash>=5)
+  assert.ok(g.warm.counts.smash>=5)
+})

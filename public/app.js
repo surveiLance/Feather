@@ -118,14 +118,11 @@ function drillBar(){
   for(const [id,b] of Object.entries(drillButtons)){
     const active=id==='mixed'?warm.mixed:warm.id===id
     const n=warm.counts[id]
-    const text=id==='mixed'?'Random':n>=warm.reps?'✓ Done':n+' / '+warm.reps
+    const text=id==='mixed'?'':n>=warm.reps?'✓':n+'/'+warm.reps
     const note=b.lastChild
     if(note.textContent!==text)note.textContent=text
     b.classList.toggle('done',n>=warm.reps)
-    if(b.ariaPressed!==String(active)){
-      b.setAttribute('aria-pressed',active)
-      if(active&&!warm.mixed)b.scrollIntoView({block:'nearest',inline:'center'})
-    }
+    if(b.ariaPressed!==String(active))b.setAttribute('aria-pressed',active)
   }
 }
 function showPick(){

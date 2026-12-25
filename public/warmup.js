@@ -3,15 +3,16 @@
 export const warmups={
   clear:{name:'Clears',shot:0,feed:'Clear',you:4.7,bot:4.7,tip:'Clear to clear. Send it high and deep.'},
   drive:{name:'Drives',shot:1,feed:'Drive',you:4.2,bot:4,tip:'Drive to drive. Keep it flat and fast.'},
-  drop:{name:'Drops',shot:2,feed:'Lift',you:4.5,bot:3,tip:'Your partner lifts. Drop it just over the net.'},
-  smash:{name:'Smashes',shot:3,feed:'Midcourt lift',you:4.1,bot:4.3,tip:'Your partner sets you up. Smash it.'},
-  defend:{name:'Defence',shot:0,feed:'Smash',you:4,bot:4.4,tip:'Your partner smashes. Lift it back up.'},
-  net:{name:'Net',shot:2,feed:'Net shot',you:1.85,bot:1.75,tip:'Net to net. Keep it soft and low.'}
+  net:{name:'Net',shot:2,feed:'Net shot',you:1.85,bot:1.75,tip:'Net to net. Keep it soft and low.'},
+  smash:{name:'Smashes',shot:3,feed:'High lift',you:4.5,bot:4.3,tip:'Your partner sends it high to the back. Smash it.'},
+  defend:{name:'Defence',shot:0,feed:'Smash',you:4,bot:4.4,tip:'Your partner smashes. Lift it back up.'}
 }
 export const repChoices=[5,10,20]
 export const warmDefaults={list:Object.keys(warmups),reps:5,mixed:false}
+// The first version saved this order for everyone who never changed it.
+const oldOrder='clear,drive,drop,smash,defend,net'
 export function readWarm(saved){
-  const list=Array.isArray(saved?.list)?[...new Set(saved.list)].filter(id=>Object.hasOwn(warmups,id)):[]
+  const list=String(saved?.list)===oldOrder?[]:Array.isArray(saved?.list)?[...new Set(saved.list)].filter(id=>Object.hasOwn(warmups,id)):[]
   return {
     list:list.length?list:[...warmDefaults.list],
     reps:repChoices.includes(saved?.reps)?saved.reps:warmDefaults.reps,

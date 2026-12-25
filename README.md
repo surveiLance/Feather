@@ -62,7 +62,7 @@ Click the mode beside the Feather logo or open **Settings → Game**. Choose Eas
 
 - **Doubles** puts you and a bot partner against two bots, with no connection needed. On Easy your partner plays at Normal.
 - **Singles** plays one game to 21 against the bot. Every rally scores. Win by two, with a cap at 30. You serve first. Each point gives you about a second to keep moving, then the point winner serves. Enter starts a rematch.
-- **Warm-up** is a knock-up with a partner who plays your shot back: clear to clear, drive to drive, lifts for your drops and smashes, smashes for you to defend, and net to net. Pick the shots, their order and the number of each on the home menu, or choose Mixed. Tap any drill on the bar during play to switch. `public/warmup.js` holds the drills.
+- **Warm-up** is a knock-up with a partner who plays your shot back: clear to clear, drive to drive, net to net, high lifts for you to smash, and smashes for you to defend. Pick the shots, their order and the number of each on the home menu, or choose Mixed. Tap any drill at the side during play to switch. `public/warmup.js` holds the drills.
 - **Shot practice** repeats the shots you select, alternating sides on each pass through the list. Try Drop and Midcourt lift to practice moving forward and attacking a short lift.
 - **Rally** keeps a return count. **Footwork** follows a fixed sequence of six targets.
 
