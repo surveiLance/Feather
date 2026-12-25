@@ -42,7 +42,7 @@ To preview the static build locally, run `npm ci`, `npm run build` and `python3 
 
 Run `npm ci` and `npm start`, then open http://127.0.0.1:5173.
 
-Press Enter to start a rally against the computer. R restarts, P pauses, M toggles sound, T cycles playback speed, and F toggles fullscreen.
+Press Enter to start a rally against the computer. R restarts, P pauses, M toggles sound, T cycles playback speed (1×, 1.2×, 0.6×, 0.8×), and F toggles fullscreen.
 
 ## Local network games
 

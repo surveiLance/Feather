@@ -118,14 +118,18 @@ test('the shots that set it up are shown first, close to match speed',()=>{
   r.record(game({phase:'serve'}),ms)
   // Eight shots, one every second, from alternating sides.
   for(let n=0;n<8;n++)for(let i=0;i<60;i++){
-    const a=man({jump:n===7?.3:0,swing:Math.max(0,.46-i*.0125)})
+    const a=man({jump:n===7?.3:0,stroke:[0,2,0,1,3,0,2,3][n],swing:Math.max(0,.46-i*.0125)})
     r.record(game(n%2?{phase:'outgoing',player:a}:{phase:'incoming',bot:a}),ms+=16.7)
   }
   for(let i=0;i<29;i++)r.record(game({phase:'rest',smashed:true}),ms+=16.7)
   assert.ok(r.play(game({phase:'rest',smashed:true}),ms))
-  const hits=[],start=ms;let view
-  while((view=r.view(ms+=16.7)))if(view.hit)hits.push(view.hit.last)
+  const hits=[],heard=[],start=ms;let view
+  while((view=r.view(ms+=16.7)))if(view.hit){hits.push(view.hit.last);heard.push(view.hit)}
   assert.deepEqual(hits,[false,false,false,false,true])
+  // Every shot sounds like itself, so a smash on the way there is a smash too.
+  assert.deepEqual(heard.map(h=>h.stroke),[1,3,0,2,3])
+  assert.ok(heard[1].power>.9&&heard[2].power<.8)
+  assert.deepEqual(heard.map(h=>h.air),[false,false,false,false,true])
   assert.ok(ms-start>6000&&ms-start<13000,'lasts '+(ms-start))
 })
 test('warm-ups and lessons never offer a replay',()=>{

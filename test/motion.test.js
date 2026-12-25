@@ -132,7 +132,7 @@ test('both rackets stay the same length and move continuously through prepared s
 })
 
 test('an upright backhand lands on the racket foot across the body, then uncrosses without sliding',()=>{
-  for(const key of ['i','j','l','k']){
+  for(const key of ['i','j','k']){
     const g=new Practice(true)
     g.player.x=1.2
     g.press(key)

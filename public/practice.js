@@ -552,6 +552,14 @@ export class Practice{
       if(!this.beginner)this.aim={x:0,z:0}
     }
   }
+  // Is there time to get to the left of a high shuttle and hit it overhead?
+  stepsAround(pointX){
+    const a=this.player,left=this.contactTime-this.tick*dt
+    const high=this.shot===3||this.cpu&&this.shot!==1&&!a.receiving&&this.spot.y>1.9
+    if(!high||a.x-pointX+.2>=Math.max(0,left-.1)*(this.cpu?Math.min(4.6,this.cpu.speed):3.4))return false
+    // On your own feet the body only shuffles this far without being steered.
+    return !!this.cpu||this.beginner||this.moveAssist||a.x-pointX<.74
+  }
   move(input){
     const a=this.player
     let x=axis(input,'d','a'),z=axis(input,'s','w')
@@ -585,11 +593,13 @@ export class Practice{
       // into small balance steps for aiming. Shift always keeps full speed.
       const guide=this.shot===1?this.driveGuide:this.shot===3&&this.putaway?this.putaway:this.guide
       const pointX=this.shot===1?guide.x+.65:guide===this.putaway?guide.x+.44:this.spot.x
-      const back=pointX<a.x-(this.anchor.backhand?.045:.16)
+      const back=pointX<a.x-(this.anchor.backhand?.045:.16)&&!this.stepsAround(pointX)
       this.anchor.backhand=back
       const stance=pointX+(back?(a.receiving?.65:.50):this.shot===1?-.65:-.44)
       const distance=Math.hypot(stance-a.x,guide.z-a.z)
-      const running=(x||z)&&(input.has('shift')||distance>.62)
+      // Stepping around leaves the direction keys free for aiming.
+      const around=!back&&this.shot===3&&pointX<a.x-.045
+      const running=(x||z)&&(input.has('shift')||distance>(around?1.2:.62))
       this.moving=!!running
       const held=input.has(['i','k','j','l'][this.shot])
       if(!front&&this.defenseAssist>0&&!input.has('shift')&&distance<=2.15){
@@ -621,7 +631,7 @@ export class Practice{
         this.anchor.z=a.z
       }else{
         const dx=stance-this.anchor.x,dz=guide.z-this.anchor.z
-        const f=Math.min(1,(back?.18:.5)/Math.max(.001,Math.hypot(dx,dz)))
+        const f=Math.min(1,(back?.18:around?1.2:.5)/Math.max(.001,Math.hypot(dx,dz)))
         vx=clamp((this.anchor.x+dx*f+x*.105-a.x)*12,-3,3)
         vz=clamp((this.anchor.z+dz*f+z*.105-a.z)*12,-3,3)
       }
@@ -699,7 +709,9 @@ export class Practice{
     if(!a.swing){
       if(this.shot!==null)a.stroke=this.shot
       const reading=a.receiving&&this.phase==='incoming'
-      a.back+=((this.shot!==null?Number(this.anchor.backhand):reading&&this.spot.x<a.x?1:0)-a.back)*.14
+      // A smash is always struck overhead. Late to the left, it goes around the head.
+      const overhead=this.shot===3&&!(a.approach&&a.approach.point.y-a.jump<1.5)
+      a.back+=((overhead?0:this.shot!==null?Number(this.anchor.backhand):reading&&this.spot.x<a.x?1:0)-a.back)*.14
       a.low+=((reading||this.shot===1?1:0)-a.low)*.13
     }
     // Racket up and side-on as soon as a high shuttle is coming your way.
@@ -814,7 +826,7 @@ export class Practice{
           this.p.y>=(this.p.z<1.35?1.8:2.05)
         if(putaway)q=Math.max(q,.9)
         else if(this.shot===3&&inFront&&q>.24&&this.p.y>2.04&&Math.abs(this.p.x)<1.05)q=Math.max(q,.84)
-        this.stroke=this.shot===0&&this.p.z>a.z+.06?'Recovery':this.p.x<a.x-.12?'Backhand':this.p.y-a.jump>2?'Overhead':'Forehand'
+        this.stroke=this.shot===0&&this.p.z>a.z+.06?'Recovery':this.p.x<a.x-.12?this.shot===3&&a.back<.5?'Around the head':'Backhand':this.p.y-a.jump>2?'Overhead':'Forehand'
         a.hitOffset=[this.p.x-a.x,this.p.y-a.jump,this.p.z-a.z]
         a.duration=a.receiving?(this.shot===2?.26:.34):[.43,.31,.37,.46][this.shot]
         a.strokeGuard=a.guard

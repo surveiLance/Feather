@@ -54,8 +54,17 @@ export function lastHit(frames){
 // Every stroke in these pictures, oldest first.
 export function strokesIn(frames){
   const out=[]
-  for(let i=1;i<frames.length;i++)if(lastHit([frames[i-1],frames[i]]))out.push({at:frames[i].at,x:frames[i].p.x,y:frames[i].p.y})
+  for(let i=1;i<frames.length;i++){
+    const hit=lastHit([frames[i-1],frames[i]])
+    if(hit)out.push({at:frames[i].at,...heard(frames[i],hit)})
+  }
   return out
+}
+// What the stroke in this picture sounds like, close to how it did live.
+const force=[.66,.72,.33,.95] // clear, drive, drop, smash
+function heard(frame,{k,air}){
+  const stroke=who(frame,k).stroke??1
+  return {x:frame.p.x,y:frame.p.y,stroke,air,power:force[stroke]}
 }
 export class Replay{
   constructor(){this.clear()}
@@ -126,7 +135,7 @@ export class Replay{
     const close=Math.max(this.frames[0].at,contact-lead)
     const strokes=strokesIn(this.frames).filter(s=>s.at<contact&&s.at>contact-longest).slice(-before)
     const from=strokes.length?Math.min(close,Math.max(this.frames[0].at,strokes[0].at-300)):close
-    return {frames:this.frames,contact,end,close,from,strokes,kill:!!game.smashed,struck:false,
+    return {frames:this.frames,contact,end,close,from,strokes,last:heard(this.frames[hit.i],hit),kill:!!game.smashed,struck:false,
       hitter:{x:a.x*turn,z:a.z*turn},land:{x:p.x,z:p.z},
       title:game.smashed?whose+(hit.air?'jump smash':'smash'):long?this.strokes+' shot rally':over?'Match point':game.server?'Their point':'Your point'}
   }
@@ -148,7 +157,7 @@ export class Replay{
     if(clip.strokes[0]&&this.time>=clip.strokes[0].at)hit={...clip.strokes.shift(),last:false}
     else if(!clip.struck&&this.time>=clip.contact){
       clip.struck=true
-      hit={x:a.p.x,y:a.p.y,last:true}
+      hit={...clip.last,last:true}
     }
     const done=(this.time-clip.from)/(clip.end-clip.from)
     return {game:between(a,b,(this.time-a.at)/Math.max(1,b.at-a.at)),hit,done,clip,time:this.time}

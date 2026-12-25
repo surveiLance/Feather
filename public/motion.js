@@ -71,6 +71,9 @@ export function pose(a,time){
   const follow=Math.sin(Math.PI*t)
   const {offset:extension,lunge,side,exchange,land,seconds}=strokePhase(a)
   const stretch=extension?clamp((Math.abs(extension[0])-.6)*1.28)*release:0
+  // Late to a shuttle on the other side, the body bends under it and the
+  // racket goes around the head instead of turning into a backhand.
+  const around=extension?clamp((.12-extension[0])/.6)*clamp((extension[1]-1.6)/.3)*(1-back)*(1-escape0)*release:0
   const low=extension?clamp(1.55-extension[1])*release:0
   const defense=((a.swing?a.strokeGuard:a.guard)||0)*(remaining?1-ease(t):1)
   const cross=defense*back
@@ -128,9 +131,9 @@ export function pose(a,time){
   const hipYaw=(.06-.31*cross+.41*hipPrep*(1-2*back)+coilHips-.38*unwind-.51*back*reach-.38*plant+.50*open+.42*(a.cross||0)*travel-.27*push*(1-.5*open)-.18*travel-.085*driveStep-.22*kick)*(1-escape)-turn*1.98
   const rotation=(.14-.38*cross+.98*prep*(1-2*back)+coilShoulders-1.40*back*reach-1.04*unwind+.74*open+.39*push*(1-.6*open)-.24*travel+.10*driveStep-.32*kick-.45*pump+.14*rock*aegyo+.72*look)*(1-escape)-2.52*turn
   const shift=.086*prep*(1-2*back)-.068*unwind+.084*side*lunge-.105*plant+.011*a.vx-.045*swayX-.05*land-.062*kick-.036*push+.05*rock*aegyo
-  const roll=(.204*reach-.145*prep-.178*unwind)*(1-.54*back)+.108*kick+.078*push-.085*travel
+  const roll=.16*around+(.204*reach-.145*prep-.178*unwind)*(1-.54*back)+.108*kick+.078*push-.085*travel
   const flex=.146+.064*defense+.085*speed+.07*sprint*clamp(-a.vz/5)-.09*swayZ-.05*open+.048*driveStep+.045*brake+.105*split.load+(.17-.15*back)*lunge+(.08-.05*back)*low-.22*prep+.191*power*follow+.13*pump+.17*slump-.10*roar+(.19+.02*sob)*cry+.16*slam+.17*stoop
-  const lean=shift+.11*cross+side*lunge*.11+a.vx*.02+.085*swayX+(.16*stretch+.154*back*release*(1-.62*plant)+.07*prep)*(1-2*back)-.105*unwind-.057*reach*(1-back)-.135*kick
+  const lean=shift-.17*around+.11*cross+side*lunge*.11+a.vx*.02+.085*swayX+(.16*stretch+.154*back*release*(1-.62*plant)+.07*prep)*(1-2*back)-.105*unwind-.057*reach*(1-back)-.135*kick
   const depth=-flex*Math.cos(turn*2.52)
   const shoulder=hip+Math.sqrt(Math.max(.08,.534**2-depth**2-(lean-shift)**2))+.031*reach
   const pivot=[lean,shoulder,depth]

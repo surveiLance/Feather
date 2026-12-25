@@ -13,14 +13,17 @@ export function intercept(path,bot,attack=false){
   for(let i=1;i<path.length;i++){
     const p=path[i]
     if(p.z>-.4||p.y<.44||p.y>2.42||p.vy>0)continue
-    const side=-p.x<bot.x?-.49:.49
-    const x=-p.x-side,z=-p.z+.31
-    const distance=Math.hypot(x-bot.x,z-bot.z)
-    const {reaction,run,reach}=bot.level
-    const stretch=Math.max(0,distance-Math.max(0,i*dt-reaction)*run)
-    if(stretch>reach)continue
-    const cost=stretch*2+Math.abs(p.y-(attack?2.36:1.82))*.36+distance*.055
-    if(!best||cost<best.cost)best={x,z,cost,i,point:{x:-p.x,y:p.y,z:-p.z},side}
+    for(const side of [-.49,.49]){
+      const x=-p.x-side,z=-p.z+.31
+      const distance=Math.hypot(x-bot.x,z-bot.z)
+      const {reaction,run,reach}=bot.level
+      const stretch=Math.max(0,distance-Math.max(0,i*dt-reaction)*run)
+      if(stretch>reach)continue
+      const cost=stretch*2+Math.abs(p.y-(attack?2.36:1.82))*.36+distance*.055
+      // Step around a high one to hit it overhead on the racket side.
+      const choice=cost+(side<0&&p.y>1.85?.45:0)
+      if(!best||choice<best.choice)best={x,z,cost,choice,i,point:{x:-p.x,y:p.y,z:-p.z},side,smash:attack&&p.y>1.9}
+    }
   }
   return best
 }
@@ -45,7 +48,9 @@ export function track(bot,goal,tick,ready,feed=null){
   bot.split+=dt
   if(!bot.swing){
     bot.low+=((goal?.point.y<1.85?1:0)-bot.low)*.13
-    bot.back+=((goal?.side<0?1:0)-bot.back)*.13
+    // Too late to step around, a smash still goes around the head.
+    bot.back+=((goal?.side<0&&!goal.smash?1:0)-bot.back)*.13
+    if(goal?.smash)bot.stroke=3
   }
   bot.approach=seconds<.225?{point:goal.point,weight:1-seconds/.225,window:.225}:null
   if(feed&&!bot.swing){

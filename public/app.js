@@ -34,7 +34,8 @@ function sound(...args){
   if(!coach.active&&!game?.warm&&!game?.trainer)shout(smashShout(stroke,power,rallyHits,jumped))
 }
 $('full').hidden=false
-const speeds=[.85,1,1.15,.5,.7]
+// 1x is the pace of online matches. The simulation itself runs a little faster.
+const speeds=[1,1.2,.6,.8],normal=.85
 const input=new Set()
 let speed=0,paused=false,last=0,accumulator=0,game=createGame()
 const buttons=[]
@@ -231,7 +232,7 @@ function onlineControls(on){
   for(const id of ['mode','setup','pause','speed','learn','menu'])$(id).disabled=on
   document.body.classList.toggle('online',on)
   $('friends').textContent=on?'Leave room':'Friends'
-  $('speed').textContent=on?'0.85×':speeds[speed]+'×'
+  $('speed').textContent=(on?1:speeds[speed])+'×'
 }
 const room=friends({
   begin(){
@@ -504,7 +505,7 @@ function replaying(ms){
   showReplay(view)
   if(!view)return false
   const {hit}=view
-  if(hit)sound('hit',hit.last?1:.45,false,hit.last&&view.clip.kill?3:1,hit.x,hit.y,hit.last&&view.clip.title.includes('jump smash'))
+  if(hit)sound('hit',hit.power,false,hit.stroke,hit.x,hit.y,hit.air)
   drawReplay(ctx,view.game,view,calm.matches)
   return true
 }
@@ -721,8 +722,8 @@ function frame(ms){
   }else if(!paused&&!home.open&&!settings.open&&!lobby.open&&!coach.intro){
     // The match waits while a replay is on.
     if(!replay.active){
-      accumulator+=Math.min(.08,(ms-last)/1000)*speeds[speed]
-      game.rate=speeds[speed]
+      accumulator+=Math.min(.08,(ms-last)/1000)*speeds[speed]*normal
+      game.rate=speeds[speed]*normal
       while(accumulator>=dt){game.step(input);accumulator-=dt}
       game.sync?.()
     }
