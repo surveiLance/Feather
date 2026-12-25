@@ -246,8 +246,7 @@ function createGame(){
   return next
 }
 $('mode').onclick=()=>{input.clear();openSettings(true)}
-// Between points C, V, B and N celebrate a point won, and C, V and B mourn one
-// lost. A key you gave to a shot keeps its shot.
+// Between points C, V and B celebrate a point won or mourn one lost. A key you gave to a shot keeps its shot.
 const reactions=()=>game.server?sorrows:cheers
 function celebrate(key){
   const id=reactions()[key]?.id

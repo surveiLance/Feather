@@ -62,7 +62,7 @@ Click the mode beside the Feather logo or open **Settings → Game**. Choose Eas
 
 - **Doubles** puts you and a bot partner against two bots, with no connection needed. On Easy your partner plays at Normal.
 - **Singles** plays one game to 21 against the bot. Every rally scores. Win by two, with a cap at 30. You serve first. Each point gives you about a second to keep moving, then the point winner serves. Enter starts a rematch.
-- After winning a point press **C** for a fist pump, **V** to roar, **B** to call for more noise or **N** for aegyo. After losing one, **C** throws the racket, **V** drops to the knees in tears and **B** shrugs at the teammate. The buttons work too. Bots react as well, then everyone walks to position before the serve. `public/celebrate.js` holds the timings.
+- After winning a point press **C** for a fist pump, **V** to roar or **B** for aegyo. After losing one, **C** throws the racket, **V** drops to the knees in tears and **B** shrugs at the teammate. The buttons work too. Bots react as well, then everyone walks to position before the serve. `public/celebrate.js` holds the timings.
 - You have 25 seconds to serve, the limit the BWF has been trialling between points. When it runs out the other side gets the point. Lessons have no limit.
 - **Warm-up** is a knock-up with a partner who plays your shot back: clear to clear, drive to drive, net to net, high lifts for you to smash, and smashes for you to defend. Pick the shots, their order and the number of each on the home menu, or choose Mixed. Tap any drill at the side during play to switch. `public/warmup.js` holds the drills.
 - **Shot practice** repeats the shots you select, alternating sides on each pass through the list. Try Drop and Midcourt lift to practice moving forward and attacking a short lift.
@@ -70,7 +70,7 @@ Click the mode beside the Feather logo or open **Settings → Game**. Choose Eas
 
 Open **Settings** or press Esc. **Players** lets you select a character and one of three rackets for yourself and your opponent. **Controls** lets you reassign the four shots, movement and jump. Click a key and press its replacement. Two actions swap if the key is already taken. Reset keys restores the defaults. Select **Apply changes** to save both tabs in the current browser.
 
-The public game includes three masked head textures in `public/faces.png`. The private original team photo is excluded from Git and the static build.
+The public game includes four masked head textures in `public/faces.png`. The private original team photo is excluded from Git and the static build.
 
 ## How to play
 

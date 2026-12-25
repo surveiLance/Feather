@@ -28,7 +28,7 @@ try{
   await friend.fill('#lobbyLook .nameBox input','Mia')
   await friend.press('#lobbyLook .nameBox input','Enter')
   await host.waitForFunction(()=>/Mia(?!<)/.test(document.querySelector('#teams').innerText))
-  await friend.click('#lobbySkins button:nth-child(1)')
+  await friend.click('#lobbySkins button:nth-child(4)')
   await friend.click('#lobbyRackets button:nth-child(3)')
   await friend.click('#lobbyTabs [value=match]')
   assert.equal(await friend.locator('.matchRow:nth-of-type(1) button:disabled').count(),1,'guest cannot change stamina')

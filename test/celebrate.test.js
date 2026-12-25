@@ -27,7 +27,6 @@ test('each celebration moves the arms smoothly and ends on its own',()=>{
     assert.equal(high>.15,id==='roar')
   }
   assert.ok(tips.roar[0][1]>tips.pump[0][1]+.7,'racket up for the roar, down for the fist pump')
-  assert.ok(tips.ear[1][1]>1.3,'hand to the ear')
   assert.ok(tips.aegyo[1][1]>1.4,'fist at the eye')
   assert.ok(tips.cry[1][1]<1.2,'down on the knees')
 })

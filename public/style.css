@@ -61,6 +61,8 @@ footer{gap:4px;padding-bottom:8px}#hint{font-size:12px}nav{gap:4px}nav button{he
 .sides button{height:31px;font-size:14px;padding:0 12px;color:#b5c9d6}
 .sides button[aria-pressed=true]{background:#2d4659;color:white;border-radius:7px}
 #roster,#rackets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 0}
+#roster{grid-template-columns:repeat(4,minmax(0,1fr))}
+#lobbySkins{grid-template-columns:repeat(4,1fr)!important}
 :is(#roster,#rackets) button{display:block;position:relative;height:auto;padding:0 0 11px;background:#132e42;border:1px solid #335165;border-radius:12px;overflow:hidden;font-size:14px}
 :is(#roster,#rackets) button:hover{border-color:#7b9cb2}
 :is(#roster,#rackets) button[aria-pressed=true]{border-color:var(--lime);background:#233d39;color:var(--lime)}
@@ -678,3 +680,6 @@ body:has(#welcome[open])>#drillBar{display:none}
   body:not(.touch) #call>:first-child{font-size:25px;line-height:1.05}
   body:not(.touch) #call>:last-child{font-size:14px;line-height:1.2}
 }
+/* Tags sit above the portrait so they never cover a face. */
+#roster button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:25px}
+#roster small{top:4px;left:50%;transform:translate(-50%);white-space:nowrap;background:none;padding:2px 0}

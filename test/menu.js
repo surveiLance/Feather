@@ -48,7 +48,7 @@ try{
     await click('menu')
     assert.ok(await page.locator('#welcome').evaluate(el=>el.scrollHeight<=el.clientHeight+1),'resume '+width)
     await click('chooseKit')
-    await page.locator('#roster button').last().click()
+    await page.locator('#roster button').nth(2).click()
     await click('save')
     await page.waitForSelector('#kitName:text("Eagle")')
     await click('homeSettings')

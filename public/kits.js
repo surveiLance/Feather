@@ -1,4 +1,4 @@
-// Packed game textures contain only the three masked head sprites.
+// Packed game textures contain only the masked head sprites, 128 pixels apart.
 const team=new Image()
 team.src='/faces.png'
 export const kitReady=team.decode().catch(()=>{})
@@ -7,16 +7,19 @@ export const kits=[
    skin:['#935735','#d49b72','#ffcf9b','#d29874'],hair:'#0b0e0d',width:.95,glasses:true,
    rect:[439,945,95,112],
    clip:'M440 998 Q434 950 473 946 C500 941 533 952 533 985 L527 1000 Q528 1016 518 1019 L502 1045 Q483 1064 465 1050 L452 1032 L446 1017 L441 1011 Z'},
-  {name:'AFC · 56',afc:true,color:'#2b2e36',shade:'#101218',light:'#505462',trim:'#151e2a',
+  {name:'AFC · 56',afc:true,color:'#2b2e36',shade:'#101218',light:'#505462',trim:'#e0556c',low:true,
    skin:['#81482e','#c48a5f','#edb686','#b47953'],hair:'#10121e',width:.98,blue:true,
    rect:[780,681,87,121],
    clip:'M784 742 Q773 713 789 697 Q793 687 816 684 Q847 675 861 700 Q871 715 862 742 Q866 757 856 764 Q849 792 830 799 Q815 803 801 790 L792 770 Q781 768 784 742'},
   {name:'Black · Eagle',color:'#30313c',shade:'#121319',light:'#565a6b',trim:'#6155ae',
    skin:['#9c5e3b','#dc9c6e','#ffce9c','#ca835b'],hair:'#170f0d',width:1.04,
    rect:[1030,649,101,120],
-   clip:'M1041 724 Q1021 688 1046 667 Q1052 655 1076 652 Q1092 646 1108 659 Q1139 669 1124 709 Q1125 731 1116 735 Q1102 760 1086 764 Q1066 769 1053 747 L1045 735 Q1038 734 1041 724'}
+   clip:'M1041 724 Q1021 688 1046 667 Q1052 655 1076 652 Q1092 646 1108 659 Q1139 669 1124 709 Q1125 731 1116 735 Q1102 760 1086 764 Q1066 769 1053 747 L1045 735 Q1038 734 1041 724'},
+  // Her head is already cut out in the texture, so it needs no clip.
+  {name:'Trifecta · Waves',trifecta:true,color:'#26282f',shade:'#0d0f14',light:'#4a4d59',trim:'#c9b8a6',low:true,specs:true,ponytail:true,
+   skin:['#95593c','#cf9470','#f3c09b','#c38460'],hair:'#1d1210',width:.88,rect:[0,0,117,140]}
 ]
-for(const kit of kits)kit.mask=new Path2D(kit.clip)
+for(const kit of kits)if(kit.clip)kit.mask=new Path2D(kit.clip)
 
 export function drawHead(c,kit,center,s,front,angle,yaw,look=0){
   c.save()
@@ -28,7 +31,7 @@ export function drawHead(c,kit,center,s,front,angle,yaw,look=0){
   if(front&&team.naturalWidth){
     c.scale(width/w*(1-.14*Math.abs(yaw)),height/h)
     c.translate(-x-w/2,-y-h/2)
-    c.clip(kit.mask)
+    if(kit.mask)c.clip(kit.mask)
     c.drawImage(team,kits.indexOf(kit)*128,0,w,h,x,y,w,h)
   }else{
     c.scale(width,height)
@@ -70,7 +73,24 @@ export function drawHead(c,kit,center,s,front,angle,yaw,look=0){
       }
       c.fillRect(-.08,.26,.16,.023)
     }
-    if(kit.glasses){
+    if(kit.ponytail&&!front){
+      // Tied high, hanging past the collar and swinging with the turn.
+      const swing=-.16*yaw-.10*look
+      c.fillStyle='#0c0807'
+      c.beginPath();c.moveTo(-.10,-.20)
+      c.bezierCurveTo(-.24,.10,-.17+swing,.52,-.02+swing,.98)
+      c.bezierCurveTo(.13+swing,.60,.25,.12,.10,-.20)
+      c.closePath();c.fill()
+      const shine=c.createLinearGradient(-.16,0,.18,0)
+      shine.addColorStop(0,'#1d1210');shine.addColorStop(.45,'#4d3228');shine.addColorStop(1,'#1d1210')
+      c.fillStyle=shine
+      c.beginPath();c.moveTo(-.075,-.16)
+      c.bezierCurveTo(-.19,.12,-.13+swing,.50,-.02+swing,.90)
+      c.bezierCurveTo(.09+swing,.56,.20,.12,.075,-.16)
+      c.closePath();c.fill()
+      c.fillStyle='#0a0a0e';c.beginPath();c.ellipse(0,-.17,.105,.05,0,0,7);c.fill()
+    }
+    if(kit.glasses||kit.specs){
       c.strokeStyle='#23202a';c.lineWidth=.035
       for(const i of [-1,1]){
         c.beginPath();c.moveTo(i*.49,.065);c.lineTo(i*.365,.028);c.stroke()
@@ -109,16 +129,50 @@ export function chestMark(c,kit,x,y,s,angle,width,front){
       c.beginPath();c.arc(84,-1,34,.6,5);c.stroke()
       c.fillStyle='#df2449';c.fill(new Path2D('M66 8L94 -29L114 -14L81 15Z'))
     }
-  }else if(kit.afc&&front){
-    print('56',-89,-10,53,74)
-    print('AFC',0,102,106,245)
-    print('✦',100,-12,55,60)
   }else if(kit.afc){
-    print('CAMACHO',0,-10,47,252,'#101a34')
-    print('56',0,178,202,269,'#0a1733')
-    print('ATENEO FUTSAL CLUB',0,237,25,235,'#17233a')
-    c.fillStyle='#152347'
-    for(const side of [-1,1])c.fillRect(side*157-10,130,19,300)
+    // Black shirt, white panels flaring from under the arms down to the hem.
+    for(const side of [-1,1]){
+      c.save();c.scale(side,1)
+      c.fillStyle='#f4f6f8'
+      c.fill(new Path2D('M172 30Q168 190 108 450H158Q186 240 186 30Z'))
+      c.restore()
+    }
+    if(front){
+      // Tone on tone waves across the cloth.
+      c.strokeStyle='#ffffff10';c.lineWidth=17
+      for(let i=0;i<6;i++){c.beginPath();c.moveTo(-190,-70+i*72);c.bezierCurveTo(-70,-120+i*72,60,10+i*72,190,-60+i*72);c.stroke()}
+      print('56',-74,-4,60,80)
+      print('AFC',12,118,112,215)
+      c.fill(new Path2D('M81 -46H91V-37H81ZM79 -31H92V-6Q92 9 77 9V0Q83 0 83 -8V-23H79Z'))
+    }else{
+      c.fillStyle='#fff'
+      c.fill(new Path2D('M-14 -78L3 -92 14 -84 4 -76 17 -66 -2 -52 -15 -58 -3 -67Z'))
+      print('CAMACHO',0,-4,50,226)
+      print('56',0,166,190,238)
+      print('ATENEAN FUTSAL CLUB',0,206,23,222)
+      // Sponsor row, too small to read at this size.
+      for(const [x,y,w,h,color] of [[-74,226,44,17,'#e9edf0'],[-12,224,24,20,'#d8344a'],[44,227,46,15,'#e9edf0'],[-78,254,54,18,'#f2b632'],[-14,253,50,18,'#e9edf0'],[52,250,22,22,'#ef8d2b']]){
+        c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,6);c.fill()
+      }
+    }
+  }else if(kit.trifecta){
+    c.strokeStyle='#d5dade';c.lineWidth=5;c.lineCap='round';c.lineJoin='round'
+    if(front){
+      print('TRIFECTA',0,8,56,226)
+      c.fillStyle='#b9c0c6'
+      for(const x of [-112,-36,40])c.fillRect(x,22,68,8)
+      c.fillStyle='#8f979f';c.beginPath();c.roundRect(-112,48,66,17,4);c.fill()
+      c.fillStyle='#e8a23c';c.beginPath();c.roundRect(66,45,17,21,4);c.fill()
+      c.fillStyle='#e9edf0';c.beginPath();c.roundRect(87,45,23,21,4);c.fill()
+      // The breaking wave and the swell under it.
+      c.stroke(new Path2D('M-8 206Q22 132 112 126Q72 152 82 190Q92 220 132 224M10 200Q42 150 88 140M30 208Q48 172 78 158'))
+      c.stroke(new Path2D('M-190 262Q-140 226 -96 250Q-60 212 -26 240Q20 268 62 238Q112 214 190 250M-190 288Q-120 254 -62 280Q0 304 62 272Q122 252 190 280M-190 312Q-110 288 -40 308Q40 326 190 304M-92 236Q-74 206 -48 218Q-36 230 -52 238'))
+    }else{
+      print('FINIS',-46,-22,48,122)
+      // A swimmer drawn in one line, rising out of the waves.
+      c.stroke(new Path2D('M-16 44a19 19 0 1 0 .1 0M-34 88Q-66 116 -58 168L-92 210M-34 88Q-4 96 8 130L60 158 104 140M-58 168Q-20 176 14 212L74 226M-26 112Q-6 142 -22 170M8 130Q18 160 2 186'))
+      c.stroke(new Path2D('M-190 246Q-140 214 -92 236Q-44 262 6 236Q70 206 120 232Q152 246 190 226M-190 274Q-120 246 -56 270Q10 292 70 262Q126 244 190 262M-190 300Q-90 278 -10 300Q80 316 190 290'))
+    }
   }else if(front){
     c.fillStyle='#fff'
     c.font='bold 21px Georgia'

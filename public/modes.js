@@ -27,6 +27,9 @@ export function readRules(){
     warm:readWarm(saved?.warm)
   }
 }
+// Characters in public/kits.js.
+export const skinCount=4
+export const validSkin=n=>Number.isInteger(n)&&n>=0&&n<skinCount
 // Names come from other players' devices, so keep them short and plain.
 export const nameLimit=14
 export function cleanName(name){

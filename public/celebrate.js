@@ -4,9 +4,9 @@ import {athlete} from './opponent.js'
 
 export const restTime=3.7,walkTime=1.15,readyTime=1
 // Shown to whoever won the point, and to whoever lost it.
-export const cheers={c:{id:'pump',name:'Fist pump'},v:{id:'roar',name:'Roar'},b:{id:'ear',name:'Louder!'},n:{id:'aegyo',name:'Aegyo'}}
+export const cheers={c:{id:'pump',name:'Fist pump'},v:{id:'roar',name:'Roar'},b:{id:'aegyo',name:'Aegyo'}}
 export const sorrows={c:{id:'throw',name:'Throw racket'},v:{id:'cry',name:'Cry'},b:{id:'shrug',name:'Shrug'}}
-export const seconds={pump:1.55,roar:1.55,ear:1.55,aegyo:2.3,slump:1.55,throw:2.4,cry:2.4,shrug:1.8}
+export const seconds={pump:1.55,roar:1.55,aegyo:2.3,slump:1.55,throw:2.4,cry:2.4,shrug:1.8}
 export const poses=Object.keys(seconds)
 export const cheerTime=Math.max(...Object.values(seconds))
 const ids=set=>Object.values(set).map(c=>c.id)

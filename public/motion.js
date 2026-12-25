@@ -83,7 +83,7 @@ export function pose(a,time){
   const mood=a.cheer&&a.cheer.t>0?a.cheer:null
   const show=mood?ease(clamp(mood.t/(mood.kind==='cry'?.42:.24)))*(1-ease(clamp((mood.t-cheerSeconds[mood.kind]+.4)/.4))):0
   const is=kind=>mood?.kind===kind?show:0
-  const pump=is('pump'),roar=is('roar'),ear=is('ear'),slump=is('slump')
+  const pump=is('pump'),roar=is('roar'),slump=is('slump')
   const aegyo=is('aegyo'),shrug=is('shrug'),cry=is('cry'),toss=is('throw')
   // Both fists rock from cheek to cheek. A sob shakes the whole back.
   const rock=mood?Math.sin(mood.t*10.5):0,sob=mood?Math.sin(mood.t*21)*cry:0
@@ -121,7 +121,7 @@ export function pose(a,time){
   const unwind=power*follow*(1-2*back)
   const hipPrep=wind*(1-ease(clamp(weight/.76)))*(remaining?0:1)
   const hipYaw=(.06-.31*cross+.41*hipPrep*(1-2*back)-.38*unwind-.51*back*reach-.38*plant+.50*open+.42*(a.cross||0)*travel-.27*push*(1-.5*open)-.18*travel-.085*driveStep-.22*kick)*(1-escape)-turn*1.98
-  const rotation=(.14-.38*cross+.98*prep*(1-2*back)-1.40*back*reach-1.04*unwind+.74*open+.39*push*(1-.6*open)-.24*travel+.10*driveStep-.32*kick-.45*pump-.35*ear+.14*rock*aegyo+.72*look)*(1-escape)-2.52*turn
+  const rotation=(.14-.38*cross+.98*prep*(1-2*back)-1.40*back*reach-1.04*unwind+.74*open+.39*push*(1-.6*open)-.24*travel+.10*driveStep-.32*kick-.45*pump+.14*rock*aegyo+.72*look)*(1-escape)-2.52*turn
   const shift=.086*prep*(1-2*back)-.068*unwind+.084*side*lunge-.105*plant+.011*a.vx-.045*swayX-.05*land-.062*kick-.036*push+.05*rock*aegyo
   const roll=(.204*reach-.145*prep-.178*unwind)*(1-.54*back)+.108*kick+.078*push-.085*travel
   const flex=.146+.064*defense+.085*speed+.07*sprint*clamp(-a.vz/5)-.09*swayZ-.05*open+.048*driveStep+.045*brake+.105*split.load+(.17-.15*back)*lunge+(.08-.05*back)*low-.22*prep+.191*power*follow+.13*pump+.17*slump-.10*roar+(.19+.02*sob)*cry+.16*slam+.17*stoop
@@ -223,9 +223,6 @@ export function pose(a,time){
     // Roar: both arms thrown up and open.
     to(hand,[lean+.40,shoulder+.36+bob,depth+.02],roar)
     to(tip,[lean+.62,shoulder+.86+bob,depth-.06],roar)
-    // Louder: hand to the ear, racket pointing at the stands.
-    to(hand,[lean+.47,shoulder+.10+bob,depth-.10],ear)
-    to(tip,[lean+.88,shoulder+.44+bob,depth-.14],ear)
     // Lost it: arms hang and the racket drops.
     to(hand,[lean+.25,shoulder-.50,depth-.16],slump)
     to(tip,[lean+.34,shoulder-.95,depth-.42],slump)
@@ -296,7 +293,6 @@ export function pose(a,time){
     const to=(target,k)=>freeHand.forEach((v,j)=>{freeHand[j]+=(target[j]-v)*k})
     to([lean-.27,shoulder+.10-.27*beat,depth-.33],pump)
     to([lean-.42,shoulder+.40+.05*Math.sin(time*13),depth+.02],roar)
-    to([lean-.17,shoulder+.19,depth-.05],ear)
     to([lean-.24,shoulder-.52,depth-.14],slump)
     to([lean-.15+.055*rock,shoulder+.19+.03*rock,depth-.23],aegyo)
     to([lean-.45,shoulder-.17+.05*Math.sin(clamp(mood.t/1.5)*Math.PI*3),depth-.27],shrug)
@@ -305,5 +301,5 @@ export function pose(a,time){
   }
   if(a.serviceSide)freeHand.splice(0,3,-.29,1.12,-.41)
   const freeElbow=hinge(left,freeHand,[-.8+.38*relaxed,-.7,.35],.308)
-  return {hip,shift,hipYaw,roll,pivot,rotation,left,right,elbow,freeHand,freeElbow,hand,tip,racket,lean,speed,lunge,side,mood:{slump,roar,ear,aegyo,cry,shrug,look,rock,sob}}
+  return {hip,shift,hipYaw,roll,pivot,rotation,left,right,elbow,freeHand,freeElbow,hand,tip,racket,lean,speed,lunge,side,mood:{slump,roar,aegyo,cry,shrug,look,rock,sob}}
 }

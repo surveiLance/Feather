@@ -1,4 +1,5 @@
 import {TeamMatch} from './teams.js'
+import {skinCount} from './modes.js'
 
 // Offline doubles. You and a bot partner share the near court against two bots.
 export class SoloDoubles{
@@ -8,13 +9,13 @@ export class SoloDoubles{
     this.score=[0,0]
     this.energy=100
     Object.assign(this,{stamina:true,beginner:false,moveAssist:false},options)
-    const others=[0,1,2].filter(i=>!skins.includes(i))
+    const others=Array.from({length:skinCount},(_,i)=>i).filter(i=>!skins.includes(i))
     // An Easy partner would lose points for a new player, so step it up.
     const partner=rules.level==='Easy'?'Normal':rules.level
     this.match=new TeamMatch([
       {id:0,skin:skins[0],racket:rackets[0]},{bot:rules.level,skin:skins[1],racket:rackets[1]},
-      {bot:partner,skin:others[0]??skins[1],racket:(rackets[0]+1)%3},
-      {bot:rules.level,skin:others[0]??skins[0],racket:(rackets[1]+1)%3}
+      {bot:partner,skin:others[0],racket:(rackets[0]+1)%3},
+      {bot:rules.level,skin:others[1],racket:(rackets[1]+1)%3}
     ],this.stamina,this.beginner)
     this.started=false
     this.sync()

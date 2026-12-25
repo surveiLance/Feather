@@ -1,4 +1,4 @@
-import {cleanName} from './modes.js'
+import {cleanName,validSkin} from './modes.js'
 // The simulation consumes default action keys. Map physical keys only at the UI boundary.
 export const actions={j:'Drop',k:'Drive',l:'Smash',i:'Clear',w:'Forward / deep',a:'Left',s:'Back / short',d:'Right',' ':'Jump'}
 export const defaults=()=>Object.fromEntries(Object.keys(actions).map(k=>[k,k]))
@@ -40,7 +40,7 @@ export function readPreferences(){
     for(const key of Object.keys(aidDefaults)){
       if(typeof aids?.[key]==='boolean')result.aids[key]=aids[key]
     }
-    if(Array.isArray(skins)&&skins.length===2&&skins.every(n=>[0,1,2].includes(n)))result.skins=skins
+    if(Array.isArray(skins)&&skins.length===2&&skins.every(validSkin))result.skins=skins
     if(Array.isArray(rackets)&&rackets.length===2&&rackets.every(n=>[0,1,2].includes(n)))result.rackets=rackets
     if(bindings&&Object.keys(actions).every(a=>allowed(bindings[a]))&&new Set(Object.values(bindings)).size===Object.keys(actions).length)
       result.bindings=Object.fromEntries(Object.keys(actions).map(a=>[a,bindings[a]]))
