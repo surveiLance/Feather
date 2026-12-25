@@ -1,11 +1,11 @@
 // A knock-up with a partner who plays your shot back to you.
 // Each drill names your shot and the reply that sets it up again.
 export const warmups={
-  clear:{name:'Clears',shot:0,feed:'Clear',you:4.7,bot:4.7,tip:'Clear to clear. Send it high and deep.'},
-  drive:{name:'Drives',shot:1,feed:'Drive',you:4.2,bot:4,tip:'Drive to drive. Keep it flat and fast.'},
-  net:{name:'Net',shot:2,feed:'Net shot',you:1.85,bot:1.75,tip:'Net to net. Keep it soft and low.'},
-  smash:{name:'Smashes',shot:3,feed:'High lift',you:4.5,bot:4.3,tip:'Your partner sends it high to the back. Smash it.'},
-  defend:{name:'Defence',shot:0,feed:'Smash',you:4,bot:4.4,tip:'Your partner smashes. Lift it back up.'}
+  clear:{name:'Clears',shot:0,feed:'Clear',you:4.7,bot:4.7,ask:'Clear',tip:'Clear to clear. Send it high and deep.'},
+  drive:{name:'Drives',shot:1,feed:'Drive',you:4.2,bot:4,ask:'Drive',tip:'Drive to drive. Keep it flat and fast.'},
+  net:{name:'Net',shot:2,feed:'Net shot',you:1.85,bot:1.75,ask:'Net shot',tip:'Net to net. Keep it soft and low.'},
+  smash:{name:'Smashes',shot:3,feed:'High lift',you:4.5,bot:4.3,ask:'Smash',tip:'Your partner sends it high to the back. Smash it.'},
+  defend:{name:'Defence',shot:0,feed:'Smash',you:4,bot:4.4,ask:'Lift',tip:'Your partner smashes. Lift it back up.'}
 }
 export const repChoices=[5,10,20]
 export const warmDefaults={list:Object.keys(warmups),reps:5,mixed:false}
@@ -29,6 +29,12 @@ export class Routine{
     if(this.mixed)this.shuffle()
   }
   get drill(){return warmups[this.id]}
+  // The drill that follows this one, or null when the order is random.
+  get next(){
+    if(this.mixed)return null
+    const at=this.list.indexOf(this.id)
+    return [...this.list.slice(at+1),...this.list.slice(0,Math.max(0,at))].find(d=>this.counts[d]<this.reps)||null
+  }
   // The shuttle in the air still belongs to the drill it was fed for.
   get shot(){return warmups[this.live||this.id].shot}
   feed(){this.live=this.id;return this.drill}

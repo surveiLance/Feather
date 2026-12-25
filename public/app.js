@@ -14,7 +14,7 @@ import {Practice,keys,aimKeys} from './practice.js'
 import {SoloDoubles} from './doubles.js'
 import {castGame,castPicker} from './cast.js'
 import {results} from './results.js'
-import {names,scoreboard,suggest} from './scoreboard.js'
+import {names,scoreboard,suggest,chance} from './scoreboard.js'
 import {cheers,sorrows} from './celebrate.js'
 import {warmups,repChoices,readWarm} from './warmup.js'
 const $=id=>document.getElementById(id)
@@ -103,7 +103,7 @@ const drillButtons=Object.fromEntries([...Object.entries(warmups).map(([id,d])=>
 }))
 function drillBar(){
   const warm=!coach.active&&game.warm
-  $('drillBar').hidden=!warm
+  $('drillPanel').hidden=!warm
   document.body.classList.toggle('warming',!!warm)
   if(!warm)return
   for(const [id,b] of Object.entries(drillButtons)){
@@ -114,7 +114,23 @@ function drillBar(){
     if(note.textContent!==text)note.textContent=text
     b.classList.toggle('done',n>=warm.reps)
     if(b.ariaPressed!==String(active))b.setAttribute('aria-pressed',active)
+    b.classList.toggle('live',warm.mixed&&warm.id===id)
   }
+  // The one thing to do right now, in big letters.
+  const live=warmups[warm.live||warm.id],id=warm.live||warm.id
+  const [tag,name,how,dots,next]=$('drillNow').children
+  const put=(e,text)=>{if(e.textContent!==text)e.textContent=text}
+  const n=Math.min(warm.reps,warm.counts[id])
+  put(tag,warm.mixed?(warm.done?'All done · Mixed':'Mixed · Do this now'):'Do this now')
+  put(name,live.ask)
+  put(how.firstChild,keyLabel(Object.keys(keys).find(k=>keys[k]===live.shot)))
+  how.firstChild.hidden=touchEnabled()
+  put(how.lastChild,live.tip.split('. ').at(-1).replace(/\.$/,''))
+  if(dots.childElementCount!==warm.reps)dots.replaceChildren(...Array.from({length:warm.reps},()=>document.createElement('s')))
+  for(const [i,dot] of [...dots.children].entries())dot.classList.toggle('on',i<n)
+  dots.hidden=warm.mixed
+  const after=warm.next
+  put(next,warm.mixed?'Random order':after?n+' of '+warm.reps+' · Then '+warmups[after].name:n+' of '+warm.reps+' · Then mixed')
 }
 const showCast=castPicker(()=>showPick())
 function showPick(){
@@ -531,6 +547,8 @@ function hud(){
     hint=shot===null?'Pick a shot, then a side':
       (game.netOnly&&shot===2?'Net':shots[shot].name)+' · '+['← Left','Center','Right →'][aim.x+1]
   }else if(game.beginner&&ready&&!over)hint='Tap a shot · Aim defaults to center'
+  if(chance(game)&&shot===null)hint=touchEnabled()?'Tap Smash, or swipe it up for a jump smash':
+    keyLabel('l')+' to smash it  ·  '+keyLabel(' ')+' as well for a jump smash'
   if(game.teamGame){
     label('counter','Us  '+game.score[0]+'   –   '+game.score[1]+'  Them')
     // Say who it is when they have a name.

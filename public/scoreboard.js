@@ -22,14 +22,18 @@ export function reason(game){
   const [us,them]=names(game)
   const loser=game.server?us:them
   const feedback=game.feedback||''
+  if(game.smashed)return (game.server?them:us)+' put it away'
   if(feedback.includes(' · Time'))return loser+' took too long to serve'
   if(feedback.includes(' serve'))return loser+' missed the serve'
   if(feedback.includes('Net'))return loser+' hit the net'
   if(feedback.includes('Out'))return loser+' hit it out'
   return game.server?'It landed on your side':'It landed on their side'
 }
+// The other side left one up, and it is yours to finish.
+export const chance=game=>!!game.loose&&game.phase==='incoming'&&!game.fault&&!game.netOnly&&!game.warm&&!game.trainer&&!game.tutorial&&(game.energy??100)>8
 // Offer one sensible reply for a new player.
 export function suggest(game){
+  if(chance(game)&&game.shot===null)return 3
   if(game.warm)return game.phase==='incoming'&&game.shot===null?game.warm.shot:null
   if(!game.beginner||game.phase!=='incoming'||game.fault||game.shot!==null)return null
   if(game.netOnly)return 2
@@ -57,6 +61,10 @@ export function scoreboard(game){
     if(phase==='rest'){
       title=game.server?(['Friend','Other team'].includes(labels[1])?'Their point':labels[1]+(/ & |^Bots$/.test(labels[1])?' score':' scores')):'Your point!'
       detail=reason(game)
+      if(game.smashed&&!game.server)title='Kill! Your point'
+    }else if(chance(game)){
+      title='Loose!'
+      detail=game.partner?.bot&&game.partnerClaim?'Your partner has it':'Smash it'
     }else if(game.toss&&!game.countdown){
       const shown=game.toss.t>=pointAt
       title=shown?servesFirst(game):'Who serves first?'

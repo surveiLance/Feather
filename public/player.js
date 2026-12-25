@@ -110,9 +110,29 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     const toe=mix([x+.182*Math.sin(yaw),.041+lift-.20*lift,z-.182*Math.cos(yaw)],[ankle[0]+i*.03,.05,.45],kneel)
     // From the front the thighs hide the shoes of someone kneeling.
     if(front&&kneel>.6)return
-    bone(heel,toe,.06,.054,shoes)
-    if(kneel<.5)line([[x,.018+lift,z+.04],[toe[0],toe[1]-.03,toe[2]]],.022,'#c1c8cd')
-    line([heel,mix(toe,heel,.39)],.038,trim)
+    if(front||kneel>.5){
+      bone(heel,toe,.06,.054,shoes)
+      if(kneel<.5){
+        line([[x,.018+lift,z+.04],[toe[0],toe[1]-.03,toe[2]]],.022,'#c1c8cd')
+        // Laces across the tongue, with a coloured heel behind them.
+        line([heel,mix(heel,toe,.2)],.05,trim)
+        for(const k of [.38,.54,.7]){
+          const [lx,ly,lz]=mix(heel,toe,k)
+          line([[lx-.026,ly+.012,lz],[lx+.026,ly+.012,lz]],.009,'#8fa3b3')
+        }
+      }
+      return
+    }
+    // From behind: the toe points away, so the heel cup is what you see.
+    const back=(dx,y)=>[x+dx,y+lift,z+.03]
+    bone([toe[0],toe[1]+.004,toe[2]],mix(toe,heel,.6),.046,.054,shoes)
+    line([[toe[0],toe[1]-.034,toe[2]],back(0,.02)],.02,'#33475a')
+    bone(back(0,.098),back(0,.044),.046,.055,['#a9bccb','#fff','#fff','#b7c8d5'])
+    // Rubber sole, coloured heel tab and the dark opening for the sock.
+    line([back(-.04,.012),back(.04,.012)],.026,'#33475a')
+    line([back(-.042,.032),back(.042,.032)],.014,'#dfe7ed')
+    line([back(0,.108),back(0,.068)],.03,trim)
+    line([back(-.026,.128),back(.026,.128)],.012,'#7d93a5')
     })
   }
   solid(()=>bone([shift-.075,hip,0],[shift+.075,hip,0],kit.pants?.086:.104,kit.pants?.086:.104,shorts))

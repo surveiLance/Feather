@@ -619,22 +619,45 @@ body:not(.touch) #hint:not(:empty){background:#061927c9;border-radius:9px;paddin
 #warmList [aria-pressed=true] i{background:var(--lime);color:var(--ink);font-weight:700}
 .warmRow{display:grid;grid-template-columns:3fr 2fr;gap:8px}
 .warmRow button{padding:0 6px;font-size:14px}
-#drillBar{position:absolute;right:18px;top:50%;transform:translateY(-50%);width:116px;display:grid;gap:3px;padding:5px;border-radius:12px;background:#061525d9;border:1px solid #9cbbd433}
-#drillBar[hidden]{display:none}
-#drillBar button{display:flex;justify-content:space-between;align-items:center;gap:6px;height:32px;padding:0 9px;border:1px solid transparent}
-#drillBar b{font-size:14px}
-#drillBar small{font-size:12px;color:#a9c1d0;white-space:nowrap}
+#drillPanel{position:absolute;right:18px;top:52%;transform:translateY(-50%);width:204px;padding:14px 10px 10px;border-radius:16px;background:#061525f2;border:1px solid #9cbbd44d}
+#drillPanel[hidden]{display:none}
+#drillNow{display:grid;gap:5px;padding:0 6px 12px}
+#drillNow>small{font-size:12px;color:#a9c1d0}
+#drillNow>b{font:38px/1 Sport;text-transform:uppercase;color:var(--lime)}
+#drillNow p{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;line-height:1.25;color:white}
+#drillNow kbd{flex:none;min-width:26px;height:26px;padding:0 6px;display:grid;place-items:center;box-sizing:border-box;border-radius:6px;background:white;color:var(--ink);border:0;font-size:14px;font-weight:700}
+#drillNow>i{display:flex;gap:3px;margin-top:4px}
+#drillNow>i[hidden]{display:none}
+#drillNow s{flex:1;height:8px;border-radius:4px;background:#2a475c}
+#drillNow s.on{background:var(--lime)}
+#drillNow>em{font-style:normal;font-size:13px;color:#c4d8e6}
+#drillBar{display:grid;gap:3px;padding-top:8px;border-top:1px solid #9cbbd433}
+#drillBar button{display:flex;justify-content:space-between;align-items:center;gap:6px;height:36px;padding:0 10px;border:1px solid transparent}
+#drillBar b{font-size:15px}
+#drillBar small{font-size:13px;color:#a9c1d0;white-space:nowrap}
 #drillBar .done small{color:var(--lime)}
 #drillBar [aria-pressed=true]{background:var(--lime);color:var(--ink)}
 #drillBar [aria-pressed=true] small{color:#24421c}
-body:has(#welcome[open])>#drillBar{display:none}
+#drillBar .live{border-color:var(--lime)}
+body:has(#welcome[open])>#drillPanel{display:none}
 @media(max-width:850px),(max-height:630px){
-  #drillBar{right:max(8px,env(safe-area-inset-right));width:88px;padding:3px;gap:1px}
+  #drillPanel{right:max(8px,env(safe-area-inset-right));width:150px;padding:8px 6px 6px}
+  #drillNow{gap:3px;padding:0 4px 7px}#drillNow>b{font-size:26px}#drillNow p{font-size:12px}#drillNow>em{font-size:11px}
+  #drillBar{gap:1px;padding-top:4px}
   #drillBar button{height:25px;padding:0 7px}
   #drillBar b{font-size:12px}#drillBar small{font-size:10px}
 }
 /* Two short columns above the shot buttons on phones. */
-.touch #drillBar{top:calc(50px + env(safe-area-inset-top));transform:none;width:178px;grid-template-columns:1fr 1fr}
+.touch #drillPanel{top:calc(50px + env(safe-area-inset-top));transform:none;width:264px;padding:6px}
+.touch #drillBar{grid-template-columns:repeat(3,1fr)}
+.touch #drillBar button{padding:0 6px;gap:3px}
+.touch #drillNow{grid-template-columns:auto 1fr;align-items:center;column-gap:8px;row-gap:4px;padding:0 4px 5px}
+.touch #drillNow>:is(small,em){display:none}
+.touch #drillNow>b{font-size:23px;white-space:nowrap}
+.touch #drillNow p{justify-self:end;text-align:right}
+.touch #drillNow>i{grid-column:1/-1;margin:0}
+.touch #drillNow s{height:6px}
+#drillNow kbd[hidden]{display:none}
 .touch.warming #counter{display:none}
 .warming #hint{font-size:17px}
 .touch.warming #hint{font-size:13px}

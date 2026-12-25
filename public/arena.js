@@ -1,3 +1,4 @@
+import {chance} from './scoreboard.js'
 import {preferences,aidDefaults} from './controls.js'
 import {kitReady} from './kits.js'
 import {faceCourt} from './opponent.js'
@@ -202,8 +203,8 @@ export function draw(c,game){
   for(const r of near)if(p.z>=r.player.z)player(c,project,{...r.player,mate:beside(near,r)},clock,false,r.skin,false,r.racket)
   if(trail.length>1){
     const path=trail.map(t=>project(t.x,t.y,t.z))
-    const g=gradient(c.createLinearGradient(...path[0],x,y),'#fffffa00','#fffffaca')
-    line(c,path,g,scale*.003)
+    const g=gradient(c.createLinearGradient(...path[0],x,y),chance(game)?'#ff9a3c00':'#fffffa00',chance(game)?'#ffb13c':'#fffffaca')
+    line(c,path,g,scale*(chance(game)?.007:.003))
   }
   if(p.lying)drawLying(c,project,p,scale)
   else{

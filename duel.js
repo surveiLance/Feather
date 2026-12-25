@@ -173,10 +173,12 @@ export class Duel{
     if(r.phase==='rest')this.point(i,r)
   }
   point(i,r){
+    this.smashed=!r.fault&&!r.p.net&&!outside(r.p)&&this.games[1-i].player.stroke===3
     this.award(r.fault||pointWinner(true,r.p)===0?i:1-i,
       r.fault?' · '+r.fault+' serve':r.p.net?' · Net':outside(r.p)?' · Out':'')
   }
   award(winner,reason){
+    if(reason)this.smashed=false
     this.server=winner
     this.over=scorePoint(this.score,this.server,this.target)
     for(const [j,g] of this.games.entries()){
@@ -232,7 +234,7 @@ export class Duel{
       phase:g.phase,p:this.skew.apply(g.p),trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
       stamina:g.stamina,beginner:g.beginner,landing:g.phase==='incoming'?g.path.at(-1):undefined,
       spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,serviceKey:g.serviceKey,charge:g.charge,fault:g.fault,energy:g.energy,
-      shot:g.shot,aim:g.aim,guide:g.guide,locked:g.locked,moving:g.moving,putaway:g.putaway,
+      shot:g.shot,aim:g.aim,guide:g.guide,locked:g.locked,moving:g.moving,putaway:g.putaway,loose:g.loose,smashed:this.smashed,
       serveLeft:this.games[this.server].serveLeft,
       stroke:g.stroke,lastShot:g.lastShot,feedback:g.feedback,speed:g.speed,
       score:[this.score[i],this.score[1-i]],server:Number(this.server!==i),

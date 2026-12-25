@@ -12,9 +12,9 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const full=a=>({...a,level:undefined,sway:a.sway&&{x:a.sway.x,z:a.sway.z,stride:a.sway.stride},feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
 export const difficulties={
-  Easy:{delay:.29,speed:3.8,attack:0,spread:.6},
-  Normal:{delay:.18,speed:4.9,attack:.32,spread:.82},
-  Hard:{delay:.095,speed:5.6,attack:.62,spread:1}
+  Easy:{delay:.29,speed:3.8,attack:.3,spread:.6,punish:.4,steady:1.25},
+  Normal:{delay:.18,speed:4.9,attack:.62,spread:.82,punish:.8,steady:1},
+  Hard:{delay:.095,speed:5.6,attack:.86,spread:1,punish:.96,steady:.75}
 }
 
 // Seats 0 and 2 play together, as do 1 and 3. Each seat simulates movement
@@ -190,7 +190,9 @@ export class TeamMatch{
     }
     const cost=i=>{
       const g=this.games[i]
-      return distance(g.player,g.guide)+(g.cpu?.delay||.1)*2
+      // A bot leaves the fun of a loose one to a player who can reach it.
+      const yours=g.loose&&g.cpu&&this.games[i^2]&&!this.games[i^2].cpu
+      return distance(g.player,g.guide)+(g.cpu?.delay||.1)*2+(yours?1.1:0)
     }
     this.eligible.sort((a,b)=>cost(a)-cost(b))
     this.claim=this.eligible[0]
@@ -208,7 +210,7 @@ export class TeamMatch{
     const high=!g.player.receiving&&g.spot.y>1.9
     const roll=Math.random()
     const pressure=clamp((this.shots-6)/20,0,1)
-    const aggressive=g.cpu.attack>0&&high&&g.energy>35&&roll<g.cpu.attack+pressure*.23
+    const aggressive=g.loose?g.energy>12&&roll<g.cpu.punish:g.cpu.attack>0&&high&&g.energy>24&&roll<g.cpu.attack+pressure*.23
     const shot=aggressive?'l':roll>.66||pressure>.5&&high&&roll<.24?'j':'i'
     const rivals=this.teams[1-this.claim%2].map(i=>this.games[i].player)
     const space=side=>Math.min(...rivals.map(a=>Math.hypot(a.x+side*2.3,a.z-(shot==='j'?1.5:5.6))))
@@ -255,6 +257,7 @@ export class TeamMatch{
     }
   }
   point(winner,reason){
+    this.smashed=!reason&&this.games[this.hitter]?.player.stroke===3
     const serving=this.server%2
     this.over=scorePoint(this.score,winner,this.target)
     // Only a pair that wins on its own serve changes service courts.
@@ -412,7 +415,7 @@ export class TeamMatch{
       phase:g.phase,p:i?g.p:this.skew.apply(g.p),trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
       stamina:g.stamina,beginner:g.beginner,landing:g.phase==='incoming'||g.phase==='cover'?g.path.at(-1):undefined,
       spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,serviceKey:g.serviceKey,charge:g.charge,fault:g.fault,energy:g.energy,
-      shot:g.shot,aim:g.aim,guide:g.guide,locked:g.locked,moving:g.moving,putaway:g.putaway,
+      shot:g.shot,aim:g.aim,guide:g.guide,locked:g.locked,moving:g.moving,putaway:g.putaway,loose:g.loose,smashed:this.smashed,
       serveLeft:this.games[server].serveLeft,
       stroke:g.stroke,lastShot:g.lastShot,feedback:g.feedback,speed:g.speed,
       score:[this.score[side],this.score[1-side]],server:Number(server%2!==side),

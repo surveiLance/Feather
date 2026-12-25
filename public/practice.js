@@ -92,6 +92,25 @@ export function mishitRisk(energy,shot,quality,wide,jump){
   const tired=clamp(1-energy/fatigueLimit,0,1)
   return tired*[.82,1,.74,1.12][shot]*(.05+.11*(1-quality)+(wide?.045:0)+(jump?.03:0))
 }
+// How likely a reply is to pop up short and high, where it can be smashed.
+// Fast smashes and rushed or stretched contact cause it. A well-timed block
+// against an ordinary smash almost always stays tight.
+export function looseRisk(quality,speed=0,steady=1){
+  const pressure=Math.max(0,speed-130)/160
+  return clamp((pressure+(speed?.62:.5)-quality*1)*(speed?1.05:1.3),0,.8)*steady
+}
+function floater(start,x){
+  const depth=2.25+Math.random()*1.05
+  let rise=Math.sqrt(19.62*Math.max(.8,3.35+Math.random()*.4-start.y))+.7
+  let path=plan({rise},x,-depth*Math.sign(start.z),1,start)
+  while(path.at(-1).net&&rise<14)path=plan({rise:rise+=.6},x,-depth*Math.sign(start.z),1,start)
+  return paced(path,1.06)
+}
+// A short, high shuttle that the receiving side can hit down on.
+export function attackable(path){
+  const end=path.at(-1)
+  return !end.net&&end.z>.6&&end.z<=3.75&&path.some(f=>f.z>.4&&f.z<3.4&&f.y>=2.15&&f.vy<0)
+}
 function mishit(path,shot,side,roll){
   const {x,y,z,vx,vy,vz}=path[0]
   const strength=.8+.4*roll
@@ -211,6 +230,7 @@ export class Practice{
     }
   }
   award(winner,reason){
+    if(reason)this.smashed=false
     this.server=winner
     const won=scorePoint(this.score,winner)
     this.feedback=(winner?'Bot':'You')+(won?' won the game':' · Point')+reason
@@ -362,7 +382,7 @@ export class Practice{
         }
       }
     }
-    let attack=!opening&&this.rally&&from.y>2.09&&(this.lastShot==='Clear'||this.lastShot==='Lift')&&this.hits%2===1
+    let attack=!opening&&this.rally&&from.y>2.09&&(this.lastShot==='Clear'||this.lastShot==='Lift')&&(this.hunt??this.hits%2===1)
     if(attack){
       targetX=this.player.x+(this.player.x< -1.25?.8:-.8)
       targetX=clamp(targetX,-2.22,2.22)
@@ -370,10 +390,24 @@ export class Practice{
       rise=-2.45
       pace=1.12
     }
-    let short=targetZ<3&&!opening&&this.rally
+    // Good attacks force a mistake. So does a tight net shot, less often.
+    const steady=this.level===levels.Easy?1.25:this.level===levels.Hard?.65:1
+    const struggle=opening||!this.rally||this.trainer||this.warm||this.tutorial?0:
+      this.lastShot==='Smash'||this.lastShot==='Net kill'?(.2+Math.max(0,this.speed-130)/160)*steady:
+      from.y<.95&&this.quality>.8&&(this.lastShot==='Drop'||this.lastShot==='Block')?.2*steady:0
+    const loose=struggle>0&&Math.random()<struggle
+    // The bot takes the same chance when you leave one up.
+    const gift=!opening&&this.rally&&!this.warm&&!this.trainer&&this.gift&&from.y>1.95
+    if(gift){
+      attack=true
+      targetX=clamp((this.player.x>0?-1:1)*(this.level===levels.Easy?.7:1.7),-2.2,2.2)
+      targetZ=4.7;rise=-2.6;pace=1.24
+    }
+    if(loose)attack=false
+    let short=targetZ<3&&!opening&&this.rally&&!gift
     if(!opening&&this.rally&&this.level===levels.Easy){
       if(short){targetX*=.66;targetZ=1.93}
-      else if((!attack&&this.hits%2===0)||(attack&&this.hits%4===3)){
+      else if(!gift&&((!attack&&this.hits%2===0)||(attack&&this.hunt===undefined&&this.hits%4===3))){
         attack=false
         targetX=.32
         targetZ=4.78
@@ -421,19 +455,28 @@ export class Practice{
       rise=8.6
       pace=1.03
     }
+    if(loose){
+      path=floater(start,clamp(targetX*.5,-1.3,1.3))
+      short=false;rise=9
+      pace=1
+    }
     bot.stroke=attack?3:short?2:rise<6?1:0
     this.player.receiving=attack||short||rise<5.5
     recordImpact(bot,this.clock)
     this.sound('hit',bot.stroke===2?.31:.75,true,bot.stroke,from.x,from.y)
-    if(this.rally||this.trainer)pace*=this.level.pace*(short?.86:1)
+    if(loose)pace=1
+    else if(this.rally||this.trainer)pace*=this.level.pace*(short?.86:1)
     if(attack)pace*=crossPace(start.x,targetX)
-    this.path=paced(path,pace)
+    this.path=loose?path:paced(path,pace)
     this.p=this.path[0]
     this.tick=0
     this.shot=null
     this.findGuide()
   }
   findGuide(){
+    // Stand up to a loose one like any overhead, whatever stroke sent it.
+    this.loose=!this.fault&&!this.warm&&attackable(this.path)
+    if(this.loose)this.player.receiving=false
     this.aim={x:0,z:0}
     this.smashIncoming=this.player.receiving&&this.bot.stroke===3
     this.defenseAssist=0
@@ -789,7 +832,12 @@ export class Practice{
           this.rested=0
         }
         this.quality=q
-        this.path=returnShot(this.p,this.shot,target,q,a.receiving,error,putaway&&(this.cpu?.3:.4))
+        const incoming=this.path[0]
+        const force=this.smashIncoming?Math.hypot(incoming.vx,incoming.vy,incoming.vz)*3.6:0
+        const pops=!error&&!this.warm&&!this.trainer&&!this.tutorial&&(this.duel||this.rally)&&
+          (this.shot===2||this.shot===0&&this.smashIncoming)&&
+          Math.random()<looseRisk(q,force,this.cpu?.steady??1)
+        this.path=pops?floater({x:this.p.x,y:this.p.y,z:this.p.z},clamp(target.x*.45,-1.3,1.3)):returnShot(this.p,this.shot,target,q,a.receiving,error,putaway&&(this.cpu?.3:.4))
         this.tick=0
         this.phase='outgoing'
         this.p=this.path[0]
@@ -799,9 +847,14 @@ export class Practice{
         this.sound('hit',Math.min(1,.16+this.speed/170),false,this.shot,this.p.x,this.p.y,a.jumpedAtHit)
         this.bot.split=0
         const landed=this.path.at(-1)
+        this.gift=pops
         this.warm?.hit(this.shot,!landed.net&&!outside(landed))
+        // Give a bot something high and it often goes for the smash.
+        const easy=this.level===levels.Easy
+        this.hunt=pops||this.shot===0&&(this.hits%(easy?4:2)===1||
+          !this.tutorial&&Math.random()<(easy?.3:this.level===levels.Hard?.75:.5))
         if(this.rally&&!outside(this.path.at(-1),this.doubles)){
-          this.goal=intercept(this.path,this.bot,this.warm?this.warm.drill.feed==='Smash':this.shot===0&&this.hits%2===1)
+          this.goal=intercept(this.path,this.bot,this.warm?this.warm.drill.feed==='Smash':this.hunt)
           if(this.goal&&this.shot===3&&!this.warm){
             // A late, low interception is less viable against a steep
             // smash. Reward pace and placements away from the defender.
@@ -814,13 +867,14 @@ export class Practice{
             if(this.goal.point.y<.44+pressure*(floor+stretch-.44)+fatigue+close)this.goal=null
           }
         }
-        this.feedback=error?'Tired · Mishit':q>.84?'Clean':q>.61?'Good':q>.36?'Off balance':'Stretched'
+        this.feedback=error?'Tired · Mishit':pops?'Loose':q>.84?'Clean':q>.61?'Good':q>.36?'Off balance':'Stretched'
         this.lastShot=this.shot===3&&this.p.z<1.35&&this.p.y>1.61?'Net kill':a.receiving&&this.shot===2?'Block':a.receiving&&this.shot===0?'Lift':shots[this.shot].name
         this.shot=null
         return
       }
     }
     if(!this.p.y){
+      this.smashed=!this.p.net&&!outside(this.p,this.doubles)&&(this.phase==='incoming'?this.bot:this.player).stroke===3
       if(this.phase==='incoming'){
         this.stroke=''
         this.feedback=this.shot===null?'No shot':'Out of reach'
