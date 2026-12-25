@@ -581,8 +581,11 @@ export class Practice{
     if(airborne&&!a.jump)this.sound('brake',1,false,0,a.x)
     advanceFeet(a,dt)
     if(a.feet.some(f=>f.planted)){
+      // Louder when running, heaviest when stopping or changing direction.
+      const pace=Math.hypot(a.vx,a.vz),brake=a.brakeLoad||0
       if(a.swing&&a.duration-a.swing<.24)this.sound('step',.6,false,0,a.x)
-      else if(Math.hypot(a.vx,a.vz)>1.6)this.sound('step',.39,false,0,a.x)
+      else if(brake>.42&&pace>.9)this.sound('brake',Math.min(1,.45+.5*brake),false,0,a.x)
+      else if(pace>1.6)this.sound('step',.24+.05*pace,false,0,a.x)
     }
     if(a.swing>0&&a.swing<.245)a.turn*=.925
     if(!a.swing){
@@ -622,7 +625,11 @@ export class Practice{
     if(!this.duel)track(this.bot,this.goal,this.tick+1,this.phase==='ready'||this.phase==='rest',
       this.phase==='rest'?{in:this.wait,point:{x:-origin.x,y:origin.y,z:-origin.z}}:null)
     if(this.goal&&this.goal.i-this.tick===10)this.player.split=-9*dt
-    if(!this.duel&&this.bot.split>=.092&&this.bot.split<.092+dt)this.sound('step',.66,true,0,-this.bot.x)
+    if(!this.duel){
+      const {bot}=this
+      if(bot.split>=.092&&bot.split<.092+dt)this.sound('step',.66,true,0,-bot.x)
+      else if(bot.feet?.some(f=>f.planted)&&Math.hypot(bot.vx,bot.vz)>1.9)this.sound('step',.36,true,0,-bot.x)
+    }
     if(this.phase==='ready')return
     if(this.phase==='rest'){
       if((this.wait-=dt)<=0&&Math.hypot(this.bot.x+.5,this.bot.z-5.1)<.1){

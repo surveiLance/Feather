@@ -1,3 +1,4 @@
+import {readSound} from './crowd.js'
 // The simulation consumes default action keys. Map physical keys only at the UI boundary.
 export const actions={j:'Drop',k:'Drive',l:'Smash',i:'Clear',w:'Forward / deep',a:'Left',s:'Back / short',d:'Right',' ':'Jump'}
 export const defaults=()=>Object.fromEntries(Object.keys(actions).map(k=>[k,k]))
@@ -20,9 +21,10 @@ export const touchRanges={size:[80,125],opacity:[35,100],inset:[4,64],lift:[0,70
 // New players start with Beginner controls. Returning players keep theirs.
 const saved=()=>{try{return localStorage.getItem('feather.prefs')}catch{return null}}
 export function readPreferences(){
-  const result={beginner:!saved(),bindings:defaults(),skins:[1,2],aids:{...aidDefaults},touch:{...touchDefaults}}
+  const result={beginner:!saved(),bindings:defaults(),skins:[1,2],aids:{...aidDefaults},touch:{...touchDefaults},sound:readSound()}
   try{
-    const {bindings,skins,aids,touch,beginner}=JSON.parse(localStorage.getItem('feather.prefs')||'{}')
+    const {bindings,skins,aids,touch,beginner,sound}=JSON.parse(localStorage.getItem('feather.prefs')||'{}')
+    result.sound=readSound(sound)
     if(typeof beginner==='boolean')result.beginner=beginner
     if(['auto','on','off'].includes(touch?.mode))result.touch.mode=touch.mode
     if(typeof touch?.assist==='boolean')result.touch.assist=touch.assist

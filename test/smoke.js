@@ -46,7 +46,11 @@ try{
    window.inspectOnly=false
    return window.cues.slice(start)
  })
- assert.deepEqual(pairs,[81,69,124,114,118,153,76,236])
+ // Clears share the smash takes. Tone, not the recording, separates them.
+ const kind=ms=>({81:'net',69:'net',124:'medium',114:'medium',153:'full',118:'full',76:'defend',236:'jump'})[ms]
+ assert.deepEqual(pairs.map(kind),['net','net','medium','full','full','full','defend','jump'])
+ assert.notEqual(pairs[0],pairs[1])
+ assert.notEqual(pairs[4],pairs[5])
  await page.keyboard.press('m')
  const mutedCount=await page.evaluate(()=>window.cues.length)
  assert.match(await page.locator('#sound').getAttribute('title'),/Enable/)

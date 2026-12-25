@@ -122,10 +122,17 @@
 </dialog>
 <dialog id="settings" aria-labelledby="title">
 <div class="row"><h1 id="title">COURT SETUP</h1><button id="close" aria-label="Cancel changes" title="Cancel changes (Esc)">×</button></div>
-<div class="switch"><button id="gameTab" aria-controls="rules">Game</button><button id="playersTab" aria-controls="players">Players</button><button id="controlsTab" aria-controls="controls">Controls</button><button id="aidsTab" aria-controls="aids">Assists</button></div>
+<div class="switch"><button id="gameTab" aria-controls="rules">Game</button><button id="playersTab" aria-controls="players">Players</button><button id="controlsTab" aria-controls="controls">Controls</button><button id="aidsTab" aria-controls="aids">Assists</button><button id="soundTab" aria-controls="soundPanel">Sound</button></div>
 <div id="aids" hidden>
   <div class="row"><span>Gameplay &amp; court guides</span><button id="resetAids">Restore defaults</button></div>
   <div id="switches"></div>
+</div>
+<div id="soundPanel" hidden>
+  <div id="mixer"></div>
+  <div class="row"><span>Crowd energy</span><div class="playStyle" id="crowdEnergy" role="group" aria-label="Crowd energy"></div></div>
+  <div id="crowdSwitches" class="switchList"></div>
+  <div class="eyebrow">HEAR IT</div>
+  <div id="soundTests" class="options"></div>
 </div>
 <div id="rules" hidden>
   <div class="eyebrow">PLAY MODE</div>
