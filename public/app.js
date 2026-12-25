@@ -6,7 +6,8 @@ import {kits,kitReady} from './kits.js'
 import {modes,levels,drills,about,levelNotes} from './modes.js'
 import {actionFor,keyLabel,preferences} from './controls.js'
 import {drawPortrait,playStyle,openSettings,settings,setupKey,rules,saveRules} from './setup.js'
-import {unlock,sound,mute,setSound} from './court-audio.js'
+import {unlock,sound as courtSound,mute,shout} from './court-audio.js'
+import {smashShout} from './crowd.js'
 import {shots,dt,fatigueLimit,smashLimit} from './physics.js'
 import {ready,resize,draw} from './arena.js'
 import {Practice,keys,aimKeys} from './practice.js'
@@ -17,6 +18,18 @@ import {warmups,repChoices,readWarm} from './warmup.js'
 const $=id=>document.getElementById(id)
 const court=$('arena'),ctx=court.getContext('2d')
 applyTouch()
+// The stand shouts on smashes in real rallies. Lessons and warm-ups stay quiet.
+let rallyHits=0,lastHit=0
+function sound(...args){
+  courtSound(...args)
+  const [kind,power=1,,stroke=0]=args
+  if(kind!=='hit')return
+  const now=performance.now()
+  if(now-lastHit>3000)rallyHits=0
+  lastHit=now
+  rallyHits++
+  if(!coach.active&&!game?.warm&&!game?.trainer)shout(smashShout(stroke,power,rallyHits))
+}
 $('full').hidden=false
 const speeds=[.85,1,1.15,.5,.7]
 const input=new Set()

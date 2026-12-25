@@ -22,11 +22,17 @@ try{
   await page.click('#soundTab')
   const heard=()=>page.evaluate(()=>window.cues.splice(0))
   await page.waitForTimeout(400)
+  await page.click('#soundTests button:nth-child(1)')
+  await page.waitForFunction(()=>document.documentElement.dataset.crowd)
   for(const [n,lengths] of [[1,[210,220]],[2,[240,230]],[3,[300]],[4,[95,90]],[5,[75,80]]]){
     await heard()
     await page.click('#soundTests button:nth-child('+n+')')
     assert.ok((await heard()).some(ms=>lengths.includes(ms)),'preview '+n)
   }
+  // Shouts last over a second. No other sound does.
+  await heard()
+  await page.click('#soundTests button:nth-child(7)')
+  assert.ok((await heard()).some(ms=>ms>1000),'crowd preview')
   // Every take must exist. A missing file would be silent.
   const quiet=await page.evaluate(async()=>{
     const {sound}=await import('/court-audio.js')
@@ -41,7 +47,6 @@ try{
     return silent
   })
   assert.deepEqual(quiet,[],'silent footsteps')
-  assert.doesNotMatch(await page.innerText('#soundPanel'),/crowd|cheer|shout/i)
   await page.screenshot({path:'/private/tmp/sound-panel.jpg',quality:90})
   await page.locator('#sound-steps').fill('0')
   await page.click('#save')
@@ -50,10 +55,11 @@ try{
   await page.keyboard.press('l')
   await page.waitForFunction(()=>document.querySelector('#stroke').textContent.includes('Smash'))
   await page.waitForTimeout(150)
-  assert.ok((await heard()).every(ms=>ms<=300),'only rackets and shoes')
+  const smash=await heard()
+  assert.ok(smash.some(ms=>ms<=300)&&smash.some(ms=>ms>1000),'the crowd shouts on a smash')
   await page.reload()
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('feather.prefs')).sound)
-  assert.deepEqual(saved,{shots:80,steps:0})
+  assert.deepEqual(saved,{shots:80,ring:60,steps:0,crowd:60})
   await page.setViewportSize({width:390,height:844})
   await page.click('#skipWelcome')
   await page.click('#setup')
@@ -61,5 +67,5 @@ try{
   await page.screenshot({path:'/private/tmp/sound-phone.jpg',quality:90})
   assert.ok(await page.locator('#settings').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'sound panel width')
   assert.deepEqual(errors,[])
-  console.log('Racket and shoe previews, no crowd, and saved sound settings passed')
+  console.log('Racket and shoe previews, smash shout, and saved sound settings passed')
 }finally{await browser.close();server.close()}

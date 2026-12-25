@@ -1,4 +1,5 @@
 import {preferences} from './controls.js'
+import {crowdShouts} from './crowd.js'
 
 // Real racket hits and court shoes, cut from our own match video. The hall is
 // already in the recordings. Power only adds a little weight on top.
@@ -6,7 +7,7 @@ const files=['jumpSmash','smash1','smash2','clear1','clear2','medium1','medium2'
   'step1','step2','step3','step4','chirp1','chirp2','chirp3','squeak1','squeak2','squeak3','squeak4','squeak5']
 const data=files.map(name=>fetch('/'+name+'.wav').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null))
 const samples=new Map(), last=new Map()
-let context,pending,muted=false,mix
+let context,pending,muted=false,mix,voices,ring=preferences.sound.ring
 const vary=amount=>1+(Math.random()*2-1)*amount
 
 // Two faders into one output, plus a short hall echo.
@@ -35,14 +36,15 @@ export function mixer(ctx){
   const wet=ctx.createGain()
   wet.gain.value=.55
   const bus={ctx,master,hall}
-  for(const name of ['shots','steps'])(bus[name]=ctx.createGain()).connect(master)
+  for(const name of ['shots','steps','crowd'])(bus[name]=ctx.createGain()).connect(master)
   hall.connect(wet).connect(bus.shots)
   return bus
 }
 export function setSound(options=preferences.sound){
+  ring=options.ring
   if(!mix)return
   const now=context.currentTime
-  for(const name of ['shots','steps'])mix[name].gain.setTargetAtTime(options[name]/80,now,.02)
+  for(const name of ['shots','steps','crowd'])mix[name].gain.setTargetAtTime(options[name]/80,now,.02)
 }
 
 export function unlock(){
@@ -51,6 +53,7 @@ export function unlock(){
     context=new AudioContext({latencyHint:'interactive'})
     mix=mixer(context)
     setSound()
+    crowdShouts().then(v=>{voices=v;document.documentElement.dataset.crowd='ready'}).catch(()=>console.warn('Crowd sound unavailable'))
     data.forEach(async (request,i)=>{
       const bytes=await request
       if(!bytes)return
@@ -72,7 +75,7 @@ export function mute(){
   return muted
 }
 // tone: bus, playback rate, low shelf in dB, body thump and hall send.
-export function strike(bus,buffer,level,far,x,{to='shots',rate=1,low=0,body=0,hall=0}={}){
+export function strike(bus,buffer,level,far,x,{to='shots',rate=1,low=0,body=0,hall=0,metal=0}={}){
   const {ctx}=bus,now=ctx.currentTime
   const source=ctx.createBufferSource(),gain=ctx.createGain(),pan=ctx.createStereoPanner()
   source.buffer=buffer
@@ -86,6 +89,23 @@ export function strike(bus,buffer,level,far,x,{to='shots',rate=1,low=0,body=0,ha
     shelf.frequency.value=620
     shelf.gain.value=low
     last=last.connect(shelf)
+  }
+  if(metal){
+    // Take the dull knock out and let the hit itself ring the frame and strings.
+    const cut=ctx.createBiquadFilter(),bright=ctx.createBiquadFilter(),dry=ctx.createGain(),both=ctx.createGain()
+    cut.type='lowshelf';cut.frequency.value=850;cut.gain.value=-11*metal
+    bright.type='highshelf';bright.frequency.value=2200;bright.gain.value=9*metal
+    last=last.connect(cut).connect(bright)
+    last.connect(dry).connect(both)
+    for(const [f,q,g] of [[1480,9,.8],[2930,22,1.5],[4370,30,1.5],[6150,34,1]]){
+      const tone=ctx.createBiquadFilter(),level=ctx.createGain()
+      tone.type='bandpass'
+      tone.frequency.value=f*rate
+      tone.Q.value=q
+      level.gain.value=g*metal
+      last.connect(tone).connect(level).connect(both)
+    }
+    last=both
   }
   if(far){
     const filter=ctx.createBiquadFilter()
@@ -160,5 +180,17 @@ export function sound(kind,power=1,far=false,stroke=0,x=0,height=2,jumped=false)
   }
   const [take,level,tone]=shotTone(stroke,power,height,jumped)
   const file=['jumpSmash','defend'].includes(take)?take:pick(take,2,far)
-  play(file,level,far,x,{...tone,rate:(tone.rate||1)*vary(.025)})
+  play(file,level,far,x,{...tone,metal:ring/100,rate:(tone.rate||1)*vary(.025)})
+}
+
+// The stand answers a smash. `level` runs from a few fans to everyone.
+export function shout(level){
+  if(muted||!voices||!level)return
+  const takes=voices[level<.5?0:level<.8?1:2],source=context.createBufferSource(),gain=context.createGain()
+  source.buffer=takes[Math.random()<.5?0:1]
+  source.playbackRate.value=vary(.04)
+  gain.gain.value=.12+.3*level
+  source.connect(gain).connect(mix.crowd)
+  // People react just after the hit, so the crack stays clear.
+  source.start(context.currentTime+.05)
 }

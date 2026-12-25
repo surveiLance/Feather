@@ -14,7 +14,7 @@ export function bind(bindings,action,key){
   bindings[action]=key
   return true
 }
-export const soundDefaults={shots:80,steps:70}
+export const soundDefaults={shots:80,ring:60,steps:70,crowd:60}
 export function readSound(saved){
   return Object.fromEntries(Object.entries(soundDefaults).map(([key,value])=>
     [key,Number.isFinite(saved?.[key])?Math.max(0,Math.min(100,Math.round(saved[key]))):value]))

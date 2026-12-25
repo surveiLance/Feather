@@ -10,7 +10,7 @@ import {actions,touchRanges,touchDefaults,aidDefaults,defaults,display,preferenc
 import {kits,kitReady} from './kits.js'
 import {rackets,drawRacket} from './rackets.js'
 import {player} from './player.js'
-import {setSound,sound,unlock} from './court-audio.js'
+import {setSound,shout,sound,unlock} from './court-audio.js'
 import {athlete} from './opponent.js'
 
 const $=id=>document.getElementById(id)
@@ -77,7 +77,7 @@ for(const [key,[name,detail]] of Object.entries(aids)){
   $('switches').append(button)
 }
 // Sound changes play live while the panel is open. Cancel puts them back.
-for(const [key,name] of Object.entries({shots:'Racket hits',steps:'Footsteps'})){
+for(const [key,name] of Object.entries({shots:'Racket hits',ring:'Metallic ring',steps:'Footsteps',crowd:'Crowd shout'})){
   const row=document.createElement('label')
   row.innerHTML=name+'<input type="range" id="sound-'+key+'" min="0" max="100"><output></output>'
   const range=row.querySelector('input')
@@ -90,7 +90,8 @@ for(const [name,test] of Object.entries({
   'Jump smash':()=>sound('hit',1,false,3,0,2.7,true),
   Drop:()=>sound('hit',.4,false,2,0,1.2),
   Footstep:()=>sound('step',.6),
-  'Hard stop':()=>sound('brake',1)
+  'Hard stop':()=>sound('brake',1),
+  'Smash + crowd':()=>{sound('hit',1,false,3,0,2.4);shout(1)}
 })){
   const b=document.createElement('button')
   b.textContent=name
@@ -99,7 +100,7 @@ for(const [name,test] of Object.entries({
 }
 function showSound(){
   const {sound}=draft
-  for(const key of ['shots','steps']){
+  for(const key of Object.keys(sound)){
     $('sound-'+key).value=sound[key]
     $('sound-'+key).nextSibling.textContent=sound[key]?sound[key]+'%':'Off'
   }

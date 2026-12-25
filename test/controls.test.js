@@ -18,8 +18,14 @@ test('movement and strokes can swap, shortcuts remain usable',()=>{
   assert.equal(map.a,'arrowleft')
   assert.equal(new Set(Object.values(map)).size,9)
 })
-test('saved sound settings are checked and old crowd settings are dropped',async()=>{
+test('saved sound settings are checked and unknown settings are dropped',async()=>{
   const {readSound,soundDefaults}=await import('../public/controls.js')
   assert.deepEqual(readSound(),soundDefaults)
-  assert.deepEqual(readSound({shots:900,steps:0,crowd:75,murmur:true}),{shots:100,steps:0})
+  assert.deepEqual(readSound({shots:900,steps:0,crowd:'loud',murmur:true}),{...soundDefaults,shots:100,steps:0})
+})
+test('only smashes bring a shout, and long rallies bring a bigger one',async()=>{
+  const {smashShout}=await import('../public/crowd.js')
+  for(const stroke of [0,1,2])assert.equal(smashShout(stroke,1,9),0)
+  assert.ok(smashShout(3,1,1)>.2&&smashShout(3,1,6)>smashShout(3,1,2))
+  assert.equal(smashShout(3,1,40),1)
 })
