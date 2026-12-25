@@ -219,13 +219,19 @@ export class Practice{
     this.player.serviceSide=this.bot.serviceSide=0
     react(this.bot,winner===1)
   }
+  // The shuttle falls from the server's hand when time runs out.
+  drop(){
+    this.p={...this.p,y:.03,vx:0,vy:0,vz:0}
+    this.path=[this.p]
+    this.tick=0
+  }
   chargeServe(){
     this.clock+=dt
     this.recoverEnergy()
     if(!this.serviceKey){
       // Counts real seconds at any game speed. Lessons never run out.
       if((this.match||this.duel)&&!this.tutorial)this.serveLeft-=dt/this.rate
-      if(this.serveLeft<=0&&!this.duel)this.award(1,' · Time')
+      if(this.serveLeft<=0&&!this.duel){this.drop();this.award(1,' · Time')}
       return
     }
     this.charge=Math.min(1,this.charge+dt/chargeTime)

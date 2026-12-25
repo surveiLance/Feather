@@ -110,6 +110,12 @@ footer{gap:4px;padding-bottom:8px}#hint{font-size:12px}nav{gap:4px}nav button{he
 #leaveRoom{font-size:26px;padding:8px}
 #roomStatus{color:#bbcedd;margin:12px 0 24px}
 #hostRoom,#readyUp{width:100%;color:var(--ink);background:var(--lime);font-weight:bold}
+/* Player names */
+.nameBox{display:flex;align-items:center;gap:12px;margin:12px 0;font-size:15px}
+.nameBox input{flex:1;min-width:0;background:#041521;border:1px solid #39536a;border-radius:8px;color:white;font:16px Grotesk;padding:10px;user-select:text;-webkit-user-select:text}
+#score span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.touch #score span{max-width:112px}
+.seat span{overflow:hidden;text-overflow:ellipsis}
 .inviteLine:not([hidden]){display:flex;gap:8px;margin:16px 0}
 .inviteLine input{min-width:0;flex:1;background:#041521;border:1px solid #39536a;border-radius:8px;color:white;font:15px Grotesk;padding:10px;user-select:text;-webkit-user-select:text}
 .inviteLine button{background:#25445a}
@@ -666,3 +672,9 @@ body:has(#welcome[open])>#drillBar{display:none}
 .touch #cheers{bottom:calc(64px + env(safe-area-inset-bottom));gap:3px;padding:3px}
 .touch #cheers button{height:40px;padding:0 9px;font-size:12px}
 .touch #cheers kbd{display:none}
+/* Keep the far player's face clear while they react. */
+@media(min-width:851px) and (min-height:651px){
+  body:not(.touch) #call{padding-top:4px;padding-bottom:6px}
+  body:not(.touch) #call>:first-child{font-size:25px;line-height:1.05}
+  body:not(.touch) #call>:last-child{font-size:14px;line-height:1.2}
+}

@@ -137,6 +137,7 @@ export class Duel{
         if(h.serveLeft<=(away?-2.5:0)){
           this.serving=false
           h.player.serviceSide=0
+          for(const g of this.games)g.drop()
           this.award(i,' · Time')
           return
         }

@@ -27,6 +27,13 @@ export function readRules(){
     warm:readWarm(saved?.warm)
   }
 }
+// Names come from other players' devices, so keep them short and plain.
+export const nameLimit=14
+export function cleanName(name){
+  if(typeof name!=='string')return ''
+  const plain=name.slice(0,200).replace(/\p{Cc}|\p{Cf}|\p{Co}|\p{Cs}/gu,'').replace(/\s+/g,' ').trim()
+  return Array.from(plain).slice(0,nameLimit).join('').trim()
+}
 // Games go to 21, or a quick 11. Win by two, capped at 30 or 15.
 export const targets=[11,21]
 export function scorePoint(score,side,target=21){

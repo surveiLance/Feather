@@ -327,7 +327,7 @@ export class GuestMatch{
       return
     }
     // The serve clock ran out before anyone hit the shuttle.
-    if(this.ending&&(phase==='serve'&&!g.serviceKey||phase==='receive')){this.settle();return}
+    if(this.ending&&(phase==='serve'&&!g.serviceKey||phase==='receive')){g.drop();this.settle();return}
     if(phase==='serve'){
       g.chargeServe()
       if(g.phase==='outgoing')this.answer(true)

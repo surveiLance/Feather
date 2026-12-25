@@ -3,6 +3,7 @@ import {kits,kitReady} from './kits.js'
 import {rackets,drawRacket} from './rackets.js'
 import {drawPortrait} from './setup.js'
 import {setSound} from './court-audio.js'
+import {cleanName,nameLimit} from './modes.js'
 
 const $=id=>document.getElementById(id)
 export const lobby=$('lobby')
@@ -10,7 +11,7 @@ const local=['127.0.0.1','localhost'].includes(location.hostname)
 const online=document.documentElement.hasAttribute('data-static')
 const params=new URLSearchParams(online?location.hash.slice(1):location.search)
 const invited=params.get('join')
-let socket,active=false,skin,racket
+let socket,active=false,skin,racket,seatNames=[]
 export function friends({begin,frame,end,net}){
   let remote,latest,attempt=0,coop=false,stopBrowsing,listingOK=true
   const modes=[...$('roomMode').children]
@@ -131,7 +132,8 @@ export function friends({begin,frame,end,net}){
             box.lastChild.setAttribute('aria-label','Remove bot')
           }
         }else{
-          name.textContent=(seat.id===m.me?'You':seat.id===0?'Host':'Player '+(seat.id+1))+(seat.ready?' ✓':'')
+          const role=seat.id===m.me?'You':seat.id===0?'Host':'Player '+(seat.id+1)
+          name.textContent=(seat.name?seat.name+(seat.id===m.me?' (you)':seat.id===0?' (host)':''):role)+(seat.ready?' ✓':'')
           if(seat.id===m.me)box.classList.add('yourSeat')
           if(host&&slot)action(slot===2?'Move to B':'Pair with me',slot===2?'opponent':'partner')
         }
@@ -155,6 +157,22 @@ export function friends({begin,frame,end,net}){
     for(const [key,id] of Object.entries(panels))$(id).hidden=key!==name
   }
   for(const b of $('lobbyTabs').children)b.onclick=()=>tab(b.value)
+  // Your name is asked for before joining and can change in the lobby.
+  const nameBoxes=document.querySelectorAll('.nameBox input')
+  function rename(text){
+    const name=cleanName(text)
+    for(const box of nameBoxes)box.value=name
+    if(name===preferences.name)return
+    preferences.name=name
+    save()
+    if(!$('waiting').hidden)send({type:'look',name})
+  }
+  for(const box of nameBoxes){
+    box.maxLength=nameLimit
+    box.value=preferences.name
+    box.onchange=()=>rename(box.value)
+    box.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();box.blur()}}
+  }
   // Your own character and racket. Everyone in the match sees them.
   function pickLook(kind,i){
     preferences[kind][0]=i
@@ -235,6 +253,7 @@ export function friends({begin,frame,end,net}){
       $('roomStatus').textContent=online?'Open a valid invite link.':'Enter the eight-character room code.'
       return
     }
+    rename(nameBoxes[0].value)
     const old=socket
     socket=null
     old?.close()
@@ -245,7 +264,7 @@ export function friends({begin,frame,end,net}){
     listingOK=true
     let lastLobby
     const options={type,code,side,coop,listed:type==='host'&&$('listRoom').checked,
-      skin:preferences.skins[0],racket:preferences.rackets[0],stamina:preferences.aids.stamina,beginner:preferences.beginner}
+      skin:preferences.skins[0],racket:preferences.rackets[0],name:preferences.name,stamina:preferences.aids.stamina,beginner:preferences.beginner}
     $('listRoom').checked=false
     $('listRoom').onchange()
     if(online){
@@ -305,6 +324,7 @@ export function friends({begin,frame,end,net}){
         latest=null
         skin=m.skin
         racket=m.racket
+        seatNames=Array.isArray(m.names)?m.names.slice(0,4).map(cleanName):[]
         lobby.close()
         begin()
       }
@@ -316,6 +336,7 @@ export function friends({begin,frame,end,net}){
         s.friendSkin??=skin
         s.friendRacket??=racket
         s.match=s.rally=s.online=true
+        s.names=Object.fromEntries(['bot','partner','rival'].map(k=>[k,seatNames[s.who?.[k]]||'']))
         latest=s
         frame(s)
       }

@@ -95,6 +95,7 @@
 <div class="row"><h1 id="roomTitle">PLAY WITH FRIENDS</h1><button id="leaveRoom" aria-label="Leave room">×</button></div>
 <p id="roomStatus" aria-live="polite"></p>
 <div id="connect">
+<label class="nameBox">Your name<input autocomplete="nickname" placeholder="What should friends see?" spellcheck="false" enterkeyhint="done"></label>
 <div id="createOptions">
   <div class="roomChoice playStyle" id="roomMode"><button aria-pressed="true">Custom teams</button><button aria-pressed="false">Team up vs bots</button></div>
   <p id="modeNote">Play head-to-head or build your own teams.</p>
@@ -119,7 +120,7 @@
 <div id="lobbyLine"><div id="courtFormat"></div>
 <div id="teams"></div>
 <p id="teamNote"></p></div>
-<div id="lobbyLook" hidden><div class="eyebrow">CHARACTER</div><div id="lobbySkins" class="lookPick"></div><div class="eyebrow">RACKET</div><div id="lobbyRackets" class="lookPick"></div></div>
+<div id="lobbyLook" hidden><label class="nameBox">Your name<input autocomplete="nickname" placeholder="Add your name" spellcheck="false" enterkeyhint="done"></label><div class="eyebrow">CHARACTER</div><div id="lobbySkins" class="lookPick"></div><div class="eyebrow">RACKET</div><div id="lobbyRackets" class="lookPick"></div></div>
 <div id="lobbyMatch" hidden></div>
 <button id="readyUp">Ready to play</button>
 </div>

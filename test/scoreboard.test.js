@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {reason,suggest} from '../public/scoreboard.js'
+import {cleanName} from '../public/modes.js'
+import {names,reason,suggest} from '../public/scoreboard.js'
 
 test('the point banner names who made the mistake',()=>{
   assert.equal(reason({server:0,feedback:'You · Point · Out'}),'Bot hit it out')
@@ -20,4 +21,16 @@ test('beginners get one legal suggestion, and none when the shuttle is going out
   assert.equal(suggest({...game,player:{receiving:true}}),0)
   assert.equal(suggest({...game,beginner:false}),null)
   assert.equal(suggest({...game,shot:0}),null)
+})
+
+test('names replace Friend and are always short, plain text',()=>{
+  assert.deepEqual(names({online:true}),['You','Friend'])
+  assert.deepEqual(names({online:true,names:{bot:'Mia'}}),['You','Mia'])
+  const team={online:true,teamGame:true,partner:{},rival:{}}
+  assert.deepEqual(names({...team,names:{partner:'Ana',bot:'Mia',rival:''}}),['You & Ana','Mia & Player'])
+  assert.deepEqual(names({...team,names:{partner:'',bot:'Bot',rival:'Bot'}}),['Your team','Bots'])
+  assert.deepEqual(names({...team,names:{}}),['Your team','Other team'])
+  assert.equal(cleanName('  a\u202e\n b  '),'a b')
+  assert.equal(cleanName('x'.repeat(99)).length,14)
+  for(const bad of [null,7,{},undefined])assert.equal(cleanName(bad),'')
 })

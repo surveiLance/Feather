@@ -212,6 +212,23 @@ export function draw(c,game){
   c.restore()
   if(p.z<0)c.drawImage(mesh.canvas,0,-pad)
   for(const r of near)if(p.z<r.player.z)player(c,project,{...r.player,mate:beside(near,r)},clock,false,r.skin,false,r.racket)
+  // Names float above everyone else in an online match.
+  const tag=(name,x,y,z)=>{
+    if(!name||name==='Bot')return
+    const [u,v]=project(x,y,z)
+    c.save()
+    c.font='bold '+Math.max(11,scale*.017)+'px Grotesk'
+    c.textAlign='center';c.textBaseline='bottom'
+    c.lineWidth=4;c.lineJoin='round';c.strokeStyle='#061525d9';c.strokeText(name,u,v)
+    c.fillStyle='#fff';c.fillText(name,u,v)
+    c.restore()
+  }
+  if(game.names){
+    for(const [r,name] of [[rivals.find(r=>r.player===game.bot),game.names.bot],[game.rival,game.names.rival]]){
+      if(r){const a=faceCourt(r.player);tag(name,a.x,a.jump+1.86,a.z)}
+    }
+    if(game.partner)tag(game.names.partner,game.partner.player.x,game.partner.player.jump+1.99,game.partner.player.z)
+  }
   // Last, so the net never hides who you are.
   if(game.partner){
     const [mx,my]=project(game.player.x,game.player.jump+1.99,game.player.z)

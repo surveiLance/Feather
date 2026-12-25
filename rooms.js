@@ -56,7 +56,7 @@ export function connect(server,lan,port,local){
         }else if(m.type==='join'){
           target=rooms.get(m.code)
           if(!target)return error('Room not found. Check the invite code.')
-          if(!target.court.add(target.players.findIndex(p=>!p),m.skin,m.side,m.racket))return error('Seat unavailable or match started.')
+          if(!target.court.add(target.players.findIndex(p=>!p),m.skin,m.side,m.racket,m.name))return error('Seat unavailable or match started.')
         }else return error('Create the room on the host computer.')
         room=target
         index=room.players.findIndex(p=>!p)

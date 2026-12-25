@@ -295,6 +295,7 @@ export class TeamMatch{
         // A remote serve may already be on its way here.
         if(h.serveLeft<=(this.remote.has(this.server)?-2.5:0)){
           h.player.serviceSide=0
+          for(const j of this.ids)this.games[j].drop()
           this.point(1-this.server%2,' · Time')
           return
         }

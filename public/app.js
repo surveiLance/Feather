@@ -12,7 +12,7 @@ import {shots,dt,fatigueLimit,smashLimit} from './physics.js'
 import {ready,resize,draw} from './arena.js'
 import {Practice,keys,aimKeys} from './practice.js'
 import {SoloDoubles} from './doubles.js'
-import {scoreboard,suggest} from './scoreboard.js'
+import {names,scoreboard,suggest} from './scoreboard.js'
 import {cheers,sorrows} from './celebrate.js'
 import {warmups,repChoices,readWarm} from './warmup.js'
 const $=id=>document.getElementById(id)
@@ -469,9 +469,10 @@ function hud(){
   if(!game.match&&ready)hint=moveKeys()+' move  ·  Hold a shot to aim  ·  Settings → Game for bot options'
   $('verdict').hidden=!over
   if(over)label('verdict',(game.server?'Bot wins':'You win')+'  '+game.score.join(' – '))
+  const rival=names(game)[1]
   if(game.online){
-    label('counter','You  '+game.score[0]+'   –   '+game.score[1]+'  Friend')
-    if(phase==='rest')hint=game.server?'Friend serves next':'You serve next'
+    label('counter','You  '+game.score[0]+'   –   '+game.score[1]+'  '+rival)
+    if(phase==='rest')hint=game.server?rival+' serves next':'You serve next'
     if(phase==='ready')hint='Get ready'
   }
   const serving=phase==='serve'
@@ -502,7 +503,7 @@ function hud(){
     $('meter').classList.toggle('idle',!k)
     hint='Hold '+keyLabel('j')+' for short or '+keyLabel('i')+' for high  ·  Release in green'
   }
-  if(phase==='receive')hint=game.online?'Your friend is about to serve':'Get ready. The bot is about to serve'
+  if(phase==='receive')hint=game.online?(rival==='Friend'?'Your friend':rival)+' is about to serve':'Get ready. The bot is about to serve'
   if(phase==='receive'&&game.online&&timed&&left<=10&&left>0)hint+=' · '+left+'s left'
   if(phase==='incoming'&&game.netOnly){
     const direction=shot===null?'':aim.x<0?'Left':aim.x>0?'Right':'Straight'
@@ -517,9 +518,11 @@ function hud(){
   }else if(game.beginner&&ready&&!over)hint='Tap a shot · Aim defaults to center'
   if(game.teamGame){
     label('counter','Us  '+game.score[0]+'   –   '+game.score[1]+'  Them')
-    if(phase==='receive')hint=game.servingName==='Partner'?'Partner serving':game.claim?'Receive serve':'Partner receiving'
-    else if(phase==='cover')hint='Partner receiving'
-    else if(phase==='rest')hint=game.servingName==='You'?'You serve next':game.servingName+' serves next'
+    // Say who it is when they have a name.
+    const mate=game.partner&&!game.partner.bot&&game.names?.partner||'Partner'
+    if(phase==='receive')hint=game.servingName==='Partner'?mate+' serving':game.claim?'Receive serve':mate+' receiving'
+    else if(phase==='cover')hint=mate+' receiving'
+    else if(phase==='rest')hint=game.servingName==='You'?'You serve next':(game.servingName==='Partner'?mate:game.servingName)+' serves next'
     else if(game.doubles&&!game.fault){
       if(phase==='outgoing')hint=''
       else if(phase==='incoming'&&shot===null&&!game.player.receiving&&!game.beginner)hint='Blue cross · Shuttle landing'
@@ -541,12 +544,12 @@ function hud(){
   drillBar()
   if(phase==='intro')hint='Starting in '+game.countdown
   label('hint',hint)
-  label('result',game.match&&!game.tutorial&&phase==='rest'?'':game.feedback)
+  label('result',game.match&&!game.tutorial&&phase==='rest'?'':game.online&&!game.teamGame?game.feedback?.replace('Friend',()=>rival):game.feedback)
   label('stroke',game.stroke?game.stroke+' · '+game.lastShot:'')
   label('value',game.speed)
   $('shotSpeed').hidden=!Number(game.speed)
   scoreboard(game)
-  if(over&&game.online&&!game.teamGame&&game.server)label('verdict','Friend wins  '+game.score.join(' – '))
+  if(over&&game.online&&!game.teamGame&&game.server)label('verdict',rival+' wins  '+game.score.join(' – '))
   $('hit').hidden=!!game.online&&!over
   if($('hit').dataset.ready!==String(ready)||$('hit').dataset.over!==String(over)){
     $('hit').dataset.over=over

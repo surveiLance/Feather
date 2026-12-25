@@ -4,8 +4,13 @@ const $=id=>document.getElementById(id)
 const set=(el,text)=>{if(el.textContent!==text)el.textContent=text}
 
 export function names(game){
-  if(!game.teamGame)return ['You',game.online?'Friend':'Bot']
-  return [game.partner?'Your team':'You',game.online?'Other team':'Bots']
+  const n=game.names||{}
+  if(!game.teamGame)return ['You',game.online?n.bot||'Friend':'Bot']
+  const us=game.partner?(n.partner&&n.partner!=='Bot'?'You & '+n.partner:'Your team'):'You'
+  if(!game.online)return [us,'Bots']
+  const them=game.rival?[n.bot,n.rival]:[n.bot]
+  if(them.every(name=>name==='Bot'))return [us,them.length>1?'Bots':'Bot']
+  return [us,them.some(Boolean)?them.map(name=>name||'Player').join(' & '):'Other team']
 }
 // Name the mistake that ended the rally, so the point makes sense.
 export function reason(game){
@@ -45,7 +50,7 @@ export function scoreboard(game){
       row.classList.toggle('serving',phase!=='ready'&&phase!=='over'&&game.server===i)
     }
     if(phase==='rest'){
-      title=game.server?(game.online?'Their point':labels[1]==='Bots'?'Bots score':'Bot scores'):'Your point!'
+      title=game.server?(['Friend','Other team'].includes(labels[1])?'Their point':labels[1]+(/ & |^Bots$/.test(labels[1])?' score':' scores')):'Your point!'
       detail=reason(game)
     }else if(game.countdown){
       title='Starting in '+game.countdown

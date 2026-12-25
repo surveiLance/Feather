@@ -1,13 +1,13 @@
 import {Duel} from './duel.js'
 import {TeamMatch,difficulties} from './public/teams.js'
 import {readStroke} from './public/netplay.js'
-import {targets} from './public/modes.js'
+import {cleanName,targets} from './public/modes.js'
 import {validRacket} from './public/rackets.js'
 
 // One roster for both transports. Seat parity determines the team.
 // Stable participant IDs keep input ownership separate from court positions.
 export class MatchRoom{
-  constructor({stamina,beginner,skin,racket,coop,listed,net}){
+  constructor({stamina,beginner,skin,racket,name,coop,listed,net}){
     // Internet guests run their own player. On a local network the host can.
     this.net=net===true
     this.stamina=stamina!==false
@@ -16,18 +16,18 @@ export class MatchRoom{
     this.seats=[null,null,null,null]
     this.listed=listed===true
     this.coop=coop===true
-    this.add(0,skin,undefined,racket)
+    this.add(0,skin,undefined,racket,name)
     if(this.coop){
       this.configure(0,{slot:1,choice:'Normal'})
       this.configure(0,{slot:3,choice:'Normal'})
     }
   }
-  add(id,skin,side,racket){
+  add(id,skin,side,racket,name){
     if(!Number.isInteger(id)||id<0||id>3)return false
     const slots=side==='partner'?[2]:side==='opponent'?[1,3]:this.coop?[2,1,3]:[0,1,2,3]
     const slot=id===0?0:slots.find(i=>!this.seats[i])
     if(this.match||slot===undefined||this.seats[slot]||this.slot(id)>=0)return false
-    this.seats[slot]={id,skin:[0,1,2].includes(skin)?skin:1,racket:validRacket(racket),ready:false}
+    this.seats[slot]={id,skin:[0,1,2].includes(skin)?skin:1,racket:validRacket(racket),name:cleanName(name),ready:false}
     this.reset()
     return true
   }
@@ -60,12 +60,13 @@ export class MatchRoom{
     this.reset()
     return true
   }
-  // Everyone picks their own character and racket.
-  look(id,{skin,racket}){
+  // Everyone picks their own name, character and racket.
+  look(id,{skin,racket,name}){
     const seat=this.seats[this.slot(id)]
     if(this.match||!seat)return false
     if([0,1,2].includes(skin))seat.skin=skin
     if([0,1,2].includes(racket))seat.racket=racket
+    if(typeof name==='string')seat.name=cleanName(name)
     return true
   }
   // One entry point for lobby messages, shared by both transports.
@@ -165,6 +166,6 @@ export class MatchRoom{
   frame(id){return {type:'frame',state:this.match.state(this.slot(id))}}
   begin(id){
     const {skin,racket}=this.seats.find((s,j)=>s&&j%2!==this.slot(id)%2)
-    return {type:'begin',skin,racket}
+    return {type:'begin',skin,racket,names:this.seats.map(s=>s?.bot?'Bot':s?.name||'')}
   }
 }
