@@ -119,6 +119,19 @@ export class MatchRoom{
     this.pending=0
     return true
   }
+  // After the last point anyone can bring the room back to the lobby, to
+  // change teams, players or rules without a new invite.
+  regroup(){
+    if(!this.match?.over)return false
+    this.match=null
+    this.reset()
+    return true
+  }
+  // Who has asked for a rematch so far.
+  waiting(id){
+    const people=this.humans(),ready=people.filter(p=>p.ready)
+    return {type:'rematch',ready:ready.length,count:people.length,names:ready.filter(p=>p.id!==id).map(p=>p.name||'')}
+  }
   press(id,key,down,charge){
     const slot=this.slot(id)
     if(slot<0||!this.match)return

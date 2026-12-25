@@ -18,7 +18,7 @@ for(const [name,src] of Object.entries(files)){
   await copyFile(join(root,'node_modules',src),join(out,name))
 }
 for(const name of await readdir(join(root,'public'))){
-  if(name==='faces.png'||name==='stands.png'||/\.(js|css|wav)$/.test(name)){
+  if(name==='faces.png'||name==='stands.png'||name==='icon.png'||/\.(js|css|wav|webmanifest)$/.test(name)){
     await copyFile(join(root,'public',name),join(out,name))
   }
 }

@@ -117,9 +117,12 @@ export function remoteRoom(options,receive){
   function drop(token){
     const p=peers.get(token)
     if(!p)return
+    // The room outlives a finished match.
+    court.regroup()
     if(!court.remove(p.id)){fail('A player left the room.');return}
     peers.delete(token)
     status()
+    list()
   }
   function close(){
     if(closed)return
@@ -143,6 +146,9 @@ export function remoteRoom(options,receive){
     receive({...court.status(0),code,link})
     ad?.update(court.listing(code))
     for(const [token,p] of peers)tell('status',{lobby:{...court.status(p.id),code}},token)
+  }
+  function list(){
+    if(connected&&court.listed&&!ad&&!court.match)ad=advertise(client,ok=>receive({type:'listing',ok}))
   }
   // Nobody should lose a point to a phone call or a gap in reception.
   function trouble(now){
@@ -198,6 +204,12 @@ export function remoteRoom(options,receive){
   }
   function handle(i,m){
     if(court.setup(i,m))status()
+    if(m.type==='lobby'&&court.regroup()){
+      held=false
+      say('')
+      list()
+      status()
+    }
     if(m.type==='key'&&i===0&&!held)court.press(i,m.key,m.down)
     if(m.type==='cheer'&&i===0)court.cheer(0,m.kind)
     if(m.type!=='ready'||live())return
@@ -211,8 +223,10 @@ export function remoteRoom(options,receive){
       timer=setInterval(tick,40)
       tick()
     }else if(!court.match)status()
-    else if(i===0)receive({type:'rematch'})
-    else for(const [token,p] of peers)if(p.id===i)tell('rematch',{},token)
+    else{
+      receive(court.waiting(0))
+      for(const [token,p] of peers)tell('rematch',{message:court.waiting(p.id)},token)
+    }
   }
   function send(m){
     if(closed)return
@@ -268,7 +282,13 @@ export function remoteRoom(options,receive){
     if(m.type==='leave'){fail('The host closed the room.');return}
     if(m.type==='gone'){join();return}
     if(m.type==='ping')say(typeof m.net==='string'?m.net.slice(0,80):'')
-    if(m.type==='status'&&m.lobby){me=m.lobby.me;notice='';receive(m.lobby)}
+    if(m.type==='status'&&m.lobby){
+      me=m.lobby.me
+      notice=''
+      playing=false
+      guest=null
+      receive(m.lobby)
+    }
     if(m.type==='begin'){
       playing=true
       guest=new GuestMatch()
@@ -278,7 +298,7 @@ export function remoteRoom(options,receive){
       timer=setInterval(tick,40)
       receive(m.message)
     }
-    if(m.type==='rematch')receive({type:'rematch'})
+    if(m.type==='rematch'&&m.message)receive({...m.message,type:'rematch'})
     if(m.type==='frame'){
       const state=m.views?.[me]
       if(playing&&state?.player&&state.bot&&Array.isArray(state.trail)&&guest){
@@ -298,7 +318,7 @@ export function remoteRoom(options,receive){
     everConnected=true
     lastSeen=performance.now()
     if(!host){notice='';receive({type:'net',text:''});join();return}
-    if(court.listed&&!ad&&!court.match)ad=advertise(client,ok=>receive({type:'listing',ok}))
+    list()
     if(!court.match){notice='';status()}
   })
   const heartbeat=setInterval(()=>{

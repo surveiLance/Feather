@@ -12,8 +12,8 @@ const online=document.documentElement.hasAttribute('data-static')
 const params=new URLSearchParams(online?location.hash.slice(1):location.search)
 const invited=params.get('join')
 let socket,active=false,skin,racket,seatNames=[]
-export function friends({begin,frame,end,net}){
-  let remote,latest,attempt=0,coop=false,stopBrowsing,listingOK=true
+export function friends({begin,frame,end,net,rematch}){
+  let wanted=null,remote,latest,attempt=0,coop=false,stopBrowsing,listingOK=true
   const modes=[...$('roomMode').children]
   modes.forEach((b,i)=>b.onclick=()=>{
     coop=i===1
@@ -299,6 +299,9 @@ export function friends({begin,frame,end,net}){
       }
       if(m.type==='listing'){listingOK=m.ok;if(lastLobby)visibility(lastLobby);return}
       if(m.type==='lobby'){
+        // Back from a finished match, with the same people in the room.
+        const back=active
+        if(back){active=false;latest=null;net('');end()}
         $('codeLabel').textContent=online?m.code.slice(0,8):m.code
         if(online)$('codeLabel').previousElementSibling.textContent='COURT ID'
         $('roomStamina').textContent=(m.beginner?'Beginner':'Advanced')+' · Stamina '+(m.stamina===false?'off':'on')+' · First to '+m.target
@@ -306,12 +309,13 @@ export function friends({begin,frame,end,net}){
         $('readyUp').disabled=m.ready
         $('readyUp').textContent=m.ready?'Ready ✓':'Ready to play'
         $('inviteRow').hidden=type!=='host'
-        if(!lastLobby)tab('line')
+        if(!lastLobby||back)tab(wanted||'line')
+        wanted=null
         lineup(m)
         showLook()
         matchSettings(m)
         lastLobby=m
-        $('copyLink').textContent='Copy link'
+        $('copyLink').textContent=copyText
         let note='Choose Ready when the teams look good.'
         if(m.coop&&!m.seats[2])note='Waiting for a teammate to join Team A.'
         else if(!m.canStart)note=m.me===0?'Invite an opponent or add a bot to Team B.':'Waiting for the host to fill Team B.'
@@ -328,7 +332,7 @@ export function friends({begin,frame,end,net}){
         lobby.close()
         begin()
       }
-      if(m.type==='rematch')$('hint').textContent='Waiting for the other players'
+      if(m.type==='rematch'&&active)rematch(m)
       if(m.type==='frame'){
         const s=m.state
         s.path=s.trail.map(([x,y,z])=>({x,y,z}))
@@ -351,7 +355,15 @@ export function friends({begin,frame,end,net}){
   $('leaveRoom').onclick=leave
   lobby.oncancel=e=>{e.preventDefault();leave()}
   $('readyUp').onclick=()=>send({type:'ready'})
+  // Phones open their own share sheet, straight to a chat.
+  const sharing=!!navigator.share&&matchMedia('(pointer:coarse)').matches
+  const copyText=sharing?'Share link':'Copy link'
+  $('copyLink').textContent=copyText
   $('copyLink').onclick=async()=>{
+    if(sharing){
+      try{await navigator.share({title:'Feather',text:'Play badminton with me',url:$('invite').value});return}
+      catch(e){if(e.name==='AbortError')return}
+    }
     $('invite').select()
     try{await navigator.clipboard.writeText($('invite').value);$('copyLink').textContent='Copied'}
     catch{$('copyLink').textContent='Select & copy'}
@@ -371,6 +383,7 @@ export function friends({begin,frame,end,net}){
       send({type:'key',key,down,charge})
     },
     cheer(kind){send({type:'cheer',kind})},
-    rematch(){send({type:'ready'})}
+    rematch(){send({type:'ready'})},
+    regroup(tab){wanted=tab;send({type:'lobby'})}
   }
 }

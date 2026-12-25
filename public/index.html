@@ -2,6 +2,9 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>Feather — Badminton</title>
+<link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/icon.png">
+<meta name="theme-color" content="#061827"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Feather"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css">
 </head><body>
 <canvas id="arena" aria-label="Move with WASD. Tap J, K, L or I to prepare."></canvas>
@@ -38,6 +41,14 @@
 </div><button id="hit">Start <kbd>Enter</kbd></button></section>
 </footer>
 <div id="cheers" role="group" aria-label="Celebrate" hidden></div>
+<section id="results" hidden aria-labelledby="resultTitle">
+  <h2 id="resultTitle"></h2>
+  <div id="resultScore"><div><span></span><b></b></div><div><span></span><b></b></div></div>
+  <button id="again">Rematch</button>
+  <p id="resultNote" aria-live="polite"></p>
+  <div id="resultLevel"><span>Bot difficulty</span><div class="playStyle" role="group" aria-label="Bot difficulty"></div></div>
+  <div id="resultMore"></div>
+</section>
 <div id="drillBar" role="group" aria-label="Warm-up drills" hidden></div>
 <dialog id="welcome" aria-labelledby="welcomeTitle">
   <div class="locker">
@@ -67,6 +78,7 @@
         <div class="playStyle" id="warmReps" role="group" aria-label="Shots each"></div>
       </div>
     </div>
+    <div id="castPick" role="group" aria-label="Choose who the bots play as"></div>
     <div id="levelPick"><span id="levelNote">Bot difficulty</span><div class="playStyle" id="soloLevel" role="group" aria-label="Bot difficulty"></div></div>
     <button id="playSolo" autofocus><svg viewBox="0 0 24 24"><path d="M6 3v18l14-9Z" fill="currentColor"/></svg><span>Play solo</span></button>
     <button id="multi"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2M16 4a4 4 0 0 1 0 8m2 2q4 1 4 7"/></svg><span>Play with friends<small>Online · Send a link · Up to 4 players</small></span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
@@ -78,6 +90,10 @@
     <div class="playStyle" id="welcomeStyle"><button>Beginner</button><button>Advanced</button></div>
     <p id="welcomeHelp"></p>
   </div>
+</dialog>
+<dialog id="castBox" aria-labelledby="castTitle">
+  <div class="row"><h2 id="castTitle"></h2><button id="castClose" aria-label="Close">×</button></div>
+  <div id="castList"></div>
 </dialog>
 <aside id="lesson" hidden aria-labelledby="lessonTitle">
   <div id="lessonProgress"></div>
@@ -163,7 +179,7 @@
     <label>Movement assist <input id="touchAssist" type="checkbox"></label>
     <p>In solo play, hold a shot to run toward contact while steering your aim. Release to move freely.</p>
     <div id="sliders"></div>
-    <p>Move with the left stick. Hold a shot and steer to aim. Swipe up from Smash to jump. Hold Short or High and release in green to serve.</p>
+    <p>Put your thumb anywhere on the left side to move. Hold a shot and steer to aim. Swipe up from Smash to jump. Hold Short or High and release in green to serve.</p>
   </div>
   <div id="keyboardOptions">
   <div class="row"><span>Click a key, then press its replacement.</span><button id="reset">Reset keys</button></div>

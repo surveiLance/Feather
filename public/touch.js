@@ -26,7 +26,9 @@ export function applyTouch(){
 
 export function touchControls({press,release,blocked}){
   const pad=$('stick'),thumb=$('thumb')
-  let owner=null,origin
+  // `finger` is the thumb on the left side of the screen. It stays known while
+  // it is down, so the stick picks up again after a point or a pause.
+  let finger=null,active=false,origin
   const held=new Set()
   function directions(x,z){
     for(const [key,active] of [['a',x<0],['d',x>0],['w',z<0],['s',z>0]]){
@@ -36,17 +38,44 @@ export function touchControls({press,release,blocked}){
     }
   }
   function reset(){
-    owner=null
+    active=false
     directions(0,0)
-    thumb.style.transform=''
+    thumb.style.transform=pad.style.translate=''
     pad.classList.remove('active')
   }
+  function forget(){finger=null;reset()}
+  // Screen distances in the direction the court is drawn.
+  const turn=(dx,dy)=>rotated()?[dy,-dx]:[dx,dy]
+  function onLeft(e){
+    if(pad.contains(e.target))return true
+    if(e.target.closest?.('button,a,input,select,label,dialog,#lesson,#results,#shots,#cheers,#drillBar'))return false
+    const [x,y,w,h]=rotated()?[e.clientY,innerWidth-e.clientX,innerHeight,innerWidth]:[e.clientX,e.clientY,innerWidth,innerHeight]
+    return x<w*.46&&y>h*(w>h?.24:.5)
+  }
+  // Touching the ring steers at once. Anywhere else, the ring comes to the thumb.
+  function grab(){
+    pad.style.translate=''
+    const box=pad.getBoundingClientRect()
+    const center={x:box.left+box.width/2,y:box.top+box.height/2}
+    const dx=finger.x-center.x,dy=finger.y-center.y
+    origin={...center,r:box.width*.32}
+    if(Math.hypot(dx,dy)>box.width*.52){
+      origin.x=finger.x;origin.y=finger.y
+      const [x,y]=turn(dx,dy)
+      pad.style.translate=x+'px '+y+'px'
+    }
+    active=true
+    pad.classList.add('active')
+  }
   function steer(e){
-    if(e.pointerId!==owner)return
-    const dx=e.clientX-origin.x,dy=e.clientY-origin.y
-    const [x,y]=rotated()?[dy,-dx]:[dx,dy]
+    if(e.pointerId!==finger?.id)return
+    if(!active){
+      if(blocked())return
+      grab()
+    }
+    const [x,y]=turn(e.clientX-origin.x,e.clientY-origin.y)
     const length=Math.hypot(x,y),radius=origin.r
-    if(length<radius*.3){
+    if(length<radius*.26){
       thumb.style.transform=''
       directions(0,0)
       return
@@ -54,30 +83,27 @@ export function touchControls({press,release,blocked}){
     const scale=Math.min(1,radius/length)
     thumb.style.transform='translate('+x*scale+'px,'+y*scale+'px)'
     // Eight directions, with a dead zone and broad straight-ahead sectors.
-    const threshold=Math.max(radius*.23,length*.41)
+    const threshold=Math.max(radius*.2,length*.41)
     directions(Math.abs(x)>threshold?x:0,Math.abs(y)>threshold?y:0)
   }
-  pad.onpointerdown=e=>{
-    if(owner!==null||blocked())return
-    const box=pad.getBoundingClientRect()
-    origin={x:box.left+box.width/2,y:box.top+box.height/2,r:box.width*.32}
-    owner=e.pointerId
-    try{pad.setPointerCapture(owner)}catch{}
-    pad.classList.add('active')
+  window.addEventListener('pointerdown',e=>{
+    if(!touchEnabled()||!onLeft(e))return
+    // The newest thumb wins, in case the last one was never reported lifted.
+    reset()
+    finger={id:e.pointerId,x:e.clientX,y:e.clientY,target:e.target}
     steer(e)
-  }
-  // A second thumb can interrupt Safari's capture before the stick sees up.
-  const finish=e=>{if(owner===e.pointerId)reset()}
+  },true)
+  const finish=e=>{if(finger?.id===e.pointerId)forget()}
   window.addEventListener('pointermove',steer,true)
   window.addEventListener('pointerup',finish,true)
   window.addEventListener('pointercancel',finish,true)
-  pad.onlostpointercapture=finish
+  // Safari can lose a pointer without saying so. The touch list settles it.
   const checkTouches=e=>{
-    if(owner!==null&&![...e.touches].some(t=>pad.contains(t.target)))reset()
+    if(finger&&![...e.touches].some(t=>t.target===finger.target))forget()
   }
   for(const type of ['touchend','touchcancel'])document.addEventListener(type,checkTouches,true)
-  window.addEventListener('pagehide',reset)
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)reset()})
+  window.addEventListener('pagehide',forget)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)forget()})
   function bindShot(button,key){
     button.dataset.shot=key
     let id=null,startY,jumped
@@ -106,8 +132,8 @@ export function touchControls({press,release,blocked}){
     }
   }
   for(const el of [pad,$('shots')])el.oncontextmenu=e=>e.preventDefault()
-  window.addEventListener('blur',reset)
-  portrait.addEventListener('change',reset)
+  window.addEventListener('blur',forget)
+  portrait.addEventListener('change',forget)
   // Safari can treat two independent game pointers as a page pinch.
   // Leave native scrolling and tapping alone inside dialogs.
   function guardGesture(e){

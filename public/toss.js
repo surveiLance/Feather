@@ -6,7 +6,7 @@ export const landAt=2.1
 export const pointAt=3
 export const tossTime=3.9
 export const countTime=1.7
-const ground=.05,spot={x:0,z:1.05},contact=[.42,1.02,-.40]
+const ground=.05,spot={x:-1.5,z:1.35},contact=[.42,1.02,-.40]
 export const flip=()=>globalThis.crypto.getRandomValues(new Uint8Array(1))[0]%2
 // Seconds since the toss began, from how long is left before the first serve.
 export const elapsed=wait=>tossTime+countTime-wait

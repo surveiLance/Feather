@@ -96,6 +96,29 @@ try{
   await phone.waitForSelector('#stick:not(.active)')
   assert.equal(await phone.locator('#thumb').evaluate(el=>el.style.transform),'')
   await up(2)
+  // Anywhere on the left works, even far from the ring, and the ring follows.
+  const spot=(id,x,y)=>{fingers.set(id,{id,x,y});return send('touchStart')}
+  await spot(1,60,130)
+  await phone.waitForSelector('#stick.active')
+  fingers.get(1).x+=50
+  await send('touchMove')
+  await phone.waitForFunction(()=>document.querySelector('#thumb').style.transform.includes('px'))
+  // A second thumb on a shot must not make the first let go.
+  await down(2,shot('i'))
+  await up(2)
+  assert.equal(await phone.locator('#stick.active').count(),1)
+  // Pausing drops the stick. It picks up again without lifting the thumb.
+  await phone.evaluate(()=>document.querySelector('#pause').click())
+  await phone.waitForSelector('#stick:not(.active)')
+  await phone.evaluate(()=>document.querySelector('#pause').click())
+  fingers.get(1).x+=4
+  await send('touchMove')
+  await phone.waitForSelector('#stick.active')
+  await up(1)
+  await phone.waitForSelector('#stick:not(.active)')
+  await spot(1,520,250)
+  assert.equal(await phone.locator('#stick.active').count(),0,'the right side is not the stick')
+  await up(1)
   await down(1,'#stick',-46)
   fingers.clear()
   await send('touchCancel')
@@ -117,7 +140,8 @@ try{
   assert.deepEqual(await phone.evaluate(()=>[visualViewport.scale,arena.clientWidth,arena.clientHeight]),[1,844,390])
   await phone.setViewportSize({width:390,height:844})
   await phone.waitForSelector('body.sideways')
-  await tap('#setup')
+  await tap('#menu')
+  await tap('#homeSettings')
   await tap('#controlsTab')
   await tap('#touchAssist')
   await phone.locator('#touch-size').fill('110')

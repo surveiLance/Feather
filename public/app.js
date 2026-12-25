@@ -12,6 +12,8 @@ import {shots,dt,fatigueLimit,smashLimit} from './physics.js'
 import {ready,resize,draw} from './arena.js'
 import {Practice,keys,aimKeys} from './practice.js'
 import {SoloDoubles} from './doubles.js'
+import {castGame,castPicker} from './cast.js'
+import {results} from './results.js'
 import {names,scoreboard,suggest} from './scoreboard.js'
 import {cheers,sorrows} from './celebrate.js'
 import {warmups,repChoices,readWarm} from './warmup.js'
@@ -114,8 +116,10 @@ function drillBar(){
     if(b.ariaPressed!==String(active))b.setAttribute('aria-pressed',active)
   }
 }
+const showCast=castPicker(()=>showPick())
 function showPick(){
   showWarm()
+  showCast(pick.mode)
   const practice=drills.includes(pick.mode)
   if(practice)modeSelect.value=pick.mode
   for(const b of gameButtons)b.setAttribute('aria-pressed',b.value===(practice?'practice':pick.mode))
@@ -201,6 +205,7 @@ function onlineControls(on){
   touch.reset()
   input.clear()
   for(const id of ['mode','setup','pause','speed','learn','menu'])$(id).disabled=on
+  document.body.classList.toggle('online',on)
   $('friends').textContent=on?'Leave room':'Friends'
   $('speed').textContent=on?'0.85×':speeds[speed]+'×'
 }
@@ -211,6 +216,7 @@ const room=friends({
     if(paused)pause()
     onlineControls(true)
   },
+  rematch(m){end.waiting(m)},
   frame(state){
     game=state
     for(const args of state.events)sound(...args)
@@ -236,8 +242,10 @@ $('friends').onclick=()=>{
 window.addEventListener('pointerdown',unlock)
 function createGame(){
   $('mode').firstChild.textContent=modes[rules.mode]+' '
+  const [foe,partner,second]=castGame(preferences.cast,preferences.skins[0],rules.mode)
+  preferences.skins[1]=foe
   if(rules.mode==='doubles')return new SoloDoubles(rules,sound,preferences,{
-    stamina:preferences.aids.stamina,beginner:preferences.beginner,moveAssist:touchEnabled()&&preferences.touch.assist
+    cast:[partner,second],    stamina:preferences.aids.stamina,beginner:preferences.beginner,moveAssist:touchEnabled()&&preferences.touch.assist
   })
   const next=new Practice(rules.mode==='rally',sound,rules)
   next.stamina=preferences.aids.stamina&&!next.warm
@@ -275,7 +283,7 @@ $('sound').onclick=()=>{
   $('sound').setAttribute('aria-label',$('sound').title)
 }
 const touch=touchControls({
-  blocked:()=>paused||settings.open||lobby.open||coach.intro,
+  blocked:()=>paused||end.open||settings.open||lobby.open||coach.intro,
   press(key){
     input.add(key)
     if(coach.active)coach.press(key)
@@ -399,6 +407,14 @@ function start(){
   game.start()
 }
 $('hit').onclick=start
+const end=results({
+  levels:Object.keys(levels),level:()=>rules.level,
+  setLevel:level=>saveRules({...rules,level}),
+  rematch:start,
+  solo:[['Change player',()=>openSettings()],['Change game',showMenu],['Settings',()=>openSettings(true)]],
+  online:[['Switch teams',()=>room.regroup('line')],['Change player',()=>room.regroup('look')],
+    ['Match settings',()=>room.regroup('match')],['Leave room',()=>room.leave()]]
+})
 window.onkeydown=e=>{
   if(e.metaKey||e.altKey||e.ctrlKey)return
   if(lobby.open)return
@@ -549,7 +565,9 @@ function hud(){
   $('shotSpeed').hidden=!Number(game.speed)
   scoreboard(game)
   if(over&&game.online&&!game.teamGame&&game.server)label('verdict',rival+' wins  '+game.score.join(' – '))
-  $('hit').hidden=!!game.online&&!over
+  end.update(game,names(game),over&&!!game.match&&!game.tutorial&&!coach.active)
+  if(end.open)$('verdict').hidden=true
+  $('hit').hidden=over&&!!game.match||!!game.online&&!over
   if($('hit').dataset.ready!==String(ready)||$('hit').dataset.over!==String(over)){
     $('hit').dataset.over=over
     $('hit').dataset.ready=ready

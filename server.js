@@ -8,7 +8,7 @@ const aliases = {
   '/title.woff2':'node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-italic.woff2',
   '/three.js':'node_modules/three/build/three.core.js'
 }
-const types={html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',wav:'audio/wav',woff2:'font/woff2'}
+const types={html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',wav:'audio/wav',woff2:'font/woff2',webmanifest:'application/manifest+json'}
 const port=Number(process.env.PORT||5173)
 const lan=process.env.LOCAL_ONLY?null:Object.values(networkInterfaces()).flat()
   .find(n=>n.family==='IPv4'&&!n.internal&&/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(n.address))?.address
@@ -29,7 +29,7 @@ function listen(address,local){
         res.writeHead(403);res.end('Open an active Feather invite link from the host.');return
       }
     }
-    const file=aliases[url]||(/^\/[\w-]+\.(js|css|png|wav)$/.test(url)&&'public'+url)
+    const file=aliases[url]||(/^\/[\w-]+\.(js|css|png|wav|webmanifest)$/.test(url)&&'public'+url)
     try{
       if(!file)throw Error()
       const data=await readFile(new URL(file,import.meta.url))

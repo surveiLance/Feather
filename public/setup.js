@@ -243,6 +243,7 @@ $('reset').onclick=()=>{draft.bindings=defaults();waiting=null;showKeys()}
 $('close').onclick=()=>settings.close()
 $('save').onclick=()=>{
   saveRules(next)
+  if(draft.skins[1]!==preferences.skins[1])draft.cast[0]=draft.skins[1]
   Object.assign(preferences,draft)
   try{localStorage.setItem('feather.prefs',JSON.stringify(preferences))}
   catch{$('saveNote').textContent='Session only. Storage unavailable.'}

@@ -67,12 +67,13 @@ export function connect(server,lan,port,local){
       }
       const court=room.court
       if(court.setup(index,m))status()
+      if(m.type==='lobby'&&court.regroup()){room.created=Date.now();status()}
       if(m.type==='ready'&&(!court.match||court.match.over)){
         if(court.ready(index)){
           if(court.listed)refresh()
           room.players.forEach((p,j)=>send(p.ws,court.begin(j)))
         }
-        else if(court.match?.over)send(ws,{type:'rematch'})
+        else if(court.match?.over)room.players.forEach((p,j)=>send(p.ws,court.waiting(j)))
         else status()
       }
       if(m.type==='cheer')court.cheer(index,m.kind)
@@ -82,6 +83,8 @@ export function connect(server,lan,port,local){
       clearTimeout(timeout)
       browsers.delete(ws)
       if(!room||!rooms.has(room.code))return
+      // The room outlives a finished match, unless the host is the one leaving.
+      if(index)room.court.regroup()
       if(room.court.remove(index)){
         delete room.players[index]
         status()

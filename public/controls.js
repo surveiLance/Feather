@@ -26,9 +26,9 @@ export const touchRanges={size:[80,125],opacity:[35,100],inset:[4,64],lift:[0,70
 // New players start with Beginner controls. Returning players keep theirs.
 const saved=()=>{try{return localStorage.getItem('feather.prefs')}catch{return null}}
 export function readPreferences(){
-  const result={name:'',beginner:!saved(),bindings:defaults(),skins:[1,2],rackets:[0,1],aids:{...aidDefaults},touch:{...touchDefaults},sound:readSound()}
+  const result={name:'',beginner:!saved(),bindings:defaults(),skins:[1,2],cast:[2,-1,-1],rackets:[0,1],aids:{...aidDefaults},touch:{...touchDefaults},sound:readSound()}
   try{
-    const {bindings,skins,rackets,aids,touch,beginner,sound,name}=JSON.parse(localStorage.getItem('feather.prefs')||'{}')
+    const {bindings,skins,cast,rackets,aids,touch,beginner,sound,name}=JSON.parse(localStorage.getItem('feather.prefs')||'{}')
     result.sound=readSound(sound)
     result.name=cleanName(name)
     if(typeof beginner==='boolean')result.beginner=beginner
@@ -41,6 +41,8 @@ export function readPreferences(){
       if(typeof aids?.[key]==='boolean')result.aids[key]=aids[key]
     }
     if(Array.isArray(skins)&&skins.length===2&&skins.every(validSkin))result.skins=skins
+    // The bots' characters: opponent, partner, second opponent. -1 is a surprise.
+    result.cast=Array.isArray(cast)&&cast.length===3&&cast.every(n=>n===-1||validSkin(n))?cast:[result.skins[1],-1,-1]
     if(Array.isArray(rackets)&&rackets.length===2&&rackets.every(n=>[0,1,2].includes(n)))result.rackets=rackets
     if(bindings&&Object.keys(actions).every(a=>allowed(bindings[a]))&&new Set(Object.values(bindings)).size===Object.keys(actions).length)
       result.bindings=Object.fromEntries(Object.keys(actions).map(a=>[a,bindings[a]]))

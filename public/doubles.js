@@ -9,7 +9,8 @@ export class SoloDoubles{
     this.score=[0,0]
     this.energy=100
     Object.assign(this,{stamina:true,beginner:false,moveAssist:false},options)
-    const others=Array.from({length:skinCount},(_,i)=>i).filter(i=>!skins.includes(i))
+    const {cast}=this
+    const others=cast||Array.from({length:skinCount},(_,i)=>i).filter(i=>!skins.includes(i))
     // An Easy partner would lose points for a new player, so step it up.
     const partner=rules.level==='Easy'?'Normal':rules.level
     this.match=new TeamMatch([
