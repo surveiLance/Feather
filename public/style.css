@@ -60,14 +60,17 @@ footer{gap:4px;padding-bottom:8px}#hint{font-size:12px}nav{gap:4px}nav button{he
 .sides{border-radius:9px;background:#020e1a91;padding:3px;gap:2px}
 .sides button{height:31px;font-size:14px;padding:0 12px;color:#b5c9d6}
 .sides button[aria-pressed=true]{background:#2d4659;color:white;border-radius:7px}
-#roster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 0}
-#roster button{display:block;position:relative;height:auto;padding:0 0 11px;background:#132e42;border:1px solid #335165;border-radius:12px;overflow:hidden;font-size:14px}
-#roster button:hover{border-color:#7b9cb2}
-#roster button[aria-pressed=true]{border-color:var(--lime);background:#233d39;color:var(--lime)}
-#roster canvas{display:block;width:100%;height:auto;background:radial-gradient(ellipse at 50% 73%,#618693,#1d394f 84%);margin-bottom:10px;cursor:pointer}
-#roster button[aria-pressed=true] canvas{background:radial-gradient(ellipse at 50% 73%,#699b81,#1d4140 84%)}
-#roster small{position:absolute;top:8px;left:8px;font-size:10px;background:#071727db;color:white;padding:3px 7px;border-radius:5px}
-#roster small:empty{display:none}
+#roster,#rackets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 0}
+:is(#roster,#rackets) button{display:block;position:relative;height:auto;padding:0 0 11px;background:#132e42;border:1px solid #335165;border-radius:12px;overflow:hidden;font-size:14px}
+:is(#roster,#rackets) button:hover{border-color:#7b9cb2}
+:is(#roster,#rackets) button[aria-pressed=true]{border-color:var(--lime);background:#233d39;color:var(--lime)}
+:is(#roster,#rackets) canvas{display:block;width:100%;height:auto;background:radial-gradient(ellipse at 50% 73%,#618693,#1d394f 84%);margin-bottom:10px;cursor:pointer}
+:is(#roster,#rackets) button[aria-pressed=true] canvas{background:radial-gradient(ellipse at 50% 73%,#699b81,#1d4140 84%)}
+:is(#roster,#rackets) small{position:absolute;top:8px;left:8px;font-size:10px;background:#071727db;color:white;padding:3px 7px;border-radius:5px}
+:is(#roster,#rackets) small:empty{display:none}
+#rackets{margin-top:9px}#rackets button b{display:block;font-size:14px}
+#rackets button{color:#c3d3df;font-size:12px}#rackets canvas{margin-bottom:7px}
+#players .eyebrow{margin-top:18px}
 #bindings{display:grid;grid-template-columns:1fr 1fr;gap:7px 16px;margin-top:9px}
 #bindings button{height:40px;justify-content:space-between;padding:0 10px;border:1px solid #2e4b61;background:#152d40;font-size:14px}
 #bindings button:hover{background:#214055}
@@ -81,9 +84,9 @@ footer{gap:4px;padding-bottom:8px}#hint{font-size:12px}nav{gap:4px}nav button{he
 #save:hover{background:#dbff89}
 @media(max-width:1030px){#setup span{display:none}header{gap:10px}}
 @media(max-width:570px){
-#settings{padding:15px}#roster{gap:5px}#roster button{font-size:12px}
+#settings{padding:15px}#roster,#rackets{gap:5px}#roster button,#rackets button{font-size:12px}
 #bindings{grid-template-columns:1fr}#settings .row span{font-size:12px}#settings h1{font-size:28px}
-#roster small{top:4px;left:4px;font-size:9px;padding:2px 4px}.sides button{padding:0 7px}
+:is(#roster,#rackets) small{top:4px;left:4px;font-size:9px;padding:2px 4px}.sides button{padding:0 7px}
 }
 @media(max-width:420px){#speed{min-width:44px}.mode{padding:0 4px}header{padding:7px;gap:3px}nav{gap:3px}nav button{padding:0 5px}}
 #mode{pointer-events:auto}
@@ -354,11 +357,24 @@ body.learning:has(#lesson[data-step="7"]) #stats{display:block;left:auto;right:4
 .seat button[data-choice=remove]{margin-left:5px;width:34px;font-size:19px}
 .seat button[data-choice=Normal]{color:var(--lime)}
 .seat button:hover{background:#365e78}
+#lobbyTabs{margin:14px 0 12px}#lobbyTabs button{font-size:14px}
+#lobbyLine #courtFormat{margin-top:0}
+.lookPick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:7px 0 12px}
+.lookPick button{display:block;height:auto;padding:0 0 7px;overflow:hidden;font-size:13px;background:#102e43;border:1px solid #365269;border-radius:10px}
+.lookPick button[aria-pressed=true]{border-color:var(--lime);background:#233d39;color:var(--lime)}
+.lookPick canvas{display:block;width:100%;height:72px;object-fit:cover;object-position:50% 20%;margin-bottom:6px;background:radial-gradient(ellipse at 50% 73%,#618693,#1d394f 84%)}
+#lobbyRackets canvas{height:50px;object-fit:contain}
+#lobbyMatch p{margin:0 0 6px;font-size:13px;color:#b1c6d4}
+.matchRow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #274054;font-size:15px}
+.matchRow small{display:block;color:#9fb7c7;font-size:12px;margin-top:2px}
+.matchRow .playStyle{flex:0 0 172px;margin:0}
+.matchRow .playStyle button:disabled{opacity:.4}
+#lobbyLook,#lobbyMatch{margin-bottom:12px}
 #teamNote{color:#b1c6d4;font-size:12px;margin:6px 0 14px}
 @media(max-width:450px){#lobby{padding:14px}.seat{padding:8px}.seat button{padding:0 6px}#teams{gap:6px}}
 @media(max-height:510px){#lobby:has(#waiting:not([hidden])){width:min(94vw,790px);padding:14px}
 #waiting:not([hidden]){display:grid;grid-template-columns:40% 58%;gap:5px 2%}
-#teams{grid-area:1/2/7/3}#inviteRow:not([hidden]){margin:4px 0}#teamNote{margin:3px 0}#courtFormat{margin:0}#lobby h1{font-size:23px}#roomStatus{margin:2px 0 8px}.seat{min-height:0;padding:6px}.seat span{margin-bottom:3px}}
+#lobbyTabs{grid-area:1/2;margin:0 0 5px}:is(#lobbyLine,#lobbyLook,#lobbyMatch){grid-area:2/2/8/3;margin:0}.lookPick{margin:3px 0 5px}.lookPick canvas{height:52px;object-fit:contain}#lobbyRackets canvas{height:34px}.matchRow{padding:5px 0}#inviteRow:not([hidden]){margin:4px 0}#teamNote{margin:3px 0}#courtFormat{margin:0}#lobby h1{font-size:23px}#roomStatus{margin:2px 0 8px}.seat{min-height:0;padding:6px}.seat span{margin-bottom:3px}}
 
 /* Home and mid-game menu */
 body:has(#welcome[open])>:is(header,footer,#stats,#stick,#overlay,#rotateTip){opacity:0}

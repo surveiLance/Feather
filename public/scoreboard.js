@@ -48,9 +48,9 @@ export function scoreboard(game){
       detail=reason(game)
     }else if(game.countdown){
       title='Starting in '+game.countdown
-      detail=game.partner?'You have the blue arrow. First to 21 wins.':'First to 21 wins'
+      detail=game.partner?'You have the blue arrow. First to '+(game.target||21)+' wins.':'First to '+(game.target||21)+' wins'
     }else if(phase==='serve'&&!score[0]&&!score[1]&&!game.serviceKey){
-      title='First to 21 wins'
+      title='First to '+(game.target||21)+' wins'
       detail='Serve into the bright box across the net'
     }
   }

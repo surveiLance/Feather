@@ -90,7 +90,7 @@ export function remoteRoom(options,receive){
     if(!connected||closed)return
     channel.send({type:'broadcast',event:'court',payload:{from:self,to,type,...data}}).catch(()=>{})
   }
-  const join=()=>tell('join',{skin:options.skin,side:options.side,playing})
+  const join=()=>tell('join',{skin:options.skin,racket:options.racket,side:options.side,playing})
   const live=()=>!!court?.match&&!court.match.over
   // Keep the court alive for a while after the last point, for celebrations.
   let overAt=0
@@ -197,7 +197,7 @@ export function remoteRoom(options,receive){
     receive(court.frame(0))
   }
   function handle(i,m){
-    if(m.type==='setup'&&court.configure(i,m))status()
+    if(court.setup(i,m))status()
     if(m.type==='key'&&i===0&&!held)court.press(i,m.key,m.down)
     if(m.type==='cheer'&&i===0)court.cheer(0,m.kind)
     if(m.type!=='ready'||live())return
@@ -225,7 +225,7 @@ export function remoteRoom(options,receive){
     let p=peers.get(m.from)
     if(!p){
       const next=[1,2,3].find(i=>court.slot(i)<0)
-      if(!next||!court.add(next,m.skin,m.side)){tell('full',{},m.from);return}
+      if(!next||!court.add(next,m.skin,m.side,m.racket)){tell('full',{},m.from);return}
       p={id:next}
       peers.set(m.from,p)
     }

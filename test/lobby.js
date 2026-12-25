@@ -1,0 +1,46 @@
+import {chromium} from 'playwright-core'
+import assert from 'node:assert/strict'
+import {returning} from './returning.js'
+import {server} from './static-server.js'
+// Two browsers with separate storage set up a match and see each other's picks.
+const browser=returning(await chromium.launch({channel:'chrome'}))
+const errors=[]
+async function seat(url){
+  const page=await browser.newPage({viewport:{width:1280,height:760}})
+  page.on('pageerror',e=>errors.push(e.message))
+  page.setDefaultTimeout(16000)
+  await page.goto(url)
+  return page
+}
+try{
+  const host=await seat('http://127.0.0.1:'+server.address().port)
+  await host.click('#skipWelcome')
+  await host.click('#friends')
+  await host.click('#hostRoom')
+  await host.waitForSelector('#waiting:not([hidden])')
+  const friend=await seat(await host.inputValue('#invite'))
+  await friend.click('#joinRoom')
+  await friend.waitForSelector('#teams .yourSeat')
+  await friend.click('#lobbyTabs [value=look]')
+  await friend.click('#lobbySkins button:nth-child(1)')
+  await friend.click('#lobbyRackets button:nth-child(3)')
+  await friend.click('#lobbyTabs [value=match]')
+  assert.equal(await friend.locator('.matchRow:nth-of-type(1) button:disabled').count(),1,'guest cannot change stamina')
+  await friend.click('.matchRow:nth-of-type(4) button:last-child')
+  assert.equal(await friend.evaluate(()=>JSON.parse(localStorage.getItem('feather.prefs')).sound.crowd),0)
+  await host.click('#lobbyTabs [value=match]')
+  await host.click('.matchRow:nth-of-type(1) button:last-child')
+  await host.click('.matchRow:nth-of-type(3) button:first-child')
+  await friend.waitForFunction(()=>/Stamina off · First to 11/.test(document.querySelector('#roomStamina').textContent))
+  assert.ok(await friend.locator('#lobbyMatch').isVisible(),'an update keeps the open tab')
+  await host.screenshot({path:'/private/tmp/feather-lobby.png'})
+  await host.click('#readyUp')
+  await friend.click('#readyUp')
+  await host.waitForFunction(()=>document.querySelector('#call')?.textContent.includes('First to 11')||document.body.innerText.includes('First to 11'))
+  await host.waitForSelector('#service:visible')
+  assert.equal(await host.locator('#energyBox').isVisible(),false,'stamina is off for the match')
+  await host.waitForTimeout(400)
+  await host.screenshot({path:'/private/tmp/feather-lobby-match.png'})
+  assert.deepEqual(errors,[])
+  console.log('Match settings, characters, rackets and personal crowd sound passed')
+}finally{await browser.close();server.close()}

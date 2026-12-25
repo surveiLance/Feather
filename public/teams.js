@@ -28,6 +28,7 @@ export class TeamMatch{
     this.server=0
     this.rally=0
     this.over=false
+    this.target=21
     this.wait=2.5
     this.events=seats.map(()=>[])
     this.input=seats.map(()=>new Set())
@@ -253,7 +254,7 @@ export class TeamMatch{
   }
   point(winner,reason){
     const serving=this.server%2
-    this.over=scorePoint(this.score,winner)
+    this.over=scorePoint(this.score,winner,this.target)
     // Only a pair that wins on its own serve changes service courts.
     const pair=this.teams[winner]
     if(serving===winner)pair.reverse()
@@ -382,15 +383,15 @@ export class TeamMatch{
     const net=this.remote.has(i)
     const snapshot=net?share:full
     const responder=this.remote.get(this.claim)
-    const extra=j=>({bot:!!this.seats[j].bot,player:snapshot(this.games[j].player),skin:this.seats[j].skin})
+    const extra=j=>({bot:!!this.seats[j].bot,player:snapshot(this.games[j].player),skin:this.seats[j].skin,racket:this.seats[j].racket})
     const server=this.server
     const covering=this.seats[i^2]&&['incoming','outgoing','cover'].includes(g.phase)&&
       (g.phase==='outgoing'||this.claim!==i)&&g.shot===null
-    return {spots:this.spot(i),wait:this.wait,turn:this.turn,flight:net?this.flight:undefined,seat:i,who:{bot:other[0],partner:i^2,rival:other[1]},
+    return {target:this.target,spots:this.spot(i),wait:this.wait,turn:this.turn,flight:net?this.flight:undefined,seat:i,who:{bot:other[0],partner:i^2,rival:other[1]},
       lag:responder&&this.claim!==i?Math.round(responder.delay.ms):0,
       player:snapshot(g.player),bot:snapshot(this.games[other[0]].player),clock:g.clock,
       partner:this.seats[i^2]?extra(i^2):null,rival:other.length>1?extra(other[1]):null,
-      friendSkin:this.seats[other[0]].skin,teamGame:true,doubles:this.doubles,
+      friendSkin:this.seats[other[0]].skin,friendRacket:this.seats[other[0]].racket,teamGame:true,doubles:this.doubles,
       servingName:server===i?'You':server===(i^2)?'Partner':'Opponent',
       claim:this.claim===i,partnerClaim:this.claim===(i^2),base:covering?this.cover(i):null,
       phase:g.phase,p:i?g.p:this.skew.apply(g.p),trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),

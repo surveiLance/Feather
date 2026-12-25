@@ -1,4 +1,9 @@
 import {preferences} from './controls.js'
+import {kits,kitReady} from './kits.js'
+import {rackets,drawRacket} from './rackets.js'
+import {drawPortrait} from './setup.js'
+import {setSound} from './court-audio.js'
+import {soundDefaults} from './crowd.js'
 
 const $=id=>document.getElementById(id)
 export const lobby=$('lobby')
@@ -6,7 +11,7 @@ const local=['127.0.0.1','localhost'].includes(location.hostname)
 const online=document.documentElement.hasAttribute('data-static')
 const params=new URLSearchParams(online?location.hash.slice(1):location.search)
 const invited=params.get('join')
-let socket,active=false,skin
+let socket,active=false,skin,racket
 export function friends({begin,frame,end,net}){
   let remote,latest,attempt=0,coop=false,stopBrowsing,listingOK=true
   const modes=[...$('roomMode').children]
@@ -144,6 +149,75 @@ export function friends({begin,frame,end,net}){
       (canSwitch?'Use Switch here to change teams.':'The cyan marker follows you.')
     $('readyUp').disabled=m.ready||!m.canStart
   }
+  const save=()=>{try{localStorage.setItem('feather.prefs',JSON.stringify(preferences))}catch{}}
+  const panels={line:'lobbyLine',look:'lobbyLook',match:'lobbyMatch'}
+  function tab(name){
+    for(const b of $('lobbyTabs').children)b.setAttribute('aria-pressed',b.value===name)
+    for(const [key,id] of Object.entries(panels))$(id).hidden=key!==name
+  }
+  for(const b of $('lobbyTabs').children)b.onclick=()=>tab(b.value)
+  // Your own character and racket. Everyone in the match sees them.
+  function pickLook(kind,i){
+    preferences[kind][0]=i
+    save()
+    showLook()
+    send({type:'look',skin:preferences.skins[0],racket:preferences.rackets[0]})
+  }
+  for(const [box,kind,list] of [['lobbySkins','skins',kits],['lobbyRackets','rackets',rackets]])list.forEach(({name},i)=>{
+    const card=document.createElement('button'),canvas=document.createElement('canvas')
+    canvas.width=420
+    canvas.height=kind==='skins'?466:170
+    canvas.setAttribute('aria-hidden','true')
+    card.append(canvas,name.split(' · ')[0])
+    card.title=name
+    card.onclick=()=>pickLook(kind,i)
+    $(box).append(card)
+    if(kind==='skins')kitReady.then(()=>drawPortrait(canvas,i))
+    else drawRacket(canvas.getContext('2d'),[82,112],[306,68],480,i)
+  })
+  function showLook(){
+    for(const [box,kind] of [['lobbySkins','skins'],['lobbyRackets','rackets']])
+      Array.from($(box).children).forEach((card,i)=>card.setAttribute('aria-pressed',preferences[kind][0]===i))
+  }
+  let crowdLevel
+  function matchSettings(m){
+    const host=m.me===0,box=$('lobbyMatch')
+    box.replaceChildren()
+    const note=document.createElement('p')
+    note.textContent=host?'You choose the rules for everyone. Changing one resets readiness.':'The host chooses the rules. Your sound is up to you.'
+    box.append(note)
+    function choice(name,detail,options,value,pick,open=true){
+      const row=document.createElement('div'),label=document.createElement('span'),small=document.createElement('small'),group=document.createElement('div')
+      row.className='matchRow'
+      label.textContent=name
+      small.textContent=detail
+      label.append(small)
+      group.className='playStyle'
+      group.setAttribute('role','group')
+      group.setAttribute('aria-label',name)
+      for(const [text,v] of options){
+        const b=document.createElement('button')
+        b.textContent=text
+        b.disabled=!open&&v!==value
+        b.setAttribute('aria-pressed',v===value)
+        b.onclick=()=>{if(open&&v!==value)pick(v)}
+        group.append(b)
+      }
+      row.append(label,group)
+      box.append(row)
+    }
+    const rule=key=>v=>send({type:'rules',[key]:v})
+    choice('Stamina',m.stamina?'Running and smashing tire you out':'Nobody gets tired',[['On',true],['Off',false]],m.stamina,rule('stamina'),host)
+    choice('Controls',m.beginner?'Players run to the shuttle by themselves':'Everyone moves and aims by hand',[['Beginner',true],['Advanced',false]],m.beginner,rule('beginner'),host)
+    choice('Play to','Win by two points',[['11',11],['21',21]],m.target,rule('target'),host)
+    choice('Crowd sound','Only changes what you hear',[['On',true],['Off',false]],preferences.sound.crowd>0,on=>{
+      if(!on)crowdLevel=preferences.sound.crowd
+      preferences.sound.crowd=on?crowdLevel||soundDefaults.crowd:0
+      save()
+      setSound()
+      matchSettings(m)
+    })
+  }
   function leave(){
     attempt++
     stopBrowsing?.()
@@ -174,7 +248,7 @@ export function friends({begin,frame,end,net}){
     listingOK=true
     let lastLobby
     const options={type,code,side,coop,listed:type==='host'&&$('listRoom').checked,
-      skin:preferences.skins[0],stamina:preferences.aids.stamina,beginner:preferences.beginner}
+      skin:preferences.skins[0],racket:preferences.rackets[0],stamina:preferences.aids.stamina,beginner:preferences.beginner}
     $('listRoom').checked=false
     $('listRoom').onchange()
     if(online){
@@ -209,15 +283,18 @@ export function friends({begin,frame,end,net}){
       }
       if(m.type==='listing'){listingOK=m.ok;if(lastLobby)visibility(lastLobby);return}
       if(m.type==='lobby'){
-        lastLobby=m
         $('codeLabel').textContent=online?m.code.slice(0,8):m.code
         if(online)$('codeLabel').previousElementSibling.textContent='COURT ID'
-        $('roomStamina').textContent=(m.beginner?'Beginner':'Advanced')+' · Stamina '+(m.stamina===false?'off':'on')
+        $('roomStamina').textContent=(m.beginner?'Beginner':'Advanced')+' · Stamina '+(m.stamina===false?'off':'on')+' · First to '+m.target
         $('invite').value=(m.link||location.origin+'/?join='+m.code)+(m.coop&&!m.seats[2]?'&team=partner':'')
         $('readyUp').disabled=m.ready
         $('readyUp').textContent=m.ready?'Ready ✓':'Ready to play'
         $('inviteRow').hidden=type!=='host'
+        if(!lastLobby)tab('line')
         lineup(m)
+        showLook()
+        matchSettings(m)
+        lastLobby=m
         $('copyLink').textContent='Copy link'
         let note='Choose Ready when the teams look good.'
         if(m.coop&&!m.seats[2])note='Waiting for a teammate to join Team A.'
@@ -230,6 +307,7 @@ export function friends({begin,frame,end,net}){
         active=true
         latest=null
         skin=m.skin
+        racket=m.racket
         lobby.close()
         begin()
       }
@@ -239,6 +317,7 @@ export function friends({begin,frame,end,net}){
         s.path=s.trail.map(([x,y,z])=>({x,y,z}))
         s.tick=s.path.length-1
         s.friendSkin??=skin
+        s.friendRacket??=racket
         s.match=s.rally=s.online=true
         latest=s
         frame(s)

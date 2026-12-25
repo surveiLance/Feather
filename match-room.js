@@ -1,30 +1,33 @@
 import {Duel} from './duel.js'
 import {TeamMatch,difficulties} from './public/teams.js'
 import {readStroke} from './public/netplay.js'
+import {targets} from './public/modes.js'
+import {validRacket} from './public/rackets.js'
 
 // One roster for both transports. Seat parity determines the team.
 // Stable participant IDs keep input ownership separate from court positions.
 export class MatchRoom{
-  constructor({stamina,beginner,skin,coop,listed,net}){
+  constructor({stamina,beginner,skin,racket,coop,listed,net}){
     // Internet guests run their own player. On a local network the host can.
     this.net=net===true
     this.stamina=stamina!==false
     this.beginner=beginner===true
+    this.target=21
     this.seats=[null,null,null,null]
     this.listed=listed===true
     this.coop=coop===true
-    this.add(0,skin)
+    this.add(0,skin,undefined,racket)
     if(this.coop){
       this.configure(0,{slot:1,choice:'Normal'})
       this.configure(0,{slot:3,choice:'Normal'})
     }
   }
-  add(id,skin,side){
+  add(id,skin,side,racket){
     if(!Number.isInteger(id)||id<0||id>3)return false
     const slots=side==='partner'?[2]:side==='opponent'?[1,3]:this.coop?[2,1,3]:[0,1,2,3]
     const slot=id===0?0:slots.find(i=>!this.seats[i])
     if(this.match||slot===undefined||this.seats[slot]||this.slot(id)>=0)return false
-    this.seats[slot]={id,skin:[0,1,2].includes(skin)?skin:1,ready:false}
+    this.seats[slot]={id,skin:[0,1,2].includes(skin)?skin:1,racket:validRacket(racket),ready:false}
     this.reset()
     return true
   }
@@ -45,8 +48,29 @@ export class MatchRoom{
   reset(){for(const p of this.humans())p.ready=false}
   get canStart(){return (!this.coop||!!this.seats[2])&&!!(this.seats[1]||this.seats[3])}
   status(id){
-    return {type:'lobby',coop:this.coop,listed:this.listed,stamina:this.stamina,beginner:this.beginner,seats:this.seats,
+    return {type:'lobby',coop:this.coop,listed:this.listed,stamina:this.stamina,beginner:this.beginner,target:this.target,seats:this.seats,
       me:id,canStart:this.canStart,count:this.humans().length,ready:this.seats[this.slot(id)]?.ready}
+  }
+  // The host sets the match up. Any change asks everyone to ready up again.
+  rules(id,{stamina,beginner,target}){
+    if(this.match||id!==0)return false
+    if(typeof stamina==='boolean')this.stamina=stamina
+    if(typeof beginner==='boolean')this.beginner=beginner
+    if(targets.includes(target))this.target=target
+    this.reset()
+    return true
+  }
+  // Everyone picks their own character and racket.
+  look(id,{skin,racket}){
+    const seat=this.seats[this.slot(id)]
+    if(this.match||!seat)return false
+    if([0,1,2].includes(skin))seat.skin=skin
+    if([0,1,2].includes(racket))seat.racket=racket
+    return true
+  }
+  // One entry point for lobby messages, shared by both transports.
+  setup(id,m){
+    return m.type==='setup'?this.configure(id,m):m.type==='rules'?this.rules(id,m):m.type==='look'&&this.look(id,m)
   }
   configure(id,{slot,choice}){
     if(this.match||![1,2,3].includes(slot))return false
@@ -70,7 +94,7 @@ export class MatchRoom{
       if(choice==='remove')this.seats[slot]=null
       else if(typeof choice==='string'&&Object.hasOwn(difficulties,choice)){
         const mate=this.seats[slot^2]
-        this.seats[slot]={bot:choice,skin:current?.skin??((mate?.skin??slot)+1)%3}
+        this.seats[slot]={bot:choice,skin:current?.skin??((mate?.skin??slot)+1)%3,racket:slot%3}
       }else return false
     }else return false
     this.reset()
@@ -85,6 +109,7 @@ export class MatchRoom{
     const singles=this.humans().length===2&&this.seats[1]&&!this.seats[2]&&!this.seats[3]
     const away=this.net?this.humans().filter(s=>s.id).map(s=>this.slot(s.id)):[]
     this.match=singles?new Duel(this.stamina,this.beginner,away):new TeamMatch(this.seats,this.stamina,this.beginner,away)
+    this.match.target=this.target
     this.reset()
     this.last=performance.now()
     this.pending=0
@@ -138,5 +163,8 @@ export class MatchRoom{
     return true
   }
   frame(id){return {type:'frame',state:this.match.state(this.slot(id))}}
-  begin(id){return {type:'begin',skin:this.seats.find((s,j)=>s&&j%2!==this.slot(id)%2).skin}}
+  begin(id){
+    const {skin,racket}=this.seats.find((s,j)=>s&&j%2!==this.slot(id)%2)
+    return {type:'begin',skin,racket}
+  }
 }

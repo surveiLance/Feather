@@ -27,9 +27,11 @@ export function readRules(){
     warm:readWarm(saved?.warm)
   }
 }
-export function scorePoint(score,side){
+// Games go to 21, or a quick 11. Win by two, capped at 30 or 15.
+export const targets=[11,21]
+export function scorePoint(score,side,target=21){
   const n=++score[side]
-  return n===30||n>=21&&n-score[1-side]>=2
+  return n===(target===11?15:30)||n>=target&&n-score[1-side]>=2
 }
 export function pointWinner(incoming,p){
   const out=outside(p)
