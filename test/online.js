@@ -26,7 +26,7 @@ try{
   assert.equal(await guest.isVisible('#welcome'),false)
   await guest.waitForSelector('#readyUp')
   assert.equal(new URL(link).origin,new URL(url).origin)
-  assert.equal(await guest.textContent('#roomStamina'),'Advanced · Stamina off')
+  assert.equal(await guest.textContent('#roomStamina'),'Advanced · Stamina off · First to 21')
   await host.click('#readyUp')
   await guest.click('#readyUp')
   await host.waitForSelector('#service:visible')

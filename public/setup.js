@@ -10,8 +10,7 @@ import {actions,touchRanges,touchDefaults,aidDefaults,defaults,display,preferenc
 import {kits,kitReady} from './kits.js'
 import {rackets,drawRacket} from './rackets.js'
 import {player} from './player.js'
-import {energies} from './crowd.js'
-import {setSound,shout,applaud,sound,unlock} from './court-audio.js'
+import {setSound,sound,unlock} from './court-audio.js'
 import {athlete} from './opponent.js'
 
 const $=id=>document.getElementById(id)
@@ -78,40 +77,20 @@ for(const [key,[name,detail]] of Object.entries(aids)){
   $('switches').append(button)
 }
 // Sound changes play live while the panel is open. Cancel puts them back.
-for(const [key,name] of Object.entries({shots:'Racket hits',steps:'Footsteps',crowd:'Crowd'})){
+for(const [key,name] of Object.entries({shots:'Racket hits',steps:'Footsteps'})){
   const row=document.createElement('label')
   row.innerHTML=name+'<input type="range" id="sound-'+key+'" min="0" max="100"><output></output>'
   const range=row.querySelector('input')
   range.oninput=()=>{draft.sound[key]=range.valueAsNumber;showSound()}
   $('mixer').append(row)
 }
-for(const [key,[name,detail]] of Object.entries({
-  smashes:['Shout on smashes','The crowd yells “EYY!” with every smash.'],
-  clears:['Shout on high clears','They join in on big overhead clears once a rally gets going.'],
-  cheers:['Cheers after points','Roars, groans and applause. Longer rallies get more.'],
-  murmur:['Arena background','Quiet chatter that rises as the rally goes on.']
-})){
-  const button=document.createElement('button')
-  button.id='sound-'+key
-  button.setAttribute('role','switch')
-  button.setAttribute('aria-label',name)
-  button.innerHTML='<span>'+name+'<small>'+detail+'</small></span><i aria-hidden="true"></i>'
-  button.onclick=()=>{draft.sound[key]=!draft.sound[key];showSound()}
-  $('crowdSwitches').append(button)
-}
-for(const energy of Object.keys(energies)){
-  const b=document.createElement('button')
-  b.textContent=energy
-  b.onclick=()=>{draft.sound.energy=energy;showSound()}
-  $('crowdEnergy').append(b)
-}
 for(const [name,test] of Object.entries({
   Clear:()=>sound('hit',.8,false,0,0,2.4),
   Smash:()=>sound('hit',1,false,3,0,2.4),
   'Jump smash':()=>sound('hit',1,false,3,0,2.7,true),
-  'Early rally':()=>{sound('hit',1,false,3,0,2.4);shout(.3)},
-  'Long rally':()=>{sound('hit',1,false,3,0,2.4);shout(1)},
-  'Big point':()=>applaud({groan:0,cheer:1,claps:1})
+  Drop:()=>sound('hit',.4,false,2,0,1.2),
+  Footstep:()=>sound('step',.6),
+  'Hard stop':()=>sound('brake',1)
 })){
   const b=document.createElement('button')
   b.textContent=name
@@ -120,12 +99,10 @@ for(const [name,test] of Object.entries({
 }
 function showSound(){
   const {sound}=draft
-  for(const key of ['shots','steps','crowd']){
+  for(const key of ['shots','steps']){
     $('sound-'+key).value=sound[key]
     $('sound-'+key).nextSibling.textContent=sound[key]?sound[key]+'%':'Off'
   }
-  for(const b of $('crowdSwitches').children)b.setAttribute('aria-checked',sound[b.id.slice(6)])
-  for(const b of $('crowdEnergy').children)b.setAttribute('aria-pressed',b.textContent===sound.energy)
   setSound(sound)
 }
 $('soundTab').onclick=()=>panel('sound')

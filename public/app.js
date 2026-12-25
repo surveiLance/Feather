@@ -6,7 +6,7 @@ import {kits,kitReady} from './kits.js'
 import {modes,levels,drills,about,levelNotes} from './modes.js'
 import {actionFor,keyLabel,preferences} from './controls.js'
 import {drawPortrait,playStyle,openSettings,settings,setupKey,rules,saveRules} from './setup.js'
-import {unlock,sound as hitSound,mute,crowd,shout,applaud,murmurs,setSound} from './court-audio.js'
+import {unlock,sound,mute,setSound} from './court-audio.js'
 import {shots,dt,fatigueLimit,smashLimit} from './physics.js'
 import {ready,resize,draw} from './arena.js'
 import {Practice,keys,aimKeys} from './practice.js'
@@ -17,31 +17,6 @@ import {warmups,repChoices,readWarm} from './warmup.js'
 const $=id=>document.getElementById(id)
 const court=$('arena'),ctx=court.getContext('2d')
 applyTouch()
-// The crowd follows scored games and rallies. Lessons and warm-ups stay calm.
-const watched=()=>!coach.active&&!!game&&(!!game.match||rules.mode==='rally'&&!room.active)
-function sound(...args){
-  hitSound(...args)
-  const [kind,power=1,,stroke=0,,height=2]=args
-  if(kind==='hit'&&watched())shout(crowd.hit(stroke,height,power))
-}
-let scene=''
-function spectators(){
-  const {phase}=game
-  if(phase!==scene){
-    const live=['incoming','outgoing','cover'].includes(scene)
-    if(!watched())crowd.hits=0
-    else if(live&&(phase==='rest'||phase==='over')){
-      const feedback=game.feedback||''
-      const won=game.match?!game.server:!/· (Net|Out)|No shot|reach/.test(feedback)
-      applaud(crowd.point({won,error:/· (Net|Out)\b| serve/.test(feedback),over:phase==='over'}))
-    }else if(!live&&['incoming','outgoing','cover'].includes(phase)){
-      const served=crowd.hits
-      crowd.rally()
-      crowd.hits=Math.min(1,served)
-    }
-    scene=phase
-  }
-}
 $('full').hidden=false
 const speeds=[.85,1,1.15,.5,.7]
 const input=new Set()
@@ -247,7 +222,6 @@ $('friends').onclick=()=>{
 }
 window.addEventListener('pointerdown',unlock)
 function createGame(){
-  crowd.hits=0
   $('mode').firstChild.textContent=modes[rules.mode]+' '
   if(rules.mode==='doubles')return new SoloDoubles(rules,sound,preferences,{
     stamina:preferences.aids.stamina,beginner:preferences.beginner,moveAssist:touchEnabled()&&preferences.touch.assist
@@ -264,7 +238,7 @@ function celebrate(key){
   const {id}=cheers[key]
   if(paused||coach.active)return
   if(room.active)room.cheer(id)
-  else if(game.cheer?.(id)&&id==='roar'&&watched())applaud({groan:0,cheer:.55,claps:.4})
+  else game.cheer?.(id)
 }
 for(const [key,{name}] of Object.entries(cheers)){
   const b=document.createElement('button')
@@ -450,7 +424,6 @@ window.onblur=()=>{
 }
 function label(id,text){if($(id).textContent!==String(text))$(id).textContent=text}
 function hud(){
-  spectators()
   const {phase,shot,aim}=game
   const over=phase==='over',ready=phase==='ready'||over
   let hint=moveKeys()+' move  ·  Tap a shot to prepare  ·  '+keyLabel(' ')+' jump'
@@ -570,7 +543,6 @@ function hud(){
   if(coach.active)coach.update()
 }
 function frame(ms){
-  murmurs(!document.hidden&&!home.open&&!settings.open&&!lobby.open&&!coach.active&&(room.active||!paused&&game.phase!=='ready'))
   if(room.active){
     room.tick()
     if(game.online)draw(ctx,game)

@@ -18,3 +18,8 @@ test('movement and strokes can swap, shortcuts remain usable',()=>{
   assert.equal(map.a,'arrowleft')
   assert.equal(new Set(Object.values(map)).size,9)
 })
+test('saved sound settings are checked and old crowd settings are dropped',async()=>{
+  const {readSound,soundDefaults}=await import('../public/controls.js')
+  assert.deepEqual(readSound(),soundDefaults)
+  assert.deepEqual(readSound({shots:900,steps:0,crowd:75,murmur:true}),{shots:100,steps:0})
+})

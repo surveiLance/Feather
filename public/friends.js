@@ -2,8 +2,6 @@ import {preferences} from './controls.js'
 import {kits,kitReady} from './kits.js'
 import {rackets,drawRacket} from './rackets.js'
 import {drawPortrait} from './setup.js'
-import {setSound} from './court-audio.js'
-import {soundDefaults} from './crowd.js'
 
 const $=id=>document.getElementById(id)
 export const lobby=$('lobby')
@@ -179,12 +177,11 @@ export function friends({begin,frame,end,net}){
     for(const [box,kind] of [['lobbySkins','skins'],['lobbyRackets','rackets']])
       Array.from($(box).children).forEach((card,i)=>card.setAttribute('aria-pressed',preferences[kind][0]===i))
   }
-  let crowdLevel
   function matchSettings(m){
     const host=m.me===0,box=$('lobbyMatch')
     box.replaceChildren()
     const note=document.createElement('p')
-    note.textContent=host?'You choose the rules for everyone. Changing one resets readiness.':'The host chooses the rules. Your sound is up to you.'
+    note.textContent=host?'You choose the rules for everyone. Changing one resets readiness.':'The host chooses the rules for this match.'
     box.append(note)
     function choice(name,detail,options,value,pick,open=true){
       const row=document.createElement('div'),label=document.createElement('span'),small=document.createElement('small'),group=document.createElement('div')
@@ -210,13 +207,6 @@ export function friends({begin,frame,end,net}){
     choice('Stamina',m.stamina?'Running and smashing tire you out':'Nobody gets tired',[['On',true],['Off',false]],m.stamina,rule('stamina'),host)
     choice('Controls',m.beginner?'Players run to the shuttle by themselves':'Everyone moves and aims by hand',[['Beginner',true],['Advanced',false]],m.beginner,rule('beginner'),host)
     choice('Play to','Win by two points',[['11',11],['21',21]],m.target,rule('target'),host)
-    choice('Crowd sound','Only changes what you hear',[['On',true],['Off',false]],preferences.sound.crowd>0,on=>{
-      if(!on)crowdLevel=preferences.sound.crowd
-      preferences.sound.crowd=on?crowdLevel||soundDefaults.crowd:0
-      save()
-      setSound()
-      matchSettings(m)
-    })
   }
   function leave(){
     attempt++

@@ -26,8 +26,6 @@ try{
   await friend.click('#lobbyRackets button:nth-child(3)')
   await friend.click('#lobbyTabs [value=match]')
   assert.equal(await friend.locator('.matchRow:nth-of-type(1) button:disabled').count(),1,'guest cannot change stamina')
-  await friend.click('.matchRow:nth-of-type(4) button:last-child')
-  assert.equal(await friend.evaluate(()=>JSON.parse(localStorage.getItem('feather.prefs')).sound.crowd),0)
   await host.click('#lobbyTabs [value=match]')
   await host.click('.matchRow:nth-of-type(1) button:last-child')
   await host.click('.matchRow:nth-of-type(3) button:first-child')
@@ -42,5 +40,5 @@ try{
   await host.waitForTimeout(400)
   await host.screenshot({path:'/private/tmp/feather-lobby-match.png'})
   assert.deepEqual(errors,[])
-  console.log('Match settings, characters, rackets and personal crowd sound passed')
+  console.log('Match settings, characters and rackets passed')
 }finally{await browser.close();server.close()}

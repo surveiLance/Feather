@@ -54,7 +54,7 @@ The server listens on localhost and the first available private IPv4 interface. 
 
 ## Setup
 
-Open **Settings → Assists** to adjust stamina and visual guides without restarting a rally. Turning stamina off removes both the meter and smash fatigue. With friends, the host sets stamina, control style and points (11 or 21) for everyone under **Settings** in the lobby. **My player** picks your character and racket, and each player can switch off the crowd for themselves. Visual settings stay personal.
+Open **Settings → Assists** to adjust stamina and visual guides without restarting a rally. Turning stamina off removes both the meter and smash fatigue. With friends, the host sets stamina, control style and points (11 or 21) for everyone under **Settings** in the lobby. **My player** picks your character and racket. Visual settings stay personal.
 
 The blue cross predicts where an untouched incoming shot will land. The lime ring shows where to stand and the gold rings show your aim. You can toggle each separately, along with the dotted height guide, live height in meters and flight trail. Landing prediction and numeric height start off. The tutorial uses the original guides and stamina for its drills, then restores your settings.
 
@@ -108,9 +108,7 @@ The supplied Prannoy and Weng rally informed the overhead landing and recovery a
 
 ### Court audio
 
-The racket hits and shoes in `public/` are short cuts from our own court video: ten hits, four shoe taps, three chirps and five longer skids. Each was matched with the swing or step on screen. `public/court-audio.js` chooses takes by stroke, power and height, never the same take twice in a row, and varies pitch slightly. The hall echo is part of the recordings, so a smash only gets a little extra weight. Most steps are plain taps. Rubber chirps now and then and skids on hard stops. The far side is quieter and slightly filtered. [Research on perceived badminton impact sounds](https://www.jstage.jst.go.jp/article/jjske/20/2/20_TJSKE-D-20-00060/_pdf) informed the balance.
-
-The crowd is synthesized in the browser by `public/crowd-voices.js` from dozens of separate voices, spread into a full stand, with a hall drum, clappers and whistles on the big moments. It needs no recordings. `public/crowd.js` decides when they react: an "EYY" on smashes and big overhead clears that grows with the rally, groans on errors, and cheers and applause after points. **Settings → Sound** has separate volumes for racket hits, footsteps and crowd, a switch for each reaction, crowd energy and preview buttons. Lessons and warm-ups have no shouting.
+The racket hits and shoes in `public/` are short cuts from our own court video: ten hits, four shoe taps, three chirps and five longer skids. Each was matched with the swing or step on screen. `public/court-audio.js` chooses takes by stroke, power and height, never the same take twice in a row, and varies pitch slightly. The hall echo is part of the recordings, so a smash only gets a little extra weight. Most steps are plain taps. Rubber chirps now and then and skids on hard stops. The far side is quieter and slightly filtered. **Settings → Sound** has separate volumes for racket hits and footsteps, with buttons to hear each one. [Research on perceived badminton impact sounds](https://www.jstage.jst.go.jp/article/jjske/20/2/20_TJSKE-D-20-00060/_pdf) informed the balance.
 
 To cut the sounds again with Python 3 and FFmpeg, run `python3 tools/trim_court.py "/path/to/the/court-video.MOV" public`. The script contains the timestamps and fades.
 

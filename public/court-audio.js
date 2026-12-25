@@ -1,5 +1,3 @@
-import {crowdVoices} from './crowd-voices.js'
-import {Crowd,energies} from './crowd.js'
 import {preferences} from './controls.js'
 
 // Real racket hits and court shoes, cut from our own match video. The hall is
@@ -8,11 +6,10 @@ const files=['jumpSmash','smash1','smash2','clear1','clear2','medium1','medium2'
   'step1','step2','step3','step4','chirp1','chirp2','chirp3','squeak1','squeak2','squeak3','squeak4','squeak5']
 const data=files.map(name=>fetch('/'+name+'.wav').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null))
 const samples=new Map(), last=new Map()
-let context,pending,muted=false,mix,voices,murmur
-export const crowd=new Crowd(preferences.sound)
+let context,pending,muted=false,mix
 const vary=amount=>1+(Math.random()*2-1)*amount
 
-// Three faders into one output, plus a short hall echo.
+// Two faders into one output, plus a short hall echo.
 export function mixer(ctx){
   const master=ctx.createGain(),half=ctx.createGain(),clip=ctx.createWaveShaper()
   // Rounds off overlapping peaks only. A compressor's attack is slower than a
@@ -38,15 +35,14 @@ export function mixer(ctx){
   const wet=ctx.createGain()
   wet.gain.value=.55
   const bus={ctx,master,hall}
-  for(const name of ['shots','steps','crowd'])(bus[name]=ctx.createGain()).connect(master)
+  for(const name of ['shots','steps'])(bus[name]=ctx.createGain()).connect(master)
   hall.connect(wet).connect(bus.shots)
   return bus
 }
 export function setSound(options=preferences.sound){
-  crowd.options=options
   if(!mix)return
   const now=context.currentTime
-  for(const name of ['shots','steps','crowd'])mix[name].gain.setTargetAtTime(options[name]/80,now,.02)
+  for(const name of ['shots','steps'])mix[name].gain.setTargetAtTime(options[name]/80,now,.02)
 }
 
 export function unlock(){
@@ -55,7 +51,6 @@ export function unlock(){
     context=new AudioContext({latencyHint:'interactive'})
     mix=mixer(context)
     setSound()
-    crowdVoices().then(v=>{voices=v;document.documentElement.dataset.crowd='ready'}).catch(()=>console.warn('Crowd sound unavailable'))
     data.forEach(async (request,i)=>{
       const bytes=await request
       if(!bytes)return
@@ -129,7 +124,7 @@ function play(name,level,far,x,tone={}){
 
 // Never the same take twice in a row.
 function pick(name,count,far){
-  const key=name+far,before=last.get(key)||0
+  const key='take '+name+far,before=last.get(key)||0
   const n=1+(before+Math.floor(Math.random()*(count-1)))%count
   last.set(key,n)
   return name+n
@@ -166,46 +161,4 @@ export function sound(kind,power=1,far=false,stroke=0,x=0,height=2,jumped=false)
   const [take,level,tone]=shotTone(stroke,power,height,jumped)
   const file=['jumpSmash','defend'].includes(take)?take:pick(take,2,far)
   play(file,level,far,x,{...tone,rate:(tone.rate||1)*vary(.025)})
-}
-
-function call(buffer,level,delay=0,rate=1){
-  const source=context.createBufferSource(),gain=context.createGain()
-  source.buffer=buffer
-  source.playbackRate.value=rate
-  gain.gain.value=level
-  source.connect(gain).connect(mix.crowd)
-  source.start(context.currentTime+delay)
-}
-// "Eyy!" lands with the hit. More people join as the shout gets bigger.
-export function shout(level){
-  if(muted||!voices||!level)return
-  const size=level<.36?0:level<.68?1:2
-  const group=voices.shouts[size]
-  call(group[Math.random()<.5?0:1],(.13+.42*level),.03,(1+.05*level)*vary(.03))
-}
-export function applaud(reaction){
-  if(muted||!voices||!reaction)return
-  const {groan,cheer,claps}=reaction
-  if(groan)call(voices.oh,.34*groan,.05,vary(.03))
-  call(voices.cheer,.42*cheer,groan?.42:.04,vary(.04))
-  call(voices.claps,.34*claps,groan?.55:.22,vary(.05))
-}
-// Background chatter follows the rally. Silent in menus, pauses and lessons.
-let mood=-1
-export function murmurs(on){
-  if(!voices||!context)return
-  const target=on&&!muted&&crowd.options.murmur?Math.round((.09+.16*crowd.heat)*energies[crowd.options.energy]*100)/100:0
-  if(target===mood)return
-  mood=target
-  if(!murmur){
-    if(!target)return
-    murmur=context.createGain()
-    murmur.gain.value=0
-    const loop=context.createBufferSource()
-    loop.buffer=voices.murmur
-    loop.loop=true
-    loop.connect(murmur).connect(mix.crowd)
-    loop.start()
-  }
-  murmur.gain.setTargetAtTime(target,context.currentTime,target?.5:.12)
 }

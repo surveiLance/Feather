@@ -646,14 +646,13 @@ body:has(#welcome[open])>#drillBar{display:none}
 #mixer input{width:50%;margin-left:auto;accent-color:var(--lime);touch-action:none;height:32px}
 #mixer output{min-width:46px;text-align:right;color:var(--lime)}
 #soundPanel .row{margin:6px 0}
-#crowdEnergy button{padding:0 14px}
 .switchList button{width:100%;height:auto;min-height:50px;justify-content:space-between;text-align:left;padding:8px;border-top:1px solid #ffffff15;border-radius:5px}
 .switchList small{display:block;color:#adc5d4;margin-top:3px;line-height:1.35}
 .switchList i{flex:none;width:40px;height:23px;padding:3px;background:#475e70;border-radius:14px}
 .switchList i:after{content:"";display:block;width:17px;height:17px;border-radius:50%;background:white;transition:transform .14s}
 .switchList [aria-checked=true] i{background:var(--lime)}
 .switchList [aria-checked=true] i:after{background:var(--ink);transform:translateX(17px)}
-@media(max-width:520px){#crowdEnergy button{padding:0 9px}.switch button{font-size:12px}}
+@media(max-width:520px){.switch button{font-size:12px}}
 #soundPanel .eyebrow{margin:12px 0 7px}
 @media(max-height:820px){#mixer label{min-height:32px}#mixer input{height:28px}#soundPanel .switchList button{min-height:40px;padding:5px 8px}#soundPanel .switchList small{margin-top:1px}#soundTests button{height:36px}}
 /* Celebrations */

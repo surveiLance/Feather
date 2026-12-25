@@ -12,7 +12,7 @@ try{
     window.cues=[]
     const start=AudioBufferSourceNode.prototype.start
     AudioBufferSourceNode.prototype.start=function(...args){
-      if(!(this.context instanceof OfflineAudioContext))window.cues.push(Math.round(this.buffer.duration*1000))
+      window.cues.push(Math.round(this.buffer.duration*1000))
       return start.apply(this,args)
     }
   })
@@ -20,36 +20,40 @@ try{
   await page.click('#skipWelcome')
   await page.keyboard.press('Escape')
   await page.click('#soundTab')
-  await page.waitForSelector('html[data-crowd=ready]')
-  const shouts=()=>page.evaluate(()=>window.cues.filter(ms=>[920,1000,1120].includes(ms)).length)
-  await page.click('#soundTests button:nth-child(5)')
-  assert.equal(await shouts(),1,'crowd preview')
+  const heard=()=>page.evaluate(()=>window.cues.splice(0))
+  await page.waitForTimeout(400)
+  for(const [n,lengths] of [[1,[210,220]],[2,[240,230]],[3,[300]],[4,[95,90]],[5,[75,80]]]){
+    await heard()
+    await page.click('#soundTests button:nth-child('+n+')')
+    assert.ok((await heard()).some(ms=>lengths.includes(ms)),'preview '+n)
+  }
+  // Every take must exist. A missing file would be silent.
+  const quiet=await page.evaluate(async()=>{
+    const {sound}=await import('/court-audio.js')
+    const silent=[]
+    for(let i=0;i<12;i++){
+      // Steps closer than 79 ms apart merge, so leave a gap first.
+      await new Promise(r=>setTimeout(r,160))
+      const before=window.cues.length
+      sound('step',.6)
+      if(window.cues.length===before)silent.push(i)
+    }
+    return silent
+  })
+  assert.deepEqual(quiet,[],'silent footsteps')
+  assert.doesNotMatch(await page.innerText('#soundPanel'),/crowd|cheer|shout/i)
   await page.screenshot({path:'/private/tmp/sound-panel.jpg',quality:90})
-  await page.click('#save')
-  // Returning test players start in Rally. The hall answers a smash.
-  await page.evaluate(()=>window.cues.length=0)
-  await page.keyboard.press('l')
-  await page.waitForFunction(()=>document.querySelector('#stroke').textContent.includes('Smash'))
-  await page.waitForTimeout(150)
-  assert.equal(await shouts(),1,'shout with the smash')
-  assert.ok((await page.evaluate(()=>window.cues)).includes(7000),'arena background')
-  await page.keyboard.press('Escape')
-  await page.click('#soundTab')
-  await page.click('#sound-smashes')
-  await page.click('#crowdEnergy button:last-child')
   await page.locator('#sound-steps').fill('0')
   await page.click('#save')
-  await page.evaluate(()=>window.cues.length=0)
-  await page.keyboard.press('r')
+  await page.waitForFunction(()=>document.querySelector('#shots button'))
+  await heard()
   await page.keyboard.press('l')
   await page.waitForFunction(()=>document.querySelector('#stroke').textContent.includes('Smash'))
   await page.waitForTimeout(150)
-  assert.equal(await shouts(),0,'smash shouts are off')
+  assert.ok((await heard()).every(ms=>ms<=300),'only rackets and shoes')
   await page.reload()
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('feather.prefs')).sound)
-  assert.equal(saved.smashes,false)
-  assert.equal(saved.energy,'Wild')
-  assert.equal(saved.steps,0)
+  assert.deepEqual(saved,{shots:80,steps:0})
   await page.setViewportSize({width:390,height:844})
   await page.click('#skipWelcome')
   await page.click('#setup')
@@ -57,5 +61,5 @@ try{
   await page.screenshot({path:'/private/tmp/sound-phone.jpg',quality:90})
   assert.ok(await page.locator('#settings').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'sound panel width')
   assert.deepEqual(errors,[])
-  console.log('Crowd shout, arena background, previews, switches and saved sound settings passed')
+  console.log('Racket and shoe previews, no crowd, and saved sound settings passed')
 }finally{await browser.close();server.close()}
