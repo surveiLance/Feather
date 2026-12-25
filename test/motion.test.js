@@ -3,19 +3,36 @@ import assert from 'node:assert/strict'
 import {Practice} from '../public/practice.js'
 import {pose} from '../public/motion.js'
 
-test('feet alternate, stay ordered during a shuffle and settle after braking',()=>{
+test('a sprint takes a few long strides, small shuffles stay in order, and the feet settle',()=>{
   const game=new Practice()
-  const seen=new Set()
-  for(const key of ['a','d','']){
-    for(let i=0;i<56;i++){
-      game.step(new Set(key))
-      const [left,right]=game.player.feet
-      assert.ok(left.x<right.x)
-      for(const foot of [left,right])if(foot.lift>.01)seen.add(foot.i)
-    }
+  game.player.x=-2.8
+  const idle=new Set()
+  for(let i=0;i<30;i++)game.move(idle)
+  let steps=0,before
+  const from=game.player.x
+  for(let i=0;i<88;i++){
+    game.move(new Set('d'))
+    const {feet}=game.player
+    steps+=feet.filter(f=>f.planted).length
+    if(before)feet.forEach((f,j)=>{
+      const b=before[j]
+      if(!f.lift&&!b.lift)assert.ok(Math.hypot(f.x-b.x,f.z-b.z)<.05,'planted shoe stays put at '+i)
+    })
+    before=feet.map(f=>({...f}))
   }
-  assert.equal(seen.size,2)
+  const metres=game.player.x-from
+  assert.ok(metres>3)
+  assert.ok(metres/steps>.68,metres+' m in '+steps+' steps')
+  for(let i=0;i<90;i++)game.move(idle)
+  const [left,right]=game.player.feet
+  assert.ok(left.x<right.x-.2,'uncrossed after stopping')
   assert.ok(game.player.feet.every(f=>f.lift<.001))
+  // A gentle adjustment never crosses the legs.
+  game.stroll=[-1.6,0]
+  for(let i=0;i<60;i++){
+    game.move(idle)
+    assert.ok(game.player.feet[0].x<game.player.feet[1].x)
+  }
 })
 test('racket meets the shuttle on both sides and recovers after impact',()=>{
   for(const x of [0,1.45]){

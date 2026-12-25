@@ -1,3 +1,4 @@
+import {stepCheer} from './celebrate.js'
 const clamp=(x,lo=0,hi=1)=>Math.max(lo,Math.min(hi,x))
 const smooth=x=>{const t=clamp(x);return t*t*(3-2*t)}
 const lerp=(x,y,t)=>x+(y-x)*t
@@ -33,6 +34,12 @@ function swingFoot(f,x,z,yaw,duration,lift,outward=0){
 function travel(f,dt){
   const s=f.step
   if(!s)return
+  // A long stride lands where the body is going now, not where it was headed.
+  if(s.aim){
+    const lead=Math.max(0,s.duration-s.t-dt)+s.aim.ahead,{body}=s.aim
+    s.x=body.x+s.aim.dx+body.vx*lead
+    s.z=body.z+s.aim.dz+body.vz*lead
+  }
   s.t=Math.min(s.duration,s.t+dt)
   const phase=s.t/s.duration,b=smooth(phase)
   const arc=Math.sin(Math.PI*phase)
@@ -64,6 +71,7 @@ function carryWeight(a,dt){
 }
 export function advanceFeet(a,dt){
   carryWeight(a,dt)
+  stepCheer(a,dt)
   const speed=Math.hypot(a.vx,a.vz)
   const run=clamp(speed/5.6)
   if(!a.feet){
@@ -75,7 +83,7 @@ export function advanceFeet(a,dt){
   const split=splitPose(a.split)
   const {seconds,exchange,transfer,lunge,side}=phase
   const retreat=smooth((a.vz-.3)/3.5)
-  const prep=a.wind*(1-a.back)*(1-a.low)
+  const prep=Math.max(a.wind,.75*(a.raise||0))*(1-a.back)*(1-a.low)
   const twist=(1-smooth((seconds+.13)/.18))*prep
   const pivot=-a.turn*2.12
   const backhand=phase.offset&&side<0&&Math.abs(a.turn)<.35?a.back:0
@@ -85,8 +93,19 @@ export function advanceFeet(a,dt){
   if(speed>.2&&!(a.wasRunning)){
     a.next=Math.abs(a.vx)>Math.abs(a.vz)?Math.sign(a.vx):Math.sign(a.vz)
     a.cadence=0
+    a.strides=0
+  }
+  // A leg that is nearly fully stretched has to come through next.
+  if(!a.jump)for(const f of a.feet){
+    if(!f.step&&!f.lift&&Math.hypot(f.x+a.vx*.03-a.x-a.vx*.06,f.z-a.z-a.vz*.03)>.56&&a.feet.every(o=>!o.step||o.step.t>o.step.duration*.6)){
+      a.next=f.i
+      a.cadence=0
+    }
   }
   a.wasRunning=speed>.2
+  // Running sideways, the legs pass each other. Slower shuffles stay in order.
+  const across=smooth((Math.abs(a.vx)-2.6)/1.6)*(a.jump?0:1)
+  a.cross=(a.cross||0)+(across-(a.cross||0))*.12
   for(const f of a.feet){
     const i=f.i
     const oldX=f.x
@@ -95,7 +114,8 @@ export function advanceFeet(a,dt){
     const fore=.065+.173*twist+.112*retreat-.19*a.back*a.wind
     let dx=i*(width*Math.cos(pivot)-fore*Math.sin(pivot))
     let dz=i*(fore*Math.cos(pivot)+width*Math.sin(pivot))
-    let yaw=pivot+i*.30+.50*retreat+.10*a.vx+.31*twist
+    let yaw=pivot+i*(.30-.18*a.cross)+.50*retreat+(.10+.07*a.cross)*a.vx+.31*twist
+    if(a.cross&&!a.back)dx*=1-.45*a.cross
 
     if(a.jump){
       f.step=null
@@ -200,11 +220,18 @@ export function advanceFeet(a,dt){
     const error=Math.hypot(f.x-a.x-dx,f.z-a.z-dz)
     if(!f.step && a.cadence<=0&&a.next===i){
       const settling=speed<.2
-      if(!settling||error>.074||f.lift>.001||Math.abs(yaw-f.yaw)>.5){
-        const duration=lerp(.144,.111,run)*(f.free?1.25:1)
-        const lead=duration+lerp(.045,.038,run)-.032*(a.brakeLoad||0)
-        swingFoot(f,a.x+dx+a.vx*lead,a.z+dz+a.vz*lead,yaw,duration,.057+.112*run)
-        a.cadence=lerp(.129,.097,run)
+      // Few, long strides. A foot stays down until the body has moved past it.
+      const behind=Math.hypot(a.x+dx+a.vx*.1-f.x,a.z+dz+a.vz*.1-f.z)
+      if((settling?error>.11:behind>.16)||f.lift>.001||Math.abs(yaw-f.yaw)>.6){
+        // Two quick steps to get going, then full strides.
+        const quick=(a.strides=(a.strides||0)+1)<3?.62:1
+        const every=lerp(.21,.18,run)*quick
+        const duration=lerp(.17,.205,run)*(f.free?1.1:1)*(quick<1?.7:1)
+        const ahead=Math.max(0,every*2-duration)*.5*run*(1-.6*(a.brakeLoad||0))
+        const lead=duration+ahead
+        swingFoot(f,a.x+dx+a.vx*lead,a.z+dz+a.vz*lead,yaw,duration,.05+.10*run)
+        f.step.aim={body:a,dx,dz,ahead}
+        a.cadence=every
       }
       a.next=-i
     }
@@ -213,7 +240,7 @@ export function advanceFeet(a,dt){
     if(f.free&&!f.step&&(f.x-a.x)*i>=.06)f.free=false
     // Bound a planted leg during a reversal, including a turn into a late clear.
     if(!f.free&&Math.abs(a.turn)<.2&&lunge<.1){
-      const target=a.x+i*clamp((f.x-a.x)*i,.06,.655)
+      const target=a.x+i*clamp((f.x-a.x)*i,lerp(.06,-.5,a.cross),.655)
       // Let a crossed stance unwind through a step, without an abrupt
       // sideways snap when the torso turns back toward the net.
       if((oldX-a.x)*i>=0||f.step)f.x=clamp(target,oldX-.097,oldX+.097)

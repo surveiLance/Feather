@@ -7,7 +7,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   const dir=far?-1:1
   const map=([x,y,z=0])=>project(a.x+x*dir,y+a.jump,a.z+dir*z)
   const s=Math.abs(map([1,1])[0]-map([0,1])[0])
-  const {hip,shift,hipYaw,roll,pivot,rotation,left,right,elbow,freeHand,freeElbow,hand:wrist,tip,lean}=pose(a,time)
+  const {hip,shift,hipYaw,roll,pivot,rotation,left,right,elbow,freeHand,freeElbow,hand:wrist,tip,lean,mood}=pose(a,time)
   const shoulder=pivot[1]
   // Relaxed, front-facing locker-room stance for comparing the three kits.
   if(preview){
@@ -26,7 +26,12 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   function oval(point,w,h,color,angle=0){
     c.fillStyle=color;c.beginPath();c.ellipse(...point,w*s,h*s,angle,0,7);c.fill()
   }
+  // Each limb is drawn twice: a slightly larger dark shape, then its colours.
+  // The dark rim keeps arms, legs and shirt readable where they overlap.
+  let rim=false
+  function solid(shape){rim=true;shape();rim=false;shape()}
   function bone(start,end,r,b,colors,sleeve=false){
+    if(rim){r+=.011;b+=.011;colors=['#0a1422','#0a1422']}
     const [x,y]=map(start),[u,v]=map(end)
     const len=Math.hypot(x-u,y-v)
     c.save();c.translate(x,y);c.rotate(Math.atan2(v-y,u-x))
@@ -42,6 +47,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     c.fill();c.restore()
   }
   function line(points,width,color){
+    if(rim)return
     c.strokeStyle=color;c.lineWidth=width*s;c.beginPath()
     for(const p of points)c.lineTo(...map(p))
     c.stroke()
@@ -76,36 +82,37 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     const axis=pole.map((v,j)=>v-projection*delta[j])
     const bend=Math.sqrt(Math.max(.0006,.414**2-extension**2/4))/Math.max(.01,Math.hypot(...axis))
     for(let j=0;j<3;j++)knee[j]+=bend*axis[j]
-    const shadow=Math.max(.24,1-(lift+a.jump)*3.5)
+    solid(()=>{
+    const shadow=rim?0:Math.max(.24,1-(lift+a.jump)*3.5)
     oval(project(f.x,0,f.z),.128,.045,'rgba(0,32,53,'+(.34*shadow)+')',yaw*.35)
-    bone(knee,ankle,.049,.033,flesh)
-    bone(knee,mix(knee,ankle,.34),.051,.061,flesh)
-    bone(mix(knee,ankle,kit.blue?.86:.48),ankle,.051,.039,shoes)
+    bone(knee,ankle,.054,.037,flesh)
+    bone(knee,mix(knee,ankle,.34),.056,.066,flesh)
+    bone(mix(knee,ankle,kit.blue?.86:.48),ankle,.055,.043,shoes)
     const sock=mix(knee,ankle,.53)
     if(!kit.blue)line([[sock[0]-.044,sock[1],sock[2]],[sock[0]+.044,sock[1],sock[2]]],.011,trim)
-    bone(thigh,knee,.084,.058,flesh)
+    bone(thigh,knee,.094,.063,flesh)
     const hem=mix(thigh,knee,kit.glasses?.52:.65)
-    panel([[thigh[0]-.093,hip+.06,thigh[2]],[thigh[0]+.093,hip+.06,thigh[2]],
-      [hem[0]+.093,hem[1],hem[2]],[hem[0]-.093,hem[1],hem[2]]],shorts)
-    line([[thigh[0]+i*.083,hip+.02,thigh[2]],[hem[0]+i*.082,hem[1]+.02,hem[2]]],.009,kit.glasses?"#e5ebed":"#2c323b")
+    bone(thigh,hem,.112,.103,shorts,true)
+    line([[thigh[0]+i*.094,hip-.02,thigh[2]],[hem[0]+i*.088,hem[1]+.02,hem[2]]],.009,kit.glasses?"#e5ebed":"#2c323b")
     const heel=[x,.068+lift,z+.026]
     const toe=[x+.182*Math.sin(yaw),.041+lift-.20*lift,z-.182*Math.cos(yaw)]
     bone(heel,toe,.06,.054,shoes)
     line([[x,.018+lift,z+.04],[toe[0],toe[1]-.03,toe[2]]],.022,'#c1c8cd')
     line([heel,mix(toe,heel,.39)],.038,trim)
+    })
   }
-  bone([shift-.087,hip,0],[shift+.087,hip,0],.087,.087,shorts)
-  function arm(start,joint,hand){
-    bone(start,joint,.061,.043,flesh)
-    bone(joint,hand,.048,.031,flesh)
+  solid(()=>bone([shift-.075,hip,0],[shift+.075,hip,0],.104,.104,shorts))
+  function arm(start,joint,hand){solid(()=>{
+    bone(start,joint,.064,.049,flesh)
+    bone(joint,hand,.052,.036,flesh)
     const sleeve=kit.glasses&&start===right?['#730819','#ec242f','#ff4b40','#991428']:
       whiteBack?['#111932','#23365b','#111837']:fabric
-    bone(start,mix(start,joint,.59),.067,.071,sleeve,true)
-    if(whiteBack)bone(start,mix(start,joint,.21),.068,.07,['#8d9cb6','#fff','#ced6df'],true)
-    bone(joint,mix(joint,hand,.31),.048,.052,flesh)
-    oval(map(hand),.041,.049,skin)
-    if(hand===wrist&&!preview)racket()
-  }
+    bone(start,mix(start,joint,.62),.078,.077,sleeve,true)
+    if(whiteBack)bone(start,mix(start,joint,.21),.078,.077,['#8d9cb6','#fff','#ced6df'],true)
+    bone(joint,mix(joint,hand,.31),.051,.055,flesh)
+    oval(map(hand),rim?.057:.046,rim?.064:.053,rim?'#0a1422':skin)
+    if(!rim&&hand===wrist&&!preview)racket()
+  })}
   function racket(){
     line([wrist,tip],.016,'#101931')
     const [tx,ty]=map(tip),[wx,wy]=map(wrist)
@@ -125,18 +132,18 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   if(hideLeft)arm(left,freeElbow,freeHand)
   if(hideRight)arm(right,elbow,wrist)
   const neck=[lean*1.04,shoulder+.113,pivot[2]-.047]
-  bone(pivot,neck,.075,.059,flesh)
+  solid(()=>bone(pivot,neck,.078,.062,flesh))
 
   // Each cross-section is an ellipse with its own twist, width and depth.
   // Project its silhouette to round the chest as the hips and shoulders turn.
   const rings=[
-    [0,.172,.12],[.2,.161,.112],[.39,.15,.107],[.64,.169,.126],
-    [.82,.188,.132],[.95,.195,.117],[1.025,.17,.094],[1.09,.08,.071]
+    [-.12,.176,.146],[.12,.168,.140],[.36,.163,.134],[.62,.183,.148],
+    [.82,.203,.152],[.95,.203,.136],[1.025,.172,.108],[1.09,.08,.076]
   ].map(([t,w,d])=>{
-    const yaw=hipYaw+(rotation-hipYaw)*Math.min(1,t)
+    const yaw=hipYaw+(rotation-hipYaw)*Math.max(0,Math.min(1,t))
     const cx=shift+(lean-shift)*t
     const cy=hip+.002+(shoulder-hip)*t
-    const cz=pivot[2]*t*t
+    const cz=pivot[2]*t*Math.abs(t)
     const cos=Math.cos(yaw),sin=Math.sin(yaw)
     const radius=Math.hypot(w*cos,d*sin)
     const z=(w*w-d*d)*sin*cos/radius
@@ -161,6 +168,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   curve(rings.map(row=>row.r).reverse())
   const bottom=map(belt.center)
   c.quadraticCurveTo(bottom[0],bottom[1]+s*.046,...belt.l)
+  c.strokeStyle='#0a1422';c.lineWidth=.022*s;c.lineJoin='round';c.stroke()
   c.fillStyle=fabricLight;c.fill();c.clip()
   const fold=c.createLinearGradient(...bottom,...neckline)
   fold.addColorStop(0,'#04071155');fold.addColorStop(.29,'#04071108');fold.addColorStop(1,'#d3e9ff21')
@@ -179,7 +187,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   c.restore()
   if(!hideLeft)arm(left,freeElbow,freeHand)
   if(!hideRight)arm(right,elbow,wrist)
-  const head=map([neck[0],shoulder+.181,pivot[2]-.082])
+  const head=map([neck[0]-.03*mood.ear,shoulder+.181-.035*mood.slump+.012*mood.roar,pivot[2]-.082-.05*mood.slump])
   // Keep the gaze steadier than the pumping shoulders through a recovery.
   const gaze=dir*((lean-shift)*.46-roll*.16-.018*a.vx)
   drawHead(c,kit,head,s,front,gaze,Math.sin(rotation)*.78)
