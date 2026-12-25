@@ -153,3 +153,22 @@ test('beginner disables drive, centers automatically and accepts aim before or a
     else assert.ok(Math.abs(x)<.1)
   }
 })
+
+test('a drive is slower than a smash even when tired, and costs less stamina',t=>{
+  t.mock.method(Math,'random',()=>.99)
+  const attack=(key,energy)=>{
+    const g=new Practice(true)
+    g.player.z=4.9
+    g.start()
+    g.press(key)
+    for(let i=0;i<300&&g.phase==='incoming';i++){g.energy=energy;g.rested=0;g.step(idle)}
+    assert.equal(g.phase,'outgoing')
+    return g
+  }
+  for(const energy of [100,30,5]){
+    const drive=attack('k',energy),smash=attack('l',energy)
+    assert.ok(smash.speed>drive.speed*1.15,energy+' '+smash.speed+' '+drive.speed)
+    assert.ok(smash.path.length<drive.path.length*.7)
+  }
+  assert.equal(attack('k',100).energy,93)
+})

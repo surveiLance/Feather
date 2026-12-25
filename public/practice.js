@@ -6,6 +6,7 @@ import {recordImpact} from './motion.js'
 import {dt,plan,shots,netHeight,trajectory,aimWidth,outside,fatigueLimit,smashLimit} from './physics.js'
 
 export const aimKeys=['aimLeft','aimCenter','aimRight']
+export const driveCost=7
 export const keys={j:2,k:1,l:3,i:0}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const feeds=[[.52,4.7],[2.25,5.85],[-1.65,4.35],[1.6,2.95],[-1.9,6.25],[.4,3.6]]
@@ -41,7 +42,7 @@ export function placement(p,shot,x,z,q,doubles=false){
 }
 // Preserve solved landing positions and net impacts while tuning flight time
 // independently of the movement, jump and preparation clocks.
-const returnPace=[1.28,1.5,1.2,1.75] // clear, drive, drop, smash
+const returnPace=[1.28,1.3,1.2,1.86] // clear, drive, drop, smash
 function paced(path,rate){
   const end=path.length-1
   const ticks=Math.round(end/rate)
@@ -122,7 +123,7 @@ function returnShot(p,shot,target,q,defend,error,putaway){
   }
   if(error)path=mishit(path,shot,error.side,error.roll)
   // Shorter paths need a little extra pace to keep a net kill sharp.
-  const boost=putaway?1+.3*clamp(1-p.z/3.05,0,1):1
+  const boost=putaway?1+putaway*clamp(1-p.z/3.05,0,1):1
   return paced(path,returnPace[shot]*(1-.23*loss)*boost)
 }
 export class Practice{
@@ -670,13 +671,19 @@ export class Practice{
         const error=risk>0&&Math.random()<risk?{side:this.aim.x,roll:Math.random()}:null
         if(this.beginner&&this.aim.x===0)target.x=0
         if(this.shot===3&&this.stamina){
-          if(!putaway)q*=.76+.24*clamp(this.energy/smashLimit,0,1)
+          if(!putaway)q*=.84+.16*clamp(this.energy/smashLimit,0,1)
           const cost=putaway?(a.jumpedAtHit?14:8):(a.jumpedAtHit?28:20)
           this.energy=Math.max(0,this.energy-cost)
           this.rested=0
         }
+        if(this.shot===1&&this.stamina){
+          // A drive is a cheaper attack, but it is no longer a free one.
+          q*=.78+.22*clamp(this.energy/smashLimit,0,1)
+          this.energy=Math.max(0,this.energy-driveCost)
+          this.rested=0
+        }
         this.quality=q
-        this.path=returnShot(this.p,this.shot,target,q,a.receiving,error,putaway)
+        this.path=returnShot(this.p,this.shot,target,q,a.receiving,error,putaway&&(this.cpu?.3:.4))
         this.tick=0
         this.phase='outgoing'
         this.p=this.path[0]
@@ -694,7 +701,9 @@ export class Practice{
             const stretch=Math.min(.2,this.goal.cost*.23)
             const floor=this.level===levels.Easy?.96:this.level===levels.Normal?.78:.61
             const fatigue=Math.min(.26,Math.max(0,this.hits-5)*.017)
-            if(this.goal.point.y<.44+pressure*(floor+stretch-.44)+fatigue)this.goal=null
+            // The closer the finish, the less time anyone has to react.
+            const close=putaway?.3*clamp((2.4-this.path[0].z)/1.3,0,1):0
+            if(this.goal.point.y<.44+pressure*(floor+stretch-.44)+fatigue+close)this.goal=null
           }
         }
         this.feedback=error?'Tired · Mishit':q>.84?'Clean':q>.61?'Good':q>.36?'Off balance':'Stretched'
