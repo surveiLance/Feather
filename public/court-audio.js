@@ -77,7 +77,7 @@ export function mute(){
   return muted
 }
 // tone: bus, playback rate, low shelf in dB, body thump and hall send.
-export function strike(bus,buffer,level,far,x,{to='shots',rate=1,low=0,body=0,hall=0,dull=0}={}){
+export function strike(bus,buffer,level,far,x,{to='shots',rate=1,low=0,body=0,hall=0,shoe=0}={}){
   const {ctx}=bus,now=ctx.currentTime
   const source=ctx.createBufferSource(),gain=ctx.createGain(),pan=ctx.createStereoPanner()
   source.buffer=buffer
@@ -92,10 +92,22 @@ export function strike(bus,buffer,level,far,x,{to='shots',rate=1,low=0,body=0,ha
     shelf.gain.value=low
     last=last.connect(shelf)
   }
-  if(far||dull){
+  if(shoe){
+    // Rubber on a sprung court is a quick tap and a scuff. Take out the low
+    // knock and the hollow middle, and keep the bright edge.
+    for(const [type,f,gain,q] of [['highpass',300,0,.7],['highpass',240,0,.7],['peaking',430,-9*shoe,.8],['highshelf',2400,6*shoe,.7]]){
+      const eq=ctx.createBiquadFilter()
+      eq.type=type
+      eq.frequency.value=f
+      eq.gain.value=gain
+      eq.Q.value=q
+      last=last.connect(eq)
+    }
+  }
+  if(far){
     const filter=ctx.createBiquadFilter()
     filter.type='lowpass'
-    filter.frequency.value=dull||8300
+    filter.frequency.value=8300
     filter.Q.value=-3
     last=last.connect(filter)
   }
@@ -153,12 +165,13 @@ export function sound(kind,power=1,far=false,stroke=0,x=0,height=2,jumped=false)
     const foot=last.get('foot'+far)===1?-1:1
     last.set('foot'+far,foot)
     const heavy=power>.55
-    play(heavy?'plant':'soft',(heavy?.2:.17)*power*vary(.24),far,x+foot*.5,{to:'steps',
-      rate:(heavy?.94:1.02)*(1+foot*.035)*vary(.08),low:heavy?4:0,dull:2600+4200*power*vary(.3),body:kind==='brake'?.05*power:0})
-    // Rubber only squeaks when a shoe has to stop the whole body.
-    if(kind==='brake'&&context.currentTime-(last.get('squeak'+far)??-1)>.34){
+    play(heavy?'plant':'soft',(heavy?.42:.3)*power*vary(.24),far,x+foot*.5,{to:'steps',
+      rate:(heavy?1.04:1.12)*(1+foot*.04)*vary(.1),shoe:vary(.3),hall:.05})
+    // Grippy soles chirp when they stop or push off hard, not on every step.
+    const squeak=kind==='brake'?1:heavy&&Math.random()<.3?.5:0
+    if(squeak&&context.currentTime-(last.get('squeak'+far)??-1)>.3){
       last.set('squeak'+far,context.currentTime)
-      play('skid',.15*power*vary(.3),far,x,{to:'steps',rate:1.18*vary(.2)})
+      play('skid',.26*squeak*power*vary(.3),far,x,{to:'steps',rate:1.22*vary(.24),shoe:.5,hall:.07})
     }
     return
   }
