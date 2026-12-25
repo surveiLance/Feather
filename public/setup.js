@@ -146,7 +146,7 @@ function showRoster(){
 for(const [i,kit] of kits.entries()){
   const card=document.createElement('button')
   card.innerHTML='<canvas width="420" height="466"></canvas><small></small>'+kit.name
-  card.onclick=()=>{draft.skins[side]=i;showRoster()}
+  card.onclick=()=>{draft.skins[side]=i;draft.rackets[side]=kits[i].racket??draft.rackets[side];showRoster()}
   $('roster').append(card)
   kitReady.then(()=>{
     drawPortrait(card.querySelector('canvas'),i)

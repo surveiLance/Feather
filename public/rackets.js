@@ -4,9 +4,11 @@ export const reach=.475
 export const rackets=[
   {name:'Yellow · Red towel grip',frame:'#ffdf1b',light:'#fff7a8',shade:'#b98a00',shaft:'#2a2f3a',grip:['#7d0f1b','#e02a3a','#a51626'],towel:true},
   {name:'White · Black grip',frame:'#f7fafc',light:'#ffffff',shade:'#9aa9b8',shaft:'#e3e9ee',grip:['#07090d','#3b414c','#12151b']},
-  {name:'Red · White grip',frame:'#ee2636',light:'#ff8c90',shade:'#960f1d',shaft:'#a9121f',grip:['#b4bec8','#ffffff','#d3dbe2']}
+  {name:'Red · White grip',frame:'#ee2636',light:'#ff8c90',shade:'#960f1d',shaft:'#a9121f',grip:['#b4bec8','#ffffff','#d3dbe2']},
+  {name:'Blue · Orange grip',frame:'#1c79b5',light:'#7fe6ef',shade:'#0c2c5a',shaft:'#151d2e',grip:['#b9431c','#ff8246','#dd5a24']}
 ]
-export const validRacket=n=>[0,1,2].includes(n)?n:0
+export const isRacket=n=>Number.isInteger(n)&&n>=0&&n<rackets.length
+export const validRacket=n=>isRacket(n)?n:0
 
 // From the hand to the centre of the strings, both in screen pixels.
 export function drawRacket(c,hand,head,s,index,{slice=0}={}){

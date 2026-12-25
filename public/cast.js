@@ -36,7 +36,10 @@ export function castPicker(changed){
     b.append(canvas,i<0?'Surprise':first(i))
     b.onclick=()=>{
       preferences.cast[slot]=i
-      if(!slot&&i>=0)preferences.skins[1]=i
+      if(!slot&&i>=0){
+        preferences.skins[1]=i
+        preferences.rackets[1]=kits[i].racket??preferences.rackets[1]
+      }
       try{localStorage.setItem('feather.prefs',JSON.stringify(preferences))}catch{}
       box.close()
       changed()

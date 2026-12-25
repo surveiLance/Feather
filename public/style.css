@@ -61,8 +61,10 @@ footer{gap:4px;padding-bottom:8px}#hint{font-size:12px}nav{gap:4px}nav button{he
 .sides button{height:31px;font-size:14px;padding:0 12px;color:#b5c9d6}
 .sides button[aria-pressed=true]{background:#2d4659;color:white;border-radius:7px}
 #roster,#rackets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 0}
-#roster{grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
-#lobbySkins{grid-template-columns:repeat(6,1fr)!important}
+#roster{grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+#rackets{grid-template-columns:repeat(4,minmax(0,1fr))}
+#lobbySkins{grid-template-columns:repeat(7,1fr)!important;gap:5px}
+#lobbyRackets{grid-template-columns:repeat(4,1fr)!important}
 :is(#roster,#rackets) button{display:block;position:relative;height:auto;padding:0 0 11px;background:#132e42;border:1px solid #335165;border-radius:12px;overflow:hidden;font-size:14px}
 :is(#roster,#rackets) button:hover{border-color:#7b9cb2}
 :is(#roster,#rackets) button[aria-pressed=true]{border-color:var(--lime);background:#233d39;color:var(--lime)}
@@ -683,7 +685,7 @@ body:has(#welcome[open])>#drillBar{display:none}
 /* Tags sit above the portrait so they never cover a face. */
 #roster button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:25px}
 #roster small{top:4px;left:50%;transform:translate(-50%);white-space:nowrap;background:none;padding:2px 0}
-@media(max-width:600px){#roster{grid-template-columns:repeat(3,minmax(0,1fr))}#roster canvas{height:92px;object-fit:contain;margin-bottom:5px}#roster button{padding-bottom:7px}}
+@media(max-width:600px){#roster{grid-template-columns:repeat(4,minmax(0,1fr))}#roster canvas{height:92px;object-fit:contain;margin-bottom:5px}#roster button{padding-bottom:7px}}
 
 /* Results after the last point */
 #results{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;width:min(420px,92vw);flex-direction:column;align-items:stretch;gap:12px;padding:20px 22px 18px;border-radius:18px;background:#071c2df5;border:1px solid #9cbbd455;box-shadow:0 18px 60px #000a}
@@ -725,7 +727,7 @@ body:has(#welcome[open])>#drillBar{display:none}
   .touch.sideways #service{width:min(340px,38dvh)}
   .touch:not(.sideways) #service{width:min(320px,88vw)}
 }
-@media(max-width:600px){#lobbySkins{grid-template-columns:repeat(3,1fr)!important}}
+@media(max-width:600px){#lobbySkins{grid-template-columns:repeat(4,1fr)!important}}
 
 /* Who the bots play as */
 #castPick{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
@@ -747,7 +749,8 @@ body:has(#welcome[open])>#drillBar{display:none}
 #castList [aria-pressed=true]{border-color:var(--lime);color:var(--lime)}
 @media(max-width:640px){#castPick canvas{width:34px;height:38px;object-fit:cover}#castPick button{gap:5px;padding-right:4px}#castPick b{font-size:12px}#castPick small{font-size:10px}}
 @media(max-height:830px),(max-width:640px){#welcome:has(#castPick:not([hidden])) #gameInfo{display:none}}
-@media(max-height:500px){#castPick button{height:38px}#castPick canvas{width:32px;height:34px}#castBox{padding:10px 16px}#castList{grid-template-columns:repeat(7,minmax(0,1fr));margin-top:6px}#castList button{font-size:12px}}
+@media(max-height:500px){#castPick button{height:38px}#castPick canvas{width:32px;height:34px}#castBox{padding:10px 16px}#castList{grid-template-columns:repeat(8,minmax(0,1fr));margin-top:6px}#castList button{font-size:12px}}
 @media(max-height:500px) and (orientation:landscape){#welcome:has(#resumeSolo:not([hidden])) #welcomeHelp{display:none}}
 @media(max-height:500px) and (orientation:landscape){#welcome:has(#resumeSolo:not([hidden])) .homeActions{gap:4px;padding-block:6px}}
 #results[data-online="1"] #resultMore{grid-template-columns:1fr 1fr}
+@media(min-width:760px){#settings{width:min(700px,94vw);max-width:none}}

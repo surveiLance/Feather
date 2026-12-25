@@ -3,7 +3,7 @@ import {TeamMatch,difficulties} from './public/teams.js'
 import {readStroke} from './public/netplay.js'
 import {cleanName,skinCount,targets,validSkin} from './public/modes.js'
 import {flip} from './public/toss.js'
-import {validRacket} from './public/rackets.js'
+import {isRacket,validRacket} from './public/rackets.js'
 
 // One roster for both transports. Seat parity determines the team.
 // Stable participant IDs keep input ownership separate from court positions.
@@ -67,7 +67,7 @@ export class MatchRoom{
     const seat=this.seats[this.slot(id)]
     if(this.match||!seat)return false
     if(validSkin(skin))seat.skin=skin
-    if([0,1,2].includes(racket))seat.racket=racket
+    if(isRacket(racket))seat.racket=racket
     if(typeof name==='string')seat.name=cleanName(name)
     return true
   }

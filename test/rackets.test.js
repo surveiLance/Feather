@@ -9,7 +9,7 @@ import {SoloDoubles} from '../public/doubles.js'
 test('a racket is no longer than a real one',()=>{
   // Hand on the grip to the top of the frame. A full racket is 67.5 cm at most.
   assert.ok(reach+.137+.088<.71)
-  assert.equal(rackets.length,3)
+  assert.equal(rackets.length,4)
 })
 test('saved racket choices are checked before use',t=>{
   const read=rackets=>{
@@ -30,10 +30,10 @@ test('every player brings their own racket to an online match',()=>{
 })
 test('doubles shows your racket choice and gives everyone one',()=>{
   const d=new SoloDoubles({level:'Normal'},()=>{},{skins:[1,2],rackets:[2,0]},{})
-  assert.deepEqual(d.match.seats.map(s=>s.racket),[2,0,0,1])
+  assert.deepEqual(d.match.seats.map(s=>s.racket),[2,0,3,1])
   const s=d.match.state(0)
   assert.equal(s.friendRacket,0)
-  assert.equal(s.partner.racket,0)
+  assert.equal(s.partner.racket,3)
 })
 test('the host sets the rules, everyone sets their own look',()=>{
   const room=new MatchRoom({skin:0,net:true})
@@ -61,7 +61,7 @@ test('a quick game ends at 11, win by two, capped at 15',()=>{
 test('every character can be picked online, and doubles uses four different ones',()=>{
   const room=new MatchRoom({skin:3})
   assert.equal(room.seats[0].skin,3)
-  room.look(0,{skin:6})
+  room.look(0,{skin:7})
   assert.equal(room.seats[0].skin,3)
   for(const skins of [[0,1],[3,1],[2,3]]){
     const {seats}=new SoloDoubles({level:'Normal'},()=>{},{skins,rackets:[0,1]},{}).match

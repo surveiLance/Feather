@@ -1,3 +1,4 @@
+import {isRacket} from './rackets.js'
 import {cleanName,validSkin} from './modes.js'
 // The simulation consumes default action keys. Map physical keys only at the UI boundary.
 export const actions={j:'Drop',k:'Drive',l:'Smash',i:'Clear',w:'Forward / deep',a:'Left',s:'Back / short',d:'Right',' ':'Jump'}
@@ -43,7 +44,7 @@ export function readPreferences(){
     if(Array.isArray(skins)&&skins.length===2&&skins.every(validSkin))result.skins=skins
     // The bots' characters: opponent, partner, second opponent. -1 is a surprise.
     result.cast=Array.isArray(cast)&&cast.length===3&&cast.every(n=>n===-1||validSkin(n))?cast:[result.skins[1],-1,-1]
-    if(Array.isArray(rackets)&&rackets.length===2&&rackets.every(n=>[0,1,2].includes(n)))result.rackets=rackets
+    if(Array.isArray(rackets)&&rackets.length===2&&rackets.every(isRacket))result.rackets=rackets
     if(bindings&&Object.keys(actions).every(a=>allowed(bindings[a]))&&new Set(Object.values(bindings)).size===Object.keys(actions).length)
       result.bindings=Object.fromEntries(Object.keys(actions).map(a=>[a,bindings[a]]))
   }catch{}

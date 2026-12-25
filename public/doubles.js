@@ -1,5 +1,7 @@
 import {TeamMatch} from './teams.js'
 import {skinCount} from './modes.js'
+import {rackets as designs} from './rackets.js'
+const racketCount=designs.length
 
 // Offline doubles. You and a bot partner share the near court against two bots.
 export class SoloDoubles{
@@ -15,8 +17,8 @@ export class SoloDoubles{
     const partner=rules.level==='Easy'?'Normal':rules.level
     this.match=new TeamMatch([
       {id:0,skin:skins[0],racket:rackets[0]},{bot:rules.level,skin:skins[1],racket:rackets[1]},
-      {bot:partner,skin:others[0],racket:(rackets[0]+1)%3},
-      {bot:rules.level,skin:others[1],racket:(rackets[1]+1)%3}
+      {bot:partner,skin:others[0],racket:(rackets[0]+1)%racketCount},
+      {bot:rules.level,skin:others[1],racket:(rackets[1]+1)%racketCount}
     ],this.stamina,this.beginner)
     this.started=false
     this.sync()

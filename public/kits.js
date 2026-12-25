@@ -22,7 +22,10 @@ export const kits=[
    pants:['#857c6b','#c9c0ac','#e2dac8','#b5ab96','#7d7463'],
    skin:['#8a5236','#c58a64','#ebb58d','#b67a57'],hair:'#15110f',width:.9,size:1.08,rect:[0,0,124,133]},
   {name:'Jubilee · White',jubilee:true,color:'#e4e6ea',shade:'#a9afba',light:'#ffffff',trim:'#7a1f33',low:true,
-   skin:['#a5684b','#dda07c','#ffd0ab','#cf8f6c'],hair:'#14110f',width:1.22,bulk:1.18,size:1.06,rect:[0,0,111,140]}
+   skin:['#a5684b','#dda07c','#ffd0ab','#cf8f6c'],hair:'#14110f',width:1.22,bulk:1.18,size:1.06,rect:[0,0,111,140]},
+  // `racket` is the one this player owns. Picking them picks it too.
+  {name:'Polo · White',polo:true,color:'#e6e8ea',shade:'#b0b6bd',light:'#ffffff',trim:'#8d99a6',racket:3,
+   skin:['#7d4c33','#b57e58','#dda67c','#a26c49'],hair:'#101014',width:.94,rect:[0,0,117,140]}
 ]
 for(const kit of kits)if(kit.clip)kit.mask=new Path2D(kit.clip)
 
@@ -191,6 +194,22 @@ export function chestMark(c,kit,x,y,s,angle,width,front){
       // A swimmer drawn in one line, rising out of the waves.
       c.stroke(new Path2D('M-16 44a19 19 0 1 0 .1 0M-34 88Q-66 116 -58 168L-92 210M-34 88Q-4 96 8 130L60 158 104 140M-58 168Q-20 176 14 212L74 226M-26 112Q-6 142 -22 170M8 130Q18 160 2 186'))
       c.stroke(new Path2D('M-190 246Q-140 214 -92 236Q-44 262 6 236Q70 206 120 232Q152 246 190 226M-190 274Q-120 246 -56 270Q10 292 70 262Q126 244 190 262M-190 300Q-90 278 -10 300Q80 316 190 290'))
+    }
+  }else if(kit.polo){
+    // Folded collar, and an open placket with two buttons on the front.
+    c.lineJoin='round';c.strokeStyle='#8f98a2';c.lineWidth=5
+    c.fillStyle='#fbfcfd'
+    if(front){
+      c.fillStyle='#d3d8dd';c.fillRect(-15,-70,30,142)
+      c.strokeRect(-15,-70,30,142)
+      c.fillStyle='#9aa3ad'
+      for(const y of [-12,38]){c.beginPath();c.arc(0,y,6,0,7);c.fill()}
+      c.fillStyle='#fbfcfd'
+      for(const i of [-1,1]){
+        c.beginPath();c.moveTo(i*98,-128);c.quadraticCurveTo(i*116,-84,i*84,-42);c.lineTo(i*6,-66);c.lineTo(i*30,-128);c.closePath();c.fill();c.stroke()
+      }
+    }else{
+      c.beginPath();c.moveTo(-104,-190);c.quadraticCurveTo(-128,-128,-112,-104);c.quadraticCurveTo(0,-72,112,-104);c.quadraticCurveTo(128,-128,104,-190);c.closePath();c.fill();c.stroke()
     }
   }else if(kit.jubilee){
     // College lettering on a gentle arch, with a thin outline. Plain back.

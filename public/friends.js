@@ -176,6 +176,7 @@ export function friends({begin,frame,end,net,rematch}){
   // Your own character and racket. Everyone in the match sees them.
   function pickLook(kind,i){
     preferences[kind][0]=i
+    if(kind==='skins'&&kits[i].racket!==undefined)preferences.rackets[0]=kits[i].racket
     save()
     showLook()
     send({type:'look',skin:preferences.skins[0],racket:preferences.rackets[0]})

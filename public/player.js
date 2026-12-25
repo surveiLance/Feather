@@ -97,6 +97,14 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     bone(thigh,knee,.094,.063,flesh)
     const hem=mix(thigh,knee,kit.pants?1:kit.trifecta?.40:kit.glasses?.52:.65)
     bone(thigh,hem,.112,.103,shorts,!kit.pants)
+    // A lime flick near the hem of one leg.
+    if(kit.polo&&front&&i<0&&!rim){
+      const [x,y]=map([mix(thigh,hem,.74)[0]+i*.02,mix(thigh,hem,.74)[1],hem[2]])
+      c.save();c.translate(x,y);c.scale(.001*s,.001*s);c.rotate(-.12)
+      c.fillStyle='#c9f23a'
+      c.fill(new Path2D('M-46 22Q-34 -14 6 -22L48 -28Q34 -6 6 -4L-6 -2 12 6 -10 8Q-28 10 -46 22Z'))
+      c.restore()
+    }
     if(!kit.pants)line([[thigh[0]+i*.094,hip-.02,thigh[2]],[hem[0]+i*.088,hem[1]+.02,hem[2]]],.009,kit.glasses?"#e5ebed":"#2c323b")
     const heel=mix([x,.068+lift,z+.026],[ankle[0],.085,.31],kneel)
     const toe=mix([x+.182*Math.sin(yaw),.041+lift-.20*lift,z-.182*Math.cos(yaw)],[ankle[0]+i*.03,.05,.45],kneel)
