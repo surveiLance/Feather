@@ -132,6 +132,11 @@ export function draw(c,game){
   c.save()
   c.translate(0,Math.round(pad*.73*t*t*(3-2*t)))
   c.drawImage(base.canvas,0,-pad)
+  const area=(x,z,u,v,color)=>line(c,[[x,z],[u,z],[u,v],[x,v]].map(([x,z])=>project(x,0,z)),color,0,true)
+  // Singles ignores the side lanes, so shade everything that counts as out.
+  if(!game.doubles)for(const i of [-1,1])area(i*2.6,-6.7,i*3.05,6.7,'#04243a8c')
+  if(phase==='serve'&&game.player.serviceSide&&!game.server)
+    area(0,-1.98,-game.player.serviceSide*(game.doubles?3.05:2.59),game.doubles?-5.94:-6.7,'#dcff6142')
   const [a,b]=project(p.x,0,p.z)
   const [x,y]=project(p.x,p.y,p.z)
   const rivals=[{player:game.bot,skin:game.friendSkin}]
@@ -141,9 +146,6 @@ export function draw(c,game){
   if(game.partner){
     near.push(game.partner)
     near.sort((a,b)=>a.player.z-b.player.z)
-    const [mx,my]=project(game.player.x,game.player.jump+1.99,game.player.z)
-    const d=scale*.012
-    line(c,[[mx-d,my-d],[mx+d,my-d],[mx,my+d*.55]],'#72f5ff',0,true)
   }
   if(game.lessonTarget){
     const {x,z}=game.lessonTarget
@@ -161,7 +163,7 @@ export function draw(c,game){
         line(c,[[u,v-r],[u,v+r]],'#9aeaff',scale*.0025)
       }
     }
-    if(!game.doubles&&aids.stance)ring(c,game.guide.x,game.guide.z,'#dcff61',.31)
+    if((!game.doubles||game.claim&&game.partner?.bot)&&aids.stance)ring(c,game.guide.x,game.guide.z,'#dcff61',.31)
     if(game.aimDrill){
       const side=game.aimDrill===-1?-1:1
       const z=side<0?-1.67:-5.9
@@ -208,6 +210,17 @@ export function draw(c,game){
   c.restore()
   if(p.z<0)c.drawImage(mesh.canvas,0,-pad)
   for(const r of near)if(p.z<r.player.z)player(c,project,r.player,clock,false,r.skin)
+  // Last, so the net never hides who you are.
+  if(game.partner){
+    const [mx,my]=project(game.player.x,game.player.jump+1.99,game.player.z)
+    const d=scale*.012
+    line(c,[[mx-d,my-d],[mx+d,my-d],[mx,my+d*.55]],'#72f5ff',0,true)
+    c.font='bold '+Math.max(11,scale*.019)+'px Grotesk'
+    c.textAlign='center';c.textBaseline='bottom'
+    c.fillStyle='#72f5ff'
+    c.fillText('YOU',mx,my-d*1.5)
+    c.textAlign='start'
+  }
   if(aids.meters&&flying){
     const size=Math.max(12,scale*.018)
     c.font=size+'px Grotesk'

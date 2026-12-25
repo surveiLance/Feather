@@ -12,6 +12,7 @@ import {shots,dt,fatigueLimit,smashLimit} from './physics.js'
 import {ready,resize,draw} from './arena.js'
 import {Practice,keys,aimKeys} from './practice.js'
 import {SoloDoubles} from './doubles.js'
+import {scoreboard,suggest} from './scoreboard.js'
 const $=id=>document.getElementById(id)
 const court=$('arena'),ctx=court.getContext('2d')
 applyTouch()
@@ -190,7 +191,7 @@ const touch=touchControls({
 })
 for(const [key,i] of Object.entries(keys)){
   const b=document.createElement('button')
-  b.innerHTML='<kbd></kbd>'+shots[i].name
+  b.innerHTML='<kbd></kbd><span><b>'+shots[i].name+'</b><small></small></span>'
   touch.bindShot(b,key)
   b.onclick=e=>{
     if(coach.active||e.detail||paused||game.phase==='serve')return
@@ -210,6 +211,7 @@ lanes.forEach((button,i)=>{
     button.blur()
   }
 })
+const shotNotes={Drop:'Soft, short',Drive:'Flat, fast',Smash:'Hard, down',Clear:'High, deep',Net:'Just over',Block:'Soft, short',Lift:'High, deep',Short:'Low, short',High:'High, deep'}
 const moveKeys=()=>['w','a','s','d'].map(keyLabel).join('')
 function refreshBindings(){
   lanes.forEach((b,i)=>b.querySelector('kbd').textContent=keyLabel('asd'[i]))
@@ -361,14 +363,14 @@ function hud(){
   if(game.match){
     label('counter','You  '+game.score[0]+'   –   '+game.score[1]+'  Bot')
     if(ready)hint=over?'Press Enter for a rematch':rules.level+' bot  ·  First to 21  ·  Win by two'
-    if(phase==='rest')hint=game.feedback+'  ·  '+(game.server?'Bot serves next':'You serve next')
+    if(phase==='rest')hint=game.server?'Bot serves next':'You serve next'
   }else if(game.trainer)label('counter',game.feed||rules.shots.join(' / '))
   if(!game.match&&ready)hint=moveKeys()+' move  ·  Hold a shot to aim  ·  Settings → Game for bot options'
   $('verdict').hidden=!over
   if(over)label('verdict',(game.server?'Bot wins':'You win')+'  '+game.score.join(' – '))
   if(game.online){
     label('counter','You  '+game.score[0]+'   –   '+game.score[1]+'  Friend')
-    if(phase==='rest')hint=game.feedback+'  ·  '+(game.server?'Friend serves next':'You serve next')
+    if(phase==='rest')hint=game.server?'Friend serves next':'You serve next'
     if(phase==='ready')hint='Get ready'
   }
   const serving=phase==='serve'
@@ -402,25 +404,28 @@ function hud(){
   if(game.fault&&['incoming','outgoing'].includes(phase))hint='Service fault  ·  '+game.fault
   if(touchEnabled())hint=touchHint(game,hint)
   if(game.beginner&&phase==='incoming'&&!game.fault){
-    hint=shot===null?(game.netOnly?'Net or Clear':'Pick a shot')+' · Tap a target':
+    hint=shot===null?'Pick a shot, then a side':
       (game.netOnly&&shot===2?'Net':shots[shot].name)+' · '+['← Left','Center','Right →'][aim.x+1]
   }else if(game.beginner&&ready&&!over)hint='Tap a shot · Aim defaults to center'
   if(game.teamGame){
     label('counter','Us  '+game.score[0]+'   –   '+game.score[1]+'  Them')
     if(phase==='receive')hint=game.servingName==='Partner'?'Partner serving':game.claim?'Receive serve':'Partner receiving'
     else if(phase==='cover')hint='Partner receiving'
-    else if(phase==='rest')hint=game.feedback+' · '+game.servingName+' to serve'
+    else if(phase==='rest')hint=game.servingName==='You'?'You serve next':game.servingName+' serves next'
     else if(game.doubles&&!game.fault){
       if(phase==='outgoing')hint=''
       else if(phase==='incoming'&&shot===null&&!game.player.receiving&&!game.beginner)hint='Blue cross · Shuttle landing'
     }
+    if(phase==='incoming'&&shot===null&&game.partner?.bot&&game.partnerClaim&&!game.fault)hint='Your partner has this one'
     if(over)label('verdict',(game.server?'They win':'You win')+'  '+game.score.join(' – '))
   }
   if(phase==='intro')hint='Starting in '+game.countdown
   label('hint',hint)
-  label('result',game.feedback)
+  label('result',game.match&&!game.tutorial&&phase==='rest'?'':game.feedback)
   label('stroke',game.stroke?game.stroke+' · '+game.lastShot:'')
   label('value',game.speed)
+  $('shotSpeed').hidden=!Number(game.speed)
+  scoreboard(game)
   if(over&&game.online&&!game.teamGame&&game.server)label('verdict','Friend wins  '+game.score.join(' – '))
   $('hit').hidden=!!game.online&&!over
   if($('hit').dataset.ready!==String(ready)||$('hit').dataset.over!==String(over)){
@@ -434,12 +439,16 @@ function hud(){
     const selected=String(i===aim.x+1)
     if(b.ariaPressed!==selected)b.setAttribute('aria-pressed',selected)
   })
+  const good=suggest(game)
   const defending=phase==='incoming'&&game.player.receiving&&game.smashIncoming&&!limited
   buttons.forEach((b,i)=>{
     const selected=serving?keys[game.serviceKey]===i:i===shot
     b.disabled=(limited&&(i===1||i===3))||phase==='receive'||phase==='cover'
     const title=serving?(i===2?'Short':i===0?'High':shots[i].name):limited&&i===2?'Net':defending&&i===2?'Block':defending&&i===0?'Lift':shots[i].name
-    if(b.lastChild.textContent!==title)b.lastChild.textContent=title
+    const name=b.querySelector('b'),note=b.querySelector('small')
+    if(name.textContent!==title){name.textContent=title;note.textContent=shotNotes[title]}
+    else if(!note.textContent)note.textContent=shotNotes[title]
+    b.classList.toggle('good',i===good)
     if(b.ariaPressed!==String(selected))b.setAttribute('aria-pressed',selected)
   })
   if(coach.active)coach.update()

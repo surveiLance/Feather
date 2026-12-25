@@ -230,7 +230,7 @@ body.learning:has(#lesson[data-step="7"]) #stats{display:block;left:auto;right:4
   .touch #lesson{padding:7px 10px;width:min(29vw,300px)}
   .touch #stats{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 5px;width:151px;line-height:1.25}
   .touch #stats>#energyBox{width:100%;margin-bottom:4px}
-  .touch #stats>.eyebrow{display:none}
+  .touch #stats .eyebrow:not(#energyBox .eyebrow){display:none}
   .touch #stats #energyTrack{margin-top:3px;height:4px}
   .touch #stats strong{font-size:17px}
   .touch #stats #stroke{order:4}
@@ -313,7 +313,7 @@ body.learning:has(#lesson[data-step="7"]) #stats{display:block;left:auto;right:4
   .sideways #lesson{width:28dvh;max-height:calc(100vw - var(--base) - var(--cluster) - 50px)}
   .sideways #lesson:not([data-state=practice]){z-index:4;max-height:calc(100vw - 58px)}
   .sideways #stats{max-width:24dvh}
-  .sideways #stats #stroke,.sideways #stats>.eyebrow{display:none}
+  .sideways #stats #stroke,.sideways #stats .eyebrow:not(#energyBox .eyebrow){display:none}
   .sideways #stats strong{font-size:17px}
   .sideways #counter,.sideways #stats,.sideways header{left:max(8px,env(safe-area-inset-top));top:0}
   .sideways header{width:calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px);padding-top:6px}
@@ -516,3 +516,50 @@ body:has(#welcome[open])>:is(header,footer,#stats,#stick,#overlay,#rotateTip){op
 @media(max-height:500px) and (orientation:landscape){
   #welcome:has(#drillPick:not([hidden])) #welcomeHelp{display:none}
 }
+
+/* Match status */
+.scored #counter{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+#score{position:absolute;left:4%;top:24%;width:210px;pointer-events:none;border-radius:12px;overflow:hidden;background:#061927e6;border:1px solid #a4cfef40}
+#score[hidden],#call[hidden],#shotSpeed[hidden]{display:none}
+#score div{display:flex;align-items:center;justify-content:space-between;padding:6px 14px 6px 12px;border-left:4px solid transparent}
+#score div+div{border-top:1px solid #a4cfef26}
+#score span{font-size:16px}
+#score b{font:36px/1.1 Sport}
+#score .serving{border-left-color:var(--lime)}
+#score .serving span:after{content:'SERVE';margin-left:9px;font-size:10px;letter-spacing:1px;padding:2px 5px;border-radius:4px;background:var(--lime);color:var(--ink)}
+#score div:first-child b{color:var(--lime)}
+#call{position:absolute;left:50%;top:max(70px,8.6%);transform:translate(-50%);display:grid;justify-items:center;gap:3px;padding:10px 26px 12px;border-radius:14px;background:#061927ed;border:1px solid #ccfa5480;pointer-events:none;text-align:center;white-space:nowrap}
+#call b{font:32px/1.1 Sport;text-transform:uppercase;color:var(--lime)}
+#call span{font-size:15px}
+#call.lost{border-color:#ff9c7a80}
+#call.lost b{color:#ffb299}
+#shots button{height:48px}
+#shots button>span{display:grid;justify-items:start;line-height:1.2}
+#shots b{font-weight:400}
+#shots small{font-size:11px;color:#a9c3d3}
+#shots button.good{box-shadow:inset 0 0 0 2px var(--lime)}
+#shots button.good small{color:var(--lime)}
+#shots button[hidden]{display:none}
+@media(min-width:1150px){body:not(.touch) #speed:before{content:'Speed';font-size:13px;color:#a9c3d3}}
+@media(max-width:850px),(max-height:630px){
+  #score{top:62px;left:3%;width:150px}
+  #score span{font-size:13px}#score b{font-size:22px}
+  #score div{padding:2px 9px 2px 7px}
+  #stats{top:150px}
+  #shots button{height:38px}#shots small{display:none}
+}
+.touch #score{display:flex;width:auto;left:max(12px,env(safe-area-inset-left));top:calc(48px + env(safe-area-inset-top));border-radius:7px}
+.touch #score[hidden]{display:none}
+.touch #score div{padding:1px 8px 1px 6px;gap:7px;border-top:0;border-left-width:3px}
+.touch #score span{font-size:11px}.touch #score b{font-size:20px}
+.touch #score .serving span:after{display:none}
+.touch #call{top:calc(43px + env(safe-area-inset-top));padding:4px 12px;display:flex;align-items:center;gap:10px}
+.touch #call[hidden]{display:none}
+.touch #call b{font-size:18px}.touch #call span{font-size:12px}
+.touch #shots button>span{justify-items:center}
+.touch #shots b{font-weight:600}
+.touch #shots button.good{box-shadow:0 0 0 3px var(--lime)}
+.touch.sideways #score{left:max(8px,env(safe-area-inset-top));top:42px}
+.touch.focusPlay #score{top:calc(8px + env(safe-area-inset-top))}
+.learning :is(#score,#call),body:has(#welcome[open])>:is(#score,#call){display:none}
+body:not(.touch) #hint:not(:empty){background:#061927c9;border-radius:9px;padding:5px 13px}

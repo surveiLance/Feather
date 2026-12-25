@@ -1,0 +1,62 @@
+import {outside} from './physics.js'
+// Plain-language match status. No simulation state changes here.
+const $=id=>document.getElementById(id)
+const set=(el,text)=>{if(el.textContent!==text)el.textContent=text}
+
+export function names(game){
+  if(!game.teamGame)return ['You',game.online?'Friend':'Bot']
+  return [game.partner?'Your team':'You',game.online?'Other team':'Bots']
+}
+// Name the mistake that ended the rally, so the point makes sense.
+export function reason(game){
+  const [us,them]=names(game)
+  const loser=game.server?us:them
+  const feedback=game.feedback||''
+  if(feedback.includes(' serve'))return loser+' missed the serve'
+  if(feedback.includes('Net'))return loser+' hit the net'
+  if(feedback.includes('Out'))return loser+' hit it out'
+  return game.server?'It landed on your side':'It landed on their side'
+}
+// Offer one sensible reply for a new player.
+export function suggest(game){
+  if(!game.beginner||game.phase!=='incoming'||game.fault||game.shot!==null)return null
+  if(game.netOnly)return 2
+  if(game.smashIncoming)return 2
+  if(game.player.receiving)return 0
+  const end=game.landing||game.path.at(-1)
+  if(outside(end,game.doubles))return null
+  return end.z<5.35&&(game.energy??100)>35?3:0
+}
+export function scoreboard(game){
+  const {phase,score}=game
+  const scored=!!game.match&&!game.tutorial
+  document.body.classList.toggle('scored',scored)
+  $('score').hidden=!scored
+  const call=$('call')
+  let title='',detail=''
+  if(scored){
+    const labels=names(game)
+    for(const i of [0,1]){
+      const row=$('score').children[i]
+      set(row.children[0],labels[i])
+      set(row.children[1],String(score[i]))
+      row.classList.toggle('serving',phase!=='ready'&&phase!=='over'&&game.server===i)
+    }
+    if(phase==='rest'){
+      title=game.server?(game.online?'Their point':labels[1]==='Bots'?'Bots score':'Bot scores'):'Your point!'
+      detail=reason(game)
+    }else if(game.countdown){
+      title='Starting in '+game.countdown
+      detail=game.partner?'You have the blue arrow. First to 21 wins.':'First to 21 wins'
+    }else if(phase==='serve'&&!score[0]&&!score[1]&&!game.serviceKey){
+      title='First to 21 wins'
+      detail='Serve into the bright box across the net'
+    }
+  }
+  call.hidden=!title
+  if(title){
+    set(call.children[0],title)
+    set(call.children[1],detail)
+    call.classList.toggle('lost',phase==='rest'&&!!game.server)
+  }
+}
