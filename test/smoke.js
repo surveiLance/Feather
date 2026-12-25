@@ -56,6 +56,7 @@ try{
  await page.keyboard.press('b')
  await page.keyboard.press('b')
  await page.keyboard.press('b')
+ await page.keyboard.press('b')
  await page.keyboard.press('i')
  await page.waitForFunction(()=>document.querySelector('#counter').innerText.includes('1'))
  await page.waitForFunction(()=>document.querySelector('#hint').innerText.includes('block at net'))

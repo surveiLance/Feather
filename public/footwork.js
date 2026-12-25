@@ -217,7 +217,7 @@ export function recoveryVelocity(a){
   if(!(t>=0&&t<.62))return [0,0]
   const delay=a.jump?.24:a.stroke===1?.065:.135
   const u=clamp((t-delay)/(.62-delay))
-  const dx=-a.x,dz=3.47-a.z
+  const dx=-a.x,dz=(a.home??3.47)-a.z
   const d=Math.hypot(dx,dz)
   const v=Math.min(d*5,2.6)*Math.sin(Math.PI*u)/Math.max(d,.001)
   return [v*dx,v*dz]

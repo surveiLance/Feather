@@ -19,6 +19,7 @@ export function reason(game){
 }
 // Offer one sensible reply for a new player.
 export function suggest(game){
+  if(game.warm)return game.phase==='incoming'&&game.shot===null?game.warm.shot:null
   if(!game.beginner||game.phase!=='incoming'||game.fault||game.shot!==null)return null
   if(game.netOnly)return 2
   if(game.smashIncoming)return 2

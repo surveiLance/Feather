@@ -2,7 +2,7 @@
 
 A keyboard and touch badminton game with singles and doubles to 21, continuous rallies, configurable practice feeds and invite matches over Supabase Realtime or a local network.
 
-On the home screen, pick **Singles**, **Doubles** or **Practice**, choose a difficulty and press **Play**. New players start with Beginner controls, which handle the running. Use **Play with friends** to invite people online. **Choose character** opens the player roster. **Menu** pauses solo play and lets you resume the current game or start a new one.
+On the home screen, pick **Singles**, **Doubles** or **Warm-up**, choose a difficulty and press **Play**. New players start with Beginner controls, which handle the running. Use **Play with friends** to invite people online. **Choose character** opens the player roster. **Menu** pauses solo play and lets you resume the current game or start a new one.
 
 ## Playing on a phone or tablet
 
@@ -14,7 +14,7 @@ Open **Settings → Controls → Touch** to change the size, opacity and positio
 
 Choose **Beginner** for Drop, Clear and Smash. Tap Left, Center or Right before or after choosing a shot (A, S or D by default). Each return starts aimed down the middle. Footwork and depth are automatic. **Advanced** keeps manual positioning and hold-to-aim controls. Change styles under **Settings → Controls**. All players in a friend match use the host’s style and stamina setting.
 
-Choose the tutorial on your first visit or select **Tutorial** in the header to replay it. Seven drills cover movement, serve timing, aiming a clear, drops, drives (left placement in Beginner), chasing a net shot and smashing. The prompts use your saved controls. Press Enter after each attempt to continue or try again, R to repeat a drill, or Esc to leave.
+Choose the tutorial on your first visit or select **Tutorial** in the header to replay it. Seven drills cover movement, serve timing, aiming a clear, drops, drives (left placement in Beginner), chasing a net shot and smashing. Every shot lesson asks you to hold the shot button until the racket hits. A bar shows how long to hold, and letting go early restarts the lesson. The prompts use your saved controls. Press Enter after each attempt to continue or try again, R to repeat a drill, or Esc to leave.
 
 ## Deploy on Vercel
 
@@ -42,7 +42,7 @@ To preview the static build locally, run `npm ci`, `npm run build` and `python3 
 
 Run `npm ci` and `npm start`, then open http://127.0.0.1:5173.
 
-Press Enter to start a rally against the computer. B cycles Singles, Doubles, Rally, Shot practice and Footwork. R restarts, P pauses, M toggles sound, T cycles playback speed, and F toggles fullscreen.
+Press Enter to start a rally against the computer. B cycles Singles, Doubles, Warm-up, Rally, Shot practice and Footwork. R restarts, P pauses, M toggles sound, T cycles playback speed, and F toggles fullscreen.
 
 ## Local network games
 
@@ -62,6 +62,7 @@ Click the mode beside the Feather logo or open **Settings → Game**. Choose Eas
 
 - **Doubles** puts you and a bot partner against two bots, with no connection needed. On Easy your partner plays at Normal.
 - **Singles** plays one game to 21 against the bot. Every rally scores. Win by two, with a cap at 30. You serve first. Each point gives you about a second to keep moving, then the point winner serves. Enter starts a rematch.
+- **Warm-up** is a knock-up with a partner who plays your shot back: clear to clear, drive to drive, lifts for your drops and smashes, smashes for you to defend, and net to net. Pick the shots, their order and the number of each on the home menu, or choose Mixed. Tap any drill on the bar during play to switch. `public/warmup.js` holds the drills.
 - **Shot practice** repeats the shots you select, alternating sides on each pass through the list. Try Drop and Midcourt lift to practice moving forward and attacking a short lift.
 - **Rally** keeps a return count. **Footwork** follows a fixed sequence of six targets.
 
@@ -110,4 +111,4 @@ To reproduce the edits with Python 3 and FFmpeg, run `python3 tools/trim_court.p
 
 ### Checks
 
-Run `npm test` for simulation checks. With Google Chrome installed, run `npm run build` followed by `node test/menu.js`, `node test/tutorial.js`, `node test/mobile.js` and `node test/beginner.js` to check keyboard, touch and beginner controls. Run `node test/open-rooms.js` to verify live discovery, seat changes and co-op. Run `node test/online.js` for a live two-browser Supabase rally and `node test/reconnect.js` to cut live connections and check recovery. Use `node test/teams.js` for two friends against bots, `THREE=1 node test/teams.js` for 2v1 and `FOUR=1 node test/teams.js` for four human seats. With the server running and Google Chrome installed, use `node test/friends.js` for a two-browser multiplayer rally, `node test/modes.js` for practice and scoring, `node test/smoke.js` for keyboard and audio checks, `node test/setup.js` to test saved controls and skins, and `node test/poses.js` for a contact sheet in /private/tmp/strokes.jpg.
+Run `npm test` for simulation checks. With Google Chrome installed, run `npm run build` followed by `node test/menu.js`, `node test/tutorial.js`, `node test/warmup.js`, `node test/mobile.js` and `node test/beginner.js` to check keyboard, touch and beginner controls. Run `node test/open-rooms.js` to verify live discovery, seat changes and co-op. Run `node test/online.js` for a live two-browser Supabase rally and `node test/reconnect.js` to cut live connections and check recovery. Use `node test/teams.js` for two friends against bots, `THREE=1 node test/teams.js` for 2v1 and `FOUR=1 node test/teams.js` for four human seats. With the server running and Google Chrome installed, use `node test/friends.js` for a two-browser multiplayer rally, `node test/modes.js` for practice and scoring, `node test/smoke.js` for keyboard and audio checks, `node test/setup.js` to test saved controls and skins, and `node test/poses.js` for a contact sheet in /private/tmp/strokes.jpg.

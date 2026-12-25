@@ -13,6 +13,7 @@ import {ready,resize,draw} from './arena.js'
 import {Practice,keys,aimKeys} from './practice.js'
 import {SoloDoubles} from './doubles.js'
 import {scoreboard,suggest} from './scoreboard.js'
+import {warmups,repChoices,readWarm} from './warmup.js'
 const $=id=>document.getElementById(id)
 const court=$('arena'),ctx=court.getContext('2d')
 applyTouch()
@@ -22,7 +23,7 @@ const input=new Set()
 let speed=0,paused=false,last=0,accumulator=0,game=createGame()
 const buttons=[]
 const home=$('welcome'),modeSelect=$('soloMode'),levelSelect=$('soloLevel')
-const pick={mode:rules.mode,level:rules.level}
+const pick={mode:rules.mode,level:rules.level,warm:readWarm(rules.warm)}
 const gameButtons=[...$('gamePick').children]
 for(const value of drills)modeSelect.add(new Option(modes[value],value))
 for(const level of Object.keys(levels)){
@@ -36,7 +37,75 @@ gameButtons.forEach(b=>b.onclick=()=>{
   showPick()
 })
 modeSelect.onchange=()=>{pick.mode=modeSelect.value;showPick()}
+// Tap shots to build a warm-up. The number shows when each one is played.
+for(const [id,{name}] of Object.entries(warmups)){
+  const b=document.createElement('button')
+  b.value=id
+  b.innerHTML='<i></i>'+name
+  b.onclick=()=>{
+    const {list}=pick.warm
+    if(!list.includes(id))list.push(id)
+    else if(list.length>1)list.splice(list.indexOf(id),1)
+    showPick()
+  }
+  $('warmList').append(b)
+}
+;[...$('warmOrder').children].forEach((b,i)=>b.onclick=()=>{pick.warm.mixed=i===1;showPick()})
+for(const reps of repChoices){
+  const b=document.createElement('button')
+  b.value=reps
+  b.textContent='×'+reps
+  b.setAttribute('aria-label',reps+' shots each')
+  b.onclick=()=>{pick.warm.reps=reps;showPick()}
+  $('warmReps').append(b)
+}
+function showWarm(){
+  const {list,reps,mixed}=pick.warm
+  $('warmPick').hidden=pick.mode!=='warmup'
+  for(const b of $('warmList').children){
+    const at=list.indexOf(b.value)
+    b.setAttribute('aria-pressed',at>=0)
+    b.firstChild.textContent=at<0?'+':mixed?'✓':at+1
+  }
+  ;[...$('warmOrder').children].forEach((b,i)=>b.setAttribute('aria-pressed',mixed===(i===1)))
+  for(const b of $('warmReps').children)b.setAttribute('aria-pressed',Number(b.value)===reps)
+  $('warmNote').textContent=mixed?'Tap the shots to include. They come in a random order.':'Tap shots off and on to set your own order.'
+}
+// The same drills stay on screen during play, so you can switch any time.
+const drillButtons=Object.fromEntries([...Object.entries(warmups).map(([id,d])=>[id,d.name]),['mixed','Mixed']].map(([id,name])=>{
+  const b=document.createElement('button')
+  b.innerHTML='<b>'+name+'</b><small></small>'
+  b.onclick=()=>{
+    b.blur()
+    if(!game.warm)return
+    game.warm.go(id)
+    if(paused)pause()
+    if(game.phase==='ready')game.start()
+    hud()
+  }
+  $('drillBar').append(b)
+  return [id,b]
+}))
+function drillBar(){
+  const warm=!coach.active&&game.warm
+  $('drillBar').hidden=!warm
+  document.body.classList.toggle('warming',!!warm)
+  if(!warm)return
+  for(const [id,b] of Object.entries(drillButtons)){
+    const active=id==='mixed'?warm.mixed:warm.id===id
+    const n=warm.counts[id]
+    const text=id==='mixed'?'Random':n>=warm.reps?'✓ Done':n+' / '+warm.reps
+    const note=b.lastChild
+    if(note.textContent!==text)note.textContent=text
+    b.classList.toggle('done',n>=warm.reps)
+    if(b.ariaPressed!==String(active)){
+      b.setAttribute('aria-pressed',active)
+      if(active&&!warm.mixed)b.scrollIntoView({block:'nearest',inline:'center'})
+    }
+  }
+}
 function showPick(){
+  showWarm()
   const practice=drills.includes(pick.mode)
   if(practice)modeSelect.value=pick.mode
   for(const b of gameButtons)b.setAttribute('aria-pressed',b.value===(practice?'practice':pick.mode))
@@ -44,15 +113,17 @@ function showPick(){
   $('drillPick').hidden=!practice
   $('levelPick').hidden=pick.mode==='footwork'
   $('gameInfo').textContent=about[pick.mode]
-  $('levelNote').textContent='Bot difficulty · '+levelNotes[pick.level]
+  $('levelNote').textContent=pick.mode==='warmup'?'Partner speed':'Bot difficulty · '+levelNotes[pick.level]
   // Once a different game is picked, starting it becomes the main button.
   const playing=!$('resumeSolo').hidden
-  const changed=playing&&(pick.mode!==rules.mode||pick.level!==rules.level&&pick.mode!=='footwork')
+  const changed=playing&&(pick.mode!==rules.mode||pick.level!==rules.level&&pick.mode!=='footwork'||
+    pick.mode==='warmup'&&JSON.stringify(pick.warm)!==JSON.stringify(rules.warm))
   home.classList.toggle('changed',changed)
   $('resumeSolo').textContent=(changed?'Back to ':'Resume ')+modes[rules.mode]+(game.match?'  '+game.score.join(' – '):'')
   $('playSolo').querySelector('span').textContent=!playing?'Play '+modes[pick.mode]:
     !changed?'Restart '+modes[pick.mode]:
-    pick.mode!==rules.mode?'Switch to '+modes[pick.mode]:'Start on '+pick.level
+    pick.mode!==rules.mode?'Switch to '+modes[pick.mode]:
+    pick.level!==rules.level?'Start on '+pick.level:'Start this warm-up'
 }
 function refreshMenu(){
   const skin=preferences.skins[0]
@@ -62,7 +133,7 @@ function refreshMenu(){
   showPick()
   playStyle('welcomeStyle','welcomeHelp',preferences,()=>{
     game.beginner=preferences.beginner
-    if(game.beginner&&game.shot===1)game.shot=null
+    if(game.beginner&&!game.warm&&game.shot===1)game.shot=null
     refreshBindings()
     try{localStorage.setItem('feather.prefs',JSON.stringify(preferences))}catch{}
   })
@@ -70,7 +141,7 @@ function refreshMenu(){
 function showMenu(){
   input.clear()
   touch.reset()
-  Object.assign(pick,{mode:rules.mode,level:rules.level})
+  Object.assign(pick,{mode:rules.mode,level:rules.level,warm:readWarm(rules.warm)})
   refreshMenu()
   home.showModal()
   $($('resumeSolo').hidden?'playSolo':'resumeSolo').focus()
@@ -85,7 +156,7 @@ $('resumeSolo').onclick=()=>{
 }
 $('playSolo').onclick=()=>{
   unlock()
-  saveRules({...rules,...pick})
+  saveRules({...rules,...structuredClone(pick)})
   home.close()
   game=createGame()
   start()
@@ -163,7 +234,7 @@ function createGame(){
     stamina:preferences.aids.stamina,beginner:preferences.beginner,moveAssist:touchEnabled()&&preferences.touch.assist
   })
   const next=new Practice(rules.mode==='rally',sound,rules)
-  next.stamina=preferences.aids.stamina
+  next.stamina=preferences.aids.stamina&&!next.warm
   next.beginner=preferences.beginner
   next.moveAssist=touchEnabled()&&preferences.touch.assist
   return next
@@ -239,10 +310,10 @@ settings.addEventListener('apply',()=>{
   touch.reset()
   applyTouch()
   resize(court)
-  if(preferences.beginner&&!game.beginner&&game.shot===1)game.shot=null
+  if(preferences.beginner&&!game.beginner&&!game.warm&&game.shot===1)game.shot=null
   game.beginner=preferences.beginner
   game.moveAssist=touchEnabled()&&preferences.touch.assist
-  game.stamina=preferences.aids.stamina
+  game.stamina=preferences.aids.stamina&&!game.warm
   if(!game.stamina)game.energy=100
   refreshBindings()
 })
@@ -426,6 +497,16 @@ function hud(){
     if(phase==='incoming'&&shot===null&&game.partner?.bot&&game.partnerClaim&&!game.fault)hint='Your partner has this one'
     if(over)label('verdict',(game.server?'They win':'You win')+'  '+game.score.join(' – '))
   }
+  if(game.warm){
+    const {warm}=game
+    const key=touchEnabled()?'':' '+keyLabel(Object.keys(keys).find(k=>keys[k]===warm.shot))
+    label('counter',warm.done?'Warmed up! Keep going or start a match from the menu':'Rally '+game.hits+' · Best '+game.best)
+    if(ready)hint=warm.mixed?'Mixed warm-up. A new shot every time.':warm.drill.tip
+    else if(phase==='incoming'&&shot===null)hint='Hold'+key+' · '+(game.netOnly&&warm.shot===2?'Net':shots[warm.shot].name)
+    else if(phase==='outgoing')hint=warm.mixed?'Next: '+warm.drill.name:warm.drill.tip
+    else if(phase==='rest')hint='No problem. Another one is coming.'
+  }
+  drillBar()
   if(phase==='intro')hint='Starting in '+game.countdown
   label('hint',hint)
   label('result',game.match&&!game.tutorial&&phase==='rest'?'':game.feedback)
@@ -440,7 +521,7 @@ function hud(){
     $('hit').dataset.ready=ready
     $('hit').innerHTML=over?'Rematch <kbd>Enter</kbd>':ready?'Start <kbd>Enter</kbd>':'Restart <kbd>R</kbd>'
   }
-  buttons[1].hidden=!!game.beginner
+  buttons[1].hidden=!!game.beginner&&!game.warm
   $('lanes').hidden=!game.beginner||phase!=='incoming'||!!game.fault
   if(!$('lanes').hidden)lanes.forEach((b,i)=>{
     const selected=String(i===aim.x+1)

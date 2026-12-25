@@ -581,3 +581,47 @@ body:not(.touch) #hint:not(:empty){background:#061927c9;border-radius:9px;paddin
 .touch #holdBar{margin:5px 0}
 .touch #holdBar b{font-size:12px;margin-bottom:3px}
 .touch #holdBar span{height:8px}
+/* Warm-up builder and the drill bar shown during play */
+#warmPick:not([hidden]){display:grid;gap:8px;font-size:14px;color:#c4d8e6}
+#warmList{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+#warmList button{height:38px;padding:0 8px;justify-content:flex-start;gap:8px;background:#122c40;border:1px solid #385469;font-size:14px;color:#c4d8e6}
+#warmList i{flex:none;width:21px;height:21px;line-height:21px;border-radius:50%;background:#2a475c;font-style:normal;font-size:12px;text-align:center}
+#warmList [aria-pressed=true]{border-color:var(--lime);background:#23423f;color:white}
+#warmList [aria-pressed=true] i{background:var(--lime);color:var(--ink);font-weight:700}
+.warmRow{display:grid;grid-template-columns:3fr 2fr;gap:8px}
+.warmRow button{padding:0 6px;font-size:14px}
+#drillBar{position:absolute;left:50%;top:78px;transform:translate(-50%);max-width:94vw;display:flex;gap:5px;padding:6px;border-radius:14px;background:#061525f0;border:1px solid #9cbbd43d;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
+#drillBar[hidden]{display:none}
+#drillBar button{flex:none;display:grid;justify-items:center;align-content:center;gap:1px;height:46px;min-width:88px;padding:0 12px;border:1px solid transparent;touch-action:pan-x}
+#drillBar b{font-size:15px}
+#drillBar small{font-size:12px;color:#a9c1d0}
+#drillBar .done small{color:var(--lime)}
+#drillBar [aria-pressed=true]{background:var(--lime);color:var(--ink)}
+#drillBar [aria-pressed=true] small{color:#24421c}
+body:has(#welcome[open])>#drillBar{display:none}
+@media(max-width:850px),(max-height:630px){
+  #drillBar{top:54px}
+  #drillBar button{height:36px;min-width:66px;padding:0 8px}
+  #drillBar b{font-size:12px}#drillBar small{font-size:10px}
+}
+.touch #drillBar{top:calc(46px + env(safe-area-inset-top));padding:4px}
+.touch.warming #counter{display:none}
+.warming #hint{font-size:17px}
+.touch.warming #hint{font-size:13px}
+@media(max-height:820px){#warmPick .playStyle button,#warmList button{height:32px}#warmPick:not([hidden]){gap:6px}#warmNote{font-size:13px}}
+@media(max-width:900px),(max-height:820px){#welcome:has(#warmPick:not([hidden])) :is(.controlTitle,#welcomeHelp){display:none}}
+/* The builder needs the room, so small screens drop repeated text and links. */
+@media(max-height:820px){#welcome:has(#warmPick:not([hidden])) .homeActions h2{display:none}}
+@media(max-height:500px) and (orientation:landscape){
+  #welcome:has(#warmPick:not([hidden])) :is(#gameInfo,#multi,.homePair,#warmNote,#welcomeStyle){display:none}
+}
+@media(max-width:640px) and (orientation:portrait){
+  #welcome:has(#warmPick:not([hidden])) :is(.homePair,#welcomeStyle){display:none}
+}
+@media(max-width:640px) and (max-height:760px) and (orientation:portrait){
+  #welcome:has(#warmPick:not([hidden])) :is(#gameInfo,#multi){display:none}
+}
+/* Beginner aim buttons sit over Drive in a match. Warm-up needs both. */
+.touch.warming #lanes{right:calc(var(--edge) + var(--cluster) + 8px);left:auto}
+.touch.sideways.warming #lanes:not([hidden]){right:calc(max(var(--edge),env(safe-area-inset-bottom)) + var(--cluster) + 8px)}
+.sideways #drillBar{max-width:96dvh}

@@ -22,6 +22,8 @@ try{
     assert.equal(await pressed('#soloLevel [value=Easy]'),'true')
     assert.equal(await pressed('#welcomeStyle button:first-child'),'true')
     await page.locator('#gamePick [value=practice]').click()
+    assert.match(await page.textContent('#playSolo'),/Play Warm-up/)
+    assert.ok(await page.locator('#welcome').evaluate(el=>el.scrollHeight<=el.clientHeight+1),'warm-up '+width)
     await page.selectOption('#soloMode','trainer')
     assert.match(await page.textContent('#playSolo'),/Shot practice/)
     assert.ok(await page.locator('#welcome').evaluate(el=>el.scrollHeight<=el.clientHeight+1),'practice '+width)

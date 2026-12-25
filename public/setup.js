@@ -29,6 +29,7 @@ function displayRules(){
   $('ruleInfo').textContent={
     match:'You against one bot. First to 21, win by two, capped at 30. The point winner serves.',
     doubles:'You and a bot partner against two bots. First to 21, win by two, capped at 30.',
+    warmup:'Rally with a partner, one shot at a time. Choose the shots and order on the home menu, or tap a drill while you play.',
     rally:'Play continuous rallies. Easy gives you more time and more midcourt lifts.',
     trainer:'Pick one or more feeds. Each sequence alternates left and right.',
     footwork:'Move to six targets around the court. Playback speed controls the pace.'

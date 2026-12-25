@@ -3,6 +3,7 @@ import {levels,scorePoint,pointWinner} from './modes.js'
 import {athlete,intercept,track} from './opponent.js'
 import {advanceFeet,recoveryVelocity} from './footwork.js'
 import {recordImpact} from './motion.js'
+import {Routine} from './warmup.js'
 import {dt,plan,shots,netHeight,trajectory,aimWidth,outside,fatigueLimit,smashLimit} from './physics.js'
 
 export const aimKeys=['aimLeft','aimCenter','aimRight']
@@ -40,6 +41,8 @@ export function placement(p,shot,x,z,q,doubles=false){
   const loss=clamp((.86-q)/.7,0,1)
   return {x:side*(1-.64*loss),z:-depth-(shot===2?loss*2.25:0)}
 }
+// A warm-up partner wants to keep it going, so they reach almost everything.
+const helpful={run:7,reaction:.03,reach:1.25}
 // Preserve solved landing positions and net impacts while tuning flight time
 // independently of the movement, jump and preparation clocks.
 const returnPace=[1.28,1.3,1.2,1.86] // clear, drive, drop, smash
@@ -144,7 +147,9 @@ export class Practice{
     this.bot=athlete(-.5,5.1)
     this.bot.level=this.level
     this.bot.wind=.65
-    this.rally=this.match||(!this.trainer&&rally)
+    this.warm=rules.mode==='warmup'?new Routine(rules.warm):null
+    if(this.warm)this.bot.level={...helpful,pace:this.level.pace}
+    this.rally=this.match||!!this.warm||(!this.trainer&&rally)
     this.hits=0
     this.best=0
     this.sound=sound
@@ -337,6 +342,21 @@ export class Practice{
       targetX=side*params[0];targetZ=params[1];rise=params[2]
       pace=this.feed==='Net shot'?.78:1.1
     }
+    if(this.warm){
+      const drill=this.warm.feed()
+      // A smash needs height. After a low return, lift once and reset.
+      const feed=drill.feed==='Smash'&&from.y<2.02?'Clear':drill.feed
+      attack=feed==='Smash'
+      short=feed==='Net shot'
+      const wide=(this.count%2?1:-1)*(this.level===levels.Easy?.45:this.level===levels.Normal?.75:1.1)
+      const params={
+        Clear:[6,9.4],Drive:[5.6,3.15],Lift:[5.75,9],Smash:[5.4,-1.85],'Net shot':[1.12,2],'Midcourt lift':[4.75,8.8]
+      }[feed]
+      targetX=wide*(short||feed==='Midcourt lift'?.6:1);targetZ=params[0];rise=params[1]
+      pace=1.1
+      this.player.home=drill.you
+      bot.home=drill.bot
+    }
     let path=short?touchShot(start,{x:targetX,z:targetZ},this.level===levels.Easy?1.12:.2):plan({rise},targetX,targetZ,1,start)
     while(path.at(-1).net&&rise<15)path=plan({rise:++rise},targetX,targetZ,1,start)
     // A late pickup close to the tape cannot always be lifted to the baseline.
@@ -391,7 +411,7 @@ export class Practice{
     if(!this.beginner&&this.shot!==null&&keys[key]===this.shot&&this.prep>=.13)this.locked=true
   }
   press(key){
-    if(this.beginner&&key==='k')return
+    if(this.beginner&&key==='k'&&!this.warm)return
     if(this.phase==='ready' && (key==='enter'||key in keys))this.start()
     if(this.phase==='serve'){
       if(!this.serviceKey&&(key==='j'||key==='i'))this.serviceKey=key
@@ -692,9 +712,11 @@ export class Practice{
         this.best=Math.max(this.hits,this.best)
         this.sound('hit',Math.min(1,.16+this.speed/170),false,this.shot,this.p.x,this.p.y,a.jumpedAtHit)
         this.bot.split=0
+        const landed=this.path.at(-1)
+        this.warm?.hit(this.shot,!landed.net&&!outside(landed))
         if(this.rally&&!outside(this.path.at(-1),this.doubles)){
-          this.goal=intercept(this.path,this.bot,this.shot===0&&this.hits%2===1)
-          if(this.goal&&this.shot===3){
+          this.goal=intercept(this.path,this.bot,this.warm?this.warm.drill.feed==='Smash':this.shot===0&&this.hits%2===1)
+          if(this.goal&&this.shot===3&&!this.warm){
             // A late, low interception is less viable against a steep
             // smash. Reward pace and placements away from the defender.
             const pressure=clamp((this.speed-95)/75,0,1)

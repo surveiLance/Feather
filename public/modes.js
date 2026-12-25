@@ -1,9 +1,11 @@
 import {outside} from './physics.js'
-export const modes={match:'Singles',doubles:'Doubles',rally:'Rally',trainer:'Shot practice',footwork:'Footwork'}
-export const drills=['rally','trainer','footwork']
+import {readWarm} from './warmup.js'
+export const modes={match:'Singles',doubles:'Doubles',warmup:'Warm-up',rally:'Rally',trainer:'Shot practice',footwork:'Footwork'}
+export const drills=['warmup','rally','trainer','footwork']
 export const about={
   match:'You against one bot. Land the shuttle on their side to score. First to 21 wins.',
   doubles:'You and a bot partner against two bots. Take the shots near you, your partner covers the rest. First to 21 wins.',
+  warmup:'Hit with a partner, like before a real match.',
   rally:'Keep the shuttle going as long as you can. Nobody loses points.',
   trainer:'The bot repeats the same shots so you can practice your returns.',
   footwork:'Run to six targets around the court, one after another.'
@@ -21,7 +23,8 @@ export function readRules(){
   return {
     mode:Object.hasOwn(modes,saved?.mode)?saved.mode:'match',
     level:Object.hasOwn(levels,saved?.level)?saved.level:'Easy',
-    shots:Array.isArray(saved?.shots)&&saved.shots.some(s=>feeds.includes(s))?feeds.filter(s=>saved.shots.includes(s)):['Drop','Midcourt lift']
+    shots:Array.isArray(saved?.shots)&&saved.shots.some(s=>feeds.includes(s))?feeds.filter(s=>saved.shots.includes(s)):['Drop','Midcourt lift'],
+    warm:readWarm(saved?.warm)
   }
 }
 export function scorePoint(score,side){
