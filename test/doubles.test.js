@@ -1,0 +1,35 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {SoloDoubles} from '../public/doubles.js'
+
+for(const level of ['Easy','Normal','Hard'])test('offline doubles plays a whole '+level+' game with a bot partner',()=>{
+  let hits=0
+  const game=new SoloDoubles({mode:'doubles',level},kind=>{if(kind==='hit')hits++},[0,1],{beginner:true})
+  assert.equal(game.phase,'ready')
+  game.step(new Set())
+  assert.equal(game.phase,'ready')
+  game.start()
+  assert.equal(game.phase,'intro')
+  const held=new Set()
+  let pressed=false,partnerHits=0,previous=0
+  for(let i=0;i<120*3600&&game.phase!=='over';i++){
+    game.step(held)
+    if(i%4)continue
+    game.sync()
+    if(game.phase==='serve'){
+      if(!game.serviceKey)game.press('i')
+      else if(game.charge>.68)game.release('i')
+      pressed=false
+    }else if(game.phase==='incoming'&&game.claim&&!pressed){game.press('i');game.release('i');pressed=true}
+    else if(game.phase==='outgoing')pressed=false
+    const swing=game.partner.player.swing
+    if(swing>previous)partnerHits++
+    previous=swing
+  }
+  assert.equal(game.phase,'over')
+  assert.ok(Math.max(...game.score)>=21)
+  assert.ok(partnerHits>5)
+  assert.ok(hits>60)
+  assert.equal(game.partner.bot,true)
+  console.log(level,game.score.join('-'),'partner hits',partnerHits)
+})

@@ -1,5 +1,5 @@
 import {Duel} from './duel.js'
-import {TeamMatch,difficulties} from './teams.js'
+import {TeamMatch,difficulties} from './public/teams.js'
 
 // One roster for both transports. Seat parity determines the team.
 // Stable participant IDs keep input ownership separate from court positions.

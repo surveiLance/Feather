@@ -1,8 +1,9 @@
 // Live Supabase check. Cuts the real socket, then expects the same match back.
 import {chromium} from 'playwright-core'
+import {returning} from './returning.js'
 import assert from 'node:assert/strict'
 import {server} from './static-server.js'
-const browser=await chromium.launch({channel:'chrome',args:['--no-proxy-server']})
+const browser=returning(await chromium.launch({channel:'chrome',args:['--no-proxy-server']}))
 const url='http://127.0.0.1:'+server.address().port
 const errors=[]
 async function player(){

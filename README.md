@@ -42,7 +42,7 @@ To preview the static build locally, run `npm ci`, `npm run build` and `python3 
 
 Run `npm ci` and `npm start`, then open http://127.0.0.1:5173.
 
-Press Enter to start a rally against the computer. B cycles Rally, Footwork, Game to 21 and Shot practice. R restarts, P pauses, M toggles sound, T cycles playback speed, and F toggles fullscreen.
+Press Enter to start a rally against the computer. B cycles Singles, Doubles, Rally, Shot practice and Footwork. R restarts, P pauses, M toggles sound, T cycles playback speed, and F toggles fullscreen.
 
 ## Local network games
 
@@ -60,7 +60,8 @@ The blue cross predicts where an untouched incoming shot will land. The lime rin
 
 Click the mode beside the Feather logo or open **Settings → Game**. Choose Easy, Normal or Hard. Easy slows incoming shots and gives the bot a shorter defensive reach. Changes to game options restart play and are saved locally.
 
-- **Game to 21** plays one singles game against the bot. Every rally scores. Win by two, with a cap at 30. You serve first. Each point gives you about a second to keep moving, then the point winner serves. Enter starts a rematch.
+- **Doubles** puts you and a bot partner against two bots, with no connection needed. On Easy your partner plays at Normal.
+- **Singles** plays one game to 21 against the bot. Every rally scores. Win by two, with a cap at 30. You serve first. Each point gives you about a second to keep moving, then the point winner serves. Enter starts a rematch.
 - **Shot practice** repeats the shots you select, alternating sides on each pass through the list. Try Drop and Midcourt lift to practice moving forward and attacking a short lift.
 - **Rally** keeps a return count. **Footwork** follows a fixed sequence of six targets.
 
@@ -70,7 +71,7 @@ The public game includes three masked head textures in `public/faces.png`. The p
 
 ## How to play
 
-In Game to 21 and Friends, hold **J** for a short serve or **I** for a high serve. Release in the green zone. Going early can hit the net or fall short. Holding too long can send the serve wide or long. A fault awards the receiver one point. The practice modes still use automatic feeds.
+In Singles, Doubles and Friends, hold **J** for a short serve or **I** for a high serve. Release in the green zone. Going early can hit the net or fall short. Holding too long can send the serve wide or long. A fault awards the receiver one point. The practice modes still use automatic feeds.
 
 Move with WASD. The lime ring suggests a stance. The gold marker shows your intended target, which can shift with contact quality. The dotted line shows the shuttle's height above the floor. Tap a shot while moving and keep chasing with WASD. You can also hold the shot, aim with WASD and release to lock direction. Contact stays automatic. In reach, WASD makes small balance steps and aims until contact. Hold Shift with a direction for full movement even in reach. Shift needs to be free of other bindings for this shortcut.
 

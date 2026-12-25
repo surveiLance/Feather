@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {MatchRoom} from '../match-room.js'
-import {TeamMatch,difficulties} from '../teams.js'
+import {TeamMatch,difficulties} from '../public/teams.js'
 import {Duel} from '../duel.js'
 const four=()=>new TeamMatch([0,1,2,3].map(id=>({id,skin:id%3})))
 function until(d,predicate,limit=800){

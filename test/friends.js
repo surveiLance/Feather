@@ -1,6 +1,7 @@
 import {chromium} from 'playwright-core'
+import {returning} from './returning.js'
 import assert from 'node:assert/strict'
-const browser=await chromium.launch({channel:'chrome',args:['--no-proxy-server']})
+const browser=returning(await chromium.launch({channel:'chrome',args:['--no-proxy-server']}))
 try{
   const url='http://127.0.0.1:'+(process.env.PORT||5173)
   const host=await browser.newPage({viewport:{width:1280,height:760}})

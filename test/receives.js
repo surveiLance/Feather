@@ -1,5 +1,6 @@
 import {chromium} from 'playwright-core'
-const browser=await chromium.launch({channel:'chrome'})
+import {returning} from './returning.js'
+const browser=returning(await chromium.launch({channel:'chrome'}))
 try{
   const page=await browser.newPage({viewport:{width:1200,height:735}})
   await page.goto('http://127.0.0.1:5173/')

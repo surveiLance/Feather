@@ -1,5 +1,5 @@
 import {outside} from './physics.js'
-export const modes={rally:'Rally',footwork:'Footwork',match:'Game to 21',trainer:'Shot practice'}
+export const modes={match:'Singles',doubles:'Doubles',rally:'Rally',trainer:'Shot practice',footwork:'Footwork'}
 export const levels={
   Easy:{run:4.45,reaction:.22,reach:.43,pace:.82},
   Normal:{run:5.55,reaction:.155,reach:.68,pace:1},
@@ -10,7 +10,7 @@ export function readRules(){
   let saved
   try{saved=JSON.parse(localStorage.getItem('feather.rules'))}catch{}
   return {
-    mode:Object.hasOwn(modes,saved?.mode)?saved.mode:'rally',
+    mode:Object.hasOwn(modes,saved?.mode)?saved.mode:'match',
     level:Object.hasOwn(levels,saved?.level)?saved.level:'Easy',
     shots:Array.isArray(saved?.shots)&&saved.shots.some(s=>feeds.includes(s))?feeds.filter(s=>saved.shots.includes(s)):['Drop','Midcourt lift']
   }

@@ -1,0 +1,53 @@
+import {TeamMatch} from './teams.js'
+
+// Offline doubles. You and a bot partner share the near court against two bots.
+export class SoloDoubles{
+  constructor(rules,sound,skins,options){
+    this.rules=rules
+    this.sound=sound
+    this.score=[0,0]
+    this.energy=100
+    Object.assign(this,{stamina:true,beginner:false,moveAssist:false},options)
+    const others=[0,1,2].filter(i=>!skins.includes(i))
+    // An Easy partner would lose points for a new player, so step it up.
+    const partner=rules.level==='Easy'?'Normal':rules.level
+    this.match=new TeamMatch([
+      {id:0,skin:skins[0]},{bot:rules.level,skin:skins[1]},
+      {bot:partner,skin:others[0]??skins[1]},{bot:rules.level,skin:others[0]??skins[0]}
+    ],this.stamina,this.beginner)
+    this.started=false
+    this.sync()
+  }
+  start(){this.started=true;this.sync()}
+  press(key){
+    if(!this.started&&['j','k','l','i','enter'].includes(key))this.start()
+    this.match.press(0,key,true)
+  }
+  release(key){this.match.press(0,key,false)}
+  step(input){
+    if(!this.started)return
+    for(const i of this.match.ids){
+      const g=this.match.games[i]
+      g.stamina=this.stamina
+      g.beginner=this.beginner
+      if(!this.stamina)g.energy=100
+    }
+    this.match.games[0].moveAssist=this.moveAssist
+    // Movement held between points or across a serve still counts.
+    const held=this.match.input[0]
+    for(const key of ['w','a','s','d','shift']){
+      if(input.has(key))held.add(key)
+      else held.delete(key)
+    }
+    this.match.step()
+  }
+  // Copy one picture per rendered frame rather than per simulation step.
+  sync(){
+    const {events,stamina,beginner,...view}=this.match.state(0)
+    Object.assign(this,view)
+    if(this.started&&this.phase==='ready')this.phase='intro'
+    this.path=view.trail.map(([x,y,z])=>({x,y,z}))
+    this.tick=this.path.length-1
+    for(const event of events)this.sound(...event)
+  }
+}

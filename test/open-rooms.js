@@ -1,8 +1,9 @@
 import {chromium} from 'playwright-core'
+import {returning} from './returning.js'
 import assert from 'node:assert/strict'
 import {server} from './static-server.js'
 
-const browser=await chromium.launch({channel:'chrome',args:['--no-proxy-server']})
+const browser=returning(await chromium.launch({channel:'chrome',args:['--no-proxy-server']}))
 const errors=[]
 const url=process.env.FEATHER_URL||'http://127.0.0.1:'+server.address().port
 async function visit(mobile=false){

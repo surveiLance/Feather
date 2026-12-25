@@ -1,7 +1,8 @@
 import {chromium} from 'playwright-core'
+import {returning} from './returning.js'
 import assert from 'node:assert/strict'
 import {server} from './static-server.js'
-const browser=await chromium.launch({channel:'chrome'})
+const browser=returning(await chromium.launch({channel:'chrome'}))
 try{
   const page=await browser.newPage({viewport:{width:1366,height:800}})
   const errors=[]

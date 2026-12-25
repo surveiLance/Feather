@@ -1,7 +1,7 @@
-import {Practice,keys,aimKeys} from './public/practice.js'
-import {dt,outside} from './public/physics.js'
-import {athlete} from './public/opponent.js'
-import {scorePoint} from './public/modes.js'
+import {Practice,keys,aimKeys} from './practice.js'
+import {dt,outside} from './physics.js'
+import {athlete} from './opponent.js'
+import {scorePoint} from './modes.js'
 
 const mirror=p=>({...p,x:-p.x,z:-p.z,vx:-p.vx,vz:-p.vz})
 const controls=new Set([...Object.keys(keys),...aimKeys,'w','a','s','d',' ','shift'])
@@ -266,7 +266,7 @@ export class TeamMatch{
   state(i){
     const g=this.games[i],side=i%2
     const other=this.teams[1-side]
-    const extra=j=>({player:snapshot(this.games[j].player),skin:this.seats[j].skin})
+    const extra=j=>({bot:!!this.seats[j].bot,player:snapshot(this.games[j].player),skin:this.seats[j].skin})
     const server=this.server
     const covering=this.seats[i^2]&&['incoming','outgoing','cover'].includes(g.phase)&&
       (g.phase==='outgoing'||this.claim!==i)&&g.shot===null
@@ -274,7 +274,7 @@ export class TeamMatch{
       partner:this.seats[i^2]?extra(i^2):null,rival:other.length>1?extra(other[1]):null,
       friendSkin:this.seats[other[0]].skin,teamGame:true,doubles:this.doubles,
       servingName:server===i?'You':server===(i^2)?'Partner':'Opponent',
-      claim:this.claim===i,base:covering?this.cover(i):null,
+      claim:this.claim===i,partnerClaim:this.claim===(i^2),base:covering?this.cover(i):null,
       phase:g.phase,p:g.p,trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
       stamina:g.stamina,beginner:g.beginner,landing:g.phase==='incoming'||g.phase==='cover'?g.path.at(-1):undefined,
       spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,serviceKey:g.serviceKey,charge:g.charge,fault:g.fault,energy:g.energy,

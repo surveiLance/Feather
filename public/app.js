@@ -11,6 +11,7 @@ import {unlock,sound,mute} from './court-audio.js'
 import {shots,dt,fatigueLimit,smashLimit} from './physics.js'
 import {ready,resize,draw} from './arena.js'
 import {Practice,keys,aimKeys} from './practice.js'
+import {SoloDoubles} from './doubles.js'
 const $=id=>document.getElementById(id)
 const court=$('arena'),ctx=court.getContext('2d')
 applyTouch()
@@ -130,6 +131,9 @@ $('friends').onclick=()=>{
 window.addEventListener('pointerdown',unlock)
 function createGame(){
   $('mode').firstChild.textContent=modes[rules.mode]+' '
+  if(rules.mode==='doubles')return new SoloDoubles(rules,sound,preferences.skins,{
+    stamina:preferences.aids.stamina,beginner:preferences.beginner,moveAssist:touchEnabled()&&preferences.touch.assist
+  })
   const next=new Practice(rules.mode==='rally',sound,rules)
   next.stamina=preferences.aids.stamina
   next.beginner=preferences.beginner
@@ -394,6 +398,7 @@ function hud(){
     }
     if(over)label('verdict',(game.server?'They win':'You win')+'  '+game.score.join(' – '))
   }
+  if(phase==='intro')hint='Starting in '+game.countdown
   label('hint',hint)
   label('result',game.feedback)
   label('stroke',game.stroke?game.stroke+' · '+game.lastShot:'')
@@ -434,6 +439,7 @@ function frame(ms){
   }else if(!paused&&!settings.open&&!lobby.open&&!coach.intro){
     accumulator+=Math.min(.08,(ms-last)/1000)*speeds[speed]
     while(accumulator>=dt){game.step(input);accumulator-=dt}
+    game.sync?.()
     draw(ctx,game)
     hud()
   }

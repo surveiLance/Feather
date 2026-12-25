@@ -152,7 +152,7 @@ export function draw(c,game){
   }
   if((phase==='incoming'||game.doubles&&phase==='cover')&&!game.fault){
     if(game.doubles||aids.landing){
-      const end=game.online?game.landing:path.at(-1)
+      const end=game.landing||!game.teamGame&&!game.online&&path.at(-1)
       if(end&&!end.net){
         const [u,v]=project(end.x,0,end.z)
         const r=scale*.009
