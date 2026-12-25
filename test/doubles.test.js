@@ -33,3 +33,12 @@ for(const level of ['Easy','Normal','Hard'])test('offline doubles plays a whole 
   assert.equal(game.partner.bot,true)
   console.log(level,game.score.join('-'),'partner hits',partnerHits)
 })
+
+test('the partner has their own level, and bots carry the rackets you gave them',()=>{
+  const make=(rules,options)=>new SoloDoubles(rules,()=>{},{skins:[0,1],rackets:[0,1]},options).match.seats
+  const seats=make({level:'Easy',partner:'Hard'},{cast:[4,5],gear:[3,undefined]})
+  assert.deepEqual(seats.map(s=>s.bot),[undefined,'Easy','Hard','Easy'])
+  assert.deepEqual(seats.map(s=>s.racket),[0,1,3,2])
+  assert.equal(make({level:'Easy'},{})[2].bot,'Normal')
+  assert.equal(make({level:'Hard'},{})[2].bot,'Hard')
+})

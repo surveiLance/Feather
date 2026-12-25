@@ -34,6 +34,13 @@ try{
     assert.ok(await page.locator('#welcome').evaluate(el=>el.scrollHeight<=el.clientHeight+1),'doubles '+width)
     await page.locator('#castPick [data-slot="1"]').click()
     await page.locator('#castList [value="5"]').click()
+    await page.locator('#castGear [value="3"]').click()
+    await page.locator('#castClose').click()
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage['feather.prefs']).gear),[3,-1])
+    // Partner and opponents have their own levels.
+    assert.equal(await pressed('#partnerLevel [value=Normal]'),'true')
+    await page.locator('#partnerLevel [value=Hard]').click()
+    assert.equal(await pressed('#soloLevel [value=Easy]'),'true')
     assert.match(await page.textContent('#castPick [data-slot="1"]'),/Jubilee/)
     assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage['feather.prefs']).cast),[2,5,-1])
     const casts=await page.evaluate(async()=>{
@@ -50,6 +57,8 @@ try{
     // Changing the game mid-match must offer the switch, not just Resume.
     const lime=()=>page.$eval('#playSolo',el=>getComputedStyle(el).backgroundColor==='rgb(204, 250, 84)')
     assert.match(await page.textContent('#resumeSolo'),/Resume Doubles/)
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage['feather.rules']).partner),'Hard')
+    assert.ok(await page.locator('#welcome').evaluate(el=>el.scrollHeight<=el.clientHeight+1),'resume doubles '+width)
     assert.equal(await lime(),false)
     await page.locator('#gamePick [value=match]').click()
     assert.match(await page.textContent('#playSolo'),/Switch to Singles/)

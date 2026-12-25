@@ -765,7 +765,24 @@ body:has(#welcome[open])>#drillPanel{display:none}
 #castBox,#castBox *{touch-action:pan-y}
 #castBox .row{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;margin:0}
 #castBox h2{margin:0;font:28px Sport;text-transform:uppercase}
-#castClose{font-size:26px;width:44px;padding:0}
+#castClose{height:42px;padding:0 20px;background:var(--lime);color:var(--ink);font-weight:700}
+#castGearTitle{margin:14px 0 8px;font-size:15px}
+#castGear{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+#castGear button{height:auto;flex-direction:column;gap:3px;padding:3px 0 8px;font-size:14px;background:#10293d;border:1px solid #9cbbd433;overflow:hidden}
+#castGear button[hidden]{display:none}
+#castGear canvas{width:100%;height:auto}
+#castGear [aria-pressed=true]{border-color:var(--lime);color:var(--lime)}
+/* Doubles sets the partner and the opponents apart. */
+#levelPick:not(.two)>div:not([hidden]){display:contents}
+#levelPick>[hidden]{display:none}
+#levelPick.two:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#levelPick.two .playStyle{margin:4px 0 0}
+#levelPick.two .playStyle button{min-width:0;padding:0 2px;font-size:14px}
+@media(max-width:640px){#levelPick.two{gap:8px;font-size:13px}#levelPick.two .playStyle button{font-size:12px}}
+@media(max-height:500px) and (orientation:landscape){
+  #levelPick.two:not([hidden]){font-size:11px;line-height:1.1}
+  #levelPick.two .playStyle{margin:2px 0 0}#levelPick.two .playStyle button{height:27px;font-size:13px}
+}
 #castList{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
 #castList button{height:auto;flex-direction:column;gap:6px;padding:0 0 9px;font-size:14px;background:#10293d;border:1px solid #9cbbd433;overflow:hidden;white-space:nowrap}
 #castList canvas{width:100%;height:auto;aspect-ratio:1;background:radial-gradient(#3d7187,#1c3f56)}
@@ -777,3 +794,8 @@ body:has(#welcome[open])>#drillPanel{display:none}
 @media(max-height:500px) and (orientation:landscape){#welcome:has(#resumeSolo:not([hidden])) .homeActions{gap:4px;padding-block:6px}}
 #results[data-online="1"] #resultMore{grid-template-columns:1fr 1fr}
 @media(min-width:760px){#settings{width:min(700px,94vw);max-width:none}}
+@media(max-height:500px){#castGearTitle{margin:6px 0 4px;font-size:13px}#castGear button{padding:2px 0 6px;font-size:12px}#castGear canvas{width:76px}#castClose{height:36px}}
+@media(max-height:500px) and (orientation:landscape){
+  #welcome:has(#levelPick.two) #welcomeHelp{display:none}
+  #welcome:has(#levelPick.two):has(#resumeSolo:not([hidden])) #welcomeStyle{display:none}
+}

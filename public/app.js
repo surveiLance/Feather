@@ -38,7 +38,7 @@ const input=new Set()
 let speed=0,paused=false,last=0,accumulator=0,game=createGame()
 const buttons=[]
 const home=$('welcome'),modeSelect=$('soloMode'),levelSelect=$('soloLevel')
-const pick={mode:rules.mode,level:rules.level,warm:readWarm(rules.warm)}
+const pick={mode:rules.mode,level:rules.level,partner:rules.partner,warm:readWarm(rules.warm)}
 const gameButtons=[...$('gamePick').children]
 for(const value of drills)modeSelect.add(new Option(modes[value],value))
 for(const level of Object.keys(levels)){
@@ -46,6 +46,9 @@ for(const level of Object.keys(levels)){
   b.value=b.textContent=level
   b.onclick=()=>{pick.level=level;showPick()}
   levelSelect.append(b)
+  const mate=b.cloneNode(true)
+  mate.onclick=()=>{pick.partner=level;showPick()}
+  $('partnerLevel').append(mate)
 }
 gameButtons.forEach(b=>b.onclick=()=>{
   pick.mode=b.value==='practice'?modeSelect.value:b.value
@@ -140,20 +143,24 @@ function showPick(){
   if(practice)modeSelect.value=pick.mode
   for(const b of gameButtons)b.setAttribute('aria-pressed',b.value===(practice?'practice':pick.mode))
   for(const b of levelSelect.children)b.setAttribute('aria-pressed',b.value===pick.level)
+  const pair=pick.mode==='doubles'
+  $('levelPick').classList.toggle('two',pair)
+  $('partnerPick').hidden=!pair
+  for(const b of $('partnerLevel').children)b.setAttribute('aria-pressed',b.value===pick.partner)
   $('drillPick').hidden=!practice
   $('levelPick').hidden=pick.mode==='footwork'
   $('gameInfo').textContent=about[pick.mode]
-  $('levelNote').textContent=pick.mode==='warmup'?'Partner speed':'Bot difficulty · '+levelNotes[pick.level]
+  $('levelNote').textContent=pair?'Opponents level':pick.mode==='warmup'?'Partner speed':'Bot difficulty · '+levelNotes[pick.level]
   // Once a different game is picked, starting it becomes the main button.
   const playing=!$('resumeSolo').hidden
-  const changed=playing&&(pick.mode!==rules.mode||pick.level!==rules.level&&pick.mode!=='footwork'||
+  const changed=playing&&(pick.mode!==rules.mode||pick.level!==rules.level&&pick.mode!=='footwork'||pair&&pick.partner!==rules.partner||
     pick.mode==='warmup'&&JSON.stringify(pick.warm)!==JSON.stringify(rules.warm))
   home.classList.toggle('changed',changed)
   $('resumeSolo').textContent=(changed?'Back to ':'Resume ')+modes[rules.mode]+(game.match?'  '+game.score.join(' – '):'')
   $('playSolo').querySelector('span').textContent=!playing?'Play '+modes[pick.mode]:
     !changed?'Restart '+modes[pick.mode]:
     pick.mode!==rules.mode?'Switch to '+modes[pick.mode]:
-    pick.level!==rules.level?'Start on '+pick.level:'Start this warm-up'
+    pair?'Start with these bots':pick.level!==rules.level?'Start on '+pick.level:'Start this warm-up'
 }
 function refreshMenu(){
   const skin=preferences.skins[0]
@@ -171,7 +178,7 @@ function refreshMenu(){
 function showMenu(){
   input.clear()
   touch.reset()
-  Object.assign(pick,{mode:rules.mode,level:rules.level,warm:readWarm(rules.warm)})
+  Object.assign(pick,{mode:rules.mode,level:rules.level,partner:rules.partner,warm:readWarm(rules.warm)})
   refreshMenu()
   home.showModal()
   $($('resumeSolo').hidden?'playSolo':'resumeSolo').focus()
@@ -261,7 +268,8 @@ function createGame(){
   const [foe,partner,second]=castGame(preferences.cast,preferences.skins[0],rules.mode)
   preferences.skins[1]=foe
   if(rules.mode==='doubles')return new SoloDoubles(rules,sound,preferences,{
-    cast:[partner,second],    stamina:preferences.aids.stamina,beginner:preferences.beginner,moveAssist:touchEnabled()&&preferences.touch.assist
+    cast:[partner,second],gear:[partner,second].map((skin,i)=>preferences.gear[i]>=0?preferences.gear[i]:kits[skin].racket),
+    stamina:preferences.aids.stamina,beginner:preferences.beginner,moveAssist:touchEnabled()&&preferences.touch.assist
   })
   const next=new Practice(rules.mode==='rally',sound,rules)
   next.stamina=preferences.aids.stamina&&!next.warm
@@ -350,7 +358,7 @@ settings.addEventListener('apply',()=>{
   if(JSON.stringify(game.rules)!==JSON.stringify(rules)){
     if(paused)pause()
     game=createGame()
-    Object.assign(pick,{mode:rules.mode,level:rules.level})
+    Object.assign(pick,{mode:rules.mode,level:rules.level,partner:rules.partner})
   }
   touch.reset()
   applyTouch()

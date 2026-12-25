@@ -82,7 +82,10 @@
       </div>
     </div>
     <div id="castPick" role="group" aria-label="Choose who the bots play as"></div>
-    <div id="levelPick"><span id="levelNote">Bot difficulty</span><div class="playStyle" id="soloLevel" role="group" aria-label="Bot difficulty"></div></div>
+    <div id="levelPick">
+      <div id="partnerPick" hidden><span>Partner level</span><div class="playStyle" id="partnerLevel" role="group" aria-label="Partner difficulty"></div></div>
+      <div><span id="levelNote">Bot difficulty</span><div class="playStyle" id="soloLevel" role="group" aria-label="Bot difficulty"></div></div>
+    </div>
     <button id="playSolo" autofocus><svg viewBox="0 0 24 24"><path d="M6 3v18l14-9Z" fill="currentColor"/></svg><span>Play solo</span></button>
     <button id="multi"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2M16 4a4 4 0 0 1 0 8m2 2q4 1 4 7"/></svg><span>Play with friends<small>Online · Send a link · Up to 4 players</small></span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
     <div class="homePair">
@@ -95,8 +98,10 @@
   </div>
 </dialog>
 <dialog id="castBox" aria-labelledby="castTitle">
-  <div class="row"><h2 id="castTitle"></h2><button id="castClose" aria-label="Close">×</button></div>
-  <div id="castList"></div>
+  <div class="row"><h2 id="castTitle"></h2><button id="castClose">Done</button></div>
+  <div id="castList" role="group" aria-label="Character"></div>
+  <h3 id="castGearTitle">Racket</h3>
+  <div id="castGear" role="group" aria-labelledby="castGearTitle"></div>
 </dialog>
 <aside id="lesson" hidden aria-labelledby="lessonTitle">
   <div id="lessonProgress"></div>

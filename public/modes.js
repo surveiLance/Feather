@@ -17,12 +17,16 @@ export const levels={
   Hard:{run:6.25,reaction:.115,reach:.79,pace:1.06}
 }
 export const feeds=['Clear','Drive','Drop','Smash','Net shot','Midcourt lift']
+// An Easy partner would lose points for a new player, so start them higher.
+export const partnerLevel=rules=>Object.hasOwn(levels,rules?.partner)?rules.partner:rules?.level==='Easy'?'Normal':rules?.level
 export function readRules(){
   let saved
   try{saved=JSON.parse(localStorage.getItem('feather.rules'))}catch{}
+  const level=Object.hasOwn(levels,saved?.level)?saved.level:'Easy'
   return {
     mode:Object.hasOwn(modes,saved?.mode)?saved.mode:'match',
-    level:Object.hasOwn(levels,saved?.level)?saved.level:'Easy',
+    level,
+    partner:partnerLevel({level,partner:saved?.partner}),
     shots:Array.isArray(saved?.shots)&&saved.shots.some(s=>feeds.includes(s))?feeds.filter(s=>saved.shots.includes(s)):['Drop','Midcourt lift'],
     warm:readWarm(saved?.warm)
   }

@@ -1,5 +1,5 @@
 import {TeamMatch} from './teams.js'
-import {skinCount} from './modes.js'
+import {skinCount,partnerLevel} from './modes.js'
 import {rackets as designs} from './rackets.js'
 const racketCount=designs.length
 
@@ -13,12 +13,11 @@ export class SoloDoubles{
     Object.assign(this,{stamina:true,beginner:false,moveAssist:false},options)
     const {cast}=this
     const others=cast||Array.from({length:skinCount},(_,i)=>i).filter(i=>!skins.includes(i))
-    // An Easy partner would lose points for a new player, so step it up.
-    const partner=rules.level==='Easy'?'Normal':rules.level
+    const [mateRacket,secondRacket]=this.gear||[]
     this.match=new TeamMatch([
       {id:0,skin:skins[0],racket:rackets[0]},{bot:rules.level,skin:skins[1],racket:rackets[1]},
-      {bot:partner,skin:others[0],racket:(rackets[0]+1)%racketCount},
-      {bot:rules.level,skin:others[1],racket:(rackets[1]+1)%racketCount}
+      {bot:partnerLevel(rules),skin:others[0],racket:mateRacket??(rackets[0]+1)%racketCount},
+      {bot:rules.level,skin:others[1],racket:secondRacket??(rackets[1]+1)%racketCount}
     ],this.stamina,this.beginner)
     this.started=false
     this.sync()

@@ -38,6 +38,7 @@ function displayRules(){
   }[next.mode]
   $('levels').hidden=next.mode==='footwork'
   $('levels').previousElementSibling.hidden=next.mode==='footwork'
+  $('levels').previousElementSibling.textContent=next.mode==='doubles'?'OPPONENTS LEVEL':'BOT DIFFICULTY'
   $('save').textContent=JSON.stringify(next)===JSON.stringify(rules)?'Apply changes':'Apply & restart'
 }
 for(const [id,values] of [['formats',Object.keys(modes)],['levels',Object.keys(levels)],['feeds',feeds]]){
