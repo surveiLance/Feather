@@ -223,7 +223,10 @@ export class TeamMatch{
       return i===this.front?{x:clamp(this.games[this.hitter].path.at(-1).x*.38,-1,1),z:2.05}:{x:-m.x*.23,z:4.86}
     }
     if(i%2===this.claim%2&&this.games[this.claim].spot.z<2.6)return {x:-m.x*.38,z:4.45}
-    return {x:side*1.38,z:3.8}
+    // Shade towards the straight smash. The slower crosscourt one leaves time.
+    const threat=this.games[this.claim]
+    const line=i%2!==this.claim%2&&threat.phase==='incoming'?clamp(-threat.spot.x*.3,-.6,.6):0
+    return {x:side*1.38+line,z:3.8}
   }
   moveBots(){
     for(const i of this.ids){

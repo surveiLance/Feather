@@ -67,6 +67,9 @@ function paced(path,rate){
   return out
 }
 export function replay([x,y,z,vx,vy,vz,rate]){return paced(trajectory({x,y,z},{vx,vy,vz}),rate)}
+// A smash straight down the line is the fastest. Turning it across the court
+// costs pace, so defenders can cover the straight one first.
+export const crossPace=(from,to)=>1-.32*clamp((Math.abs(to-from)-.6)/2.6,0,1)
 // Solve the outgoing angle against the tape, including crosscourt shots.
 // Poor contact floats farther into court, without turning a block into a lob.
 function touchShot(start,target,loss){
@@ -133,7 +136,7 @@ function returnShot(p,shot,target,q,defend,error,putaway){
   if(error)path=mishit(path,shot,error.side,error.roll)
   // Shorter paths need a little extra pace to keep a net kill sharp.
   const boost=putaway?1+putaway*clamp(1-p.z/3.05,0,1):1
-  return paced(path,returnPace[shot]*(1-.23*loss)*boost)
+  return paced(path,returnPace[shot]*(1-.23*loss)*boost*(shot===3?crossPace(p.x,target.x):1))
 }
 const still=new Set()
 export class Practice{
@@ -394,6 +397,7 @@ export class Practice{
     recordImpact(bot,this.clock)
     this.sound('hit',bot.stroke===2?.31:.75,true,bot.stroke,from.x,from.y)
     if(this.rally||this.trainer)pace*=this.level.pace*(short?.86:1)
+    if(attack)pace*=crossPace(start.x,targetX)
     this.path=paced(path,pace)
     this.p=this.path[0]
     this.tick=0
