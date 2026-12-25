@@ -12,9 +12,9 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const full=a=>({...a,level:undefined,sway:a.sway&&{x:a.sway.x,z:a.sway.z,stride:a.sway.stride},feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
 export const difficulties={
-  Easy:{delay:.29,speed:3.8,attack:.3,spread:.6,punish:.4,steady:1.25},
-  Normal:{delay:.18,speed:4.9,attack:.62,spread:.82,punish:.8,steady:1},
-  Hard:{delay:.095,speed:5.6,attack:.86,spread:1,punish:.96,steady:.75}
+  Easy:{delay:.29,speed:3.8,attack:.3,drive:.3,spread:.6,punish:.4,steady:1.25},
+  Normal:{delay:.18,speed:4.9,attack:.62,drive:.5,spread:.82,punish:.8,steady:1},
+  Hard:{delay:.095,speed:5.6,attack:.86,drive:.55,spread:1,punish:.96,steady:.75}
 }
 
 // Seats 0 and 2 play together, as do 1 and 3. Each seat simulates movement
@@ -75,10 +75,25 @@ export class TeamMatch{
     if(g.phase==='incoming'&&key in keys&&(!g.netOnly||key==='j'||key==='i'))this.take(i)
     g.press(key)
   }
-  // A bot partner leaves the shuttle to a player who goes for it.
+  // How hard this shuttle is for a player. The lowest in a pair takes it.
+  burden(i){
+    const g=this.games[i],m=this.games[i^2],a=g.player,b=m?.player
+    let cost=distance(a,g.guide)+(g.cpu?.delay||.1)*2
+    if(!m)return cost
+    const human=!g.cpu&&!!m.cpu
+    // Whoever is up at the net stays there. A partner covers behind them.
+    if(g.guide.z>3.9&&a.z<3.1&&(b.z>a.z+.5||human&&b.z>a.z-.9))cost+=2
+    if(g.guide.z<2.9&&a.z>b.z+.8)cost+=.8
+    // A bot leaves the fun of a loose one to a player who can reach it.
+    if(g.loose&&g.cpu&&!m.cpu)cost+=1.1
+    return cost
+  }
+  // A bot partner leaves the shuttle to a player who goes for it, but keeps
+  // running when they are clearly the one in position.
   take(i){
     const mate=this.games[i^2]
     if(!mate?.cpu||this.claim===i)return
+    if(this.eligible.includes(i^2)&&this.burden(i)>this.burden(i^2)+.4)return
     this.claim=i
     mate.shot=null
     mate.player.approach=null
@@ -188,16 +203,13 @@ export class TeamMatch{
       }
       if(g.cpu)this.input[i].clear()
     }
-    const cost=i=>{
-      const g=this.games[i]
-      // A bot leaves the fun of a loose one to a player who can reach it.
-      const yours=g.loose&&g.cpu&&this.games[i^2]&&!this.games[i^2].cpu
-      return distance(g.player,g.guide)+(g.cpu?.delay||.1)*2+(yours?1.1:0)
-    }
-    this.eligible.sort((a,b)=>cost(a)-cost(b))
+    this.eligible.sort((a,b)=>this.burden(a)-this.burden(b))
     this.claim=this.eligible[0]
     // Preserve the front/back assignment until the next strike.
     this.front=h.player.z<3.2?from:from^2
+    // A bot that plays a net shot drops back when you already hold the net.
+    const mate=this.games[from^2]
+    if(h.cpu&&mate&&!mate.cpu&&mate.player.z<3.1)this.front=from^2
     this.elapsed=0
     this.planBot()
     const away=this.remote.get(this.claim)
@@ -211,7 +223,13 @@ export class TeamMatch{
     const roll=Math.random()
     const pressure=clamp((this.shots-6)/20,0,1)
     const aggressive=g.loose?g.energy>12&&roll<g.cpu.punish:g.cpu.attack>0&&high&&g.energy>24&&roll<g.cpu.attack+pressure*.23
-    const shot=aggressive?'l':roll>.66||pressure>.5&&high&&roll<.24?'j':'i'
+    // Flat shuttles come back flat. That is where drive exchanges start.
+    const path=g.path,end=path.at(-1)
+    const flat=!g.loose&&end.z>3.3&&g.driveGuide&&path.some(f=>f.z>1.2&&f.z<5.2&&f.y>1.15&&f.y<1.75&&f.vy<0)&&
+      Math.max(...path.map(f=>f.y))<3
+    const taste=g.cpu.drive*(g.smashIncoming?0:flat?1.25:g.spot.y>1.9?.65:.2)*(g.beginner?.6:1)
+    const driving=!aggressive&&!g.loose&&!g.netOnly&&end.z>3.3&&g.energy>15&&Math.random()<taste
+    const shot=aggressive?'l':driving?'k':roll>.66||pressure>.5&&high&&roll<.24?'j':'i'
     const rivals=this.teams[1-this.claim%2].map(i=>this.games[i].player)
     const space=side=>Math.min(...rivals.map(a=>Math.hypot(a.x+side*2.3,a.z-(shot==='j'?1.5:5.6))))
     const side=space(1)>space(-1)?1:-1

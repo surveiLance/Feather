@@ -404,8 +404,16 @@ export class Practice{
       targetZ=4.7;rise=-2.6;pace=1.24
     }
     if(loose)attack=false
+    // Drives come back flat more often than not, and some rallies turn flat.
+    const flat=this.lastShot==='Drive'
+    const drives=!opening&&this.rally&&!this.warm&&!this.trainer&&!this.tutorial&&!loose&&!attack&&from.y>.95&&from.y<2.35&&from.z<-1.6&&
+      Math.random()<(flat?.45:this.lastShot==='Smash'?.1:.2)*(this.beginner&&!flat?.6:1)
+    if(drives){
+      targetX=clamp(this.player.x*.4+(Math.random()-.5)*2.6,-1.9,1.9)
+      targetZ=5.2;rise=2.6;pace=1.22
+    }
     let short=targetZ<3&&!opening&&this.rally&&!gift
-    if(!opening&&this.rally&&this.level===levels.Easy){
+    if(!drives&&!opening&&this.rally&&this.level===levels.Easy){
       if(short){targetX*=.66;targetZ=1.93}
       else if(!gift&&((!attack&&this.hits%2===0)||(attack&&this.hunt===undefined&&this.hits%4===3))){
         attack=false
@@ -504,7 +512,7 @@ export class Practice{
     if(!this.beginner&&this.shot!==null&&keys[key]===this.shot&&this.prep>=.13)this.locked=true
   }
   press(key){
-    if(this.beginner&&key==='k'&&!this.warm)return
+    if(this.beginner&&key==='k'&&!this.warm&&!this.cpu)return
     if(this.phase==='ready' && (key==='enter'||key in keys))this.start()
     if(this.phase==='serve'){
       if(!this.serviceKey&&(key==='j'||key==='i'))this.serviceKey=key

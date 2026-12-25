@@ -46,14 +46,25 @@ try{
   for(const p of guests)await p.click('#readyUp')
   await host.waitForSelector('#service:visible')
   console.log('Ready',guests.length)
-  await host.keyboard.down('i')
-  await host.waitForFunction(()=>document.querySelector('#timing').textContent==='Release now')
-  await host.keyboard.up('i')
+  const serve=async()=>{
+    await host.keyboard.down('i')
+    await host.waitForFunction(()=>document.querySelector('#timing').textContent==='Release now')
+    await host.keyboard.up('i')
+    await host.waitForSelector('#service',{state:'hidden'})
+  }
+  await serve()
   if(process.env.FOUR){
     await friend.waitForSelector('#lanes:visible')
     await friend.keyboard.press('i')
   }
-  await host.waitForSelector('#lanes:visible')
+  // An attacking bot can miss the return. The host then serves again.
+  for(let tries=0;;tries++){
+    const seen=await host.waitForFunction(()=>['lanes','service'].find(id=>document.getElementById(id).checkVisibility())).then(h=>h.jsonValue())
+    if(seen==='lanes')break
+    assert.ok(tries<4,'the bots never returned a serve')
+    console.log('Serving again')
+    await serve()
+  }
   await host.screenshot({path:'/private/tmp/feather-doubles.jpg'})
   await host.keyboard.press('j')
   await host.waitForFunction(()=>document.querySelector('#counter').textContent.includes('1'))

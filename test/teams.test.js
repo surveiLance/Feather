@@ -1,4 +1,5 @@
 import test from 'node:test'
+import {plan} from '../public/physics.js'
 import assert from 'node:assert/strict'
 import {MatchRoom} from '../match-room.js'
 import {TeamMatch,difficulties} from '../public/teams.js'
@@ -169,4 +170,52 @@ test('a finished match can go back to the lobby with everyone still in it',()=>{
   room.ready(0)
   assert.ok(room.ready(1))
   assert.equal(room.match.doubles,true)
+})
+
+test('a partner covers the back while you hold the net',()=>{
+  const m=new TeamMatch([{id:0,skin:0},{bot:'Normal',skin:0},{bot:'Normal',skin:0},{bot:'Normal',skin:0}])
+  m.wait=0;m.rally=1
+  // A deep clear from seat 1 to the back left, with both partners in front.
+  const clear=(you,mate)=>{
+    Object.assign(m.games[0].player,you);Object.assign(m.games[2].player,mate)
+    const h=m.games[1]
+    h.player.stroke=0;h.player.z=2.4
+    h.path=plan({rise:10},2.2,-6,1,{x:.4,y:1.1,z:2})
+    h.p=h.path[0];h.fault=''
+    m.pass(1)
+  }
+  for(const mate of [{x:.9,z:2.2},{x:-.9,z:2.2},{x:.6,z:4.6}]){
+    clear({x:-.3,z:2.1},mate)
+    assert.equal(m.claim,2)
+    // Tapping a shot early must not stop a partner who is in position.
+    m.press(0,'j',true)
+    assert.equal(m.claim,2)
+    m.press(0,'j',false)
+  }
+  clear({x:-1.4,z:4.8},{x:1.2,z:2.2})
+  assert.equal(m.claim,0,'you still take it when you are the one at the back')
+  // Your partner leaves the net to you after playing a net shot.
+  Object.assign(m.games[0].player,{x:0,z:2.1})
+  const p=m.games[2]
+  Object.assign(p.player,{x:.8,z:2.2,stroke:2})
+  p.path=plan({rise:3},.5,-1.4,1,{x:.8,y:1.3,z:1.2});p.p=p.path[0]
+  m.pass(2)
+  assert.equal(m.front,0)
+  assert.ok(m.cover(2).z>4)
+})
+test('bots drive in doubles, and their drives clear the net',()=>{
+  let drives=0,netted=0
+  for(let n=0;n<6;n++){
+    const m=new TeamMatch([0,1,2,3].map(id=>({id,bot:'Hard',skin:0})))
+    m.wait=.01
+    const pass=m.pass.bind(m)
+    m.pass=(from,service)=>{
+      const g=m.games[from]
+      if(!service&&g.player.stroke===1){drives++;if(g.path.at(-1).net)netted++}
+      pass(from,service)
+    }
+    for(let i=0;i<120*150&&!m.over;i++)m.step()
+  }
+  assert.ok(drives>6,'drives '+drives)
+  assert.ok(netted<=drives*.12,netted+' of '+drives)
 })
