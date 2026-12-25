@@ -11,15 +11,8 @@ RATE = 48000
 # high-pass (Hz), peak level.
 TAKES = [
     # Racket hits, picked by matching the sound with the swing on screen.
-    ("jumpSmash", 31.170, 300, 110, 90, .98),
-    ("smash1", 61.445, 240, 80, 120, .95),
-    ("smash2", 41.905, 230, 80, 120, .95),
     ("clear1", 54.584, 210, 65, 150, .92),
     ("clear2", 57.855, 220, 65, 150, .92),
-    ("medium1", 34.915, 120, 40, 200, .86),
-    ("medium2", 13.520, 150, 45, 200, .86),
-    ("net1", 14.942, 95, 25, 300, .70),
-    ("net2", 23.505, 90, 25, 300, .70),
     ("defend", 47.275, 130, 35, 250, .78),
     # Shoes: short contacts, then rubber skids and chirps.
     ("step1", 47.145, 75, 25, 160, .60),
@@ -36,8 +29,24 @@ TAKES = [
     ("squeak5", 45.050, 130, 85, 700, .70),
 ]
 
+# Racket hits from the rally clip, each named by following the shuttle after it.
+# A hit there is a crack with a second tap about 32 ms later, which tells it
+# from a shoe. There is no overhead clear and no clean block in the clip, so
+# clear1, clear2 and defend stay from the first video.
+RALLY = [
+    ("jumpSmash", 5.797, 300, 95, 90, .98),
+    ("smash", 5.797, 240, 80, 120, .95),
+    ("drop1", 8.479, 190, 60, 150, .92),
+    ("drop2", 11.530, 180, 60, 150, .92),
+    ("lift", 4.418, 205, 65, 200, .90),
+    ("medium1", 2.990, 120, 50, 200, .86),
+    ("medium2", 3.622, 105, 40, 200, .86),
+    ("net1", 1.211, 95, 35, 300, .70),
+    ("net2", 1.898, 90, 40, 300, .70),
+]
 
-def trim(source, out, name, at, duration, fade, cutoff, peak):
+
+def trim(source, out, name, at, duration, fade, cutoff, peak, search=(-6, 45)):
     before = 60
     raw = subprocess.check_output([
         'ffmpeg', '-v', 'error', '-ss', f'{at - before / 1000:.4f}',
@@ -51,7 +60,7 @@ def trim(source, out, name, at, duration, fade, cutoff, peak):
         samples.byteswap()
     # Start right at the contact: the first sample near the marked time that
     # reaches a fifth of the local peak, less a millisecond of lead-in.
-    low, high = (before - 6) * 48, (before + 45) * 48
+    low, high = (before + search[0]) * 48, (before + search[1]) * 48
     loudest = max(map(abs, samples[low:high]))
     start = next(i for i in range(low, high) if abs(samples[i]) > loudest * .2) - 48
     samples = samples[start:start + duration * 48]
@@ -71,7 +80,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('video', type=Path)
     parser.add_argument('destination', type=Path)
+    parser.add_argument('--rally', action='store_true', help='cut the hits of the rally clip')
     args = parser.parse_args()
     args.destination.mkdir(exist_ok=True, parents=True)
-    for take in TAKES:
-        trim(args.video, args.destination, *take)
+    for take in RALLY if args.rally else TAKES:
+        # The rally marks are exact: other sounds sit just before some hits.
+        trim(args.video, args.destination, *take, search=(-4, 6) if args.rally else (-6, 45))

@@ -1,9 +1,9 @@
 import {preferences} from './controls.js'
 import {crowdShouts} from './crowd.js'
 
-// Real racket hits and court shoes, cut from our own match video. The hall is
+// Real racket hits and court shoes, cut from two match videos. The hall is
 // already in the recordings. Power only adds a little weight on top.
-const files=['jumpSmash','smash1','smash2','clear1','clear2','medium1','medium2','net1','net2','defend',
+const files=['jumpSmash','smash','drop1','drop2','lift','clear1','clear2','medium1','medium2','net1','net2','defend',
   'step1','step2','step3','step4','chirp1','chirp2','chirp3','squeak1','squeak2','squeak3','squeak4','squeak5']
 const data=files.map(name=>fetch('/'+name+'.wav').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null))
 const samples=new Map(), last=new Map()
@@ -149,14 +149,20 @@ function pick(name,count,far){
   last.set(key,n)
   return name+n
 }
+// Takes with only one recording.
+const single=['jumpSmash','smash','lift','defend']
+// These already have their own crack, so the added ring stays light.
+const crisp=['jumpSmash','smash','drop','lift','medium','net']
 // The take and tone for one contact.
 export function shotTone(stroke,power,height,jumped){
-  if(stroke===3&&jumped&&height>1.95)return ['jumpSmash',.8+.2*power,{rate:.96,low:4,body:.3*power,hall:.1}]
+  if(stroke===3&&jumped&&height>1.95)return ['jumpSmash',.8+.2*power,{rate:.96,low:2,body:.22*power,hall:.06}]
+  if(stroke===2&&height>1.7)return ['drop',.4+.3*power,{}]
   if(stroke===2||power<.34)return ['net',.26+.2*power,{}]
+  if(stroke===0&&height<1.18)return ['lift',.36+.3*power,{}]
   if(height<1.18)return ['defend',.32+.22*power,{}]
-  if(stroke===3&&power>.69)return ['smash',.92*power,{low:3,body:.2*power,hall:.07}]
+  if(stroke===3&&power>.69)return ['smash',.92*power,{low:1,body:.12*power,hall:.03}]
   if(stroke===0&&height>1.75)return ['clear',.36+.3*power,{hall:.03}]
-  return ['medium',.32+.42*power,{rate:stroke===1?1.04:1,hall:.02}]
+  return ['medium',.32+.42*power,{rate:stroke===1?1.04:1,hall:0}]
 }
 export function sound(kind,power=1,far=false,stroke=0,x=0,height=2,jumped=false){
   if(muted||!context)return
@@ -179,8 +185,8 @@ export function sound(kind,power=1,far=false,stroke=0,x=0,height=2,jumped=false)
     return
   }
   const [take,level,tone]=shotTone(stroke,power,height,jumped)
-  const file=['jumpSmash','defend'].includes(take)?take:pick(take,2,far)
-  play(file,level,far,x,{...tone,metal:ring/100,rate:(tone.rate||1)*vary(.025)})
+  const file=single.includes(take)?take:pick(take,2,far)
+  play(file,level,far,x,{...tone,metal:ring/100*(crisp.includes(take)?.35:1),rate:(tone.rate||1)*vary(.025)})
 }
 
 // The stand answers a smash. `level` runs from a few fans to everyone.

@@ -90,7 +90,7 @@ for(const [name,test] of Object.entries({
   Clear:()=>sound('hit',.8,false,0,0,2.4),
   Smash:()=>sound('hit',1,false,3,0,2.4),
   'Jump smash':()=>sound('hit',1,false,3,0,2.7,true),
-  Drop:()=>sound('hit',.4,false,2,0,1.2),
+  Drop:()=>sound('hit',.4,false,2,0,2.4),
   Footstep:()=>sound('step',.6),
   'Hard stop':()=>sound('brake',1),
   'Smash + crowd':()=>{sound('hit',1,false,3,0,2.4);shout(1)}

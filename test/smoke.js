@@ -35,22 +35,23 @@ try{
  await page.keyboard.press('i')
  await page.waitForFunction(()=>document.querySelector('#result').innerText.includes('Out of reach'))
  const cues=await page.evaluate(()=>window.cues)
- assert.ok(cues.includes(240)||cues.includes(230),'smash sample')
+ assert.ok(cues.includes(240),'smash sample')
  assert.ok(cues.includes(75)||cues.includes(80),'shoe taps')
  const pairs=await page.evaluate(async()=>{
    const {sound}=await import('/court-audio.js')
    window.inspectOnly=true
    const start=window.cues.length
-   for(const stroke of [2,2,1,0,3,3])sound('hit',.88,false,stroke,0,2.3)
+   for(const stroke of [2,2,1,0,3])sound('hit',.88,false,stroke,0,2.3)
+   sound('hit',.4,false,2,0,1.3)
    sound('hit',.64,false,0,0,.73)
+   sound('hit',.64,false,1,0,.73)
    sound('hit',.85,false,3,0,2.65,true)
    window.inspectOnly=false
    return window.cues.slice(start)
  })
- const kind=ms=>({95:'net',90:'net',120:'medium',150:'medium',240:'smash',230:'smash',210:'clear',220:'clear',130:'defend',300:'jump'})[ms]
- assert.deepEqual(pairs.map(kind),['net','net','medium','clear','smash','smash','defend','jump'])
+ const kind=ms=>({95:'net',90:'net',120:'medium',105:'medium',190:'drop',180:'drop',205:'lift',240:'smash',210:'clear',220:'clear',130:'defend',300:'jump'})[ms]
+ assert.deepEqual(pairs.map(kind),['drop','drop','medium','clear','smash','net','lift','defend','jump'])
  assert.notEqual(pairs[0],pairs[1])
- assert.notEqual(pairs[4],pairs[5])
  await page.keyboard.press('m')
  const mutedCount=await page.evaluate(()=>window.cues.length)
  assert.match(await page.locator('#sound').getAttribute('title'),/Enable/)
@@ -62,5 +63,5 @@ try{
  await page.waitForFunction(()=>document.querySelector('#hint').innerText.includes('block at net'))
  assert.equal(await page.evaluate(()=>window.cues.length),mutedCount)
  assert.deepEqual(errors,[])
- console.log('Aim, clean smash, restart, movement, miss, eight impacts, landing and mute passed')
+ console.log('Aim, clean smash, restart, movement, miss, nine impacts, landing and mute passed')
 }finally{await browser.close()}

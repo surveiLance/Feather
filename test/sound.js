@@ -24,7 +24,7 @@ try{
   await page.waitForTimeout(400)
   await page.click('#soundTests button:nth-child(1)')
   await page.waitForFunction(()=>document.documentElement.dataset.crowd)
-  for(const [n,lengths] of [[1,[210,220]],[2,[240,230]],[3,[300]],[4,[95,90]],[5,[75,80]]]){
+  for(const [n,lengths] of [[1,[210,220]],[2,[240]],[3,[300]],[4,[190,180]],[5,[75,80]]]){
     await heard()
     await page.click('#soundTests button:nth-child('+n+')')
     assert.ok((await heard()).some(ms=>lengths.includes(ms)),'preview '+n)
