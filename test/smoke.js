@@ -35,8 +35,8 @@ try{
  await page.keyboard.press('i')
  await page.waitForFunction(()=>document.querySelector('#result').innerText.includes('Out of reach'))
  const cues=await page.evaluate(()=>window.cues)
- assert.ok(cues.includes(153),'smash sample')
- assert.ok(cues.includes(197),'split landing')
+ assert.ok(cues.includes(240)||cues.includes(230),'smash sample')
+ assert.ok(cues.includes(75)||cues.includes(80),'shoe taps')
  const pairs=await page.evaluate(async()=>{
    const {sound}=await import('/court-audio.js')
    window.inspectOnly=true
@@ -47,9 +47,8 @@ try{
    window.inspectOnly=false
    return window.cues.slice(start)
  })
- // Clears share the smash takes. Tone, not the recording, separates them.
- const kind=ms=>({81:'net',69:'net',124:'medium',114:'medium',153:'full',118:'full',76:'defend',236:'jump'})[ms]
- assert.deepEqual(pairs.map(kind),['net','net','medium','full','full','full','defend','jump'])
+ const kind=ms=>({95:'net',90:'net',120:'medium',150:'medium',240:'smash',230:'smash',210:'clear',220:'clear',130:'defend',300:'jump'})[ms]
+ assert.deepEqual(pairs.map(kind),['net','net','medium','clear','smash','smash','defend','jump'])
  assert.notEqual(pairs[0],pairs[1])
  assert.notEqual(pairs[4],pairs[5])
  await page.keyboard.press('m')

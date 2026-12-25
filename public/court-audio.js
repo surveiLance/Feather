@@ -2,10 +2,10 @@ import {crowdVoices} from './crowd-voices.js'
 import {Crowd,energies} from './crowd.js'
 import {preferences} from './controls.js'
 
-// Short edited court recordings from the supplied rally. Each hit keeps its
-// recorded attack. Low end and hall sound are added by stroke and power, so a
-// smash lands deeper than a clear made with the same racket.
-const files=['jumpSmash','net1','net2','defend','medium1','medium2','smash1','smash2','plant','soft','skid']
+// Real racket hits and court shoes, cut from our own match video. The hall is
+// already in the recordings. Power only adds a little weight on top.
+const files=['jumpSmash','smash1','smash2','clear1','clear2','medium1','medium2','net1','net2','defend',
+  'step1','step2','step3','step4','chirp1','chirp2','chirp3','squeak1','squeak2','squeak3','squeak4','squeak5']
 const data=files.map(name=>fetch('/'+name+'.wav').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null))
 const samples=new Map(), last=new Map()
 let context,pending,muted=false,mix,voices,murmur
@@ -77,7 +77,7 @@ export function mute(){
   return muted
 }
 // tone: bus, playback rate, low shelf in dB, body thump and hall send.
-export function strike(bus,buffer,level,far,x,{to='shots',rate=1,low=0,body=0,hall=0,shoe=0}={}){
+export function strike(bus,buffer,level,far,x,{to='shots',rate=1,low=0,body=0,hall=0}={}){
   const {ctx}=bus,now=ctx.currentTime
   const source=ctx.createBufferSource(),gain=ctx.createGain(),pan=ctx.createStereoPanner()
   source.buffer=buffer
@@ -91,18 +91,6 @@ export function strike(bus,buffer,level,far,x,{to='shots',rate=1,low=0,body=0,ha
     shelf.frequency.value=620
     shelf.gain.value=low
     last=last.connect(shelf)
-  }
-  if(shoe){
-    // Rubber on a sprung court is a quick tap and a scuff. Take out the low
-    // knock and the hollow middle, and keep the bright edge.
-    for(const [type,f,gain,q] of [['highpass',300,0,.7],['highpass',240,0,.7],['peaking',430,-9*shoe,.8],['highshelf',2400,6*shoe,.7]]){
-      const eq=ctx.createBiquadFilter()
-      eq.type=type
-      eq.frequency.value=f
-      eq.gain.value=gain
-      eq.Q.value=q
-      last=last.connect(eq)
-    }
   }
   if(far){
     const filter=ctx.createBiquadFilter()
@@ -139,21 +127,21 @@ function play(name,level,far,x,tone={}){
   strike(mix,samples.get(name),level,far,x,tone)
 }
 
-function alternate(pair,far){
-  const key=pair+far
-  const n=last.get(key)===1?2:1
+// Never the same take twice in a row.
+function pick(name,count,far){
+  const key=name+far,before=last.get(key)||0
+  const n=1+(before+Math.floor(Math.random()*(count-1)))%count
   last.set(key,n)
-  return pair+n
+  return name+n
 }
 // The take and tone for one contact.
 export function shotTone(stroke,power,height,jumped){
-  if(stroke===3&&jumped&&height>1.95)return ['jumpSmash',.76+.23*power,{rate:.93,low:9,body:.46*power,hall:.3}]
-  if(stroke===2||power<.34)return ['net',.24+.18*power,{hall:.03}]
-  if(height<1.18)return ['defend',.30+.2*power,{hall:.05}]
-  if(stroke===3&&power>.69)return ['smash',.9*power,{rate:.95,low:7,body:.34*power,hall:.24}]
-  // A clear is the same full swing without the weight behind it.
-  if(stroke===0&&height>1.75)return ['smash',.34+.28*power,{rate:1.05,low:-2,body:.03,hall:.13}]
-  return ['medium',.31+.42*power,{rate:stroke===1?1.05:1,body:stroke===1?.05:0,hall:.06}]
+  if(stroke===3&&jumped&&height>1.95)return ['jumpSmash',.8+.2*power,{rate:.96,low:4,body:.3*power,hall:.1}]
+  if(stroke===2||power<.34)return ['net',.26+.2*power,{}]
+  if(height<1.18)return ['defend',.32+.22*power,{}]
+  if(stroke===3&&power>.69)return ['smash',.92*power,{low:3,body:.2*power,hall:.07}]
+  if(stroke===0&&height>1.75)return ['clear',.36+.3*power,{hall:.03}]
+  return ['medium',.32+.42*power,{rate:stroke===1?1.04:1,hall:.02}]
 }
 export function sound(kind,power=1,far=false,stroke=0,x=0,height=2,jumped=false){
   if(muted||!context)return
@@ -161,23 +149,23 @@ export function sound(kind,power=1,far=false,stroke=0,x=0,height=2,jumped=false)
     const key='step'+far
     if(context.currentTime-(last.get(key)??-1)<.079)return
     last.set(key,context.currentTime)
-    // No two steps match. Left and right shoes differ, and weight changes the tone.
-    const foot=last.get('foot'+far)===1?-1:1
+    // Most steps are a plain tap of the sole. Some grip and chirp. Rubber only
+    // drags out a long squeak when it has to stop or turn the whole body.
+    const foot=last.get('foot'+far)===1?-1:1,now=context.currentTime
     last.set('foot'+far,foot)
-    const heavy=power>.55
-    play(heavy?'plant':'soft',(heavy?.42:.3)*power*vary(.24),far,x+foot*.5,{to:'steps',
-      rate:(heavy?1.04:1.12)*(1+foot*.04)*vary(.1),shoe:vary(.3),hall:.05})
-    // Grippy soles chirp when they stop or push off hard, not on every step.
-    const squeak=kind==='brake'?1:heavy&&Math.random()<.3?.5:0
-    if(squeak&&context.currentTime-(last.get('squeak'+far)??-1)>.3){
-      last.set('squeak'+far,context.currentTime)
-      play('skid',.26*squeak*power*vary(.3),far,x,{to:'steps',rate:1.22*vary(.24),shoe:.5,hall:.07})
+    const quiet=now-(last.get('squeak'+far)??-1)
+    const long=kind==='brake'&&quiet>.45&&Math.random()<.75
+    const short=!long&&quiet>.25&&Math.random()<(kind==='brake'?.8:power>.5?.35:.12)
+    play(pick('step',4,far),.34*power*vary(.25),far,x+foot*.5,{to:'steps',rate:vary(.08)})
+    if(long||short){
+      last.set('squeak'+far,now)
+      play(long?pick('squeak',5,far):pick('chirp',3,far),(long?.24:.17)*(.4+.6*power)*vary(.3),far,x+foot*.5,{to:'steps',rate:vary(.09)})
     }
     return
   }
   const [take,level,tone]=shotTone(stroke,power,height,jumped)
-  const pair=['jumpSmash','defend'].includes(take)?take:alternate(take,far)
-  play(pair,level*(pair==='smash1'?.93:1),far,x,{...tone,rate:(tone.rate||1)*vary(.025)})
+  const file=['jumpSmash','defend'].includes(take)?take:pick(take,2,far)
+  play(file,level,far,x,{...tone,rate:(tone.rate||1)*vary(.025)})
 }
 
 function call(buffer,level,delay=0,rate=1){
