@@ -45,7 +45,14 @@ function showPick(){
   $('levelPick').hidden=pick.mode==='footwork'
   $('gameInfo').textContent=about[pick.mode]
   $('levelNote').textContent='Bot difficulty · '+levelNotes[pick.level]
-  $('playSolo').querySelector('span').textContent=($('resumeSolo').hidden?'Play ':'New game · ')+modes[pick.mode]
+  // Once a different game is picked, starting it becomes the main button.
+  const playing=!$('resumeSolo').hidden
+  const changed=playing&&(pick.mode!==rules.mode||pick.level!==rules.level&&pick.mode!=='footwork')
+  home.classList.toggle('changed',changed)
+  $('resumeSolo').textContent=(changed?'Back to ':'Resume ')+modes[rules.mode]+(game.match?'  '+game.score.join(' – '):'')
+  $('playSolo').querySelector('span').textContent=!playing?'Play '+modes[pick.mode]:
+    !changed?'Restart '+modes[pick.mode]:
+    pick.mode!==rules.mode?'Switch to '+modes[pick.mode]:'Start on '+pick.level
 }
 function refreshMenu(){
   const skin=preferences.skins[0]
@@ -463,7 +470,7 @@ function frame(ms){
     }
     draw(ctx,game)
     hud()
-  }else if(!paused&&!settings.open&&!lobby.open&&!coach.intro){
+  }else if(!paused&&!home.open&&!settings.open&&!lobby.open&&!coach.intro){
     accumulator+=Math.min(.08,(ms-last)/1000)*speeds[speed]
     while(accumulator>=dt){game.step(input);accumulator-=dt}
     game.sync?.()

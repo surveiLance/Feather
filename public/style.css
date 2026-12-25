@@ -385,7 +385,9 @@ body:has(#welcome[open])>:is(header,footer,#stats,#stick,#overlay,#rotateTip){op
 .homePair select:disabled{opacity:.5}
 #playSolo,#multi,#resumeSolo{font-weight:bold;font-size:18px;height:54px}
 #playSolo,#resumeSolo:not([hidden]){background:var(--lime);color:var(--ink)}
-#welcome:has(#resumeSolo:not([hidden])) #playSolo{background:#224356;color:white}
+#welcome:has(#resumeSolo:not([hidden])):not(.changed) #playSolo,#welcome.changed #resumeSolo{background:#224356;color:white}
+#welcome.changed #playSolo{background:var(--lime);color:var(--ink)}
+#resumeSolo{white-space:pre}
 #multi{justify-content:flex-start;height:72px;text-align:left;gap:15px;background:#0a444b;border-color:#297579}
 #multi svg:first-child{width:25px;height:25px;color:#77f6da;flex:none}
 #multi svg:last-child{margin-left:auto}
@@ -563,3 +565,7 @@ body:has(#welcome[open])>:is(header,footer,#stats,#stick,#overlay,#rotateTip){op
 .touch.focusPlay #score{top:calc(8px + env(safe-area-inset-top))}
 .learning :is(#score,#call),body:has(#welcome[open])>:is(#score,#call){display:none}
 body:not(.touch) #hint:not(:empty){background:#061927c9;border-radius:9px;padding:5px 13px}
+/* Mid-game, the resume button takes the room of the controls note. */
+@media(max-width:900px),(max-height:820px){
+  #welcome:has(#resumeSolo:not([hidden])) :is(.controlTitle,#welcomeHelp){display:none}
+}
