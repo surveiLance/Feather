@@ -23,7 +23,7 @@ export function drawHead(c,kit,center,s,front,angle,yaw){
   c.translate(...center)
   c.rotate(angle)
   const [x,y,w,h]=kit.rect
-  const height=s*.271
+  const height=s*(front?.352:.338)
   const width=height*w/h
   if(front&&team.naturalWidth){
     c.scale(width/w*(1-.14*Math.abs(yaw)),height/h)

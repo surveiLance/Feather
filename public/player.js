@@ -1,8 +1,9 @@
 import {kits,drawHead,chestMark} from './kits.js'
 import {preferences} from './controls.js'
 import {pose,mix} from './motion.js'
+import {drawRacket} from './rackets.js'
 // Posed in metres relative to the player's feet, then projected into court space.
-export function player(c,project,a,time,far=false,skinIndex=preferences.skins[far?1:0],preview=false){
+export function player(c,project,a,time,far=false,skinIndex=preferences.skins[far?1:0],preview=false,racketIndex=preferences.rackets[far?1:0]){
   const kit=kits[skinIndex]
   const dir=far?-1:1
   const map=([x,y,z=0])=>project(a.x+x*dir,y+a.jump,a.z+dir*z)
@@ -103,29 +104,22 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   }
   solid(()=>bone([shift-.075,hip,0],[shift+.075,hip,0],.104,.104,shorts))
   function arm(start,joint,hand){solid(()=>{
-    bone(start,joint,.064,.049,flesh)
-    bone(joint,hand,.052,.036,flesh)
+    bone(start,joint,.055,.043,flesh)
+    bone(joint,hand,.044,.031,flesh)
     const sleeve=kit.glasses&&start===right?['#730819','#ec242f','#ff4b40','#991428']:
       whiteBack?['#111932','#23365b','#111837']:fabric
-    bone(start,mix(start,joint,.62),.078,.077,sleeve,true)
-    if(whiteBack)bone(start,mix(start,joint,.21),.078,.077,['#8d9cb6','#fff','#ced6df'],true)
-    bone(joint,mix(joint,hand,.31),.051,.055,flesh)
-    oval(map(hand),rim?.057:.046,rim?.064:.053,rim?'#0a1422':skin)
-    if(!rim&&hand===wrist&&!preview)racket()
+    bone(start,mix(start,joint,.6),.067,.068,sleeve,true)
+    if(whiteBack)bone(start,mix(start,joint,.21),.067,.068,['#8d9cb6','#fff','#ced6df'],true)
+    bone(joint,mix(joint,hand,.31),.043,.046,flesh)
+    oval(map(hand),rim?.052:.041,rim?.058:.047,rim?'#0a1422':skin)
+    if(!rim&&hand===wrist&&(!preview||racketIndex>=0))racket()
   })}
   function racket(){
-    line([wrist,tip],.016,'#101931')
-    const [tx,ty]=map(tip),[wx,wy]=map(wrist)
-    c.save();c.translate(tx,ty);c.rotate(Math.atan2(ty-wy,tx-wx)+Math.PI/2)
-    c.scale(s,s)
     const slice=a.stroke===2?(a.approach?.weight||a.swing/(a.duration||.34)):0
-    c.beginPath();c.ellipse(0,0,.094*(1-.48*slice),.134,0,0,7)
-    c.fillStyle='#dfffff33';c.fill();c.strokeStyle='#102443';c.lineWidth=.023;c.stroke()
-    c.strokeStyle='#dcff70';c.lineWidth=.011;c.stroke();c.clip()
-    c.lineWidth=.004;c.strokeStyle='#ffffffc9'
-    for(let i=-.12;i<.14;i+=.024){c.beginPath();c.moveTo(i,-.14);c.lineTo(i,.14);c.moveTo(-.12,i);c.lineTo(.12,i);c.stroke()}
-    c.restore()
-    oval(map(wrist),.04,.047,light)
+    // In the locker the racket rests upright beside the arm.
+    const end=preview?map([wrist[0]+.03,wrist[1]+.462,wrist[2]]):map(tip)
+    drawRacket(c,map(wrist),end,s,racketIndex,{slice})
+    oval(map(wrist),.036,.042,light)
   }
   const armBehind=(start,hand)=>preview||dir*(start[2]*.62+hand[2]*.38-pivot[2])<-.025
   const hideLeft=armBehind(left,freeHand),hideRight=armBehind(right,wrist)
@@ -187,7 +181,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   c.restore()
   if(!hideLeft)arm(left,freeElbow,freeHand)
   if(!hideRight)arm(right,elbow,wrist)
-  const head=map([neck[0]-.03*mood.ear,shoulder+.181-.035*mood.slump+.012*mood.roar,pivot[2]-.082-.05*mood.slump])
+  const head=map([neck[0]-.03*mood.ear,shoulder+.212-.035*mood.slump+.012*mood.roar,pivot[2]-.082-.05*mood.slump])
   // Keep the gaze steadier than the pumping shoulders through a recovery.
   const gaze=dir*((lean-shift)*.46-roll*.16-.018*a.vx)
   drawHead(c,kit,head,s,front,gaze,Math.sin(rotation)*.78)

@@ -1,3 +1,4 @@
+import {reach as racketLength} from './rackets.js'
 import {splitPose,strokePhase} from './footwork.js'
 const clamp=(x,l=0,h=1)=>Math.max(l,Math.min(h,x))
 const ease=t=>t*t*(3-2*t)
@@ -24,7 +25,6 @@ function hinge(start,end,pole,length){
 // For an overhead the upper arm and forearm extend while the racket
 // is angled forward. Solve the wrist on the circle that preserves both
 // the intended reach and the distance from the grip to the strings.
-const racketLength=.548
 function impactDirection(shoulder,target,reach,amount){
   const delta=sub(target,shoulder)
   const d=Math.max(.001,Math.hypot(...delta))

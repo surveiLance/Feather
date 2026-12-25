@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Practice} from '../public/practice.js'
 import {pose} from '../public/motion.js'
+import {reach} from '../public/rackets.js'
 
 test('a sprint takes a few long strides, small shuffles stay in order, and the feet settle',()=>{
   const game=new Practice()
@@ -118,7 +119,7 @@ test('both rackets stay the same length and move continuously through prepared s
       g.step(new Set())
       for(const [side,a] of [g.player,faceCourt(g.bot)].entries()){
         const p=pose(a,g.clock)
-        assert.ok(Math.abs(distance(p.hand,p.tip)-.548)<1e-6)
+        assert.ok(Math.abs(distance(p.hand,p.tip)-reach)<1e-6)
         if(previous[side]){
           assert.ok(distance(previous[side].tip,p.tip)<.28,'tip '+key+' at '+tick)
           assert.ok(distance(previous[side].elbow,p.elbow)<.20,'elbow '+key+' at '+tick)

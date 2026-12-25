@@ -2,7 +2,7 @@ import {TeamMatch} from './teams.js'
 
 // Offline doubles. You and a bot partner share the near court against two bots.
 export class SoloDoubles{
-  constructor(rules,sound,skins,options){
+  constructor(rules,sound,{skins,rackets},options){
     this.rules=rules
     this.sound=sound
     this.score=[0,0]
@@ -12,8 +12,9 @@ export class SoloDoubles{
     // An Easy partner would lose points for a new player, so step it up.
     const partner=rules.level==='Easy'?'Normal':rules.level
     this.match=new TeamMatch([
-      {id:0,skin:skins[0]},{bot:rules.level,skin:skins[1]},
-      {bot:partner,skin:others[0]??skins[1]},{bot:rules.level,skin:others[0]??skins[0]}
+      {id:0,skin:skins[0],racket:rackets[0]},{bot:rules.level,skin:skins[1],racket:rackets[1]},
+      {bot:partner,skin:others[0]??skins[1],racket:(rackets[0]+1)%3},
+      {bot:rules.level,skin:others[0]??skins[0],racket:(rackets[1]+1)%3}
     ],this.stamina,this.beginner)
     this.started=false
     this.sync()

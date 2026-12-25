@@ -21,9 +21,9 @@ export const touchRanges={size:[80,125],opacity:[35,100],inset:[4,64],lift:[0,70
 // New players start with Beginner controls. Returning players keep theirs.
 const saved=()=>{try{return localStorage.getItem('feather.prefs')}catch{return null}}
 export function readPreferences(){
-  const result={beginner:!saved(),bindings:defaults(),skins:[1,2],aids:{...aidDefaults},touch:{...touchDefaults},sound:readSound()}
+  const result={beginner:!saved(),bindings:defaults(),skins:[1,2],rackets:[0,1],aids:{...aidDefaults},touch:{...touchDefaults},sound:readSound()}
   try{
-    const {bindings,skins,aids,touch,beginner,sound}=JSON.parse(localStorage.getItem('feather.prefs')||'{}')
+    const {bindings,skins,rackets,aids,touch,beginner,sound}=JSON.parse(localStorage.getItem('feather.prefs')||'{}')
     result.sound=readSound(sound)
     if(typeof beginner==='boolean')result.beginner=beginner
     if(['auto','on','off'].includes(touch?.mode))result.touch.mode=touch.mode
@@ -35,6 +35,7 @@ export function readPreferences(){
       if(typeof aids?.[key]==='boolean')result.aids[key]=aids[key]
     }
     if(Array.isArray(skins)&&skins.length===2&&skins.every(n=>[0,1,2].includes(n)))result.skins=skins
+    if(Array.isArray(rackets)&&rackets.length===2&&rackets.every(n=>[0,1,2].includes(n)))result.rackets=rackets
     if(bindings&&Object.keys(actions).every(a=>allowed(bindings[a]))&&new Set(Object.values(bindings)).size===Object.keys(actions).length)
       result.bindings=Object.fromEntries(Object.keys(actions).map(a=>[a,bindings[a]]))
   }catch{}

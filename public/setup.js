@@ -8,6 +8,7 @@ export function saveRules(newRules){
 import {touchEnabled} from './touch.js'
 import {actions,touchRanges,touchDefaults,aidDefaults,defaults,display,preferences,bind} from './controls.js'
 import {kits,kitReady} from './kits.js'
+import {rackets,drawRacket} from './rackets.js'
 import {player} from './player.js'
 import {energies} from './crowd.js'
 import {setSound,shout,applaud,sound,unlock} from './court-audio.js'
@@ -158,10 +159,11 @@ function panel(controls){
 function showRoster(){
   $('you').setAttribute('aria-pressed',side===0)
   $('rival').setAttribute('aria-pressed',side===1)
-  Array.from($('roster').children).forEach((card,i)=>{
-    card.setAttribute('aria-pressed',draft.skins[side]===i)
-    card.querySelector('small').textContent=names.filter((_,j)=>draft.skins[j]===i).join(' + ')
-  })
+  for(const [id,chosen] of [['roster',draft.skins],['rackets',draft.rackets]])
+    Array.from($(id).children).forEach((card,i)=>{
+      card.setAttribute('aria-pressed',chosen[side]===i)
+      card.querySelector('small').textContent=names.filter((_,j)=>chosen[j]===i).join(' + ')
+    })
 }
 for(const [i,kit] of kits.entries()){
   const card=document.createElement('button')
@@ -173,12 +175,21 @@ for(const [i,kit] of kits.entries()){
   })
 }
 
-export function drawPortrait(canvas,index){
+for(const [i,{name}] of rackets.entries()){
+  const card=document.createElement('button')
+  const [frame,grip]=name.split(' · ')
+  card.innerHTML='<canvas width="420" height="170" aria-hidden="true"></canvas><small></small><b>'+frame+'</b>'+grip
+  card.onclick=()=>{draft.rackets[side]=i;showRoster()}
+  $('rackets').append(card)
+  drawRacket(card.querySelector('canvas').getContext('2d'),[82,112],[306,68],480,i)
+}
+
+export function drawPortrait(canvas,index,racket){
   const ctx=canvas.getContext('2d')
   ctx.clearRect(0,0,canvas.width,canvas.height)
   ctx.save()
   ctx.scale(canvas.width/420,canvas.width/420)
-  player(ctx,(x,y,z)=>[210+x*461,815-y*461+z*8],athlete(0,0),0,true,index,true)
+  player(ctx,(x,y,z)=>[210+x*461,815-y*461+z*8],athlete(0,0),0,true,index,true,racket??-1)
   ctx.restore()
 }
 

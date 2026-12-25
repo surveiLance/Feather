@@ -150,7 +150,7 @@ function showPick(){
 function refreshMenu(){
   const skin=preferences.skins[0]
   $('kitName').textContent=kits[skin].name
-  kitReady.then(()=>drawPortrait($('portrait'),skin))
+  kitReady.then(()=>drawPortrait($('portrait'),skin,preferences.rackets[0]))
   $('resumeSolo').hidden=['ready','over'].includes(game.phase)
   showPick()
   playStyle('welcomeStyle','welcomeHelp',preferences,()=>{
@@ -249,7 +249,7 @@ window.addEventListener('pointerdown',unlock)
 function createGame(){
   crowd.hits=0
   $('mode').firstChild.textContent=modes[rules.mode]+' '
-  if(rules.mode==='doubles')return new SoloDoubles(rules,sound,preferences.skins,{
+  if(rules.mode==='doubles')return new SoloDoubles(rules,sound,preferences,{
     stamina:preferences.aids.stamina,beginner:preferences.beginner,moveAssist:touchEnabled()&&preferences.touch.assist
   })
   const next=new Practice(rules.mode==='rally',sound,rules)
