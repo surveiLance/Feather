@@ -85,6 +85,8 @@ export function advanceFeet(a,dt){
   const retreat=smooth((a.vz-.3)/3.5)
   const prep=Math.max(a.wind,.75*(a.raise||0))*(1-a.back)*(1-a.low)
   const twist=(1-smooth((seconds+.13)/.18))*prep
+  // The feet go side-on with the body for overheads: racket foot behind.
+  const sideOn=a.stroke===1?0:Math.min(twist,a.wind)*smooth((a.wind-.3)/.4)
   const pivot=-a.turn*2.12
   const backhand=phase.offset&&side<0&&Math.abs(a.turn)<.35?a.back:0
   a.cadence-=dt
@@ -110,11 +112,11 @@ export function advanceFeet(a,dt){
     const i=f.i
     const oldX=f.x
     f.planted=false
-    const width=.27-.073*run+.048*twist+.056*(a.brakeLoad||0)
-    const fore=.065+.173*twist+.112*retreat-.19*a.back*a.wind
+    const width=.27-.073*run+.048*twist-.085*sideOn+.056*(a.brakeLoad||0)
+    const fore=.065+.173*twist+.075*sideOn+.112*retreat-.19*a.back*a.wind
     let dx=i*(width*Math.cos(pivot)-fore*Math.sin(pivot))
     let dz=i*(fore*Math.cos(pivot)+width*Math.sin(pivot))
-    let yaw=pivot+i*(.30-.18*a.cross)+.50*retreat+(.10+.07*a.cross)*a.vx+.31*twist
+    let yaw=pivot+i*(.30-.18*a.cross)+.50*retreat+(.10+.07*a.cross)*a.vx+.31*twist+.38*sideOn
     if(a.cross&&!a.back)dx*=1-.45*a.cross
 
     if(a.jump){

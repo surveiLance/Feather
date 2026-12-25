@@ -209,3 +209,25 @@ test('a serve holds the racket level at waist height in front, from both courts 
     assert.ok(Math.hypot(p.tip[0]+g.player.x-x,p.tip[1]-y,p.tip[2]+g.player.z-z)<.02,'strings meet the shuttle')
   }
 })
+
+test('clears and jump smashes load side-on, hips first, and never flip to the front',()=>{
+  for(const [key,z] of [['i',3],['l',2.5]]){
+    const g=new Practice()
+    g.player.z=z
+    g.press(key)
+    const seen=[]
+    let before
+    while(g.phase==='incoming'&&g.tick<900){
+      const p=pose(g.player,g.clock)
+      if(before)assert.ok(Math.abs(p.rotation-before.rotation)<.2,key+' shoulders snap')
+      before=p
+      seen.push(p)
+      g.step(new Set())
+    }
+    assert.equal(g.phase,'outgoing')
+    const top=Math.max(...seen.map(p=>p.rotation))
+    assert.ok(top>1.2&&top<1.5,key+' shoulders '+top)
+    assert.ok(Math.max(...seen.map(p=>p.hipYaw))>.7,key+' hips')
+    assert.ok(Math.abs(pose(g.player,g.clock).rotation)<.2,key+' square at contact')
+  }
+})

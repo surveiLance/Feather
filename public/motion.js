@@ -120,8 +120,13 @@ export function pose(a,time){
   const reach=release*(1-.7*low)
   const unwind=power*follow*(1-2*back)
   const hipPrep=wind*(1-ease(clamp(weight/.76)))*(remaining?0:1)
-  const hipYaw=(.06-.31*cross+.41*hipPrep*(1-2*back)-.38*unwind-.51*back*reach-.38*plant+.50*open+.42*(a.cross||0)*travel-.27*push*(1-.5*open)-.18*travel-.085*driveStep-.22*kick)*(1-escape)-turn*1.98
-  const rotation=(.14-.38*cross+.98*prep*(1-2*back)-1.40*back*reach-1.04*unwind+.74*open+.39*push*(1-.6*open)-.24*travel+.10*driveStep-.32*kick-.45*pump+.14*rock*aegyo+.72*look)*(1-escape)-2.52*turn
+  // Overheads load side-on to the net: racket shoulder back, free arm at the
+  // shuttle. The hips open first, so the shoulders whip through after them.
+  // Drops load the same way, which keeps them disguised.
+  const sideOn=(1-(a.low||0))*(1-back)*(1-defense)*(1-lunge)*(drive?0:1)
+  const coilShoulders=sideOn*prep*(1.26-prep),coilHips=sideOn*.56*hipPrep
+  const hipYaw=(.06-.31*cross+.41*hipPrep*(1-2*back)+coilHips-.38*unwind-.51*back*reach-.38*plant+.50*open+.42*(a.cross||0)*travel-.27*push*(1-.5*open)-.18*travel-.085*driveStep-.22*kick)*(1-escape)-turn*1.98
+  const rotation=(.14-.38*cross+.98*prep*(1-2*back)+coilShoulders-1.40*back*reach-1.04*unwind+.74*open+.39*push*(1-.6*open)-.24*travel+.10*driveStep-.32*kick-.45*pump+.14*rock*aegyo+.72*look)*(1-escape)-2.52*turn
   const shift=.086*prep*(1-2*back)-.068*unwind+.084*side*lunge-.105*plant+.011*a.vx-.045*swayX-.05*land-.062*kick-.036*push+.05*rock*aegyo
   const roll=(.204*reach-.145*prep-.178*unwind)*(1-.54*back)+.108*kick+.078*push-.085*travel
   const flex=.146+.064*defense+.085*speed+.07*sprint*clamp(-a.vz/5)-.09*swayZ-.05*open+.048*driveStep+.045*brake+.105*split.load+(.17-.15*back)*lunge+(.08-.05*back)*low-.22*prep+.191*power*follow+.13*pump+.17*slump-.10*roar+(.19+.02*sob)*cry+.16*slam+.17*stoop
@@ -155,7 +160,7 @@ export function pose(a,time){
   guard[0]+=-.045*swayX+.03*push
   guard[1]+=.085*push+.3*bounce
   guard[2]+=-.05*swayZ+.10*open
-  const highWrist=mix([.395,shoulder+.152,.095],[-.29,shoulder+.045,-.445],back)
+  const highWrist=mix([.395-.07*coilHips,shoulder+.152,.095+.22*coilHips],[-.29,shoulder+.045,-.445],back)
   const sideWrist=mix([.45,shoulder-.17,-.17],[-.305+.255*cross,shoulder-.16,-.415-.31*cross],back)
   const coil=mix(mix(sideWrist,highWrist,overhead),[-.34*turn,shoulder-.135,.455],escape)
   let hand=mix(guard,coil,lifted)
@@ -274,6 +279,8 @@ export function pose(a,time){
   const relaxed=(1-lifted)*(1-weight)*(1-ease(clamp(remaining*4)))*(1-show)
   const elbow=hinge(right,hand,[.86-.76*back-.66*reachUp-.42*relaxed*(1-back),-.72+.74*reachUp,.56-.6*back+.4*reachUp],.319)
   const freeHand=mix([lean-.31,hip+.19+.06*defense,depth*.55-.29],[-.21,shoulder+.385-.49*(a.low||0),-.57],Math.max(prep,.8*raise)*(1-back))
+  // Side-on, the free arm stretches up at the shuttle to line up the hit.
+  ;[lean-.17,shoulder+.50,-.40].forEach((v,j)=>{freeHand[j]+=(v-freeHand[j])*clamp(1.15*sideOn*prep)})
   freeHand[0]+=.67*cross-.12*brake-.065*Math.abs(travel)
   freeHand[2]+=.29*cross
   freeHand[2]+=.96*escape+.25*follow+.48*lunge-.23*push+.31*kick
