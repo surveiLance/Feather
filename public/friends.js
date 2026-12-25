@@ -238,7 +238,6 @@ export function friends({begin,frame,end,net}){
         const s=m.state
         s.path=s.trail.map(([x,y,z])=>({x,y,z}))
         s.tick=s.path.length-1
-        s.guest=online&&type==='join'
         s.friendSkin??=skin
         s.match=s.rally=s.online=true
         latest=s
@@ -269,6 +268,7 @@ export function friends({begin,frame,end,net}){
     get active(){return active},
     open(){show('connect',invited?'Choose how to join this court.':welcome)},
     leave,
+    tick(){remote?.tick()},
     press(key,down){
       const charge=!down&&latest?.phase==='serve'&&latest.serviceKey===key?latest.charge:undefined
       send({type:'key',key,down,charge})

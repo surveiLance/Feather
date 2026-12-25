@@ -1,10 +1,13 @@
 import {Duel} from './duel.js'
 import {TeamMatch,difficulties} from './public/teams.js'
+import {readStroke} from './public/netplay.js'
 
 // One roster for both transports. Seat parity determines the team.
 // Stable participant IDs keep input ownership separate from court positions.
 export class MatchRoom{
-  constructor({stamina,beginner,skin,coop,listed}){
+  constructor({stamina,beginner,skin,coop,listed,net}){
+    // Internet guests run their own player. On a local network the host can.
+    this.net=net===true
     this.stamina=stamina!==false
     this.beginner=beginner===true
     this.seats=[null,null,null,null]
@@ -80,7 +83,8 @@ export class MatchRoom{
     p.ready=true
     if(!this.humans().every(s=>s.ready))return false
     const singles=this.humans().length===2&&this.seats[1]&&!this.seats[2]&&!this.seats[3]
-    this.match=singles?new Duel(this.stamina,this.beginner):new TeamMatch(this.seats,this.stamina,this.beginner)
+    const away=this.net?this.humans().filter(s=>s.id).map(s=>this.slot(s.id)):[]
+    this.match=singles?new Duel(this.stamina,this.beginner,away):new TeamMatch(this.seats,this.stamina,this.beginner,away)
     this.reset()
     this.last=performance.now()
     this.pending=0
@@ -94,6 +98,22 @@ export class MatchRoom{
     if(down!==true&&Number.isFinite(charge)&&g?.phase==='serve'&&g.serviceKey===key)
       g.charge=Math.min(g.charge,Math.max(0,g.charge-.35,charge))
     this.match.press(slot,key,down===true)
+  }
+  // One update from a guest's own court. A stroke is repeated until the match
+  // moves on, so a lost message only costs a moment.
+  play(id,m){
+    const slot=this.slot(id),{match}=this,remote=match?.remote.get(slot)
+    if(!remote||!m)return false
+    const {g}=remote
+    if(m.turn===match.turn||!match.serving&&m.turn===match.turn-1){
+      remote.puppet.aim(m.me)
+      if(Number.isFinite(m.energy))g.energy=Math.max(0,Math.min(100,m.energy))
+      if(m.turn===match.turn&&g.phase==='incoming'&&[0,1,2,3].includes(m.shot))match.take?.(slot)
+    }
+    const act=m.act
+    if(act?.kind==='miss')return match.answer(slot,act.turn,null)
+    const stroke=act?.kind==='hit'&&act.turn===match.turn&&readStroke(act)
+    return !!stroke&&match.answer(slot,act.turn,stroke)
   }
   // Key releases can be lost with a connection. Let go of everything, and
   // return a half-charged serve to the server instead of launching a fault.

@@ -1,8 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {MatchRoom} from '../match-room.js'
-import {smoothCourt} from '../public/smoothing.js'
-import {dt} from '../public/physics.js'
+import {GuestMatch,Flight,readStroke} from '../public/netplay.js'
 
 function playing(){
   const room=new MatchRoom({skin:0})
@@ -39,29 +38,192 @@ test('pausing for a lost player drops held keys and hands back a half-charged se
   assert.equal(g.serviceKey,'j')
 })
 
-test('jittery snapshots play back at a steady speed',()=>{
-  const court=smoothCourt(),athlete=x=>({x,z:3,swing:0,split:1})
-  // A shuttle and player moving 1 m/s. Arrivals wander by up to 90 ms and stay in order.
-  const jitter=[0,80,20,90,5,60,35,85,0,45],packets=[]
-  for(let i=0;i<160;i++){
-    const t=i*62.5,x=t/1000
-    const at=Math.max(5000+t+40+jitter[i%10],packets.at(-1)?.at||0)
-    packets.push({at,state:{t,phase:'incoming',p:{x,y:1,z:0},path:[{x,y:1,z:0}],player:athlete(x),bot:athlete(x)}})
+
+// Both devices, with a delay that wanders and messages that go missing.
+function connect({latency=70,jitter=30,loss=0,seats=2,setup}={}){
+  const host=new MatchRoom({skin:0,net:true,stamina:false}),guests=[]
+  for(let id=1;id<seats;id++)host.add(id,1)
+  setup?.(host)
+  for(let id=1;id<seats;id++)host.ready(id)
+  host.ready(0)
+  const w={host,match:host.match,now:0,mail:[]}
+  let seed=7
+  const random=()=>(seed=seed*16807%2147483647)/2147483647
+  const send=(to,data)=>{
+    if(random()<loss)return
+    // Rounded and serialised like the real messages.
+    const json=JSON.stringify(data,(_,v)=>typeof v==='number'?Math.round(v*1000)/1000:v)
+    w.mail.push({at:w.now+latency+jitter*random(),to,json})
   }
-  assert.equal(court.sample(0),undefined)
-  let last,worst=0,stalls=0,delay=0
-  for(let now=5040;now<14800;now+=1000/60){
-    while(packets[0]?.at<=now){const {at,state}=packets.shift();court.push(state,at)}
-    const x=court.sample(now).p.x
-    if(now>8500){
-      const step=(x-last)*1000
-      worst=Math.max(worst,step)
-      if(step<4)stalls++
-      delay=Math.max(delay,now-5000-x*1000)
+  for(let id=1;id<seats;id++)guests.push({id,g:new GuestMatch(),sent:-99})
+  let sent=-99,turn=-1
+  w.guest=guests[0].g
+  w.guests=guests.map(x=>x.g)
+  w.step=()=>{
+    w.now+=1000/102
+    for(const m of w.mail.filter(m=>m.at<=w.now)){
+      const data=JSON.parse(m.json)
+      if(m.to===0){
+        if(data.echo)host.match.remote.get(host.slot(data.id)).delay.add(w.now-data.echo)
+        host.play(data.id,data)
+        guests[data.id-1].t=data.t
+      }else{
+        const x=guests[m.to-1]
+        if(x.last>data.t)continue
+        x.last=data.t
+        if(data.echo)x.g.delay.add(w.now-data.echo)
+        x.g.receive(data)
+      }
     }
-    last=x
+    w.mail=w.mail.filter(m=>m.at>w.now)
+    host.match.step()
+    for(const x of guests){
+      x.g.step()
+      if(x.g.state&&(x.g.urgent||w.now-x.sent>90)){
+        x.g.urgent=false
+        x.sent=w.now
+        send(0,{id:x.id,t:w.now,echo:x.last,...x.g.packet()})
+      }
+    }
+    if(w.now-sent>90||turn!==host.match.turn){
+      sent=w.now
+      turn=host.match.turn
+      for(const x of guests)send(x.id,{...host.frame(x.id).state,t:w.now,echo:x.t})
+    }
   }
-  assert.ok(stalls<=6,'stalled frames '+stalls)
-  assert.ok(worst<40,'largest jump '+worst)
-  assert.ok(delay<240,'delay '+delay)
+  return w
+}
+// Plays either device through the same inputs a person has.
+function robot(court,press,skill=()=>true){
+  let shot=null,turn
+  return ()=>{
+    const {phase}=court.g
+    if(phase==='serve'){
+      if(!court.g.serviceKey)press('i',true)
+      else if(court.g.charge>.66)press('i',false)
+      return
+    }
+    const id=court.turn()
+    if(id!==turn){turn=id;if(shot)press(shot,false);shot=null}
+    if(phase==='incoming'&&!shot&&court.g.tick>12&&skill(id)){
+      shot=court.g.netOnly||court.g.player.receiving?'i':'i'
+      press(shot,true)
+    }
+  }
+}
+const sides=w=>[
+  robot({get g(){return w.match.games[0]},turn:()=>w.match.turn},(k,d)=>w.host.press(0,k,d),w.hostPlays),
+  robot({get g(){return w.guest.g},turn:()=>w.guest.turn},(k,d)=>w.guest.press(k,d),w.guestPlays)]
+
+test('a guest moves and serves at once, without waiting for the host',()=>{
+  const w=connect({latency:200})
+  while(w.guest.g.phase!=='receive')w.step()
+  // The host faults, so the guest serves next.
+  w.host.press(0,'j',true)
+  w.host.press(0,'j',false)
+  while(w.guest.g.phase!=='rest')w.step()
+  w.guest.press('d',true)
+  const x=w.guest.g.player.x
+  for(let i=0;i<6;i++)w.step()
+  assert.ok(w.guest.g.player.x>x+.02,'moves within 60 ms')
+  w.guest.press('d',false)
+  while(w.guest.g.phase!=='serve')w.step()
+  w.guest.press('i',true)
+  w.step()
+  assert.ok(w.guest.g.charge>0)
+  while(w.guest.g.charge<.66)w.step()
+  w.guest.press('i',false)
+  assert.equal(w.guest.g.phase,'outgoing')
+  assert.equal(w.match.serving,true,'the host has not heard yet')
+  while(w.match.serving)w.step()
+  assert.deepEqual(w.match.flight.launch,w.guest.g.path.launch)
+})
+for(const [name,net] of [['steady',{latency:40,jitter:5}],['slow and jittery',{latency:130,jitter:70}],['lossy',{latency:70,jitter:40,loss:.15}]])
+  test('a full online game stays in step on a '+name+' connection',()=>{
+    const w=connect(net)
+    w.hostPlays=turn=>turn%9!==0
+    w.guestPlays=turn=>turn%7!==0
+    const play=sides(w)
+    let hits=0,turn=0,jump=0,last,late=0
+    for(let i=0;i<60000&&!w.match.over;i++){
+      w.step()
+      for(const p of play)p()
+      if(w.match.turn!==turn){turn=w.match.turn;hits++}
+      const v=w.guest.view()
+      if(v&&last&&['incoming','outgoing'].includes(v.phase)&&['incoming','outgoing'].includes(last.phase)){
+        const d=Math.hypot(v.p.x-last.p.x,v.p.y-last.p.y,v.p.z-last.p.z)
+        jump=Math.max(jump,d)
+        if(d>.75)late++
+      }
+      last=v
+    }
+    assert.ok(w.match.over,'score '+w.match.score+' turn '+turn)
+    for(let i=0;i<300;i++)w.step()
+    const v=w.guest.view()
+    assert.equal(v.phase,'over')
+    assert.deepEqual(v.score,[...w.match.score].reverse())
+    assert.ok(Math.min(...w.match.score)>0,'both sides win points '+w.match.score)
+    assert.ok(hits>100)
+    assert.ok(late<hits*.05,late+' visible jumps, largest '+jump)
+  })
+test('two friends against bots stay in step, and either can take the shuttle',()=>{
+  const w=connect({latency:80,jitter:40,loss:.05,setup(room){
+    room.configure(0,{slot:1,choice:'partner'})
+    room.configure(0,{slot:1,choice:'Easy'})
+    room.configure(0,{slot:3,choice:'Easy'})
+  }})
+  assert.deepEqual([...w.match.remote.keys()],[2])
+  const seen={0:0,2:0}
+  const mine=(court)=>()=>court().g.phase!=='incoming'||court().claim()
+  w.hostPlays=mine(()=>({g:w.match.games[0],claim:()=>w.match.claim===0}))
+  w.guestPlays=mine(()=>({g:w.guest.g,claim:()=>w.guest.state.claim}))
+  const play=sides(w)
+  let turn=0
+  for(let i=0;i<40000&&!w.match.over;i++){
+    w.step()
+    for(const p of play)p()
+    if(w.match.turn!==turn){
+      turn=w.match.turn
+      if(w.match.hitter in seen&&!w.match.serving)seen[w.match.hitter]++
+    }
+  }
+  assert.ok(w.match.score[0]+w.match.score[1]>10,'score '+w.match.score)
+  assert.ok(seen[0]>10&&seen[2]>10,'hits '+JSON.stringify(seen))
+})
+test('four separate players finish a game',()=>{
+  const w=connect({latency:60,jitter:30,seats:4})
+  const robots=[robot({get g(){return w.match.games[0]},turn:()=>w.match.turn},(k,d)=>w.host.press(0,k,d),()=>w.match.claim===0)]
+  for(const g of w.guests)robots.push(robot({get g(){return g.g},turn:()=>g.turn},(k,d)=>g.press(k,d),turn=>g.state.claim&&turn%6))
+  for(let i=0;i<70000&&!w.match.over;i++){w.step();for(const r of robots)r()}
+  assert.ok(w.match.score[0]+w.match.score[1]>12,'score '+w.match.score)
+})
+test('a point still ends when a player goes silent',()=>{
+  const w=connect()
+  while(w.guest.g.phase!=='receive')w.step()
+  w.host.press(0,'i',true)
+  while(w.match.games[0].charge<.66)w.step()
+  w.host.press(0,'i',false)
+  for(let i=0;i<900&&!w.match.wait;i++)w.match.step()
+  assert.deepEqual(w.match.score,[1,0])
+})
+test('broken or impossible strokes from another device are ignored',()=>{
+  const good={launch:[0,2,3,0,3,-20,1.2],stroke:0,hitOffset:[.4,2,-.3],duration:.4}
+  assert.ok(readStroke(good))
+  for(const bad of [null,{},{...good,launch:[0,2,3]},{...good,launch:[0,2,3,0,3,20,1]},{...good,launch:[0,NaN,3,0,3,-20,1]},
+    {...good,launch:[90,2,3,0,3,-20,1]},{...good,stroke:9},{...good,hitOffset:['a',1,2]}])assert.equal(readStroke(bad),null)
+  const w=connect()
+  while(w.guest.g.phase!=='receive')w.step()
+  assert.equal(w.host.play(1,{turn:1,act:{...good,kind:'hit',service:true,turn:1}}),false,'cannot hit out of turn')
+  assert.equal(w.match.serving,true)
+})
+test('a shuttle leaves the racket at full speed and reaches the far player late',()=>{
+  const g=playing().match.games[0]
+  g.serviceKey='i';g.charge=.66;g.launchServe()
+  const near=new Flight(g.path),far=new Flight(g.path,25)
+  for(let i=0;i<5;i++){near.step();far.step()}
+  assert.ok(near.at-far.at<.5)
+  let ticks=5
+  const z=Math.floor(g.path.findIndex(p=>p.z<-.7&&p.vy<0&&p.y<1.9))
+  while(far.at<z){far.step();ticks++}
+  assert.ok(Math.abs(ticks-z-25)<4,'arrives '+(ticks-z)+' ticks late')
 })

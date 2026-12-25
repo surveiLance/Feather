@@ -1,6 +1,7 @@
 import {Practice,keys,aimKeys} from './public/practice.js'
 import {scorePoint,pointWinner} from './public/modes.js'
 import {dt,outside} from './public/physics.js'
+import {Remote,Flight,Skew,share,describe,strokeSound,ticksPerMs,moves} from './public/netplay.js'
 
 const mirror=p=>({...p,x:-p.x,z:-p.z,vx:-p.vx,vz:-p.vz})
 const controls=new Set([...aimKeys,...Object.keys(keys),'w','a','s','d',' ','shift'])
@@ -8,7 +9,7 @@ const controls=new Set([...aimKeys,...Object.keys(keys),'w','a','s','d',' ','shi
 // Both athletes run in their own near-court coordinates. Only the receiver
 // advances collision physics. The hitter remains free to recover.
 export class Duel{
-  constructor(stamina=true,beginner=false){
+  constructor(stamina=true,beginner=false,away=[]){
     this.score=[0,0]
     this.server=0
     this.input=[new Set(),new Set()]
@@ -23,12 +24,20 @@ export class Duel{
       g.duel=true
       return g
     })
+    // Seats played on another device. Their owner decides their own contact.
+    this.remote=new Map(away.map(i=>[i,new Remote(this.games[i])]))
+    this.held=[new Set(),new Set()]
+    this.skew=new Skew()
+    this.turn=0
     this.wait=2.5
     this.over=false
     this.rally=0
   }
   press(i,key,down){
-    if(!controls.has(key)||this.over||(!this.rally&&this.wait>0))return
+    if(!controls.has(key))return
+    if(down)this.held[i].add(key)
+    else this.held[i].delete(key)
+    if(this.over||(!this.rally&&this.wait>0))return
     if(this.serving&&i!==this.server)return
     const held=this.input[i],g=this.games[i]
     if(down&&!held.has(key)){held.add(key);if(!this.wait&&!g.fault)g.press(key)}
@@ -38,6 +47,10 @@ export class Duel{
     this.wait=0
     this.rally++
     this.serving=true
+    this.turn++
+    this.flight=null
+    this.flow=null
+    this.missed=false
     for(const input of this.input)input.clear()
     const h=this.games[this.server],r=this.games[1-this.server]
     h.server=0
@@ -59,10 +72,21 @@ export class Duel{
     r.path=[r.p]
     r.tick=0
     this.receiver=1-this.server
+    for(const r of this.remote.values())r.place()
   }
-  pass(from,defend){
+  pass(from,defend,service=false){
     this.receiver=1-from
     const h=this.games[from],r=this.games[this.receiver]
+    this.turn++
+    this.missed=false
+    this.flow=null
+    if(this.remote.size){
+      this.flight={...describe(h,service),by:from}
+      const away=this.remote.get(this.receiver)
+      if(away)this.flow=new Flight(h.path,away.delay.ms*ticksPerMs)
+    }
+    this.silent=0
+    if(service)this.keepRunning()
     r.fault=h.fault
     r.player.receiving=defend
     r.bot=h.player
@@ -76,29 +100,44 @@ export class Duel{
     r.shot=null
     r.findGuide()
   }
+  // Movement held through a serve or the end of a rally carries straight on.
+  keepRunning(){
+    for(const [i,held] of this.held.entries())
+      for(const key of moves)if(held.has(key))this.input[i].add(key)
+  }
   step(){
     if(this.over)return
     if(this.wait>0){
-      if(this.rally)for(const [i,g] of this.games.entries())g.afterPoint(this.input[i])
+      if(this.rally)for(const [i,g] of this.games.entries()){
+        const away=this.remote.get(i)
+        if(away)away.puppet.step()
+        else g.afterPoint(this.input[i])
+      }
       this.wait-=dt
       if(this.wait<=0)this.serve()
       return
     }
     const i=this.receiver,r=this.games[i],h=this.games[1-i]
+    this.skew.step()
     if(this.serving){
-      if(h.phase==='serve')h.chargeServe()
+      for(const a of this.remote.values())a.puppet.step()
+      if(!this.remote.has(1-i)&&h.phase==='serve')h.chargeServe()
       r.clock+=dt
       r.recoverEnergy()
       if(h.phase==='outgoing'){
         this.serving=false
-        this.pass(this.server,h.serviceShort)
+        this.pass(this.server,h.serviceShort,true)
         if(h.serviceShort)r.netOnly=true
       }
       return
     }
     h.clock+=dt
-    h.move(this.input[1-i])
-    h.player.approach=null
+    if(this.remote.has(1-i))this.remote.get(1-i).puppet.step()
+    else{
+      h.move(this.input[1-i])
+      h.player.approach=null
+    }
+    if(this.flow){this.fly(i,h,r);return}
     r.step(this.input[i])
     if(r.phase==='outgoing'){
       this.pass(i,r.player.stroke===3||r.player.stroke===2||r.player.stroke===1)
@@ -106,23 +145,62 @@ export class Duel{
     }
     h.tick=r.tick
     h.p=h.path[h.tick]
-    if(r.phase==='rest'){
-      this.server=r.fault||pointWinner(true,r.p)===0?i:1-i
-      this.over=scorePoint(this.score,this.server)
-      for(const [j,g] of this.games.entries()){
-        g.phase=this.over?'over':'rest'
-        g.feedback=(j===this.server?'Your point':'Friend’s point')+(r.fault?' · '+r.fault+' serve':r.p.net?' · Net':outside(r.p)?' · Out':'')
-        g.jumpRequested=false
-        this.input[j].clear()
-      }
-      this.wait=.98
+    if(r.phase==='rest')this.point(i,r)
+  }
+  point(i,r){
+    this.server=r.fault||pointWinner(true,r.p)===0?i:1-i
+    this.over=scorePoint(this.score,this.server)
+    for(const [j,g] of this.games.entries()){
+      g.phase=this.over?'over':'rest'
+      g.feedback=(j===this.server?'Your point':'Friend’s point')+(r.fault?' · '+r.fault+' serve':r.p.net?' · Net':outside(r.p)?' · Out':'')
+      g.jumpRequested=false
+      this.input[j].clear()
     }
+    if(!this.over)this.keepRunning()
+    this.wait=.98
+  }
+  // The receiver is on another device. Show the shuttle travelling there and
+  // wait for their stroke or miss. A silent player loses the point in the end.
+  fly(i,h,r){
+    this.remote.get(i).puppet.step()
+    r.clock+=dt
+    const {flow}=this
+    flow.step()
+    h.tick=r.tick=flow.tick
+    h.p=flow.p
+    r.p=mirror(h.p)
+    if(!flow.done)return
+    if(this.missed||(this.silent+=dt)>3){
+      r.p=r.path.at(-1)
+      this.point(i,r)
+    }
+  }
+  // A guest reports what happened on their own court.
+  answer(i,turn,s){
+    if(!this.remote.has(i)||turn!==this.turn||this.over||this.wait>0)return false
+    if(!s){
+      if(this.serving||i!==this.receiver)return false
+      this.missed=true
+      this.flow.hurry()
+      return true
+    }
+    if(s.service!==!!this.serving||i!==(this.serving?this.server:this.receiver))return false
+    const g=this.games[i],shown=this.skew.apply(this.games[1-i].p)
+    this.remote.get(i).load(s)
+    this.serving=false
+    this.pass(i,s.service?s.short:s.stroke!==0,s.service)
+    if(s.service&&s.short)this.games[1-i].netOnly=true
+    this.skew.set(shown,this.games[1-i].p)
+    const [kind,power]=strokeSound(s)
+    this.events[1-i].push([kind,power,true,s.stroke,-g.p.x,g.p.y,s.jumped])
+    return true
   }
   state(i){
     const g=this.games[i]
-    const athlete=a=>({...a,level:undefined,sway:a.sway&&{x:a.sway.x,z:a.sway.z,stride:a.sway.stride},feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
-    return {player:athlete(g.player),bot:athlete(this.games[1-i].player),clock:g.clock,
-      phase:g.phase,p:g.p,trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
+    const net=this.remote.has(i)
+    const athlete=a=>net?share(a):({...a,level:undefined,sway:a.sway&&{x:a.sway.x,z:a.sway.z,stride:a.sway.stride},feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
+    return {turn:this.turn,flight:net?this.flight:undefined,seat:i,who:{bot:1-i},player:athlete(g.player),bot:athlete(this.games[1-i].player),clock:g.clock,
+      phase:g.phase,p:this.skew.apply(g.p),trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
       stamina:g.stamina,beginner:g.beginner,landing:g.phase==='incoming'?g.path.at(-1):undefined,
       spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,serviceKey:g.serviceKey,charge:g.charge,fault:g.fault,energy:g.energy,
       shot:g.shot,aim:g.aim,guide:g.guide,locked:g.locked,moving:g.moving,putaway:g.putaway,

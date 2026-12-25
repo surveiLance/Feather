@@ -1,0 +1,407 @@
+// Online play without waiting for the network. Every player runs their own
+// athlete, serve and contact on their own device. Only finished strokes and
+// misses cross the network. The shuttle can only be hit by one side at a time,
+// so its flight away from you quietly stretches to hide the round trip.
+import {Practice,keys,aimKeys,replay} from './practice.js'
+import {dt} from './physics.js'
+import {advanceFeet} from './footwork.js'
+import {athlete} from './opponent.js'
+
+export const ticksPerMs=.102
+export const moves=['w','a','s','d','shift']
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
+const mix=(a,b,t)=>a+(b-a)*t
+const round=v=>Math.round(v*1000)/1000
+const controls=new Set([...aimKeys,...Object.keys(keys),'w','a','s','d',' ','shift'])
+export const mirror=p=>({...p,x:-p.x,z:-p.z,vx:-p.vx,vz:-p.vz})
+const finite=(v,limit=20)=>Number.isFinite(v)&&Math.abs(v)<=limit
+const triple=v=>Array.isArray(v)&&v.length===3&&v.every(n=>finite(n))?v.slice():null
+
+// ---- Bodies ----
+const numbers=['x','z','vx','vz','jump','vy','back','low','wind','turn','guard','brakeLoad','split']
+export function share(a){
+  const out={receiving:!!a.receiving,stroke:a.stroke,serviceSide:a.serviceSide||0}
+  for(const k of numbers)out[k]=round(a[k]||0)
+  if(a.approach)out.approach={point:a.approach.point,weight:a.approach.weight,window:a.approach.window}
+  return out
+}
+// Everything from another device is checked before it can move a body here.
+function readBody(raw){
+  if(!raw||!finite(raw.x,4)||!finite(raw.z,8))return null
+  const t={age:0,receiving:raw.receiving===true,stroke:[0,1,2,3].includes(raw.stroke)?raw.stroke:0,
+    serviceSide:[-1,1].includes(raw.serviceSide)?raw.serviceSide:0}
+  for(const k of numbers)t[k]=finite(raw[k],['split'].includes(k)?1e6:12)?raw[k]:0
+  const p=raw.approach?.point
+  if(p&&finite(p.x)&&finite(p.y)&&finite(p.z)&&finite(raw.approach.weight,1.01))
+    t.approach={point:{x:p.x,y:p.y,z:p.z},weight:raw.approach.weight,window:clamp(raw.approach.window||.2,.1,.4)}
+  return t
+}
+// A remote body keeps moving on its own between updates, and steers gently
+// towards where its owner says it is. Feet are always animated locally.
+export class Puppet{
+  constructor(a){this.a=a;this.target=null}
+  place(a){this.a=a;this.target=null}
+  aim(raw){
+    const t=readBody(raw)
+    if(!t)return
+    const {a}=this
+    if(t.split<.12&&a.split>t.split+.15)a.split=t.split
+    if(!this.target||Math.hypot(t.x-a.x,t.z-a.z)>1.9){
+      if(Math.hypot(t.x-a.x,t.z-a.z)>.8)Object.assign(a,{x:t.x,z:t.z,feet:undefined})
+    }
+    this.target=t
+  }
+  step(){
+    const {a,target:t}=this
+    if(t){
+      t.age+=dt
+      const lead=Math.min(t.age,.16)
+      const pull=(gap,v)=>clamp(v*(t.age<.4?1:0)+gap*10,-9,9)
+      a.vx+=(pull(t.x+t.vx*lead-a.x,t.vx)-a.vx)*.24
+      a.vz+=(pull(t.z+t.vz*lead-a.z,t.vz)-a.vz)*.24
+      const air=t.jump||t.vy>0?Math.max(0,t.jump+t.vy*Math.min(t.age,.4)-4.9*Math.min(t.age,.4)**2):0
+      a.jump+=(air-a.jump)*.4
+      if(a.jump<.004)a.jump=0
+      for(const k of ['wind','back','low','turn','guard','brakeLoad'])a[k]=(a[k]||0)+(t[k]-(a[k]||0))*.16
+      a.receiving=t.receiving
+      a.serviceSide=t.serviceSide
+    }else{
+      a.vx*=.8
+      a.vz*=.8
+    }
+    a.x=clamp(a.x+a.vx*dt,-3.2,3.2)
+    a.z=clamp(a.z+a.vz*dt,.45,6.95)
+    a.split+=dt
+    a.swing=Math.max(0,a.swing-dt)
+    if(!a.swing&&t){
+      a.stroke=t.stroke
+      const g=t.approach
+      a.approach=g&&t.age<.3?{...g,weight:Math.min(1,g.weight+t.age/g.window)}:null
+    }
+    advanceFeet(a,dt)
+  }
+  strike(s,p){
+    const {a}=this
+    // Meet the real shuttle even if the drawn body is a few centimetres off.
+    const reach=[p.x-a.x,p.y-a.jump,p.z-a.z]
+    const off=Math.hypot(reach[0]-s.hitOffset[0],reach[2]-s.hitOffset[2])
+    Object.assign(a,{stroke:s.stroke,duration:s.duration,swing:s.duration,strokeGuard:s.guard,strikeAxis:s.axis,
+      hitOffset:off<.35?reach:s.hitOffset,jumpedAtHit:s.jumped,serviceSide:0,approach:null})
+    if(this.target){this.target.approach=null;this.target.serviceSide=0}
+  }
+}
+
+// ---- Strokes ----
+// A flight is fully described by its launch, so both devices rebuild exactly
+// the same path from seven numbers.
+export function describe(g,service=false){
+  const a=g.player
+  g.path=replay(g.path.launch.map(round))
+  g.p=g.path[0]
+  return {launch:g.path.launch,service,short:!!g.serviceShort&&service,fault:service?g.fault:'',
+    stroke:a.stroke,duration:a.duration,hitOffset:a.hitOffset.map(round),axis:a.strikeAxis?.map(round),
+    guard:round(a.strokeGuard||0),jumped:!!a.jumpedAtHit&&!service,
+    label:g.stroke,shot:g.lastShot,speed:g.speed,feedback:g.feedback}
+}
+const text=v=>typeof v==='string'?v.slice(0,40):''
+export function readStroke(raw){
+  const {launch,stroke}=raw||{}
+  const offset=triple(raw?.hitOffset)
+  if(!Array.isArray(launch)||launch.length!==7||!launch.every(v=>finite(v,150)))return null
+  const [x,y,z,,,vz,rate]=launch
+  if(Math.abs(x)>4.5||y<.1||y>4||z<0||z>8.5||vz>=0||rate<.3||rate>4)return null
+  if(![0,1,2,3].includes(stroke)||!offset||!finite(raw.duration,1)||raw.duration<=0)return null
+  return {launch:launch.slice(),service:raw.service===true,short:raw.short===true,fault:text(raw.fault),
+    stroke,duration:raw.duration,hitOffset:offset,axis:triple(raw.axis),guard:finite(raw.guard,1)?raw.guard:0,
+    jumped:raw.jumped===true,label:text(raw.label),shot:text(raw.shot),
+    speed:finite(raw.speed,900)?raw.speed:'–',feedback:text(raw.feedback)}
+}
+export const strokeSound=s=>['hit',s.service?(s.short?.32:.62):Math.min(1,.16+(Number(s.speed)||0)/170)]
+
+// ---- Shuttle on its way to another device ----
+const meeting=path=>{
+  const i=path.findIndex(p=>p.z<-.7&&p.vy<0&&p.y<1.9)
+  return i<0?path.length-1:i
+}
+export class Flight{
+  // `wait` is how many ticks later the reply will reach this device.
+  constructor(path,wait=0){
+    this.path=path
+    this.end=path.length-1
+    this.at=0
+    this.time=0
+    const reach=meeting(path)
+    // Leaves the racket at full speed and eases off towards the far player.
+    this.ease=wait>0?2*wait/(reach+wait)**2:0
+    this.least=clamp(reach/(reach+wait)-.3,.25,1)
+  }
+  hurry(){this.rushed=true}
+  get done(){return this.at>=this.end}
+  step(){
+    this.time++
+    this.at=Math.min(this.end,this.at+(this.rushed?1.5:Math.max(this.least,1-this.ease*this.time)))
+  }
+  get tick(){return Math.floor(this.at)}
+  get p(){
+    const i=this.tick,a=this.path[i],b=this.path[i+1],t=this.at-i
+    if(!b||!t)return a
+    return {...a,x:mix(a.x,b.x,t),y:mix(a.y,b.y,t),z:mix(a.z,b.z,t)}
+  }
+}
+// A stroke that arrives late starts where the shuttle was drawn and slides
+// onto its true path within a few frames.
+export class Skew{
+  constructor(){this.x=this.y=this.z=0}
+  set(from,to){
+    const d=[from.x-to.x,from.y-to.y,from.z-to.z]
+    const ok=Math.hypot(...d)<2.4
+    ;[this.x,this.y,this.z]=ok?d:[0,0,0]
+  }
+  step(){for(const k of ['x','y','z'])this[k]*=.9}
+  apply(p){return {...p,x:p.x+this.x,y:Math.max(0,p.y+this.y),z:p.z+this.z}}
+}
+
+// Round trips vary. Plan for a slow one so replies rarely arrive late.
+export class Delay{
+  constructor(){this.list=[]}
+  add(ms){
+    if(!Number.isFinite(ms)||ms<0||ms>3000)return
+    this.list.push(ms)
+    if(this.list.length>24)this.list.shift()
+  }
+  get ms(){
+    if(!this.list.length)return 120
+    const s=[...this.list].sort((a,b)=>a-b)
+    return Math.min(450,s[Math.floor((s.length-1)*.75)]+12)
+  }
+}
+
+// ---- The guest's own court ----
+export class GuestMatch{
+  constructor(){
+    this.held=new Set()
+    this.turn=-1
+    this.act=null
+    this.events=[]
+    this.others={}
+    this.skew=new Skew()
+    this.delay=new Delay()
+    this.frozen=false
+    this.g=new Practice(false,(kind,power,far,shot,x,y,jump)=>this.events.push([kind,power,false,shot,x,y,jump]))
+    this.g.duel=true
+  }
+  freeze(on){
+    if(on&&!this.frozen){
+      this.held.clear()
+      // A half-charged serve waits for the match to come back.
+      if(this.g.phase==='serve'){this.g.serviceKey=null;this.g.charge=0}
+    }
+    this.frozen=on
+  }
+  receive(s){
+    const {g}=this
+    const first=!this.state
+    this.state=s
+    if(first){
+      g.stamina=s.stamina
+      g.beginner=s.beginner
+      g.doubles=!!s.doubles
+      g.energy=s.energy
+      g.player=athlete(s.player.x,s.player.z)
+    }
+    for(const [k,raw] of [['bot',s.bot],['partner',s.partner?.player],['rival',s.rival?.player]]){
+      if(!raw)continue
+      if(!this.others[k])this.others[k]=new Puppet(athlete(raw.x,raw.z))
+      this.others[k].aim(raw)
+    }
+    if(Array.isArray(s.events))this.events.push(...s.events)
+    if(s.turn!==this.turn)this.adopt(s)
+    this.ending=s.phase==='rest'||s.phase==='over'?s.phase:null
+  }
+  adopt(s){
+    const {g}=this,f=s.flight&&readStroke(s.flight)
+    // The host confirmed a stroke that is already playing here.
+    const mine=this.act?.kind==='hit'&&this.act.turn===s.turn-1&&s.flight?.by===s.seat
+    this.turn=s.turn
+    this.act=null
+    if(mine)return
+    this.missed=false
+    g.fault=''
+    if(s.phase==='serve'||s.phase==='receive'||s.phase==='ready'){
+      this.flight=null
+      this.skew.x=this.skew.y=this.skew.z=0
+      if(s.phase==='serve'){
+        g.server=0
+        g.score=s.score
+        g.serve()
+      }else{
+        g.player=athlete(s.player.x,s.player.z)
+        g.shot=g.serviceKey=null
+        g.jumpRequested=g.netOnly=false
+        g.stroke=''
+        g.speed='–'
+        g.feedback=s.feedback
+        g.path=[s.p]
+        g.p=s.p
+        g.tick=0
+        g.phase=s.phase
+      }
+      for(const [k,o] of Object.entries(this.others)){
+        const raw=k==='bot'?s.bot:s[k]?.player
+        if(raw){o.place(athlete(raw.x,raw.z));o.aim(raw)}
+      }
+      return
+    }
+    if(!f){g.phase=s.phase;return}
+    const by=s.flight.by,ours=by%2===s.seat%2
+    const path=replay(f.launch)
+    const shown=this.flight||g.phase==='incoming'?this.skew.apply(this.flight?.p||g.p):null
+    g.path=ours?path:path.map(mirror)
+    g.p=g.path[0]
+    g.tick=0
+    if(shown)this.skew.set(shown,g.p)
+    const who=Object.keys(s.who||{}).find(k=>s.who[k]===by)
+    this.others[who]?.strike(f,path[0])
+    g.shot=null
+    g.jumpRequested=false
+    g.player.approach=null
+    g.player.serviceSide=0
+    g.fault=f.fault
+    g.stroke=f.label
+    g.lastShot=f.shot
+    g.speed=f.speed
+    g.feedback=s.feedback
+    g.netOnly=false
+    if(ours)g.phase='outgoing'
+    else{
+      const defend=f.service?f.short:f.stroke!==0
+      g.phase=s.phase==='cover'?'cover':'incoming'
+      g.bot=this.others[who]?.a||g.bot
+      g.player.split=0
+      g.player.recovery=null
+      g.player.receiving=defend
+      g.findGuide()
+      if(f.service&&defend)g.netOnly=true
+    }
+    this.flight=g.phase==='incoming'?null:new Flight(g.path,ours?this.wait(s):0)
+  }
+  wait(s=this.state){return (this.delay.ms+(s.lag||0))*ticksPerMs}
+  press(key,down){
+    if(!controls.has(key)||this.frozen)return
+    const {g,held}=this
+    if(!down){
+      if(!held.delete(key))return
+      const serving=g.phase==='serve'
+      g.release(key)
+      if(serving&&g.phase==='outgoing')this.answer(true)
+      return
+    }
+    if(held.has(key))return
+    held.add(key)
+    if(['incoming','outgoing','serve'].includes(g.phase)&&!g.fault&&!this.missed)g.press(key)
+  }
+  answer(service=false){
+    const {g}=this
+    this.act={turn:this.turn,kind:'hit',...describe(g,service)}
+    this.flight=new Flight(g.path,this.wait())
+    this.urgent=true
+  }
+  step(){
+    const {g,held}=this
+    if(this.frozen||!this.state)return
+    this.skew.step()
+    for(const o of Object.values(this.others))o.step()
+    const {phase}=g
+    if(phase==='rest'||phase==='over'){
+      if(phase==='rest')g.afterPoint(held)
+      return
+    }
+    if(phase==='serve'){
+      g.chargeServe()
+      if(g.phase==='outgoing')this.answer(true)
+      return
+    }
+    if(phase==='receive'||phase==='ready'){
+      g.clock+=dt
+      g.recoverEnergy()
+      g.player.split+=dt
+      return
+    }
+    if(phase==='incoming'&&!this.missed){
+      g.step(held)
+      if(g.phase==='outgoing')this.answer()
+      else if(g.phase==='rest'){
+        // The host has the final word on the point. Keep the shuttle down.
+        g.phase='incoming'
+        g.p=g.path.at(-1)
+        this.missed=true
+        this.act={turn:this.turn,kind:'miss'}
+        this.urgent=true
+      }
+    }else{
+      g.clock+=dt
+      g.move(held)
+      g.player.approach=null
+      if(this.flight){
+        if(this.ending)this.flight.hurry()
+        this.flight.step()
+        g.tick=this.flight.tick
+        g.p=this.flight.p
+      }
+    }
+    // Let the shuttle land before the score changes.
+    if(this.ending&&!(this.act?.kind==='hit')&&(this.missed||this.flight?.done||!this.flight&&g.phase!=='incoming')){
+      g.phase=this.ending
+      g.feedback=this.state.feedback
+      g.shot=null
+      g.jumpRequested=false
+      g.player.approach=null
+    }
+  }
+  packet(){
+    const {g}=this
+    return {turn:this.turn,act:this.act,me:share(g.player),shot:g.shot,energy:Math.round(g.energy)}
+  }
+  view(){
+    const {g,state:s,others:o}=this
+    if(!s)return null
+    const settled=g.phase==='rest'||g.phase==='over'||g.phase==='serve'||g.phase==='receive'||g.phase==='ready'
+    const score=settled?s.score:this.shownScore||s.score
+    const server=settled?s.server:this.shownServer??s.server
+    if(settled){this.shownScore=s.score;this.shownServer=s.server}
+    const covering=g.phase==='outgoing'
+    return {...s,score,server,player:g.player,bot:o.bot.a,clock:g.clock,phase:g.phase,p:this.skew.apply(g.p),
+      partner:s.partner?{...s.partner,player:o.partner.a}:s.partner,rival:s.rival?{...s.rival,player:o.rival.a}:s.rival,
+      trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
+      landing:g.phase==='incoming'||g.phase==='cover'?g.path.at(-1):undefined,
+      claim:!covering&&s.claim,partnerClaim:!covering&&s.partnerClaim,
+      spot:g.spot,guide:g.guide,smashIncoming:g.smashIncoming,netOnly:g.netOnly,serviceKey:g.serviceKey,charge:g.charge,
+      fault:g.fault,energy:g.energy,shot:g.shot,aim:g.aim||{x:0,z:0},locked:g.locked,moving:g.moving,putaway:g.putaway,
+      stroke:g.stroke,lastShot:g.lastShot,feedback:g.feedback,speed:g.speed,events:this.events.splice(0)}
+  }
+}
+
+// ---- The host's side of a remote player ----
+export class Remote{
+  constructor(g){
+    this.g=g
+    this.puppet=new Puppet(g.player)
+    this.delay=new Delay()
+  }
+  place(){this.puppet.place(this.g.player)}
+  load(s){
+    const {g}=this
+    g.path=replay(s.launch)
+    g.p=g.path[0]
+    g.tick=0
+    g.fault=s.fault
+    g.serviceShort=s.short
+    g.stroke=s.label
+    g.lastShot=s.shot
+    g.speed=s.speed
+    g.feedback=s.feedback
+    g.phase='outgoing'
+    g.shot=g.serviceKey=null
+    this.puppet.strike(s,g.p)
+  }
+}

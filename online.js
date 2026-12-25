@@ -2,6 +2,7 @@
 import {RealtimeClient} from '@supabase/realtime-js'
 import {project,publishable} from './public/online-config.js'
 import {MatchRoom} from './match-room.js'
+import {GuestMatch,ticksPerMs} from './public/netplay.js'
 
 const id=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('').toUpperCase()
 const valid=value=>typeof value==='string'&&/^[A-F0-9]{32}$/.test(value)
@@ -57,7 +58,8 @@ function advertise(client,report){
   }
 }
 
-const beat=2000,quiet=5000,grace=60000,frameGap=62.5
+// Strokes are sent the moment they happen. Bodies only need a steady refresh.
+const beat=2000,quiet=5000,grace=60000,frameGap=90
 // A reload keeps the same seat. Closing the room forgets it.
 function seatToken(code){
   const key='feather.seat.'+code
@@ -74,10 +76,11 @@ export function remoteRoom(options,receive){
   const host=options.type==='host',code=host?id():options.code
   if(!valid(code))throw Error('Invalid invite')
   const self=host?id():seatToken(code)
-  const court=host?new MatchRoom(options):null
+  const court=host?new MatchRoom({...options,net:true}):null
   const peers=new Map()
   let ad,owner,me,playing=false,connected=false,everConnected=false,closed=false
   let lastSeen=performance.now(),lastBeat=lastSeen,down=0,lastFrame=0,timer,notice='',held=false,resumeAt=0
+  let guest=null,heard=null,lastTurn=0,pending=0,lastStep=0
   // Registered before the client, whose own pagehide handler closes the socket.
   addEventListener('pagehide',hide)
   document.addEventListener('visibilitychange',ping)
@@ -101,6 +104,7 @@ export function remoteRoom(options,receive){
   function say(text){
     if(text===notice)return
     notice=text
+    guest?.freeze(!!text)
     receive({type:'net',text})
   }
   function drop(token){
@@ -146,11 +150,30 @@ export function remoteRoom(options,receive){
     lastFrame=now-lastFrame>frameGap*2?now:lastFrame+frameGap
     // Batch all guest views into one broadcast, independent of player count.
     const views={}
-    for(const p of peers.values())views[p.id]=court.frame(p.id).state
+    lastTurn=court.match.turn
+    // Return each guest's clock so they can measure the round trip.
+    for(const p of peers.values())views[p.id]={...court.frame(p.id).state,echo:p.heard&&[p.heard.t,now-p.heard.at]}
     tell('frame',{t:Math.round(now),views:JSON.parse(JSON.stringify(views,compact))})
   }
+  function guestTick(){
+    const now=performance.now()
+    if(!guest){lastStep=now;return}
+    pending+=Math.min(100,now-lastStep)*ticksPerMs
+    lastStep=now
+    while(pending>=1){guest.step();pending--}
+    if(connected&&owner&&guest.state&&(guest.urgent||now-lastFrame>=frameGap)&&!notice){
+      guest.urgent=false
+      lastFrame=now
+      const m={t:Math.round(now),echo:heard&&[heard.t,now-heard.at],...guest.packet()}
+      tell('play',JSON.parse(JSON.stringify(m,compact)))
+    }
+    const state=guest.view()
+    if(state)receive({type:'frame',state})
+  }
   function tick(){
-    if(closed||!live())return
+    if(closed)return
+    if(!host){guestTick();return}
+    if(!live())return
     const now=performance.now(),why=trouble(now)
     if(why){
       if(!held){court.hold();if(connected)sendFrames(now)}
@@ -163,12 +186,12 @@ export function remoteRoom(options,receive){
     }
     if(held){court.last=now;return}
     court.step(now)
-    if(peers.size&&(now-lastFrame>=frameGap||court.match.over))sendFrames(now)
+    if(peers.size&&(now-lastFrame>=frameGap||court.match.over||court.match.turn!==lastTurn))sendFrames(now)
     receive(court.frame(0))
   }
   function handle(i,m){
     if(m.type==='setup'&&court.configure(i,m))status()
-    if(m.type==='key'&&!held)court.press(i,m.key,m.down,m.charge)
+    if(m.type==='key'&&i===0&&!held)court.press(i,m.key,m.down)
     if(m.type!=='ready'||live())return
     if(court.ready(i)){
       ad?.close()
@@ -177,7 +200,7 @@ export function remoteRoom(options,receive){
       for(const [token,p] of peers)tell('begin',{message:court.begin(p.id)},token)
       receive(court.begin(0))
       clearInterval(timer)
-      timer=setInterval(tick,16)
+      timer=setInterval(tick,40)
       tick()
     }else if(!court.match)status()
     else if(i===0)receive({type:'rematch'})
@@ -186,6 +209,7 @@ export function remoteRoom(options,receive){
   function send(m){
     if(closed)return
     if(host)handle(0,m)
+    else if(m.type==='key')guest?.press(m.key,m.down)
     else if(owner)tell('command',{command:m})
   }
   function arrive(m){
@@ -219,6 +243,12 @@ export function remoteRoom(options,receive){
         p.away=m.away===true
       }
       if(m.type==='leave'){drop(m.from);return}
+      if(m.type==='play'&&court.match){
+        p.heard={t:m.t,at:p.seen}
+        const remote=court.match.remote.get(court.slot(p.id))
+        if(remote&&Array.isArray(m.echo))remote.delay.add(p.seen-m.echo[0]-m.echo[1])
+        if(!held&&court.play(p.id,m)&&live())sendFrames(p.seen)
+      }
       if(m.type==='command'&&m.command)handle(p.id,m.command)
       return
     }
@@ -230,11 +260,25 @@ export function remoteRoom(options,receive){
     if(m.type==='gone'){join();return}
     if(m.type==='ping')say(typeof m.net==='string'?m.net.slice(0,80):'')
     if(m.type==='status'&&m.lobby){me=m.lobby.me;notice='';receive(m.lobby)}
-    if(m.type==='begin'){playing=true;receive(m.message)}
+    if(m.type==='begin'){
+      playing=true
+      guest=new GuestMatch()
+      pending=0
+      lastStep=performance.now()
+      clearInterval(timer)
+      timer=setInterval(tick,40)
+      receive(m.message)
+    }
     if(m.type==='rematch')receive({type:'rematch'})
     if(m.type==='frame'){
       const state=m.views?.[me]
-      if(playing&&state?.player&&state.bot&&Array.isArray(state.trail))receive({type:'frame',state:{...state,t:m.t}})
+      if(playing&&state?.player&&state.bot&&Array.isArray(state.trail)&&guest){
+        // Broadcasts can arrive out of order. An older picture is no use.
+        if(heard&&m.t<=heard.t)return
+        heard={t:m.t,at:lastSeen}
+        if(Array.isArray(state.echo))guest.delay.add(lastSeen-state.echo[0]-state.echo[1])
+        guest.receive(state)
+      }
     }
   }).subscribe(state=>{
     if(closed)return
@@ -273,5 +317,6 @@ export function remoteRoom(options,receive){
     else ping()
     if(silent>quiet)say(owner?'Waiting for the host to reconnect…':'Waiting for the host to open Feather…')
   },beat)
-  return {send,close}
+  // The screen drives the match for smooth motion. The timer is a fallback.
+  return {send,close,tick}
 }

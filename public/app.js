@@ -1,4 +1,3 @@
-import {smoothCourt} from './smoothing.js'
 import {courtLayout,applyTouch,touchControls,touchEnabled,touchHint} from './touch.js'
 import {tutorial} from './tutorial.js'
 import {zones} from './service.js'
@@ -219,20 +218,16 @@ function onlineControls(on){
   $('friends').textContent=on?'Leave room':'Friends'
   $('speed').textContent=on?'0.85×':speeds[speed]+'×'
 }
-let smooth
 const room=friends({
   begin(){
     home.close()
-    smooth=smoothCourt()
     if(!solo)solo=game
     if(paused)pause()
     onlineControls(true)
   },
   frame(state){
     game=state
-    // Guests hear a hit when the buffered picture reaches it.
-    const wait=state.guest?smooth.push(state):0
-    if(state.events.length)setTimeout(()=>{for(const args of state.events)sound(...args)},wait)
+    for(const args of state.events)sound(...args)
     hud()
     if(state.countdown)$('hint').textContent='Starting in '+state.countdown
   },
@@ -571,7 +566,8 @@ function hud(){
 function frame(ms){
   murmurs(!document.hidden&&!home.open&&!settings.open&&!lobby.open&&!coach.active&&(room.active||!paused&&game.phase!=='ready'))
   if(room.active){
-    if(game.online)draw(ctx,game.guest&&smooth.sample(ms)||game)
+    room.tick()
+    if(game.online)draw(ctx,game)
   }else if(coach.active){
     if(!document.hidden){
       accumulator+=Math.min(.08,(ms-last)/1000)*(game.phase==='serve'||game.phase==='ready'?.85:game.phase==='incoming'?.66:1.15)

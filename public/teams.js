@@ -2,12 +2,13 @@ import {Practice,keys,aimKeys} from './practice.js'
 import {dt,outside} from './physics.js'
 import {athlete} from './opponent.js'
 import {scorePoint} from './modes.js'
+import {Remote,Flight,Skew,share,describe,strokeSound,ticksPerMs,moves} from './netplay.js'
 
 const mirror=p=>({...p,x:-p.x,z:-p.z,vx:-p.vx,vz:-p.vz})
 const controls=new Set([...Object.keys(keys),...aimKeys,'w','a','s','d',' ','shift'])
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-const snapshot=a=>({...a,level:undefined,sway:a.sway&&{x:a.sway.x,z:a.sway.z,stride:a.sway.stride},feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
+const full=a=>({...a,level:undefined,sway:a.sway&&{x:a.sway.x,z:a.sway.z,stride:a.sway.stride},feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
 export const difficulties={
   Easy:{delay:.29,speed:3.8,attack:0,spread:.6},
   Normal:{delay:.18,speed:4.9,attack:.32,spread:.82},
@@ -17,7 +18,7 @@ export const difficulties={
 // Seats 0 and 2 play together, as do 1 and 3. Each seat simulates movement
 // in near-court coordinates. Both receivers see the same immutable flight.
 export class TeamMatch{
-  constructor(seats,stamina=true,beginner=false){
+  constructor(seats,stamina=true,beginner=false,away=[]){
     this.seats=seats
     this.ids=[0,1,2,3].filter(i=>seats[i])
     this.teams=[0,1].map(t=>this.ids.filter(i=>i%2===t))
@@ -47,9 +48,18 @@ export class TeamMatch{
       g.player=athlete(i<2?.85:-.85,i<2?3:4.7)
       return g
     })
+    // Seats played on another device. Their owner decides their own contact.
+    this.remote=new Map(away.map(i=>[i,new Remote(this.games[i])]))
+    this.held=seats.map(()=>new Set())
+    this.skew=new Skew()
+    this.turn=0
+    this.missed=new Set()
   }
   press(i,key,down){
-    if(!controls.has(key)||this.over||(!this.rally&&this.wait>0)||!this.games[i])return
+    if(!controls.has(key))return
+    if(down)this.held[i].add(key)
+    else this.held[i].delete(key)
+    if(this.over||(!this.rally&&this.wait>0)||!this.games[i])return
     const g=this.games[i],held=this.input[i]
     if(!down){
       if(held.delete(key))g.release(key)
@@ -58,22 +68,31 @@ export class TeamMatch{
     if(held.has(key)||this.serving&&this.server!==i)return
     held.add(key)
     if(this.wait||g.fault||g.phase==='cover')return
-    if(g.phase==='incoming'&&key in keys&&(!g.netOnly||key==='j'||key==='i')){
-      const mate=this.games[i^2]
-      if(mate?.cpu){
-        this.claim=i
-        mate.shot=null
-        mate.player.approach=null
-        this.input[i^2].clear()
-      }
-    }
+    if(g.phase==='incoming'&&key in keys&&(!g.netOnly||key==='j'||key==='i'))this.take(i)
     g.press(key)
+  }
+  // A bot partner leaves the shuttle to a player who goes for it.
+  take(i){
+    const mate=this.games[i^2]
+    if(!mate?.cpu||this.claim===i)return
+    this.claim=i
+    mate.shot=null
+    mate.player.approach=null
+    this.input[i^2].clear()
+  }
+  keepRunning(){
+    for(const [i,held] of this.held.entries())
+      for(const key of moves)if(held.has(key))this.input[i].add(key)
   }
   serve(){
     this.wait=0
     this.rally++
     this.serving=true
     this.shots=0
+    this.turn++
+    this.flight=this.flow=null
+    this.landed=false
+    this.missed.clear()
     const t=this.server%2,parity=this.score[t]%2
     const others=this.teams[1-t]
     this.receiver=others[parity%others.length]
@@ -101,12 +120,18 @@ export class TeamMatch{
       g.path=[g.p]
       g.tick=0
     }
+    for(const r of this.remote.values())r.place()
   }
   pass(from,service=false){
     const h=this.games[from],t=from%2
     this.hitter=from
     this.serving=false
     this.shots++
+    this.turn++
+    this.landed=false
+    this.silent=0
+    this.missed.clear()
+    if(this.remote.size)this.flight={...describe(h,service),by:from}
     const path=h.path.map(mirror)
     const defend=service?h.serviceShort:h.player.stroke!==0
     this.incoming=this.teams[1-t]
@@ -143,6 +168,9 @@ export class TeamMatch{
     this.front=h.player.z<3.2?from:from^2
     this.elapsed=0
     this.planBot()
+    const away=this.remote.get(this.claim)
+    this.flow=away?new Flight(h.path,away.delay.ms*ticksPerMs):null
+    if(service)this.keepRunning()
   }
   planBot(){
     const g=this.games[this.claim]
@@ -210,12 +238,17 @@ export class TeamMatch{
       g.player.approach=null
       this.input[i].clear()
     }
+    if(!this.over)this.keepRunning()
     this.wait=.98
   }
   step(){
     if(this.over)return
     if(this.wait>0){
-      if(this.rally)for(const i of this.ids)this.games[i].afterPoint(this.input[i])
+      if(this.rally)for(const i of this.ids){
+        const away=this.remote.get(i)
+        if(away)away.puppet.step()
+        else this.games[i].afterPoint(this.input[i])
+      }
       this.wait-=dt
       if(this.wait<=0)this.serve()
       return
@@ -228,54 +261,112 @@ export class TeamMatch{
         h.charge=h.serviceKey==='i'?.68:.43
         h.launchServe()
       }
-      if(h.phase==='serve')h.chargeServe()
+      if(h.phase==='serve'&&!this.remote.has(this.server))h.chargeServe()
+      for(const r of this.remote.values())r.puppet.step()
       for(const i of this.ids)if(i!==this.server){
         const g=this.games[i]
         g.clock+=dt
         g.recoverEnergy()
-        g.player.split+=dt
+        if(!this.remote.has(i))g.player.split+=dt
       }
       if(h.phase==='outgoing')this.pass(this.server,true)
       return
     }
     this.elapsed+=dt
+    this.skew.step()
     this.moveBots()
-    for(const i of this.ids)if(!this.eligible.includes(i)){
+    for(const r of this.remote.values()){
+      r.puppet.step()
+      r.g.clock+=dt
+    }
+    // A teammate here can still step in front of a remote player.
+    if(this.flow&&(!this.remote.has(this.claim)||this.eligible.some(i=>!this.remote.has(i)&&this.games[i].shot!==null)))this.flow=null
+    const near=this.flow||this.landed?[]:this.eligible.filter(i=>!this.remote.has(i))
+    for(const i of this.ids)if(!near.includes(i)&&!this.remote.has(i)){
       const g=this.games[i]
       g.clock+=dt
       g.move(this.input[i])
     }
+    if(!near.length){
+      this.travel()
+      return
+    }
     // Only the first legal contact may turn the flight around.
-    for(const i of this.eligible){
+    for(const i of near){
       const g=this.games[i]
       g.step(this.input[i])
       if(g.phase==='outgoing'){this.pass(i);return}
     }
-    const r=this.games[this.eligible[0]]
+    const r=this.games[near[0]]
     for(const i of this.ids){
       const g=this.games[i]
       g.tick=r.tick
       g.p=g.path[g.tick]
     }
     if(r.phase==='rest'){
-      const out=outside(r.p,this.doubles)
-      const lost=r.fault||r.p.net||out
-      this.point(lost?1-this.hitter%2:this.hitter%2,r.fault?' · '+r.fault+' serve':r.p.net?' · Net':out?' · Out':'')
+      this.landed=true
+      this.travel()
     }
+  }
+  // The shuttle is on its way to another device, or has landed here while a
+  // remote teammate may still have reached it. Wait for their stroke or miss.
+  travel(){
+    if(this.flow){
+      this.flow.step()
+      for(const i of this.ids){
+        const g=this.games[i],p=this.flow.p
+        g.tick=this.flow.tick
+        g.p=i%2===this.hitter%2?p:mirror(p)
+      }
+      if(this.flow.done)this.landed=true
+    }
+    if(!this.landed)return
+    const waiting=this.eligible.some(i=>this.remote.has(i)&&!this.missed.has(i))
+    if(waiting&&(this.silent+=dt)<3)return
+    const r=this.games[this.eligible[0]],p=r.path.at(-1)
+    const out=outside(p,this.doubles)
+    const lost=r.fault||p.net||out
+    this.point(lost?1-this.hitter%2:this.hitter%2,r.fault?' · '+r.fault+' serve':p.net?' · Net':out?' · Out':'')
+  }
+  // A guest reports what happened on their own court.
+  answer(i,turn,s){
+    if(!this.remote.has(i)||turn!==this.turn||this.over||this.wait>0)return false
+    if(!s){
+      if(this.serving||!this.eligible.includes(i))return false
+      this.missed.add(i)
+      if(this.eligible.every(j=>this.missed.has(j)||!this.remote.has(j)))this.flow?.hurry()
+      return true
+    }
+    if(s.service!==!!this.serving||(this.serving?i!==this.server:!this.eligible.includes(i)))return false
+    const g=this.games[i],shown=this.skew.apply(this.games[0].p)
+    this.remote.get(i).load(s)
+    this.pass(i,s.service)
+    this.skew.set(shown,this.games[0].p)
+    const [kind,power]=strokeSound(s)
+    for(const j of this.ids)if(j!==i&&!this.seats[j].bot){
+      const away=i%2!==j%2
+      this.events[j].push([kind,power,away,s.stroke,away?-g.p.x:g.p.x,g.p.y,s.jumped])
+    }
+    return true
   }
   state(i){
     const g=this.games[i],side=i%2
     const other=this.teams[1-side]
+    const net=this.remote.has(i)
+    const snapshot=net?share:full
+    const responder=this.remote.get(this.claim)
     const extra=j=>({bot:!!this.seats[j].bot,player:snapshot(this.games[j].player),skin:this.seats[j].skin})
     const server=this.server
     const covering=this.seats[i^2]&&['incoming','outgoing','cover'].includes(g.phase)&&
       (g.phase==='outgoing'||this.claim!==i)&&g.shot===null
-    return {player:snapshot(g.player),bot:snapshot(this.games[other[0]].player),clock:g.clock,
+    return {turn:this.turn,flight:net?this.flight:undefined,seat:i,who:{bot:other[0],partner:i^2,rival:other[1]},
+      lag:responder&&this.claim!==i?Math.round(responder.delay.ms):0,
+      player:snapshot(g.player),bot:snapshot(this.games[other[0]].player),clock:g.clock,
       partner:this.seats[i^2]?extra(i^2):null,rival:other.length>1?extra(other[1]):null,
       friendSkin:this.seats[other[0]].skin,teamGame:true,doubles:this.doubles,
       servingName:server===i?'You':server===(i^2)?'Partner':'Opponent',
       claim:this.claim===i,partnerClaim:this.claim===(i^2),base:covering?this.cover(i):null,
-      phase:g.phase,p:g.p,trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
+      phase:g.phase,p:i?g.p:this.skew.apply(g.p),trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
       stamina:g.stamina,beginner:g.beginner,landing:g.phase==='incoming'||g.phase==='cover'?g.path.at(-1):undefined,
       spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,serviceKey:g.serviceKey,charge:g.charge,fault:g.fault,energy:g.energy,
       shot:g.shot,aim:g.aim,guide:g.guide,locked:g.locked,moving:g.moving,putaway:g.putaway,

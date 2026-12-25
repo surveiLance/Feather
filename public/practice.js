@@ -50,7 +50,7 @@ function paced(path,rate){
   const end=path.length-1
   const ticks=Math.round(end/rate)
   const step=end/ticks
-  return Array.from({length:ticks+1},(_,i)=>{
+  const out=Array.from({length:ticks+1},(_,i)=>{
     const t=Math.min(end,i*step)
     const j=Math.floor(t)
     const a=path[j], b=path[Math.min(j+1,end)]
@@ -60,7 +60,12 @@ function paced(path,rate){
     if(i===ticks)return {...path[end],vx:p.vx,vy:p.vy,vz:p.vz}
     return p
   })
+  // These seven numbers rebuild the whole flight on another device.
+  const {x,y,z,vx,vy,vz}=path[0]
+  out.launch=[x,y,z,vx,vy,vz,rate]
+  return out
 }
+export function replay([x,y,z,vx,vy,vz,rate]){return paced(trajectory({x,y,z},{vx,vy,vz}),rate)}
 // Solve the outgoing angle against the tape, including crosscourt shots.
 // Poor contact floats farther into court, without turning a block into a lob.
 function touchShot(start,target,loss){
