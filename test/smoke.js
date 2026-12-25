@@ -54,6 +54,8 @@ try{
  await page.keyboard.press('m')
  const mutedCount=await page.evaluate(()=>window.cues.length)
  assert.match(await page.locator('#sound').getAttribute('title'),/Enable/)
+ // Bots choose when to smash. This part needs one, so settle the choice.
+ await page.evaluate(()=>{Math.random=()=>.1})
  await page.keyboard.press('r')
  await page.keyboard.press('i')
  await page.waitForFunction(()=>document.querySelector('#counter').innerText.includes('1'))

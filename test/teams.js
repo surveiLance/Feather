@@ -67,7 +67,8 @@ try{
   }
   await host.screenshot({path:'/private/tmp/feather-doubles.jpg'})
   await host.keyboard.press('j')
-  await host.waitForFunction(()=>document.querySelector('#counter').textContent.includes('1'))
+  // The others may keep a long rally going first.
+  await host.waitForFunction(()=>document.querySelector('#counter').textContent.includes('1'),null,{timeout:60000})
   console.log('Scored',await host.innerText('#counter'))
   for(const p of guests)await p.waitForFunction(()=>document.querySelector('#counter').textContent.includes('1'))
   if(!process.env.FOUR)assert.equal(await friend.innerText('#counter'),await host.innerText('#counter'))

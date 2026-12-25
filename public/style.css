@@ -584,7 +584,7 @@ body:has(#welcome[open])>:is(header,footer,#stats,#stick,#overlay,#rotateTip){op
 .touch #score div{padding:1px 8px 1px 6px;gap:7px;border-top:0;border-left-width:3px}
 .touch #score span{font-size:11px}.touch #score b{font-size:20px}
 .touch #score .serving span:after{display:none}
-.touch #call{top:calc(43px + env(safe-area-inset-top));padding:4px 12px;display:flex;align-items:center;gap:10px}
+.touch #call{top:calc(50px + env(safe-area-inset-top));padding:4px 12px;display:flex;align-items:center;gap:10px}
 .touch #call[hidden]{display:none}
 .touch #call b{font-size:18px}.touch #call span{font-size:12px}
 .touch #shots button>span{justify-items:center}
@@ -817,7 +817,8 @@ body:has(#welcome[open])>#drillPanel{display:none}
 #poll{position:absolute;z-index:5;right:max(20px,env(safe-area-inset-right));top:24%;display:flex;flex-wrap:wrap;gap:7px;width:190px;padding:11px 12px 14px;border-radius:12px;overflow:hidden;background:#061927e6;border:1px solid #a4cfef40}
 #poll[hidden]{display:none}
 #poll.asked{border-color:#ccfa54b0}
-#poll span{width:100%;font-size:14px}
+#poll>span{width:100%;font-size:14px}
+#poll .play{font-size:.75em;margin-right:4px}
 #poll button{flex:1;height:40px;padding:0 8px;font-size:15px;white-space:nowrap}
 #poll button[hidden]{display:none}
 #poll button[value=yes]{background:#23443a;color:var(--lime)}
@@ -827,6 +828,14 @@ body:has(#welcome[open])>#drillPanel{display:none}
 #poll s{display:block;height:100%;background:var(--lime)}
 .touch :is(#poll,#replay) kbd{display:none}
 .touch #poll{top:calc(56px + env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));width:158px;padding:7px 9px 10px;gap:5px}
-.touch #poll span{font-size:12px}
+.touch #poll>span{font-size:12px}
 .touch #poll button{height:44px}
 body:has(#welcome[open])>#poll,.finished>#poll{display:none}
+/* Upright phones: reactions sit above the controls, the replay offer below the score. */
+@media(orientation:portrait){
+  .touch:not(.sideways) #cheers{z-index:3;bottom:calc(max(var(--stick),var(--cluster)) + var(--base) + 42px)}
+  .touch:not(.sideways) #call{left:auto;right:6px;transform:none;max-width:calc(100vw - 136px);padding:4px 9px;gap:7px}
+  .touch:not(.sideways) #call span{font-size:11px;line-height:1.15}
+  .touch:not(.sideways) #poll{top:calc(98px + env(safe-area-inset-top));width:146px}
+  .touch:not(.sideways):has(#poll:not([hidden])) #rotateTip{visibility:hidden}
+}
