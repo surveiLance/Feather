@@ -569,3 +569,15 @@ body:not(.touch) #hint:not(:empty){background:#061927c9;border-radius:9px;paddin
 @media(max-width:900px),(max-height:820px){
   #welcome:has(#resumeSolo:not([hidden])) :is(.controlTitle,#welcomeHelp){display:none}
 }
+/* Tutorial hold bar. Fills up to the moment of contact. */
+#holdBar{margin:0 0 13px}
+#holdBar b{display:block;font-size:14px;margin-bottom:5px;color:#f4f9fc}
+#holdBar span{display:block;height:12px;border-radius:7px;background:#203a51;overflow:hidden}
+#holdBar i{display:block;height:100%;width:0;border-radius:7px;background:var(--lime)}
+#holdBar[data-state=held] b,#holdBar[data-state=done] b{color:var(--lime)}
+#holdBar[data-state=early] b{color:#ffb981}
+#holdBar[data-state=early] i{background:#ff9c7a}
+#holdBar[hidden]{display:none}
+.touch #holdBar{margin:5px 0}
+.touch #holdBar b{font-size:12px;margin-bottom:3px}
+.touch #holdBar span{height:8px}

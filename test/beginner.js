@@ -23,10 +23,23 @@ try{
   await tap('#lessonSkip')
   await tap('#lessonSkip')
   assert.equal(await phone.isVisible('[data-shot=k]'),false)
-  await tap('[data-shot=i]')
+  // One thumb holds the shot while the other picks a side.
+  const cdp=await phone.context().newCDPSession(phone)
+  const center=async s=>{const b=await phone.locator(s).boundingBox();return {x:b.x+b.width/2,y:b.y+b.height/2}}
+  const touch=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints})
+  const hold=async(key,aim)=>{
+    const thumb={...await center('[data-shot='+key+']'),id:2}
+    await touch('touchStart',[thumb])
+    if(aim){
+      const other={...aim,id:1}
+      await touch('touchStart',[thumb,other])
+      await touch('touchEnd',[other])
+    }
+    await phone.waitForSelector('#lesson:not([data-state=practice])')
+    await touch('touchEnd',[thumb])
+  }
   const pad=await phone.locator('#stick').boundingBox()
-  await phone.touchscreen.tap(pad.x+pad.width/2,pad.y+pad.height*.85)
-  await phone.waitForSelector('#lesson:not([data-state=practice])')
+  await hold('i',{x:pad.x+pad.width/2,y:pad.y+pad.height*.85})
   await phone.screenshot({path:'/private/tmp/rotated-clear.jpg'})
   assert.equal(await phone.getAttribute('#lesson','data-state'),'passed')
   await tap('#lessonNext')
@@ -36,10 +49,10 @@ try{
   await tap('#lanes button:first-child')
   await phone.waitForSelector('#lanes button:first-child[aria-pressed=true]')
   await phone.screenshot({path:'/private/tmp/beginner-aim.jpg'})
-  await tap('[data-shot=j]')
+  await hold('j')
   await phone.waitForSelector('#lesson[data-state=passed]')
   await tap('#lessonNext')
-  await tap('[data-shot=j]')
+  await hold('j')
   await phone.waitForSelector('#lesson[data-state=passed]')
   await tap('#lessonExit')
   await tap('#full')
