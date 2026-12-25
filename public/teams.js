@@ -4,6 +4,7 @@ import {athlete} from './opponent.js'
 import {scorePoint} from './modes.js'
 import {restTime,walkTime,readyTime,react,stand} from './celebrate.js'
 import {Remote,Flight,Skew,share,describe,strokeSound,ticksPerMs,moves} from './netplay.js'
+import {beginToss,counting,tossFor,tossSounds,elapsed} from './toss.js'
 
 const mirror=p=>({...p,x:-p.x,z:-p.z,vx:-p.vx,vz:-p.vz})
 const controls=new Set([...Object.keys(keys),...aimKeys,'w','a','s','d',' ','shift'])
@@ -57,6 +58,7 @@ export class TeamMatch{
     this.turn=0
     this.missed=new Set()
   }
+  toss(first){beginToss(this,first)}
   press(i,key,down){
     if(!controls.has(key))return
     if(down)this.held[i].add(key)
@@ -277,7 +279,10 @@ export class TeamMatch{
     if(this.over){this.rest(0);return}
     if(this.wait>0){
       if(this.rally)this.rest(this.wait)
+      const before=elapsed(this.wait)
       this.wait-=dt
+      const cue=!this.rally&&this.first!==undefined&&tossSounds(before,elapsed(this.wait))
+      if(cue)for(const i of this.ids)if(!this.seats[i].bot)this.events[i].push([...cue,i%2===1,0,0,1])
       if(this.wait<=0)this.serve()
       return
     }
@@ -411,6 +416,6 @@ export class TeamMatch{
       serveLeft:this.games[server].serveLeft,
       stroke:g.stroke,lastShot:g.lastShot,feedback:g.feedback,speed:g.speed,
       score:[this.score[side],this.score[1-side]],server:Number(server%2!==side),
-      countdown:!this.rally?Math.ceil(this.wait/.85):0,events:this.events[i].splice(0)}
+      toss:tossFor(this,i),countdown:counting(this),events:this.events[i].splice(0)}
   }
 }

@@ -2,6 +2,8 @@ import {preferences,aidDefaults} from './controls.js'
 import {kitReady} from './kits.js'
 import {faceCourt} from './opponent.js'
 import {player} from './player.js'
+import {drawOfficials} from './officials.js'
+import {shuttleAt,tossBody,tosserOf,drawLying,drawPointer} from './toss.js'
 import {PerspectiveCamera,Vector3} from '/three.js'
 import {netHeight,aimWidth} from './physics.js'
 const bg=new Image()
@@ -122,7 +124,10 @@ export function ring(c,x,z,color,r){
   c.strokeStyle=color;c.lineWidth=scale*.002;c.stroke()
 }
 export function draw(c,game){
-  const {p,clock,phase,path,tick}=game
+  const {clock,phase,path,tick,toss}=game
+  const p=toss?shuttleAt(toss,tosserOf(game)):game.p
+  // Whoever clears the shuttle to decide the serve swings for real.
+  const body=(a,who)=>toss?.by===who?tossBody(a,toss.t):a
   const aids=game.tutorial?aidDefaults:preferences.aids
   const flying=phase==='incoming'||phase==='outgoing'
   const trail=!aids.trail||phase==='rest'||phase==='over'?[]:path.slice(Math.max(0,tick-9),tick+1)
@@ -139,14 +144,15 @@ export function draw(c,game){
     area(0,-1.98,-game.player.serviceSide*(game.doubles?3.05:2.59),game.doubles?-5.94:-6.7,'#dcff6142')
   const [a,b]=project(p.x,0,p.z)
   const [x,y]=project(p.x,p.y,p.z)
+  if(game.match&&!game.tutorial)drawOfficials(c,project,toss?{...game,p}:game)
   // Which side a teammate stands on, for a shrug in their direction.
   const beside=(pair,r)=>{const other=pair.find(o=>o!==r);return other?other.player.x-r.player.x:0}
-  const rivals=[{player:game.bot,skin:game.friendSkin,racket:game.friendRacket}]
+  const rivals=[{player:body(game.bot,'bot'),skin:game.friendSkin,racket:game.friendRacket}]
   if(game.rival)rivals.push(game.rival)
   for(const r of rivals.sort((a,b)=>b.player.z-a.player.z))player(c,project,{...faceCourt(r.player),mate:beside(rivals,r)},clock,true,r.skin,false,r.racket)
-  const near=[{player:game.player}]
+  const near=[{player:body(game.player,'player')}]
   if(game.partner){
-    near.push(game.partner)
+    near.push({...game.partner,player:body(game.partner.player,'partner')})
     near.sort((a,b)=>a.player.z-b.player.z)
   }
   if(game.lessonTarget){
@@ -190,7 +196,8 @@ export function draw(c,game){
     c.restore()
     ring(c,p.x,p.z,'#ffffff',.108)
   }
-  c.fillStyle='#00182d66';c.beginPath();c.ellipse(a,b,scale*.014,scale*.005,0,0,7);c.fill()
+  if(toss)drawPointer(c,project,p,toss)
+  if(!p.lying){c.fillStyle='#00182d66';c.beginPath();c.ellipse(a,b,scale*.014,scale*.005,0,0,7);c.fill()}
   if(p.z>=0)c.drawImage(mesh.canvas,0,-pad)
   for(const r of near)if(p.z>=r.player.z)player(c,project,{...r.player,mate:beside(near,r)},clock,false,r.skin,false,r.racket)
   if(trail.length>1){
@@ -198,6 +205,8 @@ export function draw(c,game){
     const g=gradient(c.createLinearGradient(...path[0],x,y),'#fffffa00','#fffffaca')
     line(c,path,g,scale*.003)
   }
+  if(p.lying)drawLying(c,project,p,scale)
+  else{
   c.save();c.translate(x,y)
   const [u,v]=project(p.x+p.vx*.005,p.y+p.vy*.005,p.z+p.vz*.005)
   c.rotate(p.vx||p.vy?Math.atan2(v-y,u-x)-Math.PI/2:-.54)
@@ -210,6 +219,7 @@ export function draw(c,game){
   c.fillStyle='white';c.beginPath();c.arc(0,5,4,0,7);c.fill()
   c.fillStyle='#182438';c.fillRect(-4,2,8,2)
   c.restore()
+  }
   if(p.z<0)c.drawImage(mesh.canvas,0,-pad)
   for(const r of near)if(p.z<r.player.z)player(c,project,{...r.player,mate:beside(near,r)},clock,false,r.skin,false,r.racket)
   // Names float above everyone else in an online match.
@@ -224,7 +234,7 @@ export function draw(c,game){
     c.restore()
   }
   if(game.names){
-    for(const [r,name] of [[rivals.find(r=>r.player===game.bot),game.names.bot],[game.rival,game.names.rival]]){
+    for(const [r,name] of [[rivals.find(r=>r!==game.rival),game.names.bot],[game.rival,game.names.rival]]){
       if(r){const a=faceCourt(r.player);tag(name,a.x,a.jump+1.86,a.z)}
     }
     if(game.partner)tag(game.names.partner,game.partner.player.x,game.partner.player.jump+1.99,game.partner.player.z)

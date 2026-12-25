@@ -2,6 +2,7 @@ import {Duel} from './duel.js'
 import {TeamMatch,difficulties} from './public/teams.js'
 import {readStroke} from './public/netplay.js'
 import {cleanName,skinCount,targets,validSkin} from './public/modes.js'
+import {flip} from './public/toss.js'
 import {validRacket} from './public/rackets.js'
 
 // One roster for both transports. Seat parity determines the team.
@@ -12,6 +13,7 @@ export class MatchRoom{
     this.net=net===true
     this.stamina=stamina!==false
     this.beginner=beginner===true
+    this.flip=flip
     this.target=21
     this.seats=[null,null,null,null]
     this.listed=listed===true
@@ -111,6 +113,7 @@ export class MatchRoom{
     const away=this.net?this.humans().filter(s=>s.id).map(s=>this.slot(s.id)):[]
     this.match=singles?new Duel(this.stamina,this.beginner,away):new TeamMatch(this.seats,this.stamina,this.beginner,away)
     this.match.target=this.target
+    this.match.toss(this.flip())
     this.reset()
     this.last=performance.now()
     this.pending=0

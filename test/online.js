@@ -15,7 +15,7 @@ try{
   for(const page of [host,guest])page.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,100))})
   await host.goto(url)
   for(const id of ['homeSettings','aidsTab','aid-stamina','save'])await host.click('#'+id)
-  assert.equal(await host.evaluate(async()=>{const img=new Image();img.src='/faces.png';await img.decode();return img.naturalWidth}),512)
+  assert.equal(await host.evaluate(async()=>{const img=new Image();img.src='/faces.png';await img.decode();return img.naturalWidth}),640)
   await host.click('#multi')
   await host.click('#hostRoom')
   await host.waitForSelector('#invite')

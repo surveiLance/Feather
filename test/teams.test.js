@@ -10,6 +10,7 @@ function until(d,predicate,limit=800){
 }
 test('a host can pair with a friend, fill both remaining seats and change each bot independently',()=>{
   const r=new MatchRoom({skin:1,beginner:true})
+  r.flip=()=>0
   assert.equal(r.canStart,false)
   assert.ok(r.add(1,2))
   assert.equal(r.configure(1,{slot:2,choice:'Easy'}),false)
@@ -34,6 +35,7 @@ test('a host can pair with a friend, fill both remaining seats and change each b
 })
 test('open seats support 2v1, singles and four distinct humans',()=>{
   const r=new MatchRoom({})
+  r.flip=()=>0
   r.add(1,1)
   r.configure(0,{slot:2,choice:'Normal'})
   r.configure(0,{slot:2,choice:'remove'})
@@ -41,6 +43,7 @@ test('open seats support 2v1, singles and four distinct humans',()=>{
   assert.ok(r.match instanceof Duel)
   for(const count of [3,4]){
     const room=new MatchRoom({})
+    room.flip=()=>0
     for(let i=1;i<count;i++)assert.ok(room.add(i,i%3))
     for(let i=0;i<count;i++)room.ready(i)
     assert.equal(room.match.ids.length,count)
@@ -112,6 +115,7 @@ test('cover targets split the court in defense and stagger in attack',()=>{
 
 test('co-op reserves the partner slot and only lists an open waiting room',()=>{
   const room=new MatchRoom({listed:true,coop:true})
+  room.flip=()=>0
   const listing=()=>room.listing('test')
   assert.deepEqual(listing(),{code:'test',partner:true,opponent:false,bots:2,players:1,beginner:false})
   assert.equal(room.ready(0),false)
@@ -131,6 +135,7 @@ test('co-op reserves the partner slot and only lists an open waiting room',()=>{
 })
 test('private guests choose a side without replacing anyone or controlling another player',()=>{
   const room=new MatchRoom({})
+  room.flip=()=>0
   assert.equal(room.listing('private'),null)
   assert.ok(room.add(1,0,'partner'))
   assert.equal(room.add(2,1,'partner'),false)

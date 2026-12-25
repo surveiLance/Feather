@@ -6,13 +6,16 @@ import {readFile,writeFile} from 'node:fs/promises'
 const [photo,slot]=process.argv.slice(2)
 // Outline in fractions of the photo, clockwise from the left temple, then the
 // tilt that brings the eyes level.
-const outline=[[.158,.36],[.166,.29],[.182,.215],[.222,.14],[.31,.079],[.45,.047],[.585,.044],[.70,.072],[.79,.127],[.85,.21],[.893,.292],[.936,.338],[.945,.372],[.925,.41],[.915,.455],[.895,.505],[.873,.57],[.825,.637],[.755,.69],[.665,.724],[.57,.735],[.475,.714],[.38,.672],[.30,.618],[.252,.56],[.228,.49],[.196,.442],[.172,.405]]
-const tilt=13.5*Math.PI/180
+const cuts={
+  3:{tilt:13.5,outline:[[.158,.36],[.166,.29],[.182,.215],[.222,.14],[.31,.079],[.45,.047],[.585,.044],[.70,.072],[.79,.127],[.85,.21],[.893,.292],[.936,.338],[.945,.372],[.925,.41],[.915,.455],[.895,.505],[.873,.57],[.825,.637],[.755,.69],[.665,.724],[.57,.735],[.475,.714],[.38,.672],[.30,.618],[.252,.56],[.228,.49],[.196,.442],[.172,.405]]},
+  4:{tilt:3.5,outline:[[0.089,0.493],[0.102,0.396],[0.139,0.284],[0.197,0.167],[0.290,0.090],[0.413,0.052],[0.516,0.067],[0.619,0.131],[0.706,0.246],[0.752,0.381],[0.758,0.507],[0.749,0.634],[0.712,0.719],[0.639,0.743],[0.593,0.701],[0.558,0.657],[0.508,0.688],[0.444,0.701],[0.378,0.690],[0.327,0.669],[0.290,0.719],[0.200,0.746],[0.120,0.701],[0.086,0.597]]}
+}
+const {outline}=cuts[slot],tilt=cuts[slot].tilt*Math.PI/180
 const browser=await chromium.launch({channel:'chrome'})
 try{
   const page=await browser.newPage()
   const {packed,size}=await page.evaluate(async ({photo,atlas,slot,outline,tilt})=>{
-    const load=async data=>{const i=new Image();i.src='data:image/png;base64,'+data;await i.decode();return i}
+    const load=async data=>{const i=new Image();i.src='data:;base64,'+data;await i.decode();return i}
     const source=await load(photo),old=await load(atlas)
     const W=source.width,H=source.height,cos=Math.cos(tilt),sin=Math.sin(tilt)
     const points=outline.map(([x,y])=>[x*W,y*H])

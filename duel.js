@@ -3,6 +3,7 @@ import {scorePoint,pointWinner} from './public/modes.js'
 import {dt,outside} from './public/physics.js'
 import {restTime,stand} from './public/celebrate.js'
 import {Remote,Flight,Skew,share,describe,strokeSound,ticksPerMs,moves} from './public/netplay.js'
+import {beginToss,counting,tossFor,tossSounds,elapsed} from './public/toss.js'
 
 const mirror=p=>({...p,x:-p.x,z:-p.z,vx:-p.vx,vz:-p.vz})
 const controls=new Set([...aimKeys,...Object.keys(keys),'w','a','s','d',' ','shift'])
@@ -35,6 +36,7 @@ export class Duel{
     this.target=21
     this.rally=0
   }
+  toss(first){beginToss(this,first)}
   press(i,key,down){
     if(!controls.has(key))return
     if(down)this.held[i].add(key)
@@ -121,7 +123,10 @@ export class Duel{
     if(this.over){this.rest(0);return}
     if(this.wait>0){
       if(this.rally)this.rest(this.wait)
+      const before=elapsed(this.wait)
       this.wait-=dt
+      const cue=!this.rally&&this.first!==undefined&&tossSounds(before,elapsed(this.wait))
+      if(cue)for(const i of [0,1])this.events[i].push([...cue,i===1,0,0,1])
       if(this.wait<=0)this.serve()
       return
     }
@@ -231,6 +236,6 @@ export class Duel{
       serveLeft:this.games[this.server].serveLeft,
       stroke:g.stroke,lastShot:g.lastShot,feedback:g.feedback,speed:g.speed,
       score:[this.score[i],this.score[1-i]],server:Number(this.server!==i),
-      countdown:this.rally===0?Math.ceil(this.wait/.85):0,events:this.events[i].splice(0)}
+      toss:tossFor(this,i),countdown:counting(this),events:this.events[i].splice(0)}
   }
 }

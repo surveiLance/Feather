@@ -5,6 +5,7 @@ import {GuestMatch,Flight,readStroke} from '../public/netplay.js'
 
 function playing(){
   const room=new MatchRoom({skin:0})
+  room.flip=()=>0
   room.add(1,1)
   room.ready(0)
   room.ready(1)
@@ -42,6 +43,7 @@ test('pausing for a lost player drops held keys and hands back a half-charged se
 // Both devices, with a delay that wanders and messages that go missing.
 function connect({latency=70,jitter=30,loss=0,seats=2,setup}={}){
   const host=new MatchRoom({skin:0,net:true,stamina:false}),guests=[]
+  host.flip=()=>0
   for(let id=1;id<seats;id++)host.add(id,1)
   setup?.(host)
   for(let id=1;id<seats;id++)host.ready(id)

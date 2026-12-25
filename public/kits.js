@@ -15,9 +15,12 @@ export const kits=[
    skin:['#9c5e3b','#dc9c6e','#ffce9c','#ca835b'],hair:'#170f0d',width:1.04,
    rect:[1030,649,101,120],
    clip:'M1041 724 Q1021 688 1046 667 Q1052 655 1076 652 Q1092 646 1108 659 Q1139 669 1124 709 Q1125 731 1116 735 Q1102 760 1086 764 Q1066 769 1053 747 L1045 735 Q1038 734 1041 724'},
-  // Her head is already cut out in the texture, so it needs no clip.
+  // These heads are already cut out in the texture, so they need no clip.
   {name:'Trifecta · Waves',trifecta:true,color:'#26282f',shade:'#0d0f14',light:'#4a4d59',trim:'#c9b8a6',low:true,specs:true,ponytail:true,
-   skin:['#95593c','#cf9470','#f3c09b','#c38460'],hair:'#1d1210',width:.88,rect:[0,0,117,140]}
+   skin:['#95593c','#cf9470','#f3c09b','#c38460'],hair:'#1d1210',width:.88,rect:[0,0,117,140]},
+  {name:'Fern · Brown',fern:true,color:'#4d3532',shade:'#2a1a19',light:'#6f504b',trim:'#cfd3d6',low:true,specs:true,longHair:true,
+   pants:['#857c6b','#c9c0ac','#e2dac8','#b5ab96','#7d7463'],
+   skin:['#8a5236','#c58a64','#ebb58d','#b67a57'],hair:'#15110f',width:.9,size:1.08,rect:[0,0,124,133]}
 ]
 for(const kit of kits)if(kit.clip)kit.mask=new Path2D(kit.clip)
 
@@ -26,7 +29,7 @@ export function drawHead(c,kit,center,s,front,angle,yaw,look=0){
   c.translate(...center)
   c.rotate(angle)
   const [x,y,w,h]=kit.rect
-  const height=s*(front?.352:.338)
+  const height=s*(front?.352:.338)*(kit.size||1)
   const width=height*w/h
   if(front&&team.naturalWidth){
     c.scale(width/w*(1-.14*Math.abs(yaw)),height/h)
@@ -72,6 +75,20 @@ export function drawHead(c,kit,center,s,front,angle,yaw,look=0){
         c.beginPath();c.ellipse(.145*side,.065,.042,.029,0,0,7);c.fill()
       }
       c.fillRect(-.08,.26,.16,.023)
+    }
+    if(kit.longHair&&!front){
+      // Loose to the shoulders, a step behind every turn of the head.
+      const swing=-.10*yaw-.06*look
+      const fall=c.createLinearGradient(-.5,0,.5,0)
+      fall.addColorStop(0,'#0b0908');fall.addColorStop(.38,'#3a302c');fall.addColorStop(.7,'#1a1513');fall.addColorStop(1,'#0b0908')
+      c.fillStyle=fall
+      c.beginPath();c.moveTo(-.40,-.12)
+      c.bezierCurveTo(-.56,.18,-.55+swing,.48,-.44+swing,.62)
+      c.quadraticCurveTo(-.20+swing,.74,.02+swing,.66)
+      c.quadraticCurveTo(.26+swing,.74,.45+swing,.61)
+      c.bezierCurveTo(.55+swing,.46,.55,.16,.40,-.12)
+      c.closePath();c.fill()
+      for(let k=-3;k<=3;k++){c.beginPath();c.moveTo(k*.07,-.2);c.quadraticCurveTo(k*.15,.2,k*.125+swing,.62);c.stroke()}
     }
     if(kit.ponytail&&!front){
       // Tied high, hanging past the collar and swinging with the turn.
@@ -172,6 +189,25 @@ export function chestMark(c,kit,x,y,s,angle,width,front){
       // A swimmer drawn in one line, rising out of the waves.
       c.stroke(new Path2D('M-16 44a19 19 0 1 0 .1 0M-34 88Q-66 116 -58 168L-92 210M-34 88Q-4 96 8 130L60 158 104 140M-58 168Q-20 176 14 212L74 226M-26 112Q-6 142 -22 170M8 130Q18 160 2 186'))
       c.stroke(new Path2D('M-190 246Q-140 214 -92 236Q-44 262 6 236Q70 206 120 232Q152 246 190 226M-190 274Q-120 246 -56 270Q10 292 70 262Q126 244 190 262M-190 300Q-90 278 -10 300Q80 316 190 290'))
+    }
+  }else if(kit.fern){
+    // Fern leaves climbing one side, with small gold beads. The back is plain.
+    if(front){
+      for(const [x,y,turn,size] of [[-62,262,.18,1.15],[-22,268,.95,.92],[-92,132,-.32,.72]]){
+        c.save();c.translate(x,y);c.rotate(turn);c.scale(size,size)
+        c.strokeStyle='#5f7a1f';c.lineWidth=5
+        c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-8,-90,6,-190);c.stroke()
+        for(let i=0;i<7;i++)for(const side of [-1,1]){
+          const length=66-i*6.5,at=-14-i*25
+          c.save();c.translate(-3,at);c.rotate(side*(1.02-i*.06))
+          c.fillStyle=(i+(side>0))%2?'#a9c53a':'#7f9f2b'
+          c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-15,-length*.55,0,-length);c.quadraticCurveTo(15,-length*.55,0,0);c.fill()
+          c.restore()
+        }
+        c.restore()
+      }
+      c.fillStyle='#f3dc9a'
+      for(const [x,y] of [[-128,-34],[-70,-24],[-38,-30],[-14,-46],[8,-40],[30,-52],[-8,44],[26,92],[-104,86],[44,196]]){c.beginPath();c.arc(x,y,5,0,7);c.fill()}
     }
   }else if(front){
     c.fillStyle='#fff'

@@ -191,6 +191,7 @@ export class GuestMatch{
     this.skew=new Skew()
     this.delay=new Delay()
     this.frozen=false
+    this.tossTime=null
     this.g=new Practice(false,(kind,power,far,shot,x,y,jump)=>this.events.push([kind,power,false,shot,x,y,jump]))
     this.g.duel=true
   }
@@ -206,6 +207,10 @@ export class GuestMatch{
     const {g}=this
     const first=!this.state
     this.state=s
+    // Keep the opening toss smooth between updates.
+    if(!s.toss)this.tossTime=null
+    else if(this.tossTime===null||Math.abs(s.toss.t-this.tossTime)>.4)this.tossTime=s.toss.t
+    else this.tossTime+=Math.max(0,s.toss.t-this.tossTime)*.3
     if(first){
       g.stamina=s.stamina
       g.beginner=s.beginner
@@ -318,6 +323,7 @@ export class GuestMatch{
     if(this.frozen||!this.state)return
     this.skew.step()
     for(const o of Object.values(this.others))o.step()
+    if(this.tossTime!==null)this.tossTime+=dt
     const {phase}=g
     if(phase==='rest'||phase==='over'){
       if(phase==='rest'){
@@ -388,7 +394,7 @@ export class GuestMatch{
     const server=settled?s.server:this.shownServer??s.server
     if(settled){this.shownScore=s.score;this.shownServer=s.server}
     const covering=g.phase==='outgoing'
-    return {...s,score,server,player:g.player,bot:o.bot.a,clock:g.clock,phase:g.phase,p:this.skew.apply(g.p),
+    return {...s,score,server,toss:s.toss&&{...s.toss,t:this.tossTime},player:g.player,bot:o.bot.a,clock:g.clock,phase:g.phase,p:this.skew.apply(g.p),
       partner:s.partner?{...s.partner,player:o.partner.a}:s.partner,rival:s.rival?{...s.rival,player:o.rival.a}:s.rival,
       trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
       landing:g.phase==='incoming'||g.phase==='cover'?g.path.at(-1):undefined,

@@ -61,7 +61,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     for(const p of coords)c.lineTo(...p)
     c.closePath();c.fillStyle=g;c.fill()
   }
-  const shorts=['#08090e','#222530','#14161c','#080a0e']
+  const shorts=kit.pants||['#08090e','#222530','#14161c','#080a0e']
   const fabric=[shade,shirt,kit.light,shirt,shade]
   const shoes=['#7192ae','#fff','#f4fbff']
   oval(project(a.x,0,a.z),.41,.088,'#051b3236')
@@ -91,11 +91,12 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     bone(knee,mix(knee,ankle,.34),.056,.066,flesh)
     bone(mix(knee,ankle,kit.low?.86:.48),ankle,.055,.043,shoes)
     const sock=mix(knee,ankle,.53)
+    if(kit.pants)bone(knee,mix(knee,ankle,.93),.098,.108,shorts,true)
     if(!kit.low)line([[sock[0]-.044,sock[1],sock[2]],[sock[0]+.044,sock[1],sock[2]]],.011,trim)
     bone(thigh,knee,.094,.063,flesh)
-    const hem=mix(thigh,knee,kit.trifecta?.40:kit.glasses?.52:.65)
-    bone(thigh,hem,.112,.103,shorts,true)
-    line([[thigh[0]+i*.094,hip-.02,thigh[2]],[hem[0]+i*.088,hem[1]+.02,hem[2]]],.009,kit.glasses?"#e5ebed":"#2c323b")
+    const hem=mix(thigh,knee,kit.pants?1:kit.trifecta?.40:kit.glasses?.52:.65)
+    bone(thigh,hem,.112,.103,shorts,!kit.pants)
+    if(!kit.pants)line([[thigh[0]+i*.094,hip-.02,thigh[2]],[hem[0]+i*.088,hem[1]+.02,hem[2]]],.009,kit.glasses?"#e5ebed":"#2c323b")
     const heel=mix([x,.068+lift,z+.026],[ankle[0],.085,.31],kneel)
     const toe=mix([x+.182*Math.sin(yaw),.041+lift-.20*lift,z-.182*Math.cos(yaw)],[ankle[0]+i*.03,.05,.45],kneel)
     // From the front the thighs hide the shoes of someone kneeling.
@@ -105,7 +106,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     line([heel,mix(toe,heel,.39)],.038,trim)
     })
   }
-  solid(()=>bone([shift-.075,hip,0],[shift+.075,hip,0],.104,.104,shorts))
+  solid(()=>bone([shift-.075,hip,0],[shift+.075,hip,0],kit.pants?.086:.104,kit.pants?.086:.104,shorts))
   // Two stripes down each AFC sleeve, and colour bands on one Trifecta sleeve.
   function sleeveMarks(start,hem,root){
     const [x,y]=map(start),[u,v]=map(hem),len=Math.hypot(u-x,v-y)

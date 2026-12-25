@@ -46,7 +46,7 @@ Press Enter to start a rally against the computer. R restarts, P pauses, M toggl
 
 ## Local network games
 
-Run `npm start` and open http://127.0.0.1:5173 on the host. Select **Play with friends → Create room**, copy the invite link, and share it privately with a friend on the same trusted Wi-Fi. They open the link and select **Join room**. Choose teams and have all players select **Ready to play**. The host serves first. Select Rematch on all screens after the game. Keep the server running and the host tab open.
+Run `npm start` and open http://127.0.0.1:5173 on the host. Select **Play with friends → Create room**, copy the invite link, and share it privately with a friend on the same trusted Wi-Fi. They open the link and select **Join room**. Choose teams and have all players select **Ready to play**. Before the first serve the host clears the shuttle and it lands pointing at whoever serves first, at random. Select Rematch on all screens after the game. Keep the server running and the host tab open.
 
 The Node server runs each room in memory over WebSockets. It accepts controls from the human seats and computes shuttle flight, movement, and scoring. Each player sees their own end of the court. If a player disconnects, the room closes. Unstarted rooms expire after 15 minutes. A local-only session can be started with `LOCAL_ONLY=1 npm start`.
 
@@ -70,7 +70,7 @@ Click the mode beside the Feather logo or open **Settings → Game**. Choose Eas
 
 Open **Settings** or press Esc. **Players** lets you select a character and one of three rackets for yourself and your opponent. **Controls** lets you reassign the four shots, movement and jump. Click a key and press its replacement. Two actions swap if the key is already taken. Reset keys restores the defaults. Select **Apply changes** to save both tabs in the current browser.
 
-The public game includes four masked head textures in `public/faces.png`. The private original team photo is excluded from Git and the static build.
+The public game includes five masked head textures in `public/faces.png`. The private original team photo is excluded from Git and the static build.
 
 ## How to play
 
