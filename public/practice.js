@@ -601,7 +601,7 @@ export class Practice{
     this.player.approach=null
     if(!this.duel)track(this.bot,this.goal,this.tick+1,this.phase==='ready'||this.phase==='rest',
       this.phase==='rest'?{in:this.wait,point:{x:-origin.x,y:origin.y,z:-origin.z}}:null)
-    if(this.goal&&this.goal.i-this.tick===10)this.player.split=-.083
+    if(this.goal&&this.goal.i-this.tick===10)this.player.split=-9*dt
     if(!this.duel&&this.bot.split>=.092&&this.bot.split<.092+dt)this.sound('step',.66,true,0,-this.bot.x)
     if(this.phase==='ready')return
     if(this.phase==='rest'){

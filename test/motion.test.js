@@ -112,3 +112,29 @@ test('both rackets stay the same length and move continuously through prepared s
     }
   }
 })
+
+test('an upright backhand lands on the racket foot across the body, then uncrosses without sliding',()=>{
+  for(const key of ['i','j','l','k']){
+    const g=new Practice(true)
+    g.player.x=1.2
+    g.press(key)
+    let hit=0,before
+    for(let n=0;n<330&&hit<75;n++){
+      g.step(new Set())
+      const [left,right]=g.player.feet
+      if(g.phase==='outgoing'&&!hit++){
+        assert.equal(g.stroke,'Backhand')
+        assert.ok(right.x<left.x-.3,key+' racket foot crosses')
+        assert.ok(right.lift<.02,key+' racket foot is down at contact')
+      }
+      if(before)for(const [i,f] of [left,right].entries()){
+        const b=before[i],moved=Math.hypot(f.x-b.x,f.z-b.z)
+        assert.ok(moved<.13,key+' step speed '+moved)
+        if(hit&&!f.lift&&!b.lift)assert.ok(moved<.012,key+' slide '+moved+' at '+hit)
+      }
+      before=[left,right].map(({x,z,lift})=>({x,z,lift}))
+    }
+    const [left,right]=g.player.feet
+    assert.ok(right.x>left.x+.1,key+' feet uncross')
+  }
+})

@@ -62,6 +62,7 @@ export function advanceFeet(a,dt){
   const prep=a.wind*(1-a.back)*(1-a.low)
   const twist=(1-smooth((seconds+.13)/.18))*prep
   const pivot=-a.turn*2.12
+  const backhand=phase.offset&&side<0&&Math.abs(a.turn)<.35?a.back:0
   a.cadence-=dt
   // Stop the outside foot, then let the trailing foot gather. Use the
   // intended direction at the first push instead of a fixed left-right cycle.
@@ -99,7 +100,7 @@ export function advanceFeet(a,dt){
         f.splitting={x:f.x,z:f.z,yaw:f.yaw,start:a.split,lift:f.lift}
         f.step=null
       }
-      const u=smooth((a.split-f.splitting.start)/Math.max(.045,(i===1?.099:.078)-f.splitting.start))
+      const u=smooth((a.split-f.splitting.start)/Math.max(f.free?.12:.045,(i===1?.099:.078)-f.splitting.start))
       f.x=lerp(f.splitting.x,a.x+i*.43,u)
       f.z=lerp(f.splitting.z,a.z+i*.039,u)
       f.yaw=lerp(f.splitting.yaw,i*.4,u)
@@ -140,8 +141,11 @@ export function advanceFeet(a,dt){
         const lead=clamp(-seconds,.052,.16)
         const length=i===1?.37+.235*phase.reach:side<0?-.515:-.31
         const angle=clamp(phase.offset[0]*(.91+.45*((a.swing?a.strokeGuard:a.guard)||0)),-.83,.83)
-        const targetX=a.x+a.vx*lead*.58+Math.sin(angle)*length-(i===1?0:.09)
-        const targetZ=a.z+a.vz*lead*.58-Math.cos(angle)*length
+        // Keep the back leg behind the hips. Crossing it fully behind a
+        // backhand reads as a kneel instead of a lunge.
+        const line=i===-1&&side<0?angle*.36:angle
+        const targetX=a.x+a.vx*lead*.58+Math.sin(line)*length-(i===1?0:.09)
+        const targetZ=a.z+a.vz*lead*.58-Math.cos(line)*length
         if(i===1||f.step||Math.hypot(targetX-f.x,targetZ-f.z)>.27){
           swingFoot(f,targetX,targetZ,i===1?angle:side<0?.87:-1.25,i===1?lead:lead*.81,i===1?.113:.049)
         }
@@ -151,6 +155,25 @@ export function advanceFeet(a,dt){
       continue
     }
     f.reaching=false
+
+    // An upright backhand is hit off the racket leg. It crosses toward the
+    // shuttle and lands with the contact while the other foot pivots, so the
+    // hips stay under the shoulders instead of the body tipping sideways.
+    if(backhand>.5&&phase.reach<=.27&&seconds>=-.2&&seconds<.15&&speed<4.9){
+      if(!f.crossing){
+        f.crossing=true
+        f.free=true
+        const lead=i===1?clamp(-seconds,.09,.18):clamp(-seconds*.62,.06,.11)
+        swingFoot(f,a.x+a.vx*lead*.58+(i===1?-.35:.15),
+          a.z+a.vz*lead*.58+(i===1?lerp(-.17,.02,phase.high):lerp(.10,.05,phase.high)),
+          i===1?lerp(-1.12,-1.4,phase.high):lerp(-.72,-.98,phase.high),lead,i===1?.10:.03)
+      }
+      travel(f,dt)
+      a.next=1
+      continue
+    }
+    // Push back off the racket leg first when the stroke is done.
+    if(f.crossing){f.crossing=false;a.cadence=Math.min(a.cadence,0)}
     if(lunge>.015){
       const direction=clamp(phase.offset[0],-.8,.8)
       const wide=side<0?-.24:.46
@@ -162,7 +185,7 @@ export function advanceFeet(a,dt){
     if(!f.step && a.cadence<=0&&a.next===i){
       const settling=speed<.2
       if(!settling||error>.074||f.lift>.001||Math.abs(yaw-f.yaw)>.5){
-        const duration=lerp(.144,.111,run)
+        const duration=lerp(.144,.111,run)*(f.free?1.25:1)
         const lead=duration+lerp(.045,.038,run)-.032*(a.brakeLoad||0)
         swingFoot(f,a.x+dx+a.vx*lead,a.z+dz+a.vz*lead,yaw,duration,.057+.112*run)
         a.cadence=lerp(.129,.097,run)
@@ -170,9 +193,11 @@ export function advanceFeet(a,dt){
       a.next=-i
     }
     travel(f,dt)
+    // Uncross through the air. Never drag a planted shoe across the floor.
+    if(f.free&&!f.step&&(f.x-a.x)*i>=.06)f.free=false
     // Bound a planted leg during a reversal, including a turn into a late clear.
-    if(Math.abs(a.turn)<.2&&lunge<.1){
-      const target=a.x+i*clamp((f.x-a.x)*i,.06,.577)
+    if(!f.free&&Math.abs(a.turn)<.2&&lunge<.1){
+      const target=a.x+i*clamp((f.x-a.x)*i,.06,.655)
       // Let a crossed stance unwind through a step, without an abrupt
       // sideways snap when the torso turns back toward the net.
       if((oldX-a.x)*i>=0||f.step)f.x=clamp(target,oldX-.097,oldX+.097)
