@@ -462,3 +462,57 @@ body:has(#welcome[open])>:is(header,footer,#stats,#stick,#overlay,#rotateTip){op
   #waiting #visibility{display:none}
 }
 @media(max-width:440px){#roomMode button{padding:0 3px;font-size:13px}.openCourt{padding:9px}}
+
+/* Game picker. Says what each choice is before the player starts. */
+.gamePick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.gamePick button{height:auto;padding:12px 6px 10px;display:grid;justify-items:center;gap:2px;background:#122c40;border:2px solid #385469;border-radius:12px;color:#c4d8e6}
+.gamePick svg{width:52px;height:26px;margin-bottom:4px}
+.gamePick b{font-size:17px;color:white}
+.gamePick small{font-size:13px}
+.gamePick button[aria-pressed=true]{border-color:var(--lime);background:#23423f}
+.gamePick button[aria-pressed=true] :is(svg,small){color:var(--lime)}
+#gameInfo{margin:0;font-size:15px;line-height:1.4;min-height:2.8em;color:#e3eef5}
+#levelPick,#drillPick{font-size:14px;color:#c4d8e6}
+#levelPick .playStyle{margin:6px 0 0}
+#drillPick:not([hidden]){display:flex;align-items:center;gap:12px}
+#soloMode{flex:1;height:38px;padding:0 9px;font:16px Grotesk;background:#18364b;color:white;border:1px solid #385469;border-radius:10px;color-scheme:dark}
+@media(max-width:800px),(max-height:820px){
+  .homeActions{padding:18px 22px;gap:9px}
+  .gamePick button{padding:7px 4px}
+  #gameInfo{font-size:14px}
+  #multi{height:58px}
+  .controlTitle{padding-top:9px;margin-top:0}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .homeActions{padding:8px 14px;gap:6px}
+  .gamePick{gap:6px}
+  .gamePick button{height:40px;padding:0 4px;display:flex;gap:6px}
+  .gamePick svg{display:none}
+  .gamePick b{font-size:15px}
+  #gameInfo{font-size:12px;min-height:2.8em}
+  #levelPick:not([hidden]){display:flex;align-items:center;gap:8px;font-size:12px}
+  #levelPick .playStyle{margin:0;flex:1}
+  #levelPick .playStyle button{height:32px}
+  #levelNote{width:92px}
+  #soloMode{height:32px}
+  #multi{height:44px}
+}
+@media(max-width:640px) and (max-height:760px) and (orientation:portrait){
+  .locker{height:98px;padding:8px 16px}
+  #welcomeTitle{font-size:27px}
+  #kitName{font-size:13px}
+  .kitChoice{gap:2px}
+  #chooseKit{height:32px}
+  .homeActions{padding:10px 16px 12px;gap:7px}
+  .gamePick svg{display:none}
+  #multi,#playSolo,#resumeSolo{height:46px}
+  .homePair button{height:36px}
+  .controlTitle{border:0;padding:0}
+  #welcomeHelp{margin:0;font-size:12px;min-height:0}
+}
+@media(max-height:500px) and (orientation:landscape){
+  #welcome:has(#resumeSolo:not([hidden])) .controlTitle,#welcome:has(#resumeSolo:not([hidden])) #welcomeHelp{display:none}
+}
+@media(max-height:500px) and (orientation:landscape){
+  #welcome:has(#drillPick:not([hidden])) #welcomeHelp{display:none}
+}

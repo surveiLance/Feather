@@ -2,7 +2,7 @@
 
 A keyboard and touch badminton game with singles and doubles to 21, continuous rallies, configurable practice feeds and invite matches over Supabase Realtime or a local network.
 
-On the home screen, choose a solo mode and difficulty, then select **Play solo**. Use **Multiplayer** to invite friends or add bots. **Choose character** opens the player roster. **Menu** pauses solo play and lets you resume the current game or start a new one.
+On the home screen, pick **Singles**, **Doubles** or **Practice**, choose a difficulty and press **Play**. New players start with Beginner controls, which handle the running. Use **Play with friends** to invite people online. **Choose character** opens the player roster. **Menu** pauses solo play and lets you resume the current game or start a new one.
 
 ## Playing on a phone or tablet
 
@@ -22,9 +22,9 @@ Import the repository at its root with the **Other** preset. The included `verce
 
 ## Play over the internet
 
-On the deployed site select **Multiplayer → Create room → Copy link**. Share the invite privately. Each friend opens the same link and taps **Join room**. Choose the teams before everyone selects **Ready to play**. If someone loses signal, switches tabs or takes a call, the match pauses and resumes when they return. Seats are held for a minute. A guest who reloads can select **Join room** to take the same seat. The host must not reload or close the tab, as the match runs there.
+On the deployed site select **Play with friends → Create room → Copy link**. Share the invite privately. Each friend opens the same link and taps **Join room**. Choose the teams before everyone selects **Ready to play**. If someone loses signal, switches tabs or takes a call, the match pauses and resumes when they return. Seats are held for a minute. A guest who reloads can select **Join room** to take the same seat. The host must not reload or close the tab, as the match runs there.
 
-Rooms start invite-only. Select **List in open matches** before creating a room to let anyone browsing **Multiplayer** join. Open courts show their ID, controls, player and bot counts, and available sides. Full rooms and games in progress disappear from the list. A guest who leaves before play frees their seat.
+Rooms start invite-only. Select **List in open matches** before creating a room to let anyone browsing **Play with friends** join. Open courts show their ID, controls, player and bot counts, and available sides. Full rooms and games in progress disappear from the list. A guest who leaves before play frees their seat.
 
 ### Teams and bots
 
@@ -46,7 +46,7 @@ Press Enter to start a rally against the computer. B cycles Singles, Doubles, Ra
 
 ## Local network games
 
-Run `npm start` and open http://127.0.0.1:5173 on the host. Select **Multiplayer → Create room**, copy the invite link, and share it privately with a friend on the same trusted Wi-Fi. They open the link and select **Join room**. Choose teams and have all players select **Ready to play**. The host serves first. Select Rematch on all screens after the game. Keep the server running and the host tab open.
+Run `npm start` and open http://127.0.0.1:5173 on the host. Select **Play with friends → Create room**, copy the invite link, and share it privately with a friend on the same trusted Wi-Fi. They open the link and select **Join room**. Choose teams and have all players select **Ready to play**. The host serves first. Select Rematch on all screens after the game. Keep the server running and the host tab open.
 
 The Node server runs each room in memory over WebSockets. It accepts controls from the human seats and computes shuttle flight, movement, and scoring. Each player sees their own end of the court. If a player disconnects, the room closes. Unstarted rooms expire after 15 minutes. A local-only session can be started with `LOCAL_ONLY=1 npm start`.
 

@@ -51,6 +51,7 @@ try{
  const mutedCount=await page.evaluate(()=>window.cues.length)
  assert.match(await page.locator('#sound').getAttribute('title'),/Enable/)
  await page.keyboard.press('b')
+ await page.keyboard.press('b')
  assert.match(await page.innerText('#mode'),/Footwork/)
  await page.keyboard.press('b')
  await page.keyboard.press('b')

@@ -4,7 +4,7 @@ import {tutorial} from './tutorial.js'
 import {zones} from './service.js'
 import {friends,lobby} from './friends.js'
 import {kits,kitReady} from './kits.js'
-import {modes,levels} from './modes.js'
+import {modes,levels,drills,about,levelNotes} from './modes.js'
 import {actionFor,keyLabel,preferences} from './controls.js'
 import {drawPortrait,playStyle,openSettings,settings,setupKey,rules,saveRules} from './setup.js'
 import {unlock,sound,mute} from './court-audio.js'
@@ -21,15 +21,37 @@ const input=new Set()
 let speed=0,paused=false,last=0,accumulator=0,game=createGame()
 const buttons=[]
 const home=$('welcome'),modeSelect=$('soloMode'),levelSelect=$('soloLevel')
-for(const [value,label] of Object.entries(modes))modeSelect.add(new Option(label,value))
-for(const level of Object.keys(levels))levelSelect.add(new Option(level,level))
-modeSelect.onchange=()=>levelSelect.disabled=modeSelect.value==='footwork'
+const pick={mode:rules.mode,level:rules.level}
+const gameButtons=[...$('gamePick').children]
+for(const value of drills)modeSelect.add(new Option(modes[value],value))
+for(const level of Object.keys(levels)){
+  const b=document.createElement('button')
+  b.value=b.textContent=level
+  b.onclick=()=>{pick.level=level;showPick()}
+  levelSelect.append(b)
+}
+gameButtons.forEach(b=>b.onclick=()=>{
+  pick.mode=b.value==='practice'?modeSelect.value:b.value
+  showPick()
+})
+modeSelect.onchange=()=>{pick.mode=modeSelect.value;showPick()}
+function showPick(){
+  const practice=drills.includes(pick.mode)
+  if(practice)modeSelect.value=pick.mode
+  for(const b of gameButtons)b.setAttribute('aria-pressed',b.value===(practice?'practice':pick.mode))
+  for(const b of levelSelect.children)b.setAttribute('aria-pressed',b.value===pick.level)
+  $('drillPick').hidden=!practice
+  $('levelPick').hidden=pick.mode==='footwork'
+  $('gameInfo').textContent=about[pick.mode]
+  $('levelNote').textContent='Bot difficulty · '+levelNotes[pick.level]
+  $('playSolo').querySelector('span').textContent=($('resumeSolo').hidden?'Play ':'New game · ')+modes[pick.mode]
+}
 function refreshMenu(){
   const skin=preferences.skins[0]
   $('kitName').textContent=kits[skin].name
   kitReady.then(()=>drawPortrait($('portrait'),skin))
   $('resumeSolo').hidden=['ready','over'].includes(game.phase)
-  $('playSolo').querySelector('span').textContent=$('resumeSolo').hidden?'Play solo':'New solo game'
+  showPick()
   playStyle('welcomeStyle','welcomeHelp',preferences,()=>{
     game.beginner=preferences.beginner
     if(game.beginner&&game.shot===1)game.shot=null
@@ -40,9 +62,7 @@ function refreshMenu(){
 function showMenu(){
   input.clear()
   touch.reset()
-  modeSelect.value=rules.mode
-  levelSelect.value=rules.level
-  modeSelect.onchange()
+  Object.assign(pick,{mode:rules.mode,level:rules.level})
   refreshMenu()
   home.showModal()
   $($('resumeSolo').hidden?'playSolo':'resumeSolo').focus()
@@ -57,7 +77,7 @@ $('resumeSolo').onclick=()=>{
 }
 $('playSolo').onclick=()=>{
   unlock()
-  saveRules({...rules,mode:modeSelect.value,level:levelSelect.value})
+  saveRules({...rules,...pick})
   home.close()
   game=createGame()
   start()
@@ -205,9 +225,7 @@ settings.addEventListener('apply',()=>{
   if(JSON.stringify(game.rules)!==JSON.stringify(rules)){
     if(paused)pause()
     game=createGame()
-    modeSelect.value=rules.mode
-    levelSelect.value=rules.level
-    modeSelect.onchange()
+    Object.assign(pick,{mode:rules.mode,level:rules.level})
   }
   touch.reset()
   applyTouch()

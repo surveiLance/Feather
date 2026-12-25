@@ -1,5 +1,14 @@
 import {outside} from './physics.js'
 export const modes={match:'Singles',doubles:'Doubles',rally:'Rally',trainer:'Shot practice',footwork:'Footwork'}
+export const drills=['rally','trainer','footwork']
+export const about={
+  match:'You against one bot. Land the shuttle on their side to score. First to 21 wins.',
+  doubles:'You and a bot partner against two bots. Take the shots near you, your partner covers the rest. First to 21 wins.',
+  rally:'Keep the shuttle going as long as you can. Nobody loses points.',
+  trainer:'The bot repeats the same shots so you can practice your returns.',
+  footwork:'Run to six targets around the court, one after another.'
+}
+export const levelNotes={Easy:'Slower shots',Normal:'A fair fight',Hard:'Fast, few mistakes'}
 export const levels={
   Easy:{run:4.45,reaction:.22,reach:.43,pace:.82},
   Normal:{run:5.55,reaction:.155,reach:.68,pace:1},
