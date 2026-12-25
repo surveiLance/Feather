@@ -2,6 +2,7 @@ import {Practice,keys,aimKeys} from './practice.js'
 import {dt,outside} from './physics.js'
 import {athlete} from './opponent.js'
 import {scorePoint} from './modes.js'
+import {restTime,walkTime,readyTime,react,stand} from './celebrate.js'
 import {Remote,Flight,Skew,share,describe,strokeSound,ticksPerMs,moves} from './netplay.js'
 
 const mirror=p=>({...p,x:-p.x,z:-p.z,vx:-p.vx,vz:-p.vz})
@@ -84,6 +85,31 @@ export class TeamMatch{
     for(const [i,held] of this.held.entries())
       for(const key of moves)if(held.has(key))this.input[i].add(key)
   }
+  // Where each player waits for the next serve.
+  spot(i){
+    const t=this.server%2,parity=this.score[t]%2,sign=parity?-1:1
+    const others=this.teams[1-t]
+    if(i===this.server)return {x:.72*sign,z:3.53}
+    if(i===others[parity%others.length])return {x:sign*.87,z:3.04}
+    return {x:-sign*1.02,z:i%2===t?4.88:4.52}
+  }
+  // Winning partners come together, everyone reacts, then they take positions.
+  rest(left){
+    for(const i of this.ids){
+      const g=this.games[i],away=this.remote.get(i)
+      if(away){away.puppet.step();continue}
+      const mate=this.games[i^2]?.player
+      let cover=null
+      if(g.cpu&&mate&&g.celebrates&&(!left||left>walkTime)){
+        const side=g.player.x<mate.x?-1:1
+        const human=!this.games[i^2].cpu
+        const x=human?mate.x:(g.player.x+mate.x)/2-side*.05
+        cover={x:clamp(x+side*(human?.95:.47),-2.7,2.7),z:human?mate.z:(g.player.z+mate.z)/2}
+      }else if(g.cpu)cover={x:g.player.x,z:g.player.z}
+      g.cover=cover
+      g.afterPoint(this.input[i],left?this.spot(i):null,left)
+    }
+  }
   serve(){
     this.wait=0
     this.rally++
@@ -109,7 +135,8 @@ export class TeamMatch{
       g.cover=null
       if(i===this.server)continue
       const receiver=i===this.receiver
-      g.player=receiver?athlete(sign*.87,3.04):athlete(-sign*1.02,i%2===t?4.88:4.52)
+      const spot=this.spot(i)
+      g.player=stand(g.player,spot.x,spot.z)
       g.phase='receive'
       g.stroke=g.fault=''
       g.shot=g.serviceKey=null
@@ -237,18 +264,15 @@ export class TeamMatch{
       g.jumpRequested=false
       g.player.approach=null
       this.input[i].clear()
+      if(g.cpu){g.celebrates=winner===i%2;react(g.player,g.celebrates)}
     }
     if(!this.over)this.keepRunning()
-    this.wait=.98
+    this.wait=restTime
   }
   step(){
-    if(this.over)return
+    if(this.over){this.rest(0);return}
     if(this.wait>0){
-      if(this.rally)for(const i of this.ids){
-        const away=this.remote.get(i)
-        if(away)away.puppet.step()
-        else this.games[i].afterPoint(this.input[i])
-      }
+      if(this.rally)this.rest(this.wait)
       this.wait-=dt
       if(this.wait<=0)this.serve()
       return
@@ -256,7 +280,7 @@ export class TeamMatch{
     if(this.serving){
       const h=this.games[this.server]
       this.serveTime+=dt
-      if(h.cpu&&this.serveTime>.84){
+      if(h.cpu&&this.serveTime>readyTime){
         h.serviceKey=this.rally%3===0?'i':'j'
         h.charge=h.serviceKey==='i'?.68:.43
         h.launchServe()
@@ -359,7 +383,7 @@ export class TeamMatch{
     const server=this.server
     const covering=this.seats[i^2]&&['incoming','outgoing','cover'].includes(g.phase)&&
       (g.phase==='outgoing'||this.claim!==i)&&g.shot===null
-    return {turn:this.turn,flight:net?this.flight:undefined,seat:i,who:{bot:other[0],partner:i^2,rival:other[1]},
+    return {spots:this.spot(i),wait:this.wait,turn:this.turn,flight:net?this.flight:undefined,seat:i,who:{bot:other[0],partner:i^2,rival:other[1]},
       lag:responder&&this.claim!==i?Math.round(responder.delay.ms):0,
       player:snapshot(g.player),bot:snapshot(this.games[other[0]].player),clock:g.clock,
       partner:this.seats[i^2]?extra(i^2):null,rival:other.length>1?extra(other[1]):null,

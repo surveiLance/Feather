@@ -28,7 +28,7 @@ test('a real receiver can return a serve while positions and the result mirror',
 })
 test('network game freezes on game point and ignores invalid actions',()=>{
   const d=new Duel()
-  for(let n=0;n<11000&&!d.over;n++){
+  for(let n=0;n<25000&&!d.over;n++){
     d.press(0,'restart',true)
     if(d.serving){
       d.press(0,'i',true)

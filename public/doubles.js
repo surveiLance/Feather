@@ -23,6 +23,7 @@ export class SoloDoubles{
     if(!this.started&&['j','k','l','i','enter'].includes(key))this.start()
     this.match.press(0,key,true)
   }
+  cheer(kind){return this.match.games[0].cheer(kind)}
   release(key){this.match.press(0,key,false)}
   step(input){
     if(!this.started)return

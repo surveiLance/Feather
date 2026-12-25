@@ -99,6 +99,10 @@ export class MatchRoom{
       g.charge=Math.min(g.charge,Math.max(0,g.charge-.35,charge))
     this.match.press(slot,key,down===true)
   }
+  cheer(id,kind){
+    const g=this.match?.games[this.slot(id)]
+    return !!g&&g.cheer(kind)
+  }
   // One update from a guest's own court. A stroke is repeated until the match
   // moves on, so a lost message only costs a moment.
   play(id,m){
@@ -127,7 +131,7 @@ export class MatchRoom{
     })
   }
   step(now){
-    if(!this.match||this.match.over)return false
+    if(!this.match)return false
     this.pending+=Math.min(100,now-this.last)*.102
     this.last=now
     while(this.pending>=1){this.match.step();this.pending--}

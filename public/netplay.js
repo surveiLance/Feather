@@ -6,6 +6,7 @@ import {Practice,keys,aimKeys,replay} from './practice.js'
 import {dt} from './physics.js'
 import {advanceFeet} from './footwork.js'
 import {athlete} from './opponent.js'
+import {poses,cheerTime,walkTime,restTime,stand} from './celebrate.js'
 
 export const ticksPerMs=.102
 export const moves=['w','a','s','d','shift']
@@ -18,11 +19,12 @@ const finite=(v,limit=20)=>Number.isFinite(v)&&Math.abs(v)<=limit
 const triple=v=>Array.isArray(v)&&v.length===3&&v.every(n=>finite(n))?v.slice():null
 
 // ---- Bodies ----
-const numbers=['x','z','vx','vz','jump','vy','back','low','wind','turn','guard','brakeLoad','split']
+const numbers=['x','z','vx','vz','jump','vy','back','low','wind','turn','guard','brakeLoad','raise','split']
 export function share(a){
   const out={receiving:!!a.receiving,stroke:a.stroke,serviceSide:a.serviceSide||0}
   for(const k of numbers)out[k]=round(a[k]||0)
   if(a.approach)out.approach={point:a.approach.point,weight:a.approach.weight,window:a.approach.window}
+  if(a.cheer)out.cheer={kind:a.cheer.kind,t:a.cheer.t}
   return out
 }
 // Everything from another device is checked before it can move a body here.
@@ -34,6 +36,7 @@ function readBody(raw){
   const p=raw.approach?.point
   if(p&&finite(p.x)&&finite(p.y)&&finite(p.z)&&finite(raw.approach.weight,1.01))
     t.approach={point:{x:p.x,y:p.y,z:p.z},weight:raw.approach.weight,window:clamp(raw.approach.window||.2,.1,.4)}
+  if(poses.includes(raw.cheer?.kind)&&finite(raw.cheer.t,cheerTime))t.cheer={kind:raw.cheer.kind,t:raw.cheer.t}
   return t
 }
 // A remote body keeps moving on its own between updates, and steers gently
@@ -46,6 +49,7 @@ export class Puppet{
     if(!t)return
     const {a}=this
     if(t.split<.12&&a.split>t.split+.15)a.split=t.split
+    if(t.cheer&&(a.cheer?.kind!==t.cheer.kind||t.cheer.t<a.cheer.t-.35))a.cheer={...t.cheer}
     if(!this.target||Math.hypot(t.x-a.x,t.z-a.z)>1.9){
       if(Math.hypot(t.x-a.x,t.z-a.z)>.8)Object.assign(a,{x:t.x,z:t.z,feet:undefined})
     }
@@ -62,7 +66,7 @@ export class Puppet{
       const air=t.jump||t.vy>0?Math.max(0,t.jump+t.vy*Math.min(t.age,.4)-4.9*Math.min(t.age,.4)**2):0
       a.jump+=(air-a.jump)*.4
       if(a.jump<.004)a.jump=0
-      for(const k of ['wind','back','low','turn','guard','brakeLoad'])a[k]=(a[k]||0)+(t[k]-(a[k]||0))*.16
+      for(const k of ['wind','back','low','turn','guard','brakeLoad','raise'])a[k]=(a[k]||0)+(t[k]-(a[k]||0))*.16
       a.receiving=t.receiving
       a.serviceSide=t.serviceSide
     }else{
@@ -235,7 +239,7 @@ export class GuestMatch{
         g.score=s.score
         g.serve()
       }else{
-        g.player=athlete(s.player.x,s.player.z)
+        g.player=stand(g.player,s.player.x,s.player.z)
         g.shot=g.serviceKey=null
         g.jumpRequested=g.netOnly=false
         g.stroke=''
@@ -248,7 +252,7 @@ export class GuestMatch{
       }
       for(const [k,o] of Object.entries(this.others)){
         const raw=k==='bot'?s.bot:s[k]?.player
-        if(raw){o.place(athlete(raw.x,raw.z));o.aim(raw)}
+        if(raw){o.place(stand(o.a,raw.x,raw.z));o.aim(raw)}
       }
       return
     }
@@ -300,6 +304,9 @@ export class GuestMatch{
     held.add(key)
     if(['incoming','outgoing','serve'].includes(g.phase)&&!g.fault&&!this.missed)g.press(key)
   }
+  cheer(kind){
+    if(!this.frozen&&this.g.cheer(kind))this.urgent=true
+  }
   answer(service=false){
     const {g}=this
     this.act={turn:this.turn,kind:'hit',...describe(g,service)}
@@ -313,7 +320,10 @@ export class GuestMatch{
     for(const o of Object.values(this.others))o.step()
     const {phase}=g
     if(phase==='rest'||phase==='over'){
-      if(phase==='rest')g.afterPoint(held)
+      if(phase==='rest'){
+        this.left-=dt
+        g.afterPoint(held,this.state.spots,Math.max(.12,this.left))
+      }else g.afterPoint(held)
       return
     }
     if(phase==='serve'){
@@ -352,6 +362,7 @@ export class GuestMatch{
     // Let the shuttle land before the score changes.
     if(this.ending&&!(this.act?.kind==='hit')&&(this.missed||this.flight?.done||!this.flight&&g.phase!=='incoming')){
       g.phase=this.ending
+      this.left=Number.isFinite(this.state.wait)?Math.min(restTime,this.state.wait):restTime
       g.feedback=this.state.feedback
       g.shot=null
       g.jumpRequested=false

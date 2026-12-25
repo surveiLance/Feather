@@ -92,6 +92,13 @@ export function remoteRoom(options,receive){
   }
   const join=()=>tell('join',{skin:options.skin,side:options.side,playing})
   const live=()=>!!court?.match&&!court.match.over
+  // Keep the court alive for a while after the last point, for celebrations.
+  let overAt=0
+  function running(){
+    if(!court?.match)return false
+    if(!court.match.over)overAt=performance.now()
+    return performance.now()-overAt<15000
+  }
   function ping(){
     if(host?peers.size:owner)tell('ping',{away:document.hidden,...(host?{net:held?notice:''}:{})})
   }
@@ -173,7 +180,7 @@ export function remoteRoom(options,receive){
   function tick(){
     if(closed)return
     if(!host){guestTick();return}
-    if(!live())return
+    if(!running())return
     const now=performance.now(),why=trouble(now)
     if(why){
       if(!held){court.hold();if(connected)sendFrames(now)}
@@ -186,12 +193,13 @@ export function remoteRoom(options,receive){
     }
     if(held){court.last=now;return}
     court.step(now)
-    if(peers.size&&(now-lastFrame>=frameGap||court.match.over||court.match.turn!==lastTurn))sendFrames(now)
+    if(peers.size&&(now-lastFrame>=frameGap||court.match.turn!==lastTurn))sendFrames(now)
     receive(court.frame(0))
   }
   function handle(i,m){
     if(m.type==='setup'&&court.configure(i,m))status()
     if(m.type==='key'&&i===0&&!held)court.press(i,m.key,m.down)
+    if(m.type==='cheer'&&i===0)court.cheer(0,m.kind)
     if(m.type!=='ready'||live())return
     if(court.ready(i)){
       ad?.close()
@@ -209,6 +217,7 @@ export function remoteRoom(options,receive){
   function send(m){
     if(closed)return
     if(host)handle(0,m)
+    else if(m.type==='cheer')guest?.cheer(m.kind)
     else if(m.type==='key')guest?.press(m.key,m.down)
     else if(owner)tell('command',{command:m})
   }
@@ -247,7 +256,7 @@ export function remoteRoom(options,receive){
         p.heard={t:m.t,at:p.seen}
         const remote=court.match.remote.get(court.slot(p.id))
         if(remote&&Array.isArray(m.echo))remote.delay.add(p.seen-m.echo[0]-m.echo[1])
-        if(!held&&court.play(p.id,m)&&live())sendFrames(p.seen)
+        if(!held&&court.play(p.id,m)&&running())sendFrames(p.seen)
       }
       if(m.type==='command'&&m.command)handle(p.id,m.command)
       return

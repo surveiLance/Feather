@@ -640,3 +640,11 @@ body:has(#welcome[open])>#drillBar{display:none}
 @media(max-width:520px){#crowdEnergy button{padding:0 9px}.switch button{font-size:12px}}
 #soundPanel .eyebrow{margin:12px 0 7px}
 @media(max-height:820px){#mixer label{min-height:32px}#mixer input{height:28px}#soundPanel .switchList button{min-height:40px;padding:5px 8px}#soundPanel .switchList small{margin-top:1px}#soundTests button{height:36px}}
+/* Celebrations */
+#cheers{position:absolute;left:50%;bottom:118px;transform:translate(-50%);display:flex;gap:6px;padding:5px;border-radius:12px;background:#061525d9;border:1px solid #9cbbd433}
+#cheers[hidden],body:has(#welcome[open])>#cheers{display:none}
+#cheers button{height:36px;padding:0 12px;gap:8px;font-size:14px;white-space:nowrap}
+#cheers button:hover{background:#23423f}
+.touch #cheers{bottom:calc(64px + env(safe-area-inset-bottom));gap:3px;padding:3px}
+.touch #cheers button{height:40px;padding:0 9px;font-size:12px}
+.touch #cheers kbd{display:none}

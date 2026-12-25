@@ -273,6 +273,7 @@ export function friends({begin,frame,end,net}){
       const charge=!down&&latest?.phase==='serve'&&latest.serviceKey===key?latest.charge:undefined
       send({type:'key',key,down,charge})
     },
+    cheer(kind){send({type:'cheer',kind})},
     rematch(){send({type:'ready'})}
   }
 }

@@ -12,6 +12,7 @@ import {ready,resize,draw} from './arena.js'
 import {Practice,keys,aimKeys} from './practice.js'
 import {SoloDoubles} from './doubles.js'
 import {scoreboard,suggest} from './scoreboard.js'
+import {cheers} from './celebrate.js'
 import {warmups,repChoices,readWarm} from './warmup.js'
 const $=id=>document.getElementById(id)
 const court=$('arena'),ctx=court.getContext('2d')
@@ -258,12 +259,18 @@ function createGame(){
   return next
 }
 $('mode').onclick=()=>{input.clear();openSettings(true)}
-function cycleMode(){
-  const list=Object.keys(modes)
-  saveRules({...rules,mode:list[(list.indexOf(rules.mode)+1)%list.length]})
-  if(paused)pause()
-  game=createGame()
-  hud()
+// C, V and B celebrate between points. A key you gave to a shot keeps its shot.
+function celebrate(key){
+  const {id}=cheers[key]
+  if(paused||coach.active)return
+  if(room.active)room.cheer(id)
+  else if(game.cheer?.(id)&&id==='roar'&&watched())applaud({groan:0,cheer:.55,claps:.4})
+}
+for(const [key,{name}] of Object.entries(cheers)){
+  const b=document.createElement('button')
+  b.innerHTML='<kbd>'+key.toUpperCase()+'</kbd>'+name
+  b.onclick=()=>{b.blur();celebrate(key)}
+  $('cheers').append(b)
 }
 $('sound').onclick=()=>{
   const off=mute()
@@ -405,6 +412,7 @@ window.onkeydown=e=>{
   if(room.active){
     const action=actionFor(key)||(key==='shift'?'shift':null)
     if(action||key==='enter')e.preventDefault()
+    if(!action&&!e.repeat&&Object.hasOwn(cheers,key))celebrate(key)
     if(e.repeat)return
     unlock()
     if(key==='m')$('sound').click()
@@ -422,7 +430,7 @@ window.onkeydown=e=>{
   if(key==='t')$('speed').click()
   unlock()
   if(key==='m')$('sound').click()
-  if(key==='b')cycleMode()
+  if(!action&&Object.hasOwn(cheers,key))celebrate(key)
   if(key==='p')pause()
   if(key==='f')$('full').click()
   if(key==='r'||key==='enter'&&['ready','over'].includes(game.phase))start()
@@ -492,7 +500,7 @@ function hud(){
     $('meter').classList.toggle('idle',!k)
     hint='Hold '+keyLabel('j')+' for short or '+keyLabel('i')+' for high  ·  Release in green'
   }
-  if(phase==='receive')hint='Your friend is serving'
+  if(phase==='receive')hint=game.online?'Your friend is about to serve':'Get ready. The bot is about to serve'
   if(phase==='incoming'&&game.netOnly){
     const direction=shot===null?'':aim.x<0?'Left':aim.x>0?'Right':'Straight'
     hint=shot===null?keyLabel('w')+' forward  ·  Hold '+keyLabel('j')+' net or '+keyLabel('i')+' clear  ·  '+keyLabel('a')+' / '+keyLabel('d')+' aim':
@@ -525,6 +533,7 @@ function hud(){
     else if(phase==='outgoing')hint=warm.mixed?'Next: '+warm.drill.name:warm.drill.tip
     else if(phase==='rest')hint='No problem. Another one is coming.'
   }
+  $('cheers').hidden=!game.match||!!game.tutorial||coach.active||!['rest','over'].includes(phase)
   drillBar()
   if(phase==='intro')hint='Starting in '+game.countdown
   label('hint',hint)

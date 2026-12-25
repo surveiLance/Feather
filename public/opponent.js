@@ -27,7 +27,7 @@ export function intercept(path,bot,attack=false){
 export function track(bot,goal,tick,ready,feed=null){
   const seconds=goal?(goal.i-tick)*dt:Infinity
   const prepare=seconds<.38||ready
-  const x=goal?.x??(ready?-.5:0),z=goal?.z??(ready?5.1:bot.home??3.72)
+  const x=goal?.x??(ready?-.5:bot.homeX??0),z=goal?.z??(ready?5.1:bot.home??3.72)
   const dx=x-bot.x,dz=z-bot.z
   const chase=goal||ready
   const speed=chase?(goal?bot.level.run:4.8):3.3
@@ -36,8 +36,12 @@ export function track(bot,goal,tick,ready,feed=null){
   bot.vx+=accel(dx*factor-bot.vx)
   bot.vz+=accel(dz*factor-bot.vz)
   bot.x+=bot.vx*dt;bot.z+=bot.vz*dt
+  bot.jump=Math.max(0,bot.jump+bot.vy*dt)
+  bot.vy=bot.jump?bot.vy-9.81*dt:0
   bot.swing=Math.max(0,bot.swing-dt)
   bot.wind+=((ready?.65:prepare?1:0)-bot.wind)*.12
+  const above=!!goal&&goal.point.y>1.7&&!bot.swing
+  bot.raise=(bot.raise||0)+(Number(above)-(bot.raise||0))*(above?.085:.14)
   bot.split+=dt
   if(!bot.swing){
     bot.low+=((goal?.point.y<1.85?1:0)-bot.low)*.13

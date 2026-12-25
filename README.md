@@ -42,7 +42,7 @@ To preview the static build locally, run `npm ci`, `npm run build` and `python3 
 
 Run `npm ci` and `npm start`, then open http://127.0.0.1:5173.
 
-Press Enter to start a rally against the computer. B cycles Singles, Doubles, Warm-up, Rally, Shot practice and Footwork. R restarts, P pauses, M toggles sound, T cycles playback speed, and F toggles fullscreen.
+Press Enter to start a rally against the computer. R restarts, P pauses, M toggles sound, T cycles playback speed, and F toggles fullscreen.
 
 ## Local network games
 
@@ -62,6 +62,7 @@ Click the mode beside the Feather logo or open **Settings → Game**. Choose Eas
 
 - **Doubles** puts you and a bot partner against two bots, with no connection needed. On Easy your partner plays at Normal.
 - **Singles** plays one game to 21 against the bot. Every rally scores. Win by two, with a cap at 30. You serve first. Each point gives you about a second to keep moving, then the point winner serves. Enter starts a rematch.
+- Between points press **C** for a fist pump, **V** to roar or **B** to call for more noise, or tap the buttons. Bots react too, then everyone walks to position before the serve. `public/celebrate.js` holds the timings.
 - **Warm-up** is a knock-up with a partner who plays your shot back: clear to clear, drive to drive, net to net, high lifts for you to smash, and smashes for you to defend. Pick the shots, their order and the number of each on the home menu, or choose Mixed. Tap any drill at the side during play to switch. `public/warmup.js` holds the drills.
 - **Shot practice** repeats the shots you select, alternating sides on each pass through the list. Try Drop and Midcourt lift to practice moving forward and attacking a short lift.
 - **Rally** keeps a return count. **Footwork** follows a fixed sequence of six targets.

@@ -75,6 +75,7 @@ export function connect(server,lan,port,local){
         else if(court.match?.over)send(ws,{type:'rematch'})
         else status()
       }
+      if(m.type==='cheer')court.cheer(index,m.kind)
       if(m.type==='key')court.press(index,m.key,m.down,m.charge)
     })
     ws.on('close',()=>{

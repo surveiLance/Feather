@@ -1,6 +1,7 @@
 import {chargeTime,servicePath} from './service.js'
 import {levels,scorePoint,pointWinner} from './modes.js'
 import {athlete,intercept,track} from './opponent.js'
+import {restTime,walkTime,readyTime,cheer,react,stand,strollTo} from './celebrate.js'
 import {advanceFeet,recoveryVelocity} from './footwork.js'
 import {recordImpact} from './motion.js'
 import {Routine} from './warmup.js'
@@ -25,10 +26,10 @@ export function contact(player,p,shot,prep,assist=0){
   const reach=Math.hypot(x-(backhand?-.09:.17),ahead-(rescue?-.18:.12),h-1.43)
   if(h<.28||h>(rescue?2.36:2.61)||ahead<(rescue?-1.03:-.44)||reach>(backhand?1.25:1.42)+(lunge?.115:0)+assist*.15||p.z<=0||p.vy>=0)return 0
   const putaway=shot===3&&player.receiving&&p.z<1.35&&h>1.61
-  const height=putaway?1.86:defend?1.02:rescue?1.98:high?2.45:shot===1?1.67:2.14
+  const height=putaway?1.86:defend?1.02:rescue?1.98:high?2.45:shot===1?1.67:p.z>2.6?2.42:2.14
   const spacing=Math.abs(x)-(high?.44:shot===2?.5:.65)
   const error=Math.hypot(spacing*1.03,(ahead-(putaway?.7:defend?.78:rescue?-.18:.34))*1.06,(h-height)*.72)
-  const penalty=(rescue?.32:backhand?(high?.23:.14):0)
+  const penalty=(rescue?.32:backhand?(high?.23:shot===2&&p.z>2.6?.2:.14):0)
     +Math.max(0,.25-prep)*1.3+Math.hypot(player.vx,player.vz)*(lunge?.032:.059)
     +Math.max(0,-ahead)*(rescue?.34:.9)+Math.max(0,.26-Math.abs(x))*.82
     +Math.max(0,reach-1.16)*.5
@@ -134,6 +135,7 @@ function returnShot(p,shot,target,q,defend,error,putaway){
   const boost=putaway?1+putaway*clamp(1-p.z/3.05,0,1):1
   return paced(path,returnPace[shot]*(1-.23*loss)*boost)
 }
+const still=new Set()
 export class Practice{
   constructor(rally=false,sound=()=>{},rules={}){
     this.rules=rules
@@ -171,8 +173,8 @@ export class Practice{
   serve(){
     const side=this.score[this.server]%2?-1:1
     const dir=this.server?-1:1
-    this.player=athlete(.72*side,3.53)
-    this.bot=athlete(.72*side,3.53)
+    this.player=stand(this.player,.72*side,3.53)
+    this.bot=stand(this.bot,.72*side,3.53)
     this.bot.level=this.level
     this.hits=0
     this.shot=null
@@ -182,8 +184,9 @@ export class Practice{
     this.speed='–'
     const start={x:dir*.43*side,z:dir*3.12,y:1.08}
     this.phase='serve'
-    this.player.serviceSide=side
-    this.player.low=1
+    const actor=this.server?this.bot:this.player
+    actor.serviceSide=side
+    actor.low=1
     this.serviceKey=null
     this.charge=0
     this.fault=''
@@ -195,7 +198,9 @@ export class Practice{
     if(this.server){
       this.serviceKey=(this.score[1]+this.score[0])%4===2?'j':'i'
       this.charge=this.serviceKey==='j'?.42:.67
-      this.launchServe()
+      // Give the receiver a moment to settle before the bot serves.
+      this.phase='receive'
+      this.wait=readyTime
     }
   }
   chargeServe(){
@@ -210,7 +215,7 @@ export class Practice{
     const dir=this.server?-1:1,side=this.score[this.server]%2?-1:1
     const short=this.serviceKey==='j'
     const actor=this.server?this.bot:this.player
-    this.player.serviceSide=0
+    actor.serviceSide=0
     actor.hitOffset=[-.29*side,1.08,-.41]
     actor.stroke=short?2:0
     actor.duration=actor.swing=.33
@@ -257,10 +262,17 @@ export class Practice{
     this.rested+=dt
     if(this.rested>.58)this.energy=Math.min(100,this.energy+dt*(this.phase==='rest'?11:7))
   }
-  afterPoint(input){
+  // `spot` is where this player starts the next rally, `left` the time until then.
+  afterPoint(input,spot=null,left=0){
     this.clock+=dt
+    this.stroll=spot&&left<walkTime?strollTo(this.player,spot,left):null
     this.move(input)
+    this.stroll=null
     this.player.approach=null
+  }
+  cheer(kind){
+    if(this.phase!=='rest'&&this.phase!=='over')return false
+    return cheer(this.player,kind)
   }
   start(from=origin){
     if(this.match&&from===origin){this.serve();return}
@@ -538,6 +550,7 @@ export class Practice{
       const limit=Math.min(1,this.cpu.speed/Math.max(.01,Math.hypot(vx,vz)))
       vx*=limit;vz*=limit
     }
+    if(this.stroll){[vx,vz]=this.stroll}
     // A queued overhead takes off just before the projected interception.
     // Space by itself remains an immediate jump. Carry a small amount of
     // momentum through takeoff and allow very little steering in the air.
@@ -605,6 +618,10 @@ export class Practice{
       a.back+=((this.shot!==null?Number(this.anchor.backhand):reading&&this.spot.x<a.x?1:0)-a.back)*.14
       a.low+=((reading||this.shot===1?1:0)-a.low)*.13
     }
+    // Racket up and side-on as soon as a high shuttle is coming your way.
+    const above=this.phase==='incoming'&&!a.receiving&&!a.swing&&this.shot!==1&&this.spot.y>1.7&&
+      (this.shot!==null||this.tick*dt>.18&&this.spot.z>a.z-.35)
+    a.raise=(a.raise||0)+(Number(above)-(a.raise||0))*(above?.085:.14)
     const defending=a.receiving&&this.phase==='incoming'
     a.guard=(a.guard||0)+((defending?1:0)-(a.guard||0))*.14
     // An early key press queues intent. Start the full backswing only as
@@ -615,10 +632,32 @@ export class Practice{
     a.swing=Math.max(0,a.swing-dt)
   }
   step(input){
-    if(this.phase==='over')return
-    if(this.phase==='serve'){this.chargeServe();return}
+    if(this.phase==='over'){
+      if(this.match){
+        this.afterPoint(still)
+        track(this.bot,null,0,false)
+      }
+      return
+    }
+    if(this.phase==='serve'){
+      this.chargeServe()
+      if(this.match&&this.phase==='serve')track(this.bot,null,0,false)
+      return
+    }
+    if(this.phase==='receive'){
+      this.clock+=dt
+      this.recoverEnergy()
+      this.player.split+=dt
+      advanceFeet(this.player,dt)
+      this.bot.wind=.06+.14*Math.max(0,1-this.wait/.5)
+      advanceFeet(this.bot,dt)
+      if((this.wait-=dt)<=0)this.launchServe()
+      return
+    }
     if(this.match&&this.phase==='rest'){
-      this.afterPoint(input)
+      const x=.72*(this.score[this.server]%2?-1:1)
+      this.afterPoint(input,{x,z:3.53},this.wait)
+      if(this.wait<walkTime){this.bot.homeX=x;this.bot.home=3.53}
       track(this.bot,null,0,false)
       if((this.wait-=dt)<=0)this.serve()
       return
@@ -761,7 +800,8 @@ export class Practice{
         const won=scorePoint(this.score,this.server)
         this.feedback=(this.server?'Bot':'You')+(won?' won the game':' · Point')+ (this.fault?' · '+this.fault+' serve':this.p.net?' · Net':outside(this.p)?' · Out':'')
         this.phase=won?'over':'rest'
-        this.wait=.98
+        this.wait=restTime
+        react(this.bot,this.server===1)
       }else{
         this.phase='rest'
         this.wait=.64
