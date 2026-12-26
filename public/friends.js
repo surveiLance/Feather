@@ -99,7 +99,7 @@ export function friends({begin,frame,end,net,rematch}){
     for(const team of [0,1]){
       const col=document.createElement('div')
       const title=document.createElement('strong')
-      title.textContent='TEAM '+(team?'B':'A')
+      title.textContent='Team '+(team?'B':'A')
       col.append(title)
       let size=0
       for(const slot of [team,team+2]){
@@ -316,7 +316,7 @@ export function friends({begin,frame,end,net,rematch}){
         const back=active
         if(back){active=false;latest=null;net('');end()}
         $('codeLabel').textContent=online?m.code.slice(0,8):m.code
-        if(online)$('codeLabel').previousElementSibling.textContent='COURT ID'
+        if(online)$('codeLabel').previousElementSibling.textContent='Court ID'
         $('roomStamina').textContent=(m.beginner?'Beginner':'Advanced')+' · Stamina '+(m.stamina===false?'off':'on')+' · First to '+m.target
         $('invite').value=(m.link||location.origin+'/?join='+m.code)+(m.coop&&!m.seats[2]?'&team=partner':'')
         $('readyUp').disabled=m.ready

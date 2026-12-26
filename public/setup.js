@@ -51,8 +51,8 @@ const groups=[
     replay:['Replays','Offer a slow-motion replay after every point.']
   }],
   ['Help on the court',{
-    stance:['Where to stand','A lime ring on the best spot to hit from.'],
-    aim:['Where your shot goes','Gold rings on the spot you are aiming at.'],
+    stance:['Where to stand','A green ring on the best spot to hit from.'],
+    aim:['Where your shot goes','Yellow rings on the spot you are aiming at.'],
     landing:['Where the shuttle lands','A blue cross on the floor.'],
     height:['Shuttle height','A dotted line from the shuttle down to the floor.'],
     meters:['Height in meters','The number beside the shuttle.'],

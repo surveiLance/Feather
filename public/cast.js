@@ -69,7 +69,7 @@ export function castPicker(changed){
   }
   function question(canvas,size){
     const c=canvas.getContext('2d')
-    c.fillStyle='#ccfa54';c.font=size+'px Sport';c.textAlign='center';c.textBaseline='middle'
+    c.fillStyle='#fff';c.font=size+'px Title';c.textAlign='center';c.textBaseline='middle'
     c.fillText('?',canvas.width/2,canvas.height*.55)
   }
   for(const i of [-1,...rackets.keys()]){

@@ -153,7 +153,7 @@ export function tutorial({input,sound,swap,restore,unlock,hint}){
     card.dataset.step=String(n+1)
     card.dataset.easy=easy
     card.scrollTop=0
-    $('lessonCount').textContent='STEP '+(n+1)+' OF '+course().length
+    $('lessonCount').textContent='Step '+(n+1)+' of '+course().length
     $('lessonTitle').textContent=lesson.title
     write($('lessonText'),lesson.text)
     const demo=$('aimLesson')
@@ -196,7 +196,7 @@ export function tutorial({input,sound,swap,restore,unlock,hint}){
     state=ok?'passed':'retry'
     card.dataset.state=state
     card.scrollTop=0
-    $('lessonCount').textContent=ok?'✓  STEP '+(stage+1)+' DONE':'TRY AGAIN'
+    $('lessonCount').textContent=ok?'✓  Step '+(stage+1)+' done':'Try again'
     if(touchEnabled()&&!g.beginner&&!early){
       if(ok&&stage===5)message='You reached it! Steer left or right while holding Net to place your return.'
       if(!ok&&stage===2)message='Try again. Hold Clear, then push the stick right until contact.'

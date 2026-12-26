@@ -9,10 +9,10 @@ import {PerspectiveCamera,Vector3} from '/three.js'
 import {netHeight,aimWidth} from './physics.js'
 import {drawVenue,venueOf} from './venues.js'
 // The Feather shuttle, as on the walls and the browser tab.
-const shuttle=new Path2D('M4 29 13 3l7 1-11 25zm8 0L24 4l8 3-16 24zm6 4L35 9l6 7-19 20zM3 32l15 6A9 9 0 0 1 3 32')
+const shuttle=new Path2D('M10.6 22.5L12.8 12.3 16 14.8 12.3 23.8zM13.2 10.5L14.8 3.2Q17.6 0.6 20.1 2.6Q21.4 4.4 19.3 6.7L16.7 13.2zM12.7 24.1L16.9 15.5 20 17.9 14.4 25.5zM17.6 14L21.3 6.5Q24.1 4 26.6 6Q27.9 7.8 25.8 10.1L21 16.6zM14.8 25.8L20.8 18.5 23.9 20.9 16.5 27.1zM21.8 17.2L26.9 10.9Q29.8 8.4 32.3 10.4Q33.6 12.2 31.5 14.5L25.1 19.8zM16.9 27.4L24.8 21.6 28 24.1 18.6 28.7zM26.1 20.6L31.8 16.4Q34.6 13.9 37.1 15.9Q38.4 17.7 36.3 20L29.6 23.3zM9.4 23.5L18 30.2 16.8 31.7C12.3 37.4 3.7 30.7 8.2 24.9z')
 const bg=new Image()
 bg.src='/stands.png'
-export const ready=Promise.all([kitReady,bg.decode(),document.fonts.load('36px Sport'),document.fonts.load('15px Grotesk')])
+export const ready=Promise.all([kitReady,bg.decode(),document.fonts.load('36px Title'),document.fonts.load('500 15px Text'),document.fonts.load('700 15px Text')])
 const camera=new PerspectiveCamera()
 const vector=new Vector3()
 let W,H,base,mesh,scale,pad
@@ -91,20 +91,20 @@ export function resize(canvas){
   for(let i=-Math.ceil(W/panel/2);i<=Math.ceil(W/panel/2);i++){
     c.save()
     c.translate(W/2+i*panel,top)
-    c.fillStyle=['#0b2846','#083d53','#102541'][Math.abs(i)%3]
+    c.fillStyle=['#1d2a55','#b3261f','#10182f'][Math.abs(i)%3]
     c.fillRect(-panel/2,0,panel+1,foot-top+2)
-    c.fillStyle='#bcd6dc'
+    c.fillStyle='#fff'
     c.textAlign='center';c.textBaseline='middle'
-    c.font=scale*.029+'px Sport'
+    c.font=scale*.025+'px Title'
     if(i%2===0){
-      c.fillText('FEATHER',scale*.018,scale*.031)
-      c.translate(-scale*.063,scale*.015)
+      c.fillText('Feather',scale*.018,scale*.031)
+      c.translate(-scale*.07,scale*.013)
       c.scale(scale*.00072,scale*.00072)
-      c.fillStyle='#caff53'
+      c.fillStyle='#fff'
       c.fill(shuttle)
     }else{
-      c.font=scale*.019+'px Grotesk'
-      c.fillText('◈   C O U R T   0 1',0,scale*.031)
+      c.font=scale*.019+'px Text'
+      c.fillText('Badminton',0,scale*.031)
     }
     c.restore()
   }
@@ -170,12 +170,12 @@ function drawNet(mesh,size=scale){
 // Lessons point at the one place to stand, and say so on the floor.
 function spotlight(c,{x,z,walk},a){
   const now=performance.now()/1000,far=Math.hypot(x-a.x,z-a.z),here=far<.34
-  const color=here?'#7dff6b':'#dcff61',r=.62
+  const color=here?'#8dff9b':'#5fe37a',r=.62
   const [u,v]=project(x,0,z),w=project(x+r,0,z)[0]-u
   const pulse=here?0:(now*1.1)%1
   c.save()
   c.beginPath();c.ellipse(u,v,w,w*.42,0,0,7)
-  c.fillStyle=here?'#4dff5a80':'#55e04c66';c.fill()
+  c.fillStyle=here?'#5fe37a90':'#3fd05e66';c.fill()
   c.lineWidth=scale*.006;c.strokeStyle='#06182799';c.stroke()
   c.lineWidth=scale*.004;c.strokeStyle=color;c.stroke()
   c.globalAlpha=1-pulse
@@ -191,13 +191,13 @@ function spotlight(c,{x,z,walk},a){
     c.setLineDash([])
     line(c,[-1,0,1].map(i=>i?[to[0]-Math.cos(angle+i*.6)*h,to[1]-Math.sin(angle+i*.6)*h]:to),'#fff',scale*.007)
   }
-  const text=here?'PERFECT. STAY HERE':walk?'STAND HERE':'BEST SPOT TO HIT FROM'
-  c.font=Math.max(13,scale*.03)+'px Sport'
+  const text=here?'Perfect. Stay here':walk?'Stand here':'Best spot to hit from'
+  c.font=Math.max(12,scale*.023)+'px Title'
   c.textAlign='center';c.textBaseline='middle'
-  const width=c.measureText(text).width+scale*.03,height=Math.max(19,scale*.042)
+  const width=c.measureText(text).width+scale*.03,height=Math.max(18,scale*.036)
   const top=v+w*.42+scale*.014
   c.fillStyle=color;c.beginPath();c.roundRect(u-width/2,top,width,height,height*.3);c.fill()
-  c.fillStyle='#061827';c.fillText(text,u,top+height*.54)
+  c.fillStyle='#0f1523';c.fillText(text,u,top+height*.54)
   c.restore()
 }
 export function ring(c,x,z,color,r){
@@ -390,14 +390,14 @@ function hall(c){
   }
   shape(c,[[-60,0,wall.z],[60,0,wall.z],[60,0,40],[-60,0,40]],'#1a4c70')
   for(let i=-9;i<=9;i++)hang(c,(i-.5)*panel,0,panel+.02,h,284,62,()=>{
-    c.fillStyle=['#0b2846','#083d53','#102541'][Math.abs(i)%3];c.fillRect(0,0,285,63)
+    c.fillStyle=['#1d2a55','#b3261f','#10182f'][Math.abs(i)%3];c.fillRect(0,0,285,63)
     c.translate(142,0)
-    c.fillStyle='#bcd6dc';c.textAlign='center';c.textBaseline='middle'
+    c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle'
     if(i%2===0){
-      c.font='29px Sport';c.fillText('FEATHER',18,31)
-      c.translate(-63,15);c.scale(.72,.72);c.fillStyle='#caff53'
+      c.font='25px Title';c.fillText('Feather',18,31)
+      c.translate(-72,14);c.scale(.72,.72);c.fillStyle='#fff'
       c.fill(shuttle)
-    }else{c.font='19px Grotesk';c.fillText('◈   C O U R T   0 1',0,31)}
+    }else{c.font='19px Text';c.fillText('Badminton',0,31)}
   })
   court((x,z,a,b,color)=>shape(c,[[x,0,z],[a,0,z],[a,0,b],[x,0,b]],color),'#07917c')
   c.fillStyle=gradient(c.createRadialGradient(W/2,H*.6,0,W/2,H*.6,Math.max(W,H)*.75),'#cdfff30a','#00112400','#00112488')
@@ -469,7 +469,7 @@ export function draw(c,game){
   // Singles ignores the side lanes, so shade everything that counts as out.
   if(!game.doubles)for(const i of [-1,1])area(i*2.6,-6.7,i*3.05,6.7,venue.id==='arena'?'#04243a8c':'#0424384d')
   if(phase==='serve'&&game.player.serviceSide&&!game.server)
-    area(0,-1.98,-game.player.serviceSide*(game.doubles?3.05:2.59),game.doubles?-5.94:-6.7,venue.id==='ateneo'?'#e2ff5c80':'#dcff6142')
+    area(0,-1.98,-game.player.serviceSide*(game.doubles?3.05:2.59),game.doubles?-5.94:-6.7,venue.id==='ateneo'?'#ffd95c99':'#fff5c84d')
   const [a,b]=project(p.x,0,p.z)
   const [x,y]=project(p.x,p.y,p.z)
   if(game.match&&!game.tutorial)drawOfficials(c,project,toss?{...game,p}:game,venue.chair,film&&(o=>depth(o.x,1,o.z)>7))
@@ -499,7 +499,7 @@ export function draw(c,game){
     }
     if((!game.doubles||game.claim&&game.partner?.bot)&&aids.stance){
       if(game.tutorial)spotlight(c,{...game.guide,walk:!game.beginner},game.player)
-      else ring(c,game.guide.x,game.guide.z,'#dcff61',game.beginner?.42:.31)
+      else ring(c,game.guide.x,game.guide.z,'#7dff8a',game.beginner?.42:.31)
     }
     if(game.aimDrill){
       const side=game.aimDrill===-1?-1:1
@@ -556,9 +556,9 @@ export function draw(c,game){
     if(!name||name==='Bot')return
     const [u,v]=project(x,y,z)
     c.save()
-    c.font='bold '+Math.max(11,scale*.017)+'px Grotesk'
+    c.font='700 '+Math.max(11,scale*.017)+'px Text'
     c.textAlign='center';c.textBaseline='bottom'
-    c.lineWidth=4;c.lineJoin='round';c.strokeStyle='#061525d9';c.strokeText(name,u,v)
+    c.lineWidth=4;c.lineJoin='round';c.strokeStyle='#0f1523e6';c.strokeText(name,u,v)
     c.fillStyle='#fff';c.fillText(name,u,v)
     c.restore()
   }
@@ -572,20 +572,20 @@ export function draw(c,game){
   if(game.partner&&!film){
     const [mx,my]=project(game.player.x,game.player.jump+1.99,game.player.z)
     const d=scale*.012
-    line(c,[[mx-d,my-d],[mx+d,my-d],[mx,my+d*.55]],'#72f5ff',0,true)
-    c.font='bold '+Math.max(11,scale*.019)+'px Grotesk'
+    line(c,[[mx-d,my-d],[mx+d,my-d],[mx,my+d*.55]],'#fff',0,true)
+    c.font='700 '+Math.max(11,scale*.019)+'px Text'
     c.textAlign='center';c.textBaseline='bottom'
-    c.fillStyle='#72f5ff'
-    c.fillText('YOU',mx,my-d*1.5)
+    c.fillStyle='#fff'
+    c.fillText('You',mx,my-d*1.5)
     c.textAlign='start'
   }
   if(aids.meters&&flying){
     const size=Math.max(12,scale*.018)
-    c.font=size+'px Grotesk'
+    c.font=size+'px Text'
     const label=Math.max(0,p.y).toFixed(1)+' m'
     const width=c.measureText(label).width+size
     const left=x+size*1.6+width<W?x+size*1.6:x-size*1.6-width
-    c.fillStyle='#061827dd'
+    c.fillStyle='#0f1523e6'
     c.beginPath()
     c.roundRect(left,y-size*.8,width,size*1.6,size*.4)
     c.fill()

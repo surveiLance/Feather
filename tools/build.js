@@ -8,11 +8,13 @@ await mkdir(out,{recursive:true})
 // Reproduce the local server's aliases without publishing local portrait textures.
 const files={
   'three.js':'three/build/three.core.js',
-  'type.woff2':'@fontsource/space-grotesk/files/space-grotesk-latin-500-normal.woff2',
-  'title.woff2':'@fontsource/barlow-condensed/files/barlow-condensed-latin-700-italic.woff2',
+  'text.woff2':'@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-500-normal.woff2',
+  'text-bold.woff2':'@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-700-normal.woff2',
+  'keys.woff2':'@fontsource/atkinson-hyperlegible-mono/files/atkinson-hyperlegible-mono-latin-700-normal.woff2',
+  'title.woff2':'@fontsource/shrikhand/files/shrikhand-latin-400-normal.woff2',
   'three-license.txt':'three/LICENSE',
-  'space-grotesk-license.txt':'@fontsource/space-grotesk/LICENSE',
-  'barlow-condensed-license.txt':'@fontsource/barlow-condensed/LICENSE'
+  'atkinson-hyperlegible-license.txt':'@fontsource/atkinson-hyperlegible-next/LICENSE',
+  'title-license.txt':'@fontsource/shrikhand/LICENSE'
 }
 for(const [name,src] of Object.entries(files)){
   await copyFile(join(root,'node_modules',src),join(out,name))

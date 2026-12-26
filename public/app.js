@@ -730,7 +730,7 @@ function hud(){
   $('energyBox').classList.toggle('tired',energy<fatigueLimit)
   $('energyTrack').setAttribute('aria-valuenow',energy)
   $('energyFill').style.width=energy+'%'
-  $('energyFill').style.background=energy<fatigueLimit?'#ff8668':energy<smashLimit?'#ffce65':'var(--lime)'
+  $('energyFill').style.background=energy<fatigueLimit?'var(--coral)':energy<smashLimit?'#ffb27a':'var(--live)'
   $('service').hidden=!serving
   // Counting down matters most near the end, so that is when it turns red.
   const left=Math.max(0,Math.ceil(game.serveLeft??0))
@@ -742,7 +742,7 @@ function hud(){
     const k=game.serviceKey
     const [lo,hi]=zones[k||'j']
     const power=game.charge||0
-    label('serveTitle',k?(k==='j'?'SHORT SERVE':'HIGH SERVE'):'YOUR SERVE')
+    label('serveTitle',k?(k==='j'?'Short serve':'High serve'):'Your serve')
     label('timing',!k?'Choose a serve':power<lo?'Hold…':power<=hi?'Release now':'Too late')
     $('green').style.left=lo*100+'%'
     $('green').style.width=(hi-lo)*100+'%'

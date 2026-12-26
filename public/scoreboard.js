@@ -67,7 +67,7 @@ export function scoreboard(game){
       detail=shown?'The shuttle points to '+(game.toss.first?'their side':'your side'):'Watch where the shuttle points'
     }else if(game.countdown){
       title='Starting in '+game.countdown
-      detail=game.toss?servesFirst(game):game.partner?'You have the blue arrow. First to '+(game.target||21)+' wins.':'First to '+(game.target||21)+' wins'
+      detail=game.toss?servesFirst(game):game.partner?'You have the white arrow. First to '+(game.target||21)+' wins.':'First to '+(game.target||21)+' wins'
     }else if(phase==='serve'&&!score[0]&&!score[1]&&!game.serviceKey){
       title='First to '+(game.target||21)+' wins'
       detail='Serve into the bright box across the net'

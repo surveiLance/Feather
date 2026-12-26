@@ -260,8 +260,8 @@ const scenes={
       c.fillStyle='#f3f5f6';c.fillRect(0,0,210,125)
       c.fillStyle='#d23a3e';c.fillRect(0,0,210,24)
       c.textAlign='left';c.textBaseline='middle'
-      c.fillStyle='#fff';c.font='16px Sport';c.fillText('BADMINTON COURT POLICY',9,13)
-      c.fillStyle='#17203a';c.font='27px Sport';c.fillText('NON-MARKING',9,49);c.fillText('SHOES ONLY',9,77)
+      c.fillStyle='#fff';c.font='700 11px Text';c.fillText('BADMINTON COURT POLICY',9,13)
+      c.fillStyle='#17203a';c.font='700 19px Text';c.fillText('NON-MARKING',9,49);c.fillText('SHOES ONLY',9,77)
       c.fillStyle='#c6d233';c.beginPath();c.moveTo(132,84);c.quadraticCurveTo(150,58,168,54);c.quadraticCurveTo(178,74,200,82);c.lineTo(200,94);c.lineTo(132,94);c.fill()
       c.fillStyle='#17203a';c.fillRect(130,94,72,6)
       c.fillStyle='#9fb0bd';for(let i=0;i<6;i++){c.beginPath();c.arc(20+i*34,113,5,0,7);c.fill()}

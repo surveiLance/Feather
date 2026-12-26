@@ -60,7 +60,7 @@ The server listens on localhost and the first available private IPv4 interface. 
 
 Open **Settings → Gameplay** to adjust stamina and visual guides without restarting a rally. Turning stamina off removes both the meter and smash fatigue. With friends, the host sets the court, stamina, control style and points (11 or 21) for everyone under **Settings** in the lobby. **My player** sets your name, character and racket. Names show in the lobby, on the scoreboard and above each player. Visual settings stay personal.
 
-The blue cross predicts where an untouched incoming shot will land. The lime ring shows where to stand and the gold rings show your aim. You can toggle each separately, along with the dotted height guide, live height in meters and flight trail. Landing prediction and numeric height start off. The tutorial uses the original guides and stamina for its drills, then restores your settings.
+The blue cross predicts where an untouched incoming shot will land. The green ring shows where to stand and the yellow rings show your aim. You can toggle each separately, along with the dotted height guide, live height in meters and flight trail. Landing prediction and numeric height start off. The tutorial uses the original guides and stamina for its drills, then restores your settings.
 
 Choose Easy, Normal or Hard before each match. Easy slows incoming shots and gives the bot a shorter defensive reach. Starting a new game ends the one in progress, and your choices are saved locally.
 
@@ -82,7 +82,7 @@ The public game includes eight masked head textures in `public/faces.png`. The p
 
 In Singles, Doubles and Friends, hold **J** for a short serve or **I** for a high serve. Release in the green zone. Going early can hit the net or fall short. Holding too long can send the serve wide or long. A fault awards the receiver one point. The practice modes still use automatic feeds.
 
-Move with WASD. The lime ring suggests a stance. The gold marker shows your intended target, which can shift with contact quality. The dotted line shows the shuttle's height above the floor. Tap a shot while moving and keep chasing with WASD. You can also hold the shot, aim with WASD and release to lock direction. Contact stays automatic. In reach, WASD makes small balance steps and aims until contact. Hold Shift with a direction for full movement even in reach. Shift needs to be free of other bindings for this shortcut.
+Move with WASD. The green ring suggests a stance. The yellow marker shows your intended target, which can shift with contact quality. The dotted line shows the shuttle's height above the floor. Tap a shot while moving and keep chasing with WASD. You can also hold the shot, aim with WASD and release to lock direction. Contact stays automatic. In reach, WASD makes small balance steps and aims until contact. Hold Shift with a direction for full movement even in reach. Shift needs to be free of other bindings for this shortcut.
 
 | Default | Shot |
 | --- | --- |

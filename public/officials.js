@@ -145,11 +145,11 @@ function board(c,map,o,game,s){
   c.fillStyle='#2b5c86';c.fillRect(x-.55*s,y-.01*s,1.10*s,.08*s)
   const w=.36*s,h=.44*s,top=y-.03*s-h
   c.fillStyle='#0a1422';c.fillRect(x-w-.06*s,top-.05*s,2*w+.12*s,h+.07*s)
-  c.textAlign='center';c.textBaseline='middle';c.font=.40*s+'px Sport'
+  c.textAlign='center';c.textBaseline='middle';c.font=.40*s+'px Title'
   for(const i of [0,1]){
     const left=x+(i?.02*s:-w-.02*s)
-    c.fillStyle=i?'#f4f7f8':'#d9ff6a';c.fillRect(left,top,w,h)
-    c.fillStyle='#0a1a2c';c.fillText(String(game.score?.[i]??0),left+w/2,top+h*.55)
+    c.fillStyle=i?'#f4f7f8':'#d92d26';c.fillRect(left,top,w,h)
+    c.fillStyle=i?'#0a1a2c':'#fff';c.fillText(String(game.score?.[i]??0),left+w/2,top+h*.55)
     c.fillStyle='#0a142233';c.fillRect(left,top+h/2,w,Math.max(1,.012*s))
   }
 }

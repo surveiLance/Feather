@@ -76,7 +76,7 @@ export function drawPointer(c,project,p,toss){
   if(grow<=0)return
   const z0=p.z+end*.75,z1=z0+end*1.7*grow,z2=z1+end*.62
   c.save()
-  c.fillStyle=toss.first?'#ffda6d':'#dcff61';c.strokeStyle='#0a1422cc';c.lineWidth=3;c.lineJoin='round'
+  c.fillStyle=toss.first?'#ff6a5e':'#fff';c.strokeStyle='#0a1422cc';c.lineWidth=3;c.lineJoin='round'
   c.beginPath()
   for(const [x,z] of [[-.16,z0],[-.16,z1],[-.44,z1],[0,z2],[.44,z1],[.16,z1],[.16,z0]])c.lineTo(...project(p.x+x,.01,z))
   c.closePath();c.stroke();c.fill()

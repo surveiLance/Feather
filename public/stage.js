@@ -60,10 +60,10 @@ export class Figure{
     if(!hidden)return
     c.save()
     c.globalCompositeOperation='source-atop'
-    c.fillStyle='#062336'
+    c.fillStyle='#1a2238'
     c.fillRect(0,0,w,h)
     c.restore()
-    c.fillStyle='#ccfa54';c.font=Math.round(s*.62)+'px Sport';c.textAlign='center';c.textBaseline='middle'
+    c.fillStyle='#fff';c.font=Math.round(s*.62)+'px Title';c.textAlign='center';c.textBaseline='middle'
     c.fillText('?',w/2,h*.955-s*1.02)
   }
 }
