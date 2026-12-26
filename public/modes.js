@@ -13,13 +13,14 @@ export const about={
 export const drillNotes={warmup:'One shot at a time',rally:'Keep it going',trainer:'Repeat a return',footwork:'Learn to move'}
 export const levelNotes={Easy:'Slower shots',Normal:'A fair fight',Hard:'Few mistakes',Pro:'Returns smashes'}
 export const levels={
-  // `steady` is how often it slips up (lower is better), `hunt` how keen it is
+  // `skill` is how well it finds the lines with a smash, `hop` how often it
+  // jumps for one. `steady` is how often it slips up (lower is better), `hunt` how keen it is
   // to smash, and `floor` how low a hard smash it can still pick up. A Pro
   // works that out from its own reach and reactions instead (pro.js).
-  Easy:{run:4.45,reaction:.22,reach:.43,pace:.82,steady:1.25,hunt:.18,floor:.96},
-  Normal:{run:5.55,reaction:.155,reach:.68,pace:1,steady:1,hunt:.38,floor:.78},
-  Hard:{run:6.25,reaction:.115,reach:.79,pace:1.06,steady:.65,hunt:.6,floor:.61},
-  Pro:{run:6.45,reaction:.105,reach:.86,pace:1.1,steady:.5,hunt:.66,floor:.5,pro:true}
+  Easy:{run:4.45,reaction:.22,reach:.43,pace:.82,steady:1.25,hunt:.18,floor:.96,skill:.1,hop:0},
+  Normal:{run:5.55,reaction:.155,reach:.68,pace:1,steady:1,hunt:.38,floor:.78,skill:.4,hop:.12},
+  Hard:{run:6.25,reaction:.115,reach:.79,pace:1.06,steady:.65,hunt:.6,floor:.61,skill:.75,hop:.3},
+  Pro:{run:6.7,reaction:.105,reach:.86,pace:1.1,steady:.5,hunt:.66,floor:.5,skill:1,hop:.55,pro:true}
 }
 export const feeds=['Clear','Drive','Drop','Smash','Net shot','Midcourt lift']
 // An Easy partner would lose points for a new player, so start them higher.

@@ -2,10 +2,10 @@
 // pictures of the court, then played back when a point deserves another look.
 const keep=10500       // how much of the rally to remember, in milliseconds
 const pause=450       // let the shuttle land and the crowd react first
-const lead=480,tail=260
+const lead=480,tail=420
 const before=4,longest=7000 // shots shown before the last one, and their time limit
 export const longRally=16
-const pace=.42,crawl=.2,quick=.95
+const pace=.45,crawl=.24,quick=.9,steady=.68
 const people=['player','bot','partner','rival']
 const plain=['match','doubles','teamGame','online','seat','names','server','friendSkin','friendRacket','loose','phase','fault','energy','claim','clock','feedback','watching','skin','racket']
 
@@ -43,11 +43,12 @@ export function between(a,b,t){
   }
   return out
 }
-// Find who hit it last, when, and whether they were in the air.
+// Find who hit it last, when, and whether they were in the air. A swing that
+// missed is not a hit.
 export function lastHit(frames){
   for(let i=frames.length-1;i>0;i--)for(const k of people){
     const a=who(frames[i-1],k),b=who(frames[i],k)
-    if(a&&b&&b.swing>a.swing+.05)return {i,k,air:b.jump>.045}
+    if(a&&b&&!b.missed&&b.swing>a.swing+.05)return {i,k,air:b.jump>.045}
   }
   return null
 }
@@ -134,8 +135,10 @@ export class Replay{
     // The shots that set it up come first, then the last one in slow motion.
     const close=Math.max(this.frames[0].at,contact-lead)
     const strokes=strokesIn(this.frames).filter(s=>s.at<contact&&s.at>contact-longest).slice(-before)
+    // The shot before the winner is half the story. It gets its own slow look.
+    const setup=strokes.at(-1)?.at??close
     const from=strokes.length?Math.min(close,Math.max(this.frames[0].at,strokes[0].at-300)):close
-    return {frames:this.frames,contact,end,close,from,strokes,last:heard(this.frames[hit.i],hit),kill:!!game.smashed,struck:false,
+    return {frames:this.frames,contact,end,close,setup,from,strokes,last:heard(this.frames[hit.i],hit),kill:!!game.smashed,struck:false,
       hitter:{x:a.x*turn,z:a.z*turn},land:{x:p.x,z:p.z},
       title:game.smashed?whose+(hit.air?'jump smash':'smash'):long?this.strokes+' shot rally':over?'Match point':game.watching?'Last point':game.server?'Their point':'Your point'}
   }
@@ -148,7 +151,9 @@ export class Replay{
     const near=Math.abs(this.time-clip.contact)<90
     // Ease from match speed into slow motion for the last shot.
     const slow=Math.max(0,Math.min(1,(this.time-clip.close+350)/350))
-    this.time+=passed*(clip.kill&&near?crawl:quick+(pace-quick)*slow)
+    const story=Math.max(0,Math.min(1,(this.time-clip.setup+450)/250))
+    const easy=quick+(steady-quick)*story
+    this.time+=passed*(clip.kill&&near?crawl:easy+(pace-easy)*slow)
     if(this.time>=Math.min(clip.end,frames.at(-1).at)){this.stop();return null}
     let i=frames.findIndex(f=>f.at>this.time)
     i=Math.max(1,i)

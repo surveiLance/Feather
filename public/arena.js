@@ -421,28 +421,30 @@ function hall(c){
   c.fillStyle=gradient(c.createRadialGradient(W/2,H*.6,0,W/2,H*.6,Math.max(W,H)*.75),'#cdfff30a','#00112400','#00112488')
   c.fillRect(0,0,W,H)
 }
-// Where the camera stands for a stroke, and what it watches. It starts low
-// beside the hitter, holds on the contact, then rises to show the landing.
-// The shots before it are filmed from further back, with the whole court in view.
-export function filmAt({hitter,land,contact,close,from,end},time,p){
-  const {x,z}=hitter,far=z<0,side=x>0?-1:1
-  const body=[x,1.45,z],ball=[p.x,p.y,p.z]
-  const start=far?[x*.4+side*2.1,1.5,2.6]:[x+side*3.1,1.2,z+5.6]
-  const strike=far?[x*.5+side*1.3,1.8,1.5]:[x+side*1.9,1.9,z+4.9]
-  const last=far?[land.x*.6+side*1.4,3.2,land.z+6.4]:[x*.6+side*1.5,3.7,Math.max(4.6,z+3.2)]
-  if(time<close){
-    const drift=(time-from)/Math.max(1,close-from),t=ease((time-close+800)/800)
-    const wide=[side*(4.6-1.6*drift),4.6-.5*drift,13.2-.8*drift]
-    const watch=[p.x*.4,1+Math.min(3,p.y)*.25,p.z*.25-.6]
-    return {at:mixed(wide,start,t),look:mixed(watch,mixed(body,ball,.12),t),zoom:.98-.26*t}
+// Where the camera stands and what it watches. It stays far enough back to
+// show both ends for the whole replay. Once the shot before the winner is on
+// its way, it drifts a little lower and closer, never up against the hitter.
+export function filmAt({hitter,land,contact,setup=contact-900,from,end},time,p){
+  const side=hitter.x>0?-1:1
+  const first=Math.min(setup+150,contact-450)
+  const push=ease((time-first)/Math.max(1,contact-first)),after=ease((time-contact)/Math.max(1,end-contact))
+  const at=mixed([side*4.4,4.6,13.2],[side*(3.5-.7*after),3.9+.5*after,12.1],push)
+  const watch=[p.x*.35,1+Math.min(3,p.y)*.25,p.z*.2-.6]
+  const point=[(hitter.x+land.x)*.22,1.05,(hitter.z+land.z)*.2-.4]
+  return {at,look:mixed(watch,point,push*.8),zoom:.98+.16*push}
+}
+// Zoom out just enough to keep everybody, the shuttle and its landing in view.
+function fitted(zoom,game,land){
+  let edge=0
+  const show=(x,y,z)=>{
+    vector.set(x,y,z).project(camera)
+    edge=Math.max(edge,Math.abs(vector.x),Math.abs(vector.y))
   }
-  if(time<contact){
-    const t=ease((time-close)/Math.max(1,contact-close))
-    return {at:mixed(start,strike,t),look:mixed(body,ball,.12+.33*t),zoom:.72+.1*t}
-  }
-  const t=ease((time-contact)/Math.max(1,end-contact)*1.25)
-  const landing=[land.x,.35,land.z]
-  return {at:mixed(strike,last,t),look:mixed(mixed(body,ball,.45),mixed(ball,landing,.45),t),zoom:.82-.02*t}
+  for(const a of [game.player,game.partner?.player])if(a){show(a.x,0,a.z);show(a.x,1.9+a.jump,a.z)}
+  for(const a of [game.bot,game.rival?.player])if(a){show(-a.x,0,-a.z);show(-a.x,1.9+a.jump,-a.z)}
+  show(land.x,0,land.z)
+  show(game.p.x,Math.min(game.p.y,6),game.p.z)
+  return Math.max(.6,Math.min(1,.93/edge))*zoom
 }
 export function drawReplay(c,game,view,calm=false){
   if(calm){draw(c,game);return}
@@ -450,10 +452,11 @@ export function drawReplay(c,game,view,calm=false){
   const {at,look,zoom}=filmAt(clip,time,game.p)
   camera.position.set(...at)
   camera.lookAt(...look)
-  // Pull back to keep a high shuttle and the players in one picture.
-  camera.zoom=zoom/(1+.16*Math.max(0,game.p.y-2.8))
+  camera.zoom=zoom
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
+  camera.zoom=fitted(zoom,game,clip.land)
+  camera.updateProjectionMatrix()
   film=clip.hitter
   try{draw(c,game)}finally{film=null;aimCamera()}
 }

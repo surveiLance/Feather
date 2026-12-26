@@ -7,22 +7,25 @@ export function athlete(x,z){
 }
 
 // Opponent moves in its own local coordinates so it uses the player's footwork.
-export function intercept(path,bot,attack=false){
+// With `hop` it leaves the floor and meets a high one earlier.
+export const takeoff=.25,hopHeight=.3
+export function intercept(path,bot,attack=false,hop=false){
   if(path.at(-1).net)return null
+  const up=hop?hopHeight:0,ideal=attack?2.36+up:1.82
   let best=null
   for(let i=1;i<path.length;i++){
     const p=path[i]
-    if(p.z>-.4||p.y<.44||p.y>2.42||p.vy>0)continue
+    if(p.z>-.4||p.y<.44||p.y>2.42+up||p.vy>0||hop&&p.y<2.3+up)continue
     for(const side of [-.49,.49]){
       const x=-p.x-side,z=-p.z+.31
       const distance=Math.hypot(x-bot.x,z-bot.z)
       const {reaction,run,reach}=bot.level
-      const stretch=Math.max(0,distance-Math.max(0,i*dt-reaction)*run)
+      const stretch=Math.max(0,distance-Math.max(0,i*dt-reaction-(hop?takeoff:0))*run)
       if(stretch>reach)continue
-      const cost=stretch*2+Math.abs(p.y-(attack?2.36:1.82))*.36+distance*.055
+      const cost=stretch*2+Math.abs(p.y-ideal)*.36+distance*.055
       // Step around a high one to hit it overhead on the racket side.
       const choice=cost+(side<0&&p.y>1.85?.45:0)
-      if(!best||choice<best.choice)best={x,z,cost,choice,stretch,i,point:{x:-p.x,y:p.y,z:-p.z},side,smash:attack&&p.y>1.9}
+      if(!best||choice<best.choice)best={x,z,cost,choice,stretch,i,point:{x:-p.x,y:p.y,z:-p.z},side,smash:attack&&p.y>1.9,hop}
     }
   }
   return best
@@ -44,6 +47,7 @@ export function track(bot,goal,tick,ready,feed=null){
   bot.vx+=accel(dx*factor-bot.vx)
   bot.vz+=accel(dz*factor-bot.vz)
   bot.x+=bot.vx*dt;bot.z+=bot.vz*dt
+  if(goal?.hop&&!bot.jump&&!bot.vy&&seconds<=takeoff&&seconds>takeoff-.05)bot.vy=2.48
   bot.jump=Math.max(0,bot.jump+bot.vy*dt)
   bot.vy=bot.jump?bot.vy-9.81*dt:0
   bot.swing=Math.max(0,bot.swing-dt)
@@ -82,5 +86,5 @@ export function faceCourt(bot){
   // court positions (body and planted shoes) need mirroring here.
   const approach=bot.approach
   return {...bot,x:-bot.x,z:-bot.z,feet:bot.feet?.map(f=>({...f,x:-f.x,z:-f.z})),
-    approach:approach&&{...approach,offset:[approach.point.x-bot.x,approach.point.y,approach.point.z-bot.z]}}
+    approach:approach&&{...approach,offset:[approach.point.x-bot.x,approach.point.y-(bot.jump||0),approach.point.z-bot.z]}}
 }

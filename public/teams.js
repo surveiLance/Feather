@@ -2,6 +2,7 @@ import {Practice,keys,aimKeys} from './practice.js'
 import {dt,outside} from './physics.js'
 import {botServe} from './service.js'
 import {athlete} from './opponent.js'
+import {Attack} from './attack.js'
 import {scorePoint} from './modes.js'
 import {restTime,walkTime,readyTime,react,stand,lastStand,holdFor} from './celebrate.js'
 import {Remote,Flight,Skew,share,describe,strokeSound,ticksPerMs,moves} from './netplay.js'
@@ -13,10 +14,10 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const full=a=>({...a,level:undefined,sway:a.sway&&{x:a.sway.x,z:a.sway.z,stride:a.sway.stride},feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
 export const difficulties={
-  Easy:{delay:.29,speed:3.8,attack:.14,drive:.3,spread:.6,punish:.3,steady:1.25},
-  Normal:{delay:.18,speed:4.9,attack:.34,drive:.5,spread:.82,punish:.6,steady:1},
-  Hard:{delay:.095,speed:5.6,attack:.56,drive:.55,spread:1,punish:.8,steady:.75},
-  Pro:{delay:.045,speed:6.3,attack:.62,drive:.6,spread:1,punish:.92,steady:.5}
+  Easy:{delay:.29,speed:3.8,attack:.14,drive:.3,spread:.6,punish:.3,steady:1.25,skill:.45,hop:0},
+  Normal:{delay:.18,speed:4.9,attack:.34,drive:.5,spread:.82,punish:.6,steady:1,skill:.75,hop:.12},
+  Hard:{delay:.095,speed:5.6,attack:.56,drive:.55,spread:1,punish:.8,steady:.75,skill:.95,hop:.3},
+  Pro:{delay:.045,speed:6.3,attack:.62,drive:.6,spread:1,punish:.92,steady:.5,skill:1,hop:.45}
 }
 
 // Seats 0 and 2 play together, as do 1 and 3. Each seat simulates movement
@@ -50,6 +51,12 @@ export class TeamMatch{
       g.doubles=this.doubles
       g.cpu=difficulties[seat.bot]
       g.moveAssist=!!g.cpu
+      if(g.cpu){
+        const attack=new Attack()
+        // The other side sees everything turned around, so left is right.
+        g.finish=(from,clean)=>attack.pick({from,clean,doubles:this.doubles,skill:g.cpu.skill,
+          rivals:this.teams[1-i%2].map(j=>this.games[j].player).map(a=>({x:-a.x,z:a.z,vx:-a.vx}))})
+      }
       g.player=athlete(i<2?.85:-.85,i<2?3:4.7)
       return g
     })
@@ -261,7 +268,8 @@ export class TeamMatch{
     const space=side=>Math.min(...rivals.map(a=>Math.hypot(a.x+side*2.3,a.z-(shot==='j'?1.5:5.6))))
     const side=space(1)>space(-1)?1:-1
     const delay=g.cpu.delay+pressure*(.18+g.cpu.delay)+Math.random()*.045
-    this.plan={shot,delay,side:Math.random()<g.cpu.spread?side:0}
+    const hop=aggressive&&g.energy>45&&Math.random()<g.cpu.hop
+    this.plan={shot,delay,hop,side:Math.random()<g.cpu.spread?side:0}
   }
   cover(i){
     const g=this.games[i],a=g.player,m=this.games[i^2]?.player
@@ -289,6 +297,7 @@ export class TeamMatch{
         if(this.elapsed>=this.plan.delay&&g.shot===null){
           const {shot,side}=this.plan
           g.press(shot)
+          if(this.plan.hop)g.press(' ')
           this.input[i].add(shot)
           g.aim={x:side,z:0}
           if(side)this.input[i].add(side<0?'a':'d')

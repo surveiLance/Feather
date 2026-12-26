@@ -51,6 +51,23 @@ test('slow motion blends positions but never across a new stroke',()=>{
   assert.equal(between(a,hit,.5).player.x,0)
   assert.deepEqual(lastHit([a,hit]),{i:1,k:'player',air:false})
 })
+test('a bot swinging at one it missed is not the last shot',()=>{
+  const r=new Replay();let ms=0
+  const go=(n,make)=>{for(let i=0;i<n;i++)r.record(game(make(i)),ms+=16.7)}
+  r.record(game({phase:'serve'}),ms)
+  go(40,()=>({phase:'incoming'}))
+  go(30,i=>({phase:'incoming',bot:man({swing:.34-i*.01})}))
+  go(50,()=>({phase:'incoming'}))
+  go(24,i=>({player:man({swing:.46-i*.0125})}))
+  go(6,i=>({player:man({swing:.16-i*.0125}),bot:man({swing:.34-i*.01,missed:true})}))
+  go(29,()=>({phase:'rest',smashed:true}))
+  r.play(game({phase:'rest'}),ms)
+  const {clip}=r
+  assert.equal(clip.title,'Your smash')
+  assert.equal(clip.hitter.z,3)
+  assert.equal(clip.strokes.length,1,'the shot before it is shown as well')
+  assert.ok(clip.from<clip.setup&&clip.setup<clip.contact)
+})
 test('a replay can be asked for after any point',()=>{
   const r=new Replay(),ms=rally(r,{online:true,by:'bot'})
   assert.equal(r.active,false)

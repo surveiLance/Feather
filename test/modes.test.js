@@ -24,7 +24,7 @@ for(const level of Object.keys(levels)){
     const g=new Practice(true,()=>{},{level,mode:'match'})
     g.start()
     let transitions=0,previous=0
-    for(let tick=0;tick<90000&&g.phase!=='over';tick++){
+    for(let tick=0;tick<250000&&g.phase!=='over';tick++){
       const keys=new Set()
       if(g.phase==='serve'){
         if(!g.serviceKey)g.press('i')
