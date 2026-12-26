@@ -1,3 +1,5 @@
+import {Figure} from './stage.js'
+import {locker} from './locker.js'
 import {preferences,soundDefaults} from './controls.js'
 import {kits,kitReady} from './kits.js'
 import {rackets,drawRacket} from './rackets.js'
@@ -153,10 +155,16 @@ export function friends({begin,frame,end,net,rematch}){
     $('readyUp').disabled=m.ready||!m.canStart
   }
   const save=()=>{try{localStorage.setItem('feather.prefs',JSON.stringify(preferences))}catch{}}
-  const panels={line:'lobbyLine',look:'lobbyLook',match:'lobbyMatch'}
+  // The same emote locker as in "Your player".
+  const figure=new Figure($('lobbyFigure')),chest=locker($('lobbyEmotes').querySelector('.locker'),{changed(){save()},preview:id=>figure.play(id)})
+  const panels={line:'lobbyLine',look:'lobbyLook',emotes:'lobbyEmotes',match:'lobbyMatch'}
   function tab(name){
     for(const b of $('lobbyTabs').children)b.setAttribute('aria-pressed',b.value===name)
     for(const [key,id] of Object.entries(panels))$(id).hidden=key!==name
+    if(name==='emotes'){
+      figure.set(preferences.skins[0],preferences.rackets[0])
+      chest.show()
+    }
   }
   for(const b of $('lobbyTabs').children)b.onclick=()=>tab(b.value)
   // Your name is asked for before joining and can change in the lobby.

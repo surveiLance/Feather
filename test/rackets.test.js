@@ -1,5 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {skinCount} from '../public/modes.js'
 import {rackets,reach} from '../public/rackets.js'
 import {readPreferences} from '../public/controls.js'
 import {MatchRoom} from '../match-room.js'
@@ -49,7 +50,7 @@ test('the host sets the rules, everyone sets their own look',()=>{
   room.setup(0,{type:'rules',target:3,stamina:'no'})
   assert.deepEqual([room.stamina,room.beginner,room.target],[false,true,11])
   room.setup(1,{type:'look',skin:2,racket:1})
-  room.setup(1,{type:'look',skin:9,racket:-1})
+  room.setup(1,{type:'look',skin:skinCount,racket:-1})
   assert.deepEqual([room.seats[1].skin,room.seats[1].racket,room.seats[0].skin],[2,1,0])
   room.ready(0);room.ready(1)
   assert.equal(room.setup(0,{type:'rules',target:21}),false,'rules are fixed once play starts')
@@ -65,7 +66,7 @@ test('a quick game ends at 11, win by two, capped at 15',()=>{
 test('every character can be picked online, and doubles uses four different ones',()=>{
   const room=new MatchRoom({skin:3})
   assert.equal(room.seats[0].skin,3)
-  room.look(0,{skin:8})
+  room.look(0,{skin:skinCount})
   assert.equal(room.seats[0].skin,3)
   for(const skins of [[0,1],[3,1],[2,3]]){
     const {seats}=new SoloDoubles({level:'Normal'},()=>{},{skins,rackets:[0,1]},{}).match

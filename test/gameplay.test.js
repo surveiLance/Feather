@@ -79,11 +79,38 @@ test('a wrong attack comes back as a weak return, never a miss',()=>{
     g.press('l')
     for(let t=0;t<240&&g.phase==='incoming';t++)g.step(new Set('wl'))
     assert.equal(g.phase,'outgoing')
-    assert.equal(g.feedback,'Weak return')
+    assert.equal(g.feedback,'Too low to smash')
     const end=g.path.at(-1)
     assert.ok(!end.net&&end.z<0&&end.z> -4)
     assert.ok(Math.max(...g.path.map(p=>p.y))>2.6)
   }
+})
+test('a beginner smash goes down from anywhere, slower from the back',()=>{
+  const smash=wanted=>{
+    for(let n=0;n<400;n++){
+      const g=new Practice(false,()=>{},{mode:'match',level:'Hard'})
+      g.beginner=true;g.stamina=false
+      g.start()
+      for(let i=0;i<5000&&g.phase!=='over';i++){
+        if(g.phase==='serve'&&!g.server&&!g.serviceKey)g.press('i')
+        if(g.phase==='incoming'&&g.shot===null&&!g.fault&&!g.player.receiving){
+          g.press('l')
+          if(g.deep===wanted){
+            while(g.phase==='incoming')g.step(new Set())
+            if(g.phase==='outgoing')return g
+          }
+        }
+        g.step(new Set())
+      }
+    }
+  }
+  const deep=smash(true),short=smash(false)
+  for(const g of [deep,short]){
+    assert.equal(g.lastShot==='Smash'||g.lastShot==='Net kill',true)
+    assert.ok(Math.max(...g.path.map(p=>p.y))<g.path[0].y+.05,'it never rises')
+    assert.ok(!g.path.at(-1).net&&g.path.at(-1).z<0)
+  }
+  assert.ok(deep.speed<short.speed)
 })
 test('one button runs, picks the shot, times the serve and aims for a beginner',()=>{
   const g=new Practice(false,()=>{},{mode:'match',level:'Easy'})

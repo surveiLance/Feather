@@ -145,7 +145,7 @@
 .done:hover{background:var(--go-up)}
 #castBox{width:min(960px,96vw);max-width:none;max-height:96dvh}
 .castBody{display:grid;grid-template-columns:270px 1fr;gap:24px}
-.castShow{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:16px;border-radius:12px;background:linear-gradient(#4b5d8c 66%,#26314e 66%)}
+.castShow{position:sticky;top:0;z-index:2;align-self:start;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-height:min(520px,72dvh);padding-bottom:16px;border-radius:12px;background:linear-gradient(#4b5d8c 66%,#26314e 66%)}
 .castShow canvas{width:auto;height:min(400px,56dvh);aspect-ratio:.66}
 .castShow b{font:24px/1.2 Title;color:#fff}
 .castShow span{margin-top:3px;font-size:15px;color:var(--soft)}
@@ -159,6 +159,32 @@
 :is(#castList,#castGear) canvas{display:block;width:100%;height:auto;margin-bottom:6px;cursor:pointer;background:#4b5d8c}
 #castGear canvas{background:none}
 :is(#castList,#castGear) [aria-pressed=true]{border-color:var(--pick);background:var(--pick);color:#fff}
+
+/* Emote locker: your three keys on top, every emote below */
+#castTabs{margin-bottom:16px}
+#castTabs[hidden]{display:none}
+.lockerNote{margin:0 0 10px;font-size:15px;color:var(--soft)}
+.touchOnly,.touch .keysOnly{display:none}
+.touch .touchOnly{display:inline}
+.slots{position:sticky;top:0;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 0 12px;background:var(--paper)}
+.slots button{height:52px;padding:0 10px;gap:9px;justify-content:flex-start;font-size:15px;text-align:left;background:var(--mist);border:3px solid var(--mist);border-radius:10px}
+.slots button:hover{border-color:var(--line)}
+.slots button[aria-pressed=true]{border-color:var(--pick);background:var(--pick);color:#fff}
+.slots b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.locker kbd{flex:none;min-width:26px;height:26px;padding:0 6px;display:grid;place-items:center;border:0;border-radius:6px;background:var(--key);color:var(--ink);font-size:14px;font-weight:700}
+.locker kbd[hidden]{display:none}
+.locker h4{margin:12px 0 7px;font-size:15px;font-weight:700}
+.emoteGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.emoteGrid button{position:relative;display:block;height:auto;padding:0 0 7px;overflow:hidden;font-size:14px;text-align:center;background:var(--mist);border:3px solid var(--mist);border-radius:10px}
+.emoteGrid button:hover{border-color:var(--line)}
+.emoteGrid .worn{border-color:var(--pick)}
+.emoteGrid [aria-pressed=true]{background:var(--pick);color:#fff}
+.emoteGrid canvas{display:block;width:100%;height:auto;margin-bottom:5px;background:#4b5d8c}
+.emoteGrid kbd{position:absolute;top:5px;left:5px}
+.emoteGrid [value=laser] canvas{background:radial-gradient(circle at 50% 46%,#c22a20,#4a0f1c 62%,#22101f)}
+.touch .locker kbd{display:none}
+.touch .slots button{justify-content:center}
+#lobbyFigure{display:block;width:100%;height:min(180px,24dvh);margin:0 0 12px;border-radius:12px;background:linear-gradient(#4b5d8c 74%,#26314e 74%)}
 
 #settings{width:min(740px,96vw);max-width:none;height:min(760px,94dvh);max-height:none}
 #saveNote{font-size:14px;color:var(--soft)}
@@ -216,7 +242,7 @@ h3+.setting{border-top:0}
   .row{padding:7px 8px 8px}
   .row b{font-size:clamp(20px,3.3dvh,28px)}
   .row small{font-size:14px}
-  .homeLinks button{flex:1;padding:0 8px}
+  .homeLinks button{flex:auto;padding:0 8px;gap:7px;white-space:nowrap}
   #lineup{inset:0;padding-bottom:30px}
   .athlete canvas{height:33dvh;margin:0 0 -52px}
   #courtPick{top:calc(8px + env(safe-area-inset-top));left:10px;right:10px;max-width:none;grid-template-columns:1fr auto;padding:4px 4px 4px 12px;border-radius:9px}
@@ -259,6 +285,8 @@ h3+.setting{border-top:0}
   .castBody{grid-template-columns:1fr;gap:14px}
   .castShow{display:grid;grid-template:auto auto/auto 1fr;align-content:center;justify-content:start;justify-items:start;gap:0 14px;padding:0 0 0 14px;background:linear-gradient(#4b5d8c 72%,#26314e 72%)}
   .castShow canvas{grid-row:1/3;height:21dvh}
+  .castShow{min-height:0}
+  .slots{top:21dvh;padding-top:10px}
   .castShow b{align-self:end}
   .castShow span{align-self:start}
   #castList{grid-template-columns:repeat(4,1fr)}
@@ -334,7 +362,7 @@ h3+.setting{border-top:0}
   .boxHead{margin-bottom:8px}
   .boxHead h2{font-size:22px!important}
   .castBody{grid-template-columns:160px 1fr;gap:14px}
-  .castShow{align-self:start;padding-bottom:8px}
+  .castShow{min-height:0;padding-bottom:8px}
   .castShow canvas{height:58dvh}
   .castShow b{font-size:19px}
   .castShow span{font-size:12px}

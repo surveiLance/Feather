@@ -1,23 +1,43 @@
 // Between points: time to react, a choice of celebrations, then an unhurried
 // walk to the serving positions so nobody is moved mid-animation.
 import {athlete} from './opponent.js'
+import {emotes,emoteIds} from './emotes.js'
 
 export const restTime=3.7,walkTime=1.15,readyTime=1
-// Shown to whoever won the point, and to whoever lost it.
-export const cheers={c:{id:'pump',name:'Fist pump'},v:{id:'roar',name:'Roar'},b:{id:'aegyo',name:'Aegyo'}}
-export const sorrows={c:{id:'throw',name:'Throw racket'},v:{id:'cry',name:'Cry'},b:{id:'shrug',name:'Shrug'}}
-export const seconds={pump:1.55,roar:1.55,aegyo:2.3,slump:1.55,throw:2.4,cry:2.4,shrug:1.8}
+// How bots feel about a point they won, and one they lost.
+export const glad=['pump','roar','aegyo','siu','griddy','floss','robot','guitar','dab','bow','small','nap','chicken','heart']
+export const sad=['throw','cry','slump','faint']
+export const seconds={slump:1.55,...Object.fromEntries(emoteIds.map(id=>[id,emotes[id].seconds]))}
 export const poses=Object.keys(seconds)
 export const cheerTime=Math.max(...Object.values(seconds))
-const ids=set=>Object.values(set).map(c=>c.id)
-// Nobody runs on their knees or while their racket is on the floor.
-export const grounded=a=>a.cheer?.t>0&&(a.cheer.kind==='cry'||a.cheer.kind==='throw')
+// Nobody walks off while on their knees, dancing or without a racket. These
+// few are quick enough to do on the move.
+const moving=new Set(['pump','roar','aegyo','shrug','slump'])
+export const grounded=a=>a.cheer?.t>0&&!moving.has(a.cheer.kind)
+
+// A last stand takes over the whole room, and the next serve waits for it.
+export function lastStand(athletes){
+  let hero=null
+  for(const a of athletes)if(a?.cheer?.kind==='laser'&&a.cheer.t>=0&&!(hero?.cheer.t>=a.cheer.t))hero=a
+  return hero
+}
+// Two people cannot blow up the same room. The first one gets it.
+export function takeStage(athletes){
+  const hero=lastStand(athletes)
+  if(hero)for(const a of athletes)if(a!==hero&&a.cheer?.kind==='laser')a.cheer=null
+  return hero
+}
+export const holdFor=(hero,wait)=>hero?Math.max(wait,seconds.laser-hero.cheer.t+walkTime):wait
 
 export function cheer(a,kind,delay=0){
-  if(!poses.includes(kind)||a.cheer&&a.cheer.t<.45&&!delay)return false
+  if(!poses.includes(kind)||a.cheer&&!delay&&(a.cheer.t<.45||a.cheer.kind==='laser'))return false
   a.cheer={kind,t:-delay}
-  if(kind==='roar'&&!delay&&!a.jump)a.vy=2.25
+  if(!delay)leap(a,kind,-1,0)
   return true
+}
+function leap(a,kind,before,now){
+  const [at,speed]=emotes[kind]?.leap||[]
+  if(before<at&&now>=at&&!a.jump)a.vy=speed
 }
 // Called once per simulation step for every athlete on court.
 export function stepCheer(a,dt){
@@ -25,7 +45,7 @@ export function stepCheer(a,dt){
   if(!c)return
   const before=c.t
   c.t+=c.rush?dt*3:dt
-  if(before<0&&c.t>=0&&c.kind==='roar'&&!a.jump)a.vy=2.25
+  leap(a,c.kind,before,c.t)
   if(c.t>=seconds[c.kind])a.cheer=null
 }
 // Finish sooner when the walk to the next serve is about to start.
@@ -35,7 +55,8 @@ export function hurry(a,left){
 // Bots show how they feel about it too. Shrugging needs a partner to blame.
 export function react(a,won,partner=false,roll=Math.random()){
   a.cheer=null
-  const kinds=won?ids(cheers):partner?[...ids(sorrows),'slump']:['throw','cry','slump']
+  // Now and then a bot that won the point goes all the way.
+  const kinds=won?[...glad,...(Math.random()<.45?['laser']:[])]:partner?[...sad,'shrug']:sad
   cheer(a,kinds[Math.min(kinds.length-1,Math.floor(roll*kinds.length))],.12+Math.random()*.2)
 }
 // Start a serve where the player already stands, without resetting their feet.

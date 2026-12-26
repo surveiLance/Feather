@@ -1,7 +1,7 @@
 import {Practice,keys,aimKeys} from './public/practice.js'
 import {scorePoint,pointWinner} from './public/modes.js'
 import {dt,outside} from './public/physics.js'
-import {restTime,stand} from './public/celebrate.js'
+import {restTime,stand,takeStage,holdFor} from './public/celebrate.js'
 import {Remote,Flight,Skew,share,describe,strokeSound,ticksPerMs,moves} from './public/netplay.js'
 import {beginToss,counting,tossFor,tossSounds,elapsed} from './public/toss.js'
 
@@ -113,7 +113,9 @@ export class Duel{
   }
   rest(left){
     const spot=left?{x:.72*(this.score[this.server]%2?-1:1),z:3.53}:null
+    const held=!!takeStage(this.games.map(g=>g.player))
     for(const [i,g] of this.games.entries()){
+      g.onHold=held
       const away=this.remote.get(i)
       if(away)away.puppet.step()
       else g.afterPoint(this.input[i],spot,left)
@@ -122,7 +124,7 @@ export class Duel{
   step(){
     if(this.over){this.rest(0);return}
     if(this.wait>0){
-      if(this.rally)this.rest(this.wait)
+      if(this.rally)this.rest(this.wait=holdFor(takeStage(this.games.map(g=>g.player)),this.wait))
       const before=elapsed(this.wait)
       this.wait-=dt
       const cue=!this.rally&&this.first!==undefined&&tossSounds(before,elapsed(this.wait))

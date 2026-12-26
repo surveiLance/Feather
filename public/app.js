@@ -6,7 +6,7 @@ import {kits,kitReady} from './kits.js'
 import {modes,levels,drills,about,drillNotes,levelNotes,feeds} from './modes.js'
 import {actionFor,keyLabel,preferences,speeds} from './controls.js'
 import {stylePicker,openSettings,settings,setupKey,savePreferences,rules,saveRules} from './setup.js'
-import {unlock,sound as courtSound,mute,shout} from './court-audio.js'
+import {unlock,sound as courtSound,mute,shout,standSound} from './court-audio.js'
 import {smashShout} from './crowd.js'
 import {shots,dt,fatigueLimit,smashLimit} from './physics.js'
 import {ready,resize,draw,drawReplay,setVenue,drawPlace} from './arena.js'
@@ -18,7 +18,9 @@ import {SoloDoubles} from './doubles.js'
 import {castGame,castPicker,me} from './cast.js'
 import {results} from './results.js'
 import {names,scoreboard,suggest,chance,leaving} from './scoreboard.js'
-import {cheers,sorrows} from './celebrate.js'
+import {lastStand} from './celebrate.js'
+import {countVisits} from './visits.js'
+import {emotes,emoteKeys} from './emotes.js'
 import {warmups,repChoices,readWarm} from './warmup.js'
 const $=id=>document.getElementById(id)
 const court=$('arena'),ctx=court.getContext('2d')
@@ -258,6 +260,7 @@ $('first').onclose=()=>{try{localStorage.setItem('feather.seen','1')}catch{}}
 $('firstNo').onclick=()=>$('first').close()
 $('firstYes').onclick=()=>{$('first').close();coach.open()}
 $('homeSettings').onclick=()=>openSettings()
+$('homeEmotes').onclick=()=>cast.open(me,'emotes')
 $('multi').onclick=()=>room.open()
 $('resumeSolo').onclick=()=>home.close()
 $('playSolo').onclick=()=>{
@@ -353,27 +356,24 @@ function createGame(){
   next.moveAssist=touchEnabled()&&preferences.touch.assist
   return next
 }
-// Between points C, V and B celebrate a point won or mourn one lost. A key you gave to a shot keeps its shot.
-const reactions=()=>game.server?sorrows:cheers
+// Between points V, B and N play the emotes from your locker. A key you gave to a shot keeps its shot.
 function celebrate(key){
-  const id=reactions()[key]?.id
-  if(!id)return
-  if(paused||coach.active)return
+  const id=preferences.emotes[emoteKeys.indexOf(key)]
+  if(!id||paused||coach.active||replay.active)return
   if(room.active)room.cheer(id)
   else game.cheer?.(id)
 }
 let offered
 function offer(){
-  const set=reactions()
+  const set=preferences.emotes.join()
   if(set===offered)return
   offered=set
-  $('cheers').replaceChildren(...Object.entries(set).map(([key,{name}])=>{
+  $('cheers').replaceChildren(...emoteKeys.map((key,i)=>{
     const b=document.createElement('button')
-    b.innerHTML='<kbd>'+key.toUpperCase()+'</kbd>'+name
+    b.innerHTML='<kbd>'+key.toUpperCase()+'</kbd>'+emotes[preferences.emotes[i]].name
     b.onclick=()=>{b.blur();celebrate(key)}
     return b
   }))
-  $('cheers').setAttribute('aria-label',set===cheers?'Celebrate':'React')
 }
 $('sound').onclick=()=>{
   const off=mute()
@@ -602,7 +602,7 @@ const end=results({
   levels:Object.keys(levels),level:()=>rules.level,
   setLevel:level=>saveRules({...rules,level}),
   rematch:start,
-  solo:[['Change player',()=>cast.open(me)],['Settings',()=>openSettings()],['Main menu',showMenu]],
+  solo:[['Change player or emotes',()=>cast.open(me)],['Settings',()=>openSettings()],['Main menu',showMenu]],
   online:[['Switch teams',()=>room.regroup('line')],['Change player',()=>room.regroup('look')],
     ['Match settings',()=>room.regroup('match')],['Leave room',()=>room.leave()]]
 })
@@ -620,7 +620,7 @@ window.onkeydown=e=>{
     if(key==='r'&&!room.active){e.preventDefault();start()}
     return
   }
-  if(canVote()&&(key==='y'||key==='n')){
+  if(canVote()&&(key==='y'||key==='x')){
     e.preventDefault()
     castVote(key==='y'?'yes':'no')
     return
@@ -633,7 +633,7 @@ window.onkeydown=e=>{
   if(room.active){
     const action=actionFor(key)||(key==='shift'?'shift':null)
     if(action||key==='enter')e.preventDefault()
-    if(!action&&!e.repeat&&Object.hasOwn(cheers,key))celebrate(key)
+    if(!action&&!e.repeat)celebrate(key)
     if(e.repeat)return
     unlock()
     if(key==='m')$('sound').click()
@@ -652,7 +652,7 @@ window.onkeydown=e=>{
   if(key==='t')changeSpeed()
   unlock()
   if(key==='m')$('sound').click()
-  if(!action&&Object.hasOwn(cheers,key))celebrate(key)
+  if(!action)celebrate(key)
   if(key==='p')pause()
   if(key==='f')$('full').click()
   if(key==='enter'&&!inProgress())start()
@@ -767,7 +767,8 @@ function hud(){
     hint=shot===null?'Pick a shot, then a side':
       (game.netOnly&&shot===2?'Net':shots[shot].name)+' · '+['← Left','Center','Right →'][aim.x+1]
   }else if(game.beginner&&ready&&!over)hint='Tap a shot · Aim defaults to center'
-  if(phase==='outgoing'&&game.feedback==='Weak return')hint='Weak return  ·  That one was too low to attack'
+  if(phase==='outgoing'&&game.feedback==='Too low to smash')hint='Too low to smash  ·  Wait for one above your head'
+  else if(phase==='outgoing'&&game.feedback==='Weak return')hint='Weak return  ·  That one was too low to attack'
   if(chance(game)&&shot===null)hint=touchEnabled()?'Tap Smash, or swipe it up for a jump smash':
     cap('l')+' to smash it  ·  '+cap(' ')+' as well for a jump smash'
   if(game.teamGame){
@@ -809,11 +810,11 @@ function hud(){
       else if(serving)hint=hit+(touchEnabled()?'  ·  Left or Right to aim':' to serve'+'  ·  '+cap('a')+' or '+cap('d')+' to aim')
       else if(wait)hint=out?'It is going out. Let it land!':game.loose?'Easy one! '+hit+' to smash it':hit+(touchEnabled()?'  ·  Left or Right to aim':'  ·  '+cap('a')+' or '+cap('d')+' to aim')
       else if(live)hint=['Going left','Going straight','Going right'][aim.x+1]
-      else if(phase==='outgoing')hint=game.feedback==='Weak return'?'Weak return. Smash only when Smash is glowing':'You run back by yourself'
+      else if(phase==='outgoing')hint=game.feedback==='Too low to smash'?'Too low to smash. Smash when it is glowing':game.feedback==='Weak return'?'Weak return, but it stayed in play':'You run back by yourself'
     }
   }
   offer()
-  $('cheers').hidden=!game.match||!!game.tutorial||coach.active||!['rest','over'].includes(phase)
+  $('cheers').hidden=!!onStage()||!game.match||!!game.tutorial||coach.active||!['rest','over'].includes(phase)
   drillBar()
   if(phase==='intro')hint='Starting in '+game.countdown
   showHint(hint)
@@ -823,7 +824,7 @@ function hud(){
   $('shotSpeed').hidden=!Number(game.speed)
   scoreboard(game)
   if(over&&game.online&&!game.teamGame&&game.server)label('verdict',rival+' wins  '+game.score.join(' – '))
-  end.update(game,names(game),over&&!!game.match&&!game.tutorial&&!coach.active&&!replay.active&&!replay.waiting)
+  end.update(game,names(game),over&&!!game.match&&!game.tutorial&&!coach.active&&!replay.active&&!replay.waiting,!!onStage())
   if(end.open)$('verdict').hidden=true
   // Only there to begin. Restarting lives in the pause menu.
   $('hit').hidden=!ready||over&&!!game.match||!!game.online&&!over
@@ -852,8 +853,21 @@ function hud(){
   })
   if(coach.active)coach.update()
 }
+// Its sound follows the picture, and stops with it.
+let heard=0
+function hearStand(){
+  const still=document.hidden||replay.active||home.open||!room.active&&(paused||settings.open||lobby.open||$('castBox').open)
+  const hero=still?null:onStage(),t=hero?hero.cheer.t:null
+  document.body.classList.toggle('showtime',!!hero)
+  standSound(t,room.active?normal:preferences.speed*normal)
+  if(t!==null&&heard<2.3&&t>=2.3)shout(1)
+  heard=t??0
+}
+// Whoever is making a last stand right now, if anyone.
+const onStage=()=>game.match&&!coach.active?lastStand([game.player,game.bot,game.partner?.player,game.rival?.player]):null
 function frame(ms){
   showPoll(ms)
+  hearStand()
   if(room.active){
     room.tick()
     if(game.online&&!replaying(ms))draw(ctx,game)
@@ -894,3 +908,4 @@ if(!lobby.open){
   if(newcomer)$('first').showModal()
 }
 requestAnimationFrame(frame)
+countVisits()

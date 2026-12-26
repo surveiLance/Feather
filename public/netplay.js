@@ -6,7 +6,7 @@ import {Practice,keys,aimKeys,replay} from './practice.js'
 import {dt} from './physics.js'
 import {advanceFeet} from './footwork.js'
 import {athlete} from './opponent.js'
-import {poses,cheerTime,walkTime,restTime,stand} from './celebrate.js'
+import {poses,cheerTime,walkTime,restTime,stand,lastStand,holdFor} from './celebrate.js'
 
 export const ticksPerMs=.102
 export const moves=['w','a','s','d','shift']
@@ -326,10 +326,14 @@ export class GuestMatch{
     if(this.tossTime!==null)this.tossTime+=dt
     const {phase}=g
     if(phase==='rest'||phase==='over'){
+      const hero=lastStand([g.player,...Object.values(this.others).map(o=>o.a)])
+      g.onHold=!!hero
+      if(hero&&hero!==g.player&&g.player.cheer?.kind==='laser')g.player.cheer=null
       if(phase==='rest'){
         // The host holds the next serve while a replay is asked for.
         this.left-=dt
         if(this.state.poll)this.left=Math.max(this.left,this.state.wait)
+        this.left=holdFor(hero,this.left)
         g.afterPoint(held,this.state.spots,Math.max(.12,this.left))
       }else g.afterPoint(held)
       return

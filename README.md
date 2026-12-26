@@ -16,7 +16,7 @@ Open **Settings → Controls → Touch** to change the size, opacity and positio
 
 ## First time on court
 
-Choose **Beginner** for Drop, Clear and Smash. Tap Left, Center or Right before or after choosing a shot (A, S or D by default). Each return starts aimed down the middle. Footwork and depth are automatic. **Advanced** keeps manual positioning and hold-to-aim controls. Change styles under **Settings → Controls**. All players in a friend match use the host’s style and stamina setting.
+Choose **Beginner** for Drop, Clear and Smash. Tap Left, Center or Right before or after choosing a shot (A, S or D by default). Each return starts aimed down the middle. Footwork and depth are automatic. A smash goes down whenever the shuttle is overhead. One from the back of the court is slower, and one below the net only comes back softly. **Advanced** keeps manual positioning and hold-to-aim controls. Change styles under **Settings → Controls**. All players in a friend match use the host’s style and stamina setting.
 
 Choose the tutorial on your first visit or select **Learn to play** on the home screen or in the pause menu to replay it. Seven drills cover movement, serve timing, aiming a clear, drops, drives (left placement in Beginner), chasing a net shot and smashing. Every shot lesson asks you to hold the shot button until the racket hits. A bar shows how long to hold, and letting go early restarts the lesson. The prompts use your saved controls. Press Enter after each attempt to continue or try again, R to repeat a drill, or Esc to leave.
 
@@ -66,7 +66,8 @@ Choose Easy, Normal or Hard before each match. Easy slows incoming shots and giv
 
 - **Doubles** puts you and a bot partner against two bots, with no connection needed. On Easy your partner plays at Normal.
 - **Singles** plays one game to 21 against the bot. Every rally scores. Win by two, with a cap at 30. You serve first. Each point gives you about a second to keep moving, then the point winner serves. Enter starts a rematch.
-- After winning a point press **C** for a fist pump, **V** to roar or **B** for aegyo. After losing one, **C** throws the racket, **V** drops to the knees in tears and **B** shrugs at the teammate. The buttons work too. Bots react as well, then everyone walks to position before the serve. `public/celebrate.js` holds the timings.
+- Between points press **V**, **B** or **N** for the three emotes in your locker, or tap their buttons. Pick them under **Emotes** on the home screen, under **Your player**, or in the **Emotes** tab of an online room. There are 19, from the Griddy to a chicken dance. Bots react as well, then everyone walks to position before the serve. `public/emotes.js` holds the list, lengths and poses, and `public/locker.js` the picker.
+- **Last stand** is the big one: down on the knees, visor off, and a beam that sweeps the whole room. Everybody else is fried for a moment, the next serve waits until it is over, and only one can run at a time. It follows from that player's emote alone, so it looks the same on every screen online (`public/laststand.js`).
 - You have 25 seconds to serve, the limit the BWF has been trialling between points. When it runs out the other side gets the point. Lessons have no limit.
 - In **Doubles**, whoever is at the net stays there and the partner covers deep shuttles behind them. Bots drive flat shuttles back.
 - In **Doubles**, set your partner's level and the opponents' level separately before the match. Tap a bot there to choose its character and racket, in Singles too.
@@ -76,7 +77,7 @@ Choose Easy, Normal or Hard before each match. Easy slows incoming shots and giv
 
 Open **Settings** from the home screen or the pause menu. **Controls** lets you reassign the four shots, movement and jump. Click a key and press its replacement. Two actions swap if the key is already taken. Reset keys restores the defaults. **Gameplay** holds the speed and guides, and **Sound** the volumes. Every change saves by itself.
 
-The public game includes eight masked head textures in `public/faces.png`. The private original team photo is excluded from Git and the static build.
+The public game includes eleven masked head textures in `public/faces.png`. The private original team photo is excluded from Git and the static build.
 
 ## How to play
 
@@ -99,7 +100,7 @@ On short net feeds you can only play J for a net return or I for a deep clear. W
 
 A split step happens automatically around the opponent's contact. If you get caught too far forward, try a clear to turn for a recovery shot. A balanced backhand can be effective. Late, stretched drops tend to float farther into court.
 
-After every point in a match a small prompt at the side offers a replay. Press Y or tap Replay to watch it. You see up to four shots that led to it, then the last one in slow motion, from a moving court camera. Match point plays by itself. Press Enter or Skip to leave a replay, or turn off Replays under Assists. Online, asking gives the others four seconds to answer, and it plays if more people say yes than no. The next serve then waits until everyone has finished or skipped. If nobody asks, the match is never held up.
+After every point in a match a small prompt at the side offers a replay. Press Y or tap Replay to watch it, or X to say no when a friend asks. You see up to four shots that led to it, then the last one in slow motion, from a moving court camera. Match point plays by itself. Press Enter or Skip to leave a replay, or turn off Replays under Assists. Online, asking gives the others four seconds to answer, and it plays if more people say yes than no. The next serve then waits until everyone has finished or skipped. If nobody asks, the match is never held up.
 
 ## Development
 

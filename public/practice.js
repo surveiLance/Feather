@@ -1,7 +1,7 @@
 import {best,botServe,chargeTime,serveNote,servicePath} from './service.js'
 import {levels,scorePoint,pointWinner} from './modes.js'
 import {athlete,intercept,settle,track} from './opponent.js'
-import {restTime,walkTime,readyTime,seconds,cheer,grounded,hurry,react,stand,strollTo} from './celebrate.js'
+import {restTime,walkTime,readyTime,seconds,cheer,grounded,hurry,react,stand,strollTo,takeStage,holdFor} from './celebrate.js'
 import {advanceFeet,recoveryVelocity} from './footwork.js'
 import {recordImpact} from './motion.js'
 import {Routine} from './warmup.js'
@@ -127,7 +127,7 @@ function mishit(path,shot,side,roll){
   // Lower launch angle. Run this after the normal net-clearance solver.
   return trajectory({x,y,z},{vx,vy:vy-[0,2.7,1.05,2.6][shot]*strength,vz})
 }
-function returnShot(p,shot,target,q,defend,error,putaway){
+function returnShot(p,shot,target,q,defend,error,putaway,pace=1){
   // A low contact demands a lift. An overhead smash can travel downwards.
   let rise=[8.8,1.5,2.35,-3.5][shot]+Math.max(0,2.3-p.y)*2.4
   if(shot===3)rise+=(1-q)*6
@@ -155,8 +155,10 @@ function returnShot(p,shot,target,q,defend,error,putaway){
   if(error)path=mishit(path,shot,error.side,error.roll)
   // Shorter paths need a little extra pace to keep a net kill sharp.
   const boost=putaway?1+putaway*clamp(1-p.z/3.05,0,1):1
-  return paced(path,returnPace[shot]*(1-.23*loss)*boost*(shot===3?crossPace(p.x,target.x):1))
+  return paced(path,returnPace[shot]*(1-.23*loss)*boost*pace*(shot===3?crossPace(p.x,target.x):1))
 }
+// A beginner's smash from the back of the court, next to a full one.
+const deepPace=.6
 const still=new Set()
 // Real matches allow 25 seconds between points to be ready to serve.
 export const serveLimit=25
@@ -328,7 +330,7 @@ export class Practice{
     this.clock+=dt
     this.restLeft=spot?left:Infinity
     if(spot)hurry(this.player,left)
-    const down=grounded(this.player)
+    const down=grounded(this.player)||this.onHold
     this.stroll=down?[0,0]:spot&&left<walkTime?strollTo(this.player,spot,left):null
     this.move(down?still:input)
     this.stroll=null
@@ -336,8 +338,10 @@ export class Practice{
   }
   cheer(kind){
     if(this.phase!=='rest'&&this.phase!=='over')return false
-    // Too late to act it out before the next serve.
-    if(this.restLeft-walkTime<seconds[kind]/3+.1)return false
+    // Nobody else gets a word in during a last stand.
+    if(this.onHold)return false
+    // Too late to act it out before the next serve. A last stand makes its own time.
+    if(this.restLeft-walkTime<(kind==='laser'?.25:seconds[kind]/3+.1))return false
     return cheer(this.player,kind)
   }
   start(from=origin){
@@ -504,7 +508,7 @@ export class Practice{
     this.aim={x:0,z:0}
     this.smashIncoming=this.player.receiving&&this.bot.stroke===3
     this.defenseAssist=0
-    this.explicitAim=this.weak=false
+    this.explicitAim=this.weak=this.deep=false
     // A short landing alone does not make a loose, high return unattackable.
     const short=this.player.receiving&&this.path.at(-1).z<=2.4
     const popup=short&&this.path.find(f=>f.z>.16&&f.z<1.35&&f.y>=1.85&&f.vy<0)
@@ -548,13 +552,16 @@ export class Practice{
       return
     }
     if(this.fault&&this.phase!=='ready')return
-    // Smashing the wrong shuttle still gets it back, only softly.
-    // With Advanced controls a smash from the back is a real choice, so only
-    // an attack on a shuttle below the net counts as wrong.
+    // A smash always goes down while the shuttle is overhead. For beginners
+    // one from the back is slower, so waiting for a short one still pays off.
+    // Attacking a shuttle below the net only gets it back softly.
     if(!this.cpu&&this.phase==='incoming'&&key in keys&&!this.warm&&!this.tutorial){
       const low=this.netOnly&&(key==='l'||key==='k')
-      this.weak=low||this.easy&&key==='l'&&bestShot(this)!==3&&!this.putaway
-      if(this.weak&&(low||this.player.receiving))key=low?'j':'i'
+      const early=this.easy&&key==='l'&&bestShot(this)!==3&&!this.putaway
+      this.weak=low||early&&this.player.receiving
+      this.deep=early&&!this.weak
+      this.tooLow=this.weak&&key==='l'
+      if(this.weak)key=low?'j':'i'
     }
     if(this.beginner&&this.phase==='incoming'){
       // Keep a tap even when the pointer is released between simulation steps.
@@ -782,8 +789,10 @@ export class Practice{
   step(input){
     if(this.phase==='over'){
       if(this.match){
+        this.onHold=!!takeStage([this.player,this.bot])
         this.afterPoint(still)
-        track(this.bot,null,0,false)
+        if(grounded(this.bot)||this.onHold)settle(this.bot)
+        else track(this.bot,null,0,false)
       }
       return
     }
@@ -804,10 +813,13 @@ export class Practice{
     }
     if(this.match&&this.phase==='rest'){
       const x=.72*(this.score[this.server]%2?-1:1)
+      const hero=takeStage([this.player,this.bot])
+      this.onHold=!!hero
+      this.wait=holdFor(hero,this.wait)
       this.afterPoint(input,{x,z:3.53},this.wait)
       if(this.wait<walkTime){this.bot.homeX=x;this.bot.home=3.53}
       hurry(this.bot,this.wait)
-      if(grounded(this.bot))settle(this.bot)
+      if(grounded(this.bot)||hero)settle(this.bot)
       else track(this.bot,null,0,false)
       if((this.wait-=dt)<=0)this.serve()
       return
@@ -903,6 +915,7 @@ export class Practice{
           this.energy=Math.max(0,this.energy-driveCost)
           this.rested=0
         }
+        if(this.deep)q=clamp(q,.8,.88)
         this.quality=q
         const incoming=this.path[0]
         const force=this.smashIncoming?Math.hypot(incoming.vx,incoming.vy,incoming.vz)*3.6:0
@@ -910,13 +923,13 @@ export class Practice{
           (this.shot===2||this.shot===0&&this.smashIncoming)&&
           Math.random()<looseRisk(q,force,this.cpu?.steady??1)
         const soft=()=>floater({x:this.p.x,y:this.p.y,z:this.p.z},clamp(target.x*.45,-1.3,1.3))
-        this.path=pops||this.weak?soft():returnShot(this.p,this.shot,target,q,a.receiving,error,putaway&&(this.cpu?.3:.4))
+        this.path=pops||this.weak?soft():returnShot(this.p,this.shot,target,q,a.receiving,error,putaway&&(this.cpu?.3:.4),this.deep?deepPace:1)
         // Reaching it is enough. Only tired mishits still find the net or go out.
         const lost=this.path.at(-1)
         const saved=!this.cpu&&!this.weak&&!error&&!this.tutorial&&!this.warm&&(lost.net||outside(lost,this.doubles))
         if(saved)this.path=soft()
-        const weak=this.weak||saved
-        this.weak=false
+        const weak=this.weak||saved,{deep}=this
+        this.weak=this.deep=false
         this.tick=0
         this.phase='outgoing'
         this.p=this.path[0]
@@ -933,7 +946,8 @@ export class Practice{
         this.hunt=pops||this.shot===0&&(this.tutorial?this.hits%2===1:Math.random()<(easy?.18:this.level===levels.Hard?.6:.38))
         if(this.rally&&!outside(this.path.at(-1),this.doubles)){
           this.goal=intercept(this.path,this.bot,this.warm?this.warm.drill.feed==='Smash':this.hunt)
-          if(this.goal&&this.shot===3&&!this.warm){
+          // Everyone has time to get under a slower one from the back.
+          if(this.goal&&this.shot===3&&!this.warm&&!deep){
             // A late, low interception is less viable against a steep
             // smash. Reward pace and placements away from the defender.
             const pressure=clamp((this.speed-95)/75,0,1)
@@ -945,7 +959,7 @@ export class Practice{
             if(this.goal.point.y<.44+pressure*(floor+stretch-.44)+fatigue+close)this.goal=null
           }
         }
-        this.feedback=weak?'Weak return':error?'Tired · Mishit':pops?'Loose':q>.84?'Clean':q>.61?'Good':q>.36?'Off balance':'Stretched'
+        this.feedback=weak?this.tooLow&&!saved?'Too low to smash':'Weak return':error?'Tired · Mishit':pops?'Loose':q>.84?'Clean':q>.61?'Good':q>.36?'Off balance':'Stretched'
         this.lastShot=this.shot===3&&this.p.z<1.35&&this.p.y>1.61?'Net kill':a.receiving&&this.shot===2?'Block':a.receiving&&this.shot===0?'Lift':shots[this.shot].name
         this.shot=null
         return

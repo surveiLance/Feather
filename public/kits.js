@@ -28,7 +28,16 @@ export const kits=[
    skin:['#7d4c33','#b57e58','#dda67c','#a26c49'],hair:'#101014',width:.94,rect:[0,0,117,140]},
   {name:'Cima · Orange',orange:true,color:'#f08c1c',shade:'#a95608',light:'#ffb04a',trim:'#23262e',cuff:'#17181d',specs:true,
    shorts:['#2a6ea8','#4fa3e0','#79c0f2','#3f8fcc','#2a6ea8'],seam:'#1b2f45',sock:['#0f1218','#2b303b','#171a21'],
-   skin:['#7c4a30','#b9805a','#e2ab7e','#a56d4a'],hair:'#121013',width:.97,rect:[0,0,107,140]}
+   skin:['#7c4a30','#b9805a','#e2ab7e','#a56d4a'],hair:'#121013',width:.97,rect:[0,0,107,140]},
+  // No sleeves, so the whole arm shows.
+  {name:'Toner · White sando',sando:true,color:'#eceef0',shade:'#b4b9c0',light:'#ffffff',trim:'#c3c9d0',low:true,specs:true,
+   skin:['#a86f4e','#dcaa82','#f8d0a8','#cc9670'],hair:'#14141a',width:.94,rect:[0,0,115,140]},
+  {name:'Pao · White tee',tee:true,color:'#e9ebee',shade:'#adb3bc',light:'#ffffff',trim:'#c9303a',checks:true,
+   shorts:['#1c2c4e','#35558a','#4b72ad','#2a4576','#1a2947'],seam:'#17233c',sock:['#c3ccd5','#ffffff','#dfe5ea'],
+   skin:['#8f5437','#cf9268','#f2bd92','#bd7f58'],hair:'#0f0d0e',width:1,rect:[0,0,113,140]},
+  {name:'Diego · Red tee',wave:true,color:'#c51f2d',shade:'#7c0f1a',light:'#e8434e',trim:'#c51f2d',low:true,
+   shorts:['#666a70','#93979d','#b0b4ba','#83878d','#666a70'],seam:'#5b5f66',
+   skin:['#99593c','#dba079','#fcc9a2','#c98a64'],hair:'#171214',width:1.05,bulk:1.05,rect:[0,0,105,140]}
 ]
 for(const kit of kits)if(kit.clip)kit.mask=new Path2D(kit.clip)
 
@@ -225,6 +234,38 @@ export function chestMark(c,kit,x,y,s,angle,width,front){
     }else{
       c.lineWidth=5;c.strokeStyle='#9a5208'
       c.stroke(new Path2D('M-34 -30Q0 -44 34 -32M-20 -16L6 -6 26 -20'))
+    }
+  }else if(kit.sando){
+    // A wide, low neckline with a thin seam. Nothing printed on it.
+    c.lineCap='round';c.strokeStyle='#aeb5bd';c.lineWidth=6
+    c.stroke(new Path2D(front?'M-118 -128Q-92 -34 0 -28Q92 -34 118 -128':'M-112 -128Q-74 -78 0 -74Q74 -78 112 -128'))
+    c.strokeStyle='#c6ccd2';c.lineWidth=4
+    for(const i of [-1,1])c.stroke(new Path2D('M'+i*196+' -110Q'+i*150+' -40 '+i*186+' 60'))
+  }else if(kit.tee){
+    // A crew neck and one small mark on the chest.
+    c.lineCap='round';c.lineJoin='round'
+    c.strokeStyle='#b9c0c8';c.lineWidth=7
+    c.stroke(new Path2D(front?'M-84 -124Q-58 -66 0 -62Q58 -66 84 -124':'M-84 -128Q-50 -94 0 -92Q50 -94 84 -128'))
+    if(front){
+      c.strokeStyle='#5a626c';c.lineWidth=9
+      c.stroke(new Path2D('M62 14A17 17 0 1 1 86 14L92 -2M74 54V34Q74 24 86 24Q98 24 98 36V54'))
+    }
+  }else if(kit.wave){
+    // White waves rolling up one side, and a crest on the heart.
+    c.lineCap='round';c.lineJoin='round';c.strokeStyle='#fff'
+    if(front){
+      for(let i=0;i<6;i++){
+        const y=96+i*31,l=1-i*.09
+        c.lineWidth=15-i*1.6
+        c.beginPath();c.moveTo(-186,y-26);c.bezierCurveTo(-150,y-44,-128,y+22,-96,y);c.bezierCurveTo(-70,y-16,-52,y+20,-24*l-8,y+4);c.stroke()
+      }
+      c.lineWidth=11
+      for(const [x,y,w] of [[-8,150,34],[14,184,30],[-4,216,40],[34,238,24],[8,262,44]]){c.beginPath();c.moveTo(x,y);c.lineTo(x+w,y+9);c.stroke()}
+      c.lineWidth=5
+      c.stroke(new Path2D('M66 -34H112V2Q112 26 89 36Q66 26 66 2ZM70 14L108 -28M78 22Q92 -6 106 8'))
+    }else{
+      c.lineWidth=12
+      for(let i=0;i<4;i++){const y=214+i*28;c.beginPath();c.moveTo(-190,y);c.bezierCurveTo(-120,y-30,-80,y+26,-10,y);c.bezierCurveTo(60,y-26,110,y+24,190,y-4);c.stroke()}
     }
   }else if(kit.jubilee){
     // College lettering on a gentle arch, with a thin outline. Plain back.

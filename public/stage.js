@@ -3,6 +3,7 @@ import {player} from './player.js'
 import {athlete} from './opponent.js'
 import {kitReady} from './kits.js'
 import {cheer,stepCheer} from './celebrate.js'
+import {glare} from './laststand.js'
 const calm=matchMedia('(prefers-reduced-motion:reduce)')
 const live=new Set()
 let last=0
@@ -32,8 +33,13 @@ export class Figure{
   set(skin,racket,kind){
     const same=this.skin===skin&&this.racket===racket
     this.skin=skin;this.racket=racket
-    if(kind&&!same&&!calm.matches){this.body.cheer=null;cheer(this.body,kind)}
+    if(kind&&!same)this.play(kind)
     if(this.ready)this.draw()
+  }
+  play(kind){
+    if(calm.matches)return
+    this.body.cheer=null
+    cheer(this.body,kind)
   }
   step(dt){
     if(calm.matches)return
@@ -55,7 +61,8 @@ export class Figure{
     c.save()
     // 2.5 units leave room for a racket held overhead.
     const s=h/2.5
-    player(c,(x,y,z)=>[w/2+x*s,h*.955-y*s+z*s*.03],this.body,this.time,this.far,hidden?2:this.skin,false,Math.max(0,this.racket))
+    const drawn=player(c,(x,y,z)=>[w/2+x*s,h*.955-y*s+z*s*.03],this.body,this.time,this.far,hidden?2:this.skin,false,Math.max(0,this.racket))
+    if(drawn.act?.held)glare(c,drawn.head,s,this.body.cheer.t,w,h)
     c.restore()
     if(!hidden)return
     c.save()

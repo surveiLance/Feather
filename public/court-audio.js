@@ -68,6 +68,76 @@ export function unlock(){
   }
   if(context.state==='suspended')context.resume()
 }
+// The last stand: something winding up, then everything let go at once. Made
+// from shaped noise, so it rumbles and tears instead of beeping.
+const standFrom=.5,standLength=5.4
+async function makeStand(){
+  const rate=44100,c=new OfflineAudioContext(2,rate*standLength,rate),blast=2.2-standFrom,end=4.55-standFrom
+  const out=c.createGain(),limit=c.createDynamicsCompressor()
+  limit.threshold.value=-10;limit.ratio.value=8;limit.attack.value=.002
+  out.connect(limit).connect(c.destination)
+  const hiss=c.createBuffer(2,rate*2,rate)
+  for(const side of [0,1]){
+    const d=hiss.getChannelData(side)
+    for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1
+  }
+  const at=(param,...points)=>points.forEach(([t,v],i)=>i?param.linearRampToValueAtTime(v,Math.max(0,t)):param.setValueAtTime(v,Math.max(0,t)))
+  function noise(type,q,freq,level,grit=0){
+    const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain()
+    s.buffer=hiss;s.loop=true;s.loopStart=Math.random()
+    f.type=type;f.Q.value=q
+    at(f.frequency,...freq);at(g.gain,...level)
+    let last=s.connect(f)
+    if(grit){
+      const drive=c.createWaveShaper()
+      drive.curve=Float32Array.from({length:1025},(_,i)=>Math.tanh((i-512)/512*grit))
+      last=last.connect(drive)
+    }
+    last.connect(g).connect(out)
+    s.start(0,Math.random())
+    return g
+  }
+  // Air drawn in, over a floor that starts to shake.
+  noise('bandpass',1.6,[[0,180],[blast-.12,2600]],[[0,0],[.4,.05],[blast-.12,.42],[blast-.04,0]])
+  noise('lowpass',.8,[[0,60],[blast-.1,190]],[[0,0],[.5,.5],[blast-.1,1.5],[blast-.03,0]],2)
+  // The crack, then a wide torn roar that sweeps with the beam.
+  noise('highpass',.5,[[blast,900],[blast+.25,2600]],[[blast-.005,0],[blast,.95],[blast+.09,.34],[blast+.35,0]])
+  const roar=noise('lowpass',.9,[[blast,3400],[blast+.4,1250],[blast+.85,900],[blast+1.75,1900],[end,1100],[end+.5,160]],[[blast-.01,0],[blast+.02,.95],[blast+.3,.62],[end,.55],[end+.45,0]],3)
+  noise('bandpass',.9,[[blast,150],[end,95]],[[blast-.01,0],[blast+.03,1.8],[end,1.2],[end+.6,0]],3)
+  noise('bandpass',2.2,[[blast,5200],[blast+.85,3600],[blast+1.75,6000],[end,4200]],[[blast,0],[blast+.1,.20],[end,.15],[end+.2,0]])
+  // It flutters like a flame.
+  const flutter=c.createOscillator(),depth=c.createGain()
+  flutter.type='triangle';flutter.frequency.value=17;depth.gain.value=.10
+  flutter.connect(depth).connect(roar.gain)
+  flutter.start(blast);flutter.stop(end)
+  // One hit in the chest, then what is left smoulders.
+  const thump=c.createOscillator(),body=c.createGain()
+  at(thump.frequency,[blast,120],[blast+.35,38]);at(body.gain,[blast-.005,0],[blast+.01,1.1],[blast+.7,0])
+  thump.connect(body).connect(out);thump.start(Math.max(0,blast-.01));thump.stop(blast+.75)
+  noise('highpass',.6,[[end,3200],[standLength,5200]],[[end,0],[end+.3,.05],[standLength,0]])
+  return c.startRendering()
+}
+let standTake,making,playing
+// Called with every picture: `t` is how far along it is, or null for nobody.
+export function standSound(t,rate){
+  const on=t!==null&&mix&&t>=standFrom&&t<standFrom+standLength-.1
+  if(on&&!standTake){making||=makeStand().then(b=>{standTake=b}).catch(()=>{});return}
+  if(playing){
+    const drift=on?Math.abs(playing.t+(context.currentTime-playing.at)*playing.rate-t):9
+    if(drift<.3&&playing.rate===rate)return
+    playing.gain.gain.setTargetAtTime(0,context.currentTime,.04)
+    playing.source.stop(context.currentTime+.25)
+    playing=null
+  }
+  if(!on)return
+  const source=context.createBufferSource(),gain=context.createGain(),send=context.createGain()
+  source.buffer=standTake;source.playbackRate.value=rate
+  gain.gain.value=.62;send.gain.value=.25
+  source.connect(gain).connect(mix.shots)
+  gain.connect(send).connect(mix.hall)
+  source.start(0,t-standFrom)
+  playing={source,gain,t,at:context.currentTime,rate}
+}
 export function mute(){
   muted=!muted
   pending=null

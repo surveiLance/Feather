@@ -2,13 +2,20 @@ import {kits,drawHead,chestMark} from './kits.js'
 import {preferences} from './controls.js'
 import {pose,mix} from './motion.js'
 import {drawRacket} from './rackets.js'
+import {visor,extras} from './flair.js'
 // Posed in metres relative to the player's feet, then projected into court space.
 export function player(c,project,a,time,far=false,skinIndex=preferences.skins[far?1:0],preview=false,racketIndex=preferences.rackets[far?1:0]){
   const kit=kits[skinIndex]
   const dir=far?-1:1
-  const map=([x,y,z=0])=>project(a.x+x*dir,y+a.jump,a.z+dir*z)
-  const s=Math.abs(map([1,1])[0]-map([0,1])[0])
-  const {hip,shift,hipYaw,roll,pivot,rotation,left,right,elbow,freeHand,freeElbow,hand:wrist,tip,racket:loose,lean,mood}=pose(a,time)
+  const body=pose(a,time)
+  const {hip,shift,hipYaw,roll,pivot,rotation,left,right,elbow,freeHand,freeElbow,hand:wrist,tip,racket:loose,lean,mood,act,show}=body
+  // The whole body can turn on the spot: towards the camera, or in a spin.
+  const around=body.spin+(far?0:Math.PI*body.turn),cos=Math.cos(around),sin=Math.sin(around)
+  const turned=([x,y,z=0])=>around?[x*cos-z*sin,y,x*sin+z*cos]:[x,y,z]
+  const flat=([x,y,z=0])=>project(a.x+x*dir,y+a.jump,a.z+dir*z)
+  const map=p=>flat(turned(p))
+  const ground=p=>{const [x,,z]=turned(p);return project(a.x+x*dir,0,a.z+dir*z)}
+  const s=Math.abs(flat([1,1])[0]-flat([0,1])[0])
   const shoulder=pivot[1]
   // Relaxed, front-facing locker-room stance for comparing the three kits.
   if(preview){
@@ -18,7 +25,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
       hand.splice(0,3,i*.225,shoulder-.608,-.158)
     }
   }
-  const front=far!== (Math.cos(rotation)<0)
+  const front=far!==(Math.cos(rotation+around)<0)
   const {skin:flesh,color:shirt,shade,trim}=kit
   const skin=flesh[1],light=flesh[2]
   c.save()
@@ -66,15 +73,20 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   const fabric=[shade,shirt,kit.light,shirt,shade]
   const shoes=['#7192ae','#fff','#f4fbff']
   oval(project(a.x,0,a.z),.41,.088,'#051b3236')
+  // Over like a plank, around the shoes.
+  if(body.fall){
+    const [x,y]=project(a.x,0,a.z)
+    c.translate(x,y);c.rotate(body.fall);c.translate(-x,-y)
+  }
   const feet=a.feet||[-1,1].map(i=>({i,x:a.x+i*.27*dir,z:a.z+i*.08*dir,lift:0}))
   // A planted ankle is a world-space constraint. Solve the knee from the
   // hip and shoe rather than rotating the foot with the pelvis.
   for(const f of [...feet].sort((a,b)=>a.z-b.z)){
-    const {i,lift}=f
-    const yaw=f.yaw??i*.32
-    const x=dir*(f.x-a.x),z=dir*(f.z-a.z)
+    const {i}=f,step=body.feet?.[i<0?0:1]
+    const yaw=(f.yaw??i*.32)*(1-(step?show:0))+(step?i*.34*show:0)
+    const [x,lift,z]=mix([dir*(f.x-a.x),f.lift,dir*(f.z-a.z)],step||[0,0,0],step?show:0)
     // Kneeling: shins flat on the floor behind the knees.
-    const kneel=mood.cry
+    const kneel=mood.kneel
     const ankle=mix([x,.096+lift,z],[shift+i*.15,.075,.30],kneel)
     const thigh=[shift+i*.096*Math.cos(hipYaw),hip,i*.096*Math.sin(hipYaw)]
     const knee=mix(thigh,ankle,.505)
@@ -87,7 +99,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     for(let j=0;j<3;j++)knee[j]+=bend*axis[j]
     solid(()=>{
     const shadow=rim?0:Math.max(.24,1-(lift+a.jump)*3.5)
-    oval(project(f.x,0,f.z),.128,.045,'rgba(0,32,53,'+(.34*shadow)+')',yaw*.35)
+    oval(ground([x,0,z]),.128,.045,'rgba(0,32,53,'+(.34*shadow)+')',yaw*.35)
     bone(knee,ankle,.054,.037,flesh)
     bone(knee,mix(knee,ankle,.34),.056,.066,flesh)
     bone(mix(knee,ankle,kit.sock?.68:kit.low?.86:.48),ankle,.055,.043,kit.sock||shoes)
@@ -103,6 +115,15 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
       c.save();c.translate(x,y);c.scale(.001*s,.001*s);c.rotate(-.12)
       c.fillStyle='#c9f23a'
       c.fill(new Path2D('M-46 22Q-34 -14 6 -22L48 -28Q34 -6 6 -4L-6 -2 12 6 -10 8Q-28 10 -46 22Z'))
+      c.restore()
+    }
+    // A light checked block above each hem.
+    if(kit.checks&&!rim){
+      const [x,y]=map(hem),[u,v]=map(mix(thigh,hem,.55)),len=Math.hypot(u-x,v-y)
+      c.save();c.translate(x,y);c.rotate(Math.atan2(v-y,u-x))
+      c.fillStyle='#b9cbe3';c.fillRect(0,-.085*s,len,.17*s)
+      c.fillStyle='#1b2740'
+      for(let k=0;k<3;k++)for(let n=0;n<4;n++)c.fillRect(len*(.08+k*.3),s*(-.078+n*.041),len*.2,.028*s)
       c.restore()
     }
     if(!kit.pants)line([[thigh[0]+i*.094,hip-.02,thigh[2]],[hem[0]+i*.088,hem[1]+.02,hem[2]]],.009,kit.glasses?"#e5ebed":kit.seam||"#2c323b")
@@ -157,7 +178,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     bone(start,joint,.055,.043,flesh)
     bone(joint,hand,.044,.031,flesh)
     const sleeve=kit.glasses&&root===right?['#730819','#ec242f','#ff4b40','#991428']:fabric
-    bone(start,mix(start,joint,.6),.067,.068,sleeve,true)
+    if(!kit.sando)bone(start,mix(start,joint,.6),.067,.068,sleeve,true)
     if(kit.cuff){
       c.lineCap='butt'
       line([mix(start,joint,.53),mix(start,joint,.62)],.135*(kit.bulk||1),kit.cuff)
@@ -188,10 +209,11 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     oval(map(wrist),.036,.042,light)
   }
   // Out of the hand: on its way to the floor, or lying there.
-  if(loose)drawRacket(c,map(loose.hand),map(loose.tip),s,racketIndex)
+  const spare=()=>drawRacket(c,map(loose.hand),map(loose.tip),s,racketIndex)
+  if(loose&&!loose.front)spare()
   // Fists at the eyes go over the face when it looks at the camera.
-  const covering=front&&!preview&&mood.aegyo+mood.cry>.35
-  const armBehind=(start,hand)=>preview||dir*(start[2]*.62+hand[2]*.38-pivot[2])<-.025
+  const covering=front&&!preview&&mood.aegyo+mood.cry+mood.cover>.35
+  const armBehind=(start,hand)=>preview||dir*(turned(start)[2]*.62+turned(hand)[2]*.38-turned(pivot)[2])<-.025
   const hideLeft=armBehind(left,freeHand),hideRight=armBehind(right,wrist)
   if(hideLeft)arm(left,freeElbow,freeHand)
   if(hideRight)arm(right,elbow,wrist)
@@ -204,15 +226,13 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     [-.12,.176,.146],[.12,.168,.140],[.36,.163,.134],[.62,.183,.148],
     [.82,.203,.152],[.95,.203,.136],[1.025,.172,.108],[1.09,.08,.076]
   ].map(([t,w,d])=>{
-    const yaw=hipYaw+(rotation-hipYaw)*Math.max(0,Math.min(1,t))
-    const cx=shift+(lean-shift)*t
-    const cy=hip+.002+(shoulder-hip)*t
-    const cz=pivot[2]*t*Math.abs(t)
-    const cos=Math.cos(yaw),sin=Math.sin(yaw)
-    const radius=Math.hypot(w*cos,d*sin)
-    const z=(w*w-d*d)*sin*cos/radius
-    const edge=i=>map([cx+i*radius*kit.width,cy+i*roll*t*.31,cz+i*z])
-    return {center:[cx,cy,cz],l:edge(-1),r:edge(1)}
+    const yaw=hipYaw+(rotation-hipYaw)*Math.max(0,Math.min(1,t))+around
+    const middle=[shift+(lean-shift)*t,hip+.002+(shoulder-hip)*t,pivot[2]*t*Math.abs(t)]
+    const [cx,cy,cz]=turned(middle),u=Math.cos(yaw),v=Math.sin(yaw)
+    const radius=Math.hypot(w*u,d*v)
+    const z=(w*w-d*d)*v*u/radius
+    const edge=i=>flat([cx+i*radius*kit.width,cy+i*roll*cos*t*.31,cz+i*z])
+    return {center:middle,l:edge(-1),r:edge(1)}
   })
   const belt=rings[0],chest=rings[4],collar=rings[7]
   function curve(points){
@@ -247,19 +267,23 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     c.strokeStyle='#00091929';c.lineWidth=.008*s;c.stroke()
   }
   const badge=map(mix(pivot,rings[2].center,.33))
-  chestMark(c,kit,...badge,s,dir*(Math.atan2(lean-shift,shoulder-hip)-roll*.42),Math.abs(Math.cos(rotation)),front)
+  chestMark(c,kit,...badge,s,dir*cos*(Math.atan2(lean-shift,shoulder-hip)-roll*.42),Math.abs(Math.cos(rotation+around)),front)
   c.restore()
   const frontArms=()=>{
     if(!hideLeft)arm(left,freeElbow,freeHand)
     if(!hideRight)arm(right,elbow,wrist)
   }
+  if(loose?.front&&front)spare()
   if(!covering)frontArms()
   // From the front the chin must clear the collar.
-  const head=map([neck[0]+.035*mood.look-.03*mood.rock*mood.aegyo,shoulder+(front&&!preview?.252:.212)-.035*mood.slump+.012*mood.roar-.055*mood.cry-.02*mood.shrug,pivot[2]-.082-.05*mood.slump-.06*mood.cry])
+  const head=map([neck[0]+.035*mood.look-.03*mood.rock*mood.aegyo+mood.slide,shoulder+(front&&!preview?.252:.212)-.035*mood.slump+.012*mood.roar-.055*mood.cry-.02*mood.shrug-mood.duck,pivot[2]-.082-.05*mood.slump-.06*mood.cry-mood.peck-.5*mood.duck])
   // Keep the gaze steadier than the pumping shoulders through a recovery.
-  const gaze=dir*((lean-shift)*.46-roll*.16-.018*a.vx-.17*mood.rock*mood.aegyo+.10*mood.shrug+.05*mood.sob)
-  drawHead(c,kit,head,s,front,gaze,Math.sin(rotation)*.78,mood.look)
+  const gaze=dir*cos*((lean-shift)*.46-roll*.16-.018*a.vx-.17*mood.rock*mood.aegyo+.10*mood.shrug+.05*mood.sob+mood.nod)
+  drawHead(c,kit,head,s,front,gaze,Math.sin(rotation+around)*.78,mood.look)
+  if(act?.visor)visor(c,head,s,front,gaze,act.visor*show,act.eyes)
   if(covering)frontArms()
   if(mood.cry>.6)tears(head)
+  if(act&&show>.3)extras(c,act,a.cheer.t,head,map(wrist),s,show)
   c.restore()
+  return {head,front,s,act}
 }

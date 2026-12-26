@@ -5,7 +5,7 @@ import {cleanName,skinCount,targets,validSkin} from './public/modes.js'
 import {flip} from './public/toss.js'
 import {venueIds} from './public/venues.js'
 import {isRacket,validRacket} from './public/rackets.js'
-import {restTime} from './public/celebrate.js'
+import {restTime,lastStand} from './public/celebrate.js'
 
 // Anyone can ask to watch a point again, in seconds. The next serve is only
 // held once somebody has asked.
@@ -204,6 +204,8 @@ export class MatchRoom{
   }
   // Nobody asking costs no time. One request gives the others a moment to answer.
   count(){
+    // Nobody misses a last stand for a replay.
+    if(lastStand(this.match.games.filter(Boolean).map(g=>g.player)))return
     const {poll}=this,people=this.humans()
     // The room runs 102 steps in a second.
     poll.left-=1/102

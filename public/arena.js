@@ -9,6 +9,7 @@ import {PerspectiveCamera,Vector3} from '/three.js'
 import {netHeight,aimWidth} from './physics.js'
 import {best,perfect,serveSpot} from './service.js'
 import {drawVenue,venueOf} from './venues.js'
+import {lastStandScene} from './laststand.js'
 // The Feather shuttle, as on the walls and the browser tab.
 const shuttle=new Path2D('M10.6 22.5L12.8 12.3 16 14.8 12.3 23.8zM13.2 10.5L14.8 3.2Q17.6 0.6 20.1 2.6Q21.4 4.4 19.3 6.7L16.7 13.2zM12.7 24.1L16.9 15.5 20 17.9 14.4 25.5zM17.6 14L21.3 6.5Q24.1 4 26.6 6Q27.9 7.8 25.8 10.1L21 16.6zM14.8 25.8L20.8 18.5 23.9 20.9 16.5 27.1zM21.8 17.2L26.9 10.9Q29.8 8.4 32.3 10.4Q33.6 12.2 31.5 14.5L25.1 19.8zM16.9 27.4L24.8 21.6 28 24.1 18.6 28.7zM26.1 20.6L31.8 16.4Q34.6 13.9 37.1 15.9Q38.4 17.7 36.3 20L29.6 23.3zM9.4 23.5L18 30.2 16.8 31.7C12.3 37.4 3.7 30.7 8.2 24.9z')
 const bg=new Image()
@@ -475,7 +476,28 @@ export function draw(c,game){
   // Smoothly follow the top of a high clear without changing the court projection.
   const py=project(p.x,p.y,p.z)[1]
   const t=Math.max(0,Math.min(1,(.22*H-py)/(.27*H)))
+  // Everyone on court, in the places they are drawn. `mate` is which side a
+  // teammate stands on, for a shrug in their direction.
+  const beside=(pair,r)=>{const other=pair.find(o=>o!==r);return other?other.player.x-r.player.x:0}
+  const called=game.names||{}
+  const rivals=[{player:body(game.bot,'bot'),skin:game.friendSkin,racket:game.friendRacket,name:called.bot}]
+  if(game.rival)rivals.push({...game.rival,name:called.rival})
+  const ours=[{player:body(game.player,'player'),name:game.online&&preferences.name}]
+  if(game.partner){
+    ours.push({...game.partner,player:body(game.partner.player,'partner'),name:called.partner})
+    ours.sort((a,b)=>a.player.z-b.player.z)
+  }
+  const people=[...rivals.sort((a,b)=>b.player.z-a.player.z).map(r=>({r,a:{...faceCourt(r.player),mate:beside(rivals,r)},far:true})),
+    ...ours.map(r=>({r,a:{...r.player,mate:beside(ours,r)},far:false}))]
+  for(const p of people)Object.assign(p,{skin:p.r.skin??preferences.skins[p.far?1:0],racket:p.r.racket??preferences.rackets[p.far?1:0]})
+  const scene=film||game.replay?null:lastStandScene({people,project,W,H,scale,clock})
+  const person=({a,far,skin,racket})=>{
+    const paint=(to,a)=>player(to,project,a,clock,far,skin,false,racket)
+    if(scene)scene.cast(c,a,paint)
+    else paint(c,a)
+  }
   c.save()
+  scene?.shake(c)
   if(film)hall(c)
   else{
     c.translate(0,Math.round(pad*.73*t*t*(3-2*t)))
@@ -490,17 +512,9 @@ export function draw(c,game){
   if(phase==='serve'&&aids.aim&&!game.replay)serveMarks(c,game)
   const [a,b]=project(p.x,0,p.z)
   const [x,y]=project(p.x,p.y,p.z)
-  if(game.match&&!game.tutorial)drawOfficials(c,project,toss?{...game,p}:game,venue.chair,film&&(o=>depth(o.x,1,o.z)>7))
-  // Which side a teammate stands on, for a shrug in their direction.
-  const beside=(pair,r)=>{const other=pair.find(o=>o!==r);return other?other.player.x-r.player.x:0}
-  const rivals=[{player:body(game.bot,'bot'),skin:game.friendSkin,racket:game.friendRacket}]
-  if(game.rival)rivals.push(game.rival)
-  for(const r of rivals.sort((a,b)=>b.player.z-a.player.z))if(seen(faceCourt(r.player)))player(c,project,{...faceCourt(r.player),mate:beside(rivals,r)},clock,true,r.skin,false,r.racket)
-  const ours=[{player:body(game.player,'player')}]
-  if(game.partner){
-    ours.push({...game.partner,player:body(game.partner.player,'partner')})
-    ours.sort((a,b)=>a.player.z-b.player.z)
-  }
+  scene?.room(c)
+  if(game.match&&!game.tutorial)drawOfficials(c,project,toss?{...game,p}:game,venue.chair,film&&(o=>depth(o.x,1,o.z)>7),scene?.cast)
+  for(const p of people)if(p.far&&seen(p.a))person(p)
   if(game.lessonTarget){
     spotlight(c,{...game.lessonTarget,walk:true},game.player)
   }
@@ -544,16 +558,16 @@ export function draw(c,game){
     ring(c,p.x,p.z,'#ffffff',.108)
   }
   if(toss)drawPointer(c,project,p,toss)
-  if(!p.lying){c.fillStyle='#00182d66';c.beginPath();c.ellipse(a,b,scale*.014*(film?closer(p.x,0,p.z):1),scale*.005*(film?closer(p.x,0,p.z):1),0,0,7);c.fill()}
+  if(!p.lying&&(!scene?.dropped||p.y<.15)){c.fillStyle='#00182d66';c.beginPath();c.ellipse(a,b,scale*.014*(film?closer(p.x,0,p.z):1),scale*.005*(film?closer(p.x,0,p.z):1),0,0,7);c.fill()}
   if(p.z>=0)net()
-  for(const r of ours)if(seen(r.player)&&p.z>=r.player.z)player(c,project,{...r.player,mate:beside(ours,r)},clock,false,r.skin,false,r.racket)
+  for(const o of people)if(!o.far&&seen(o.a)&&p.z>=o.a.z)person(o)
   if(trail.length>1){
     const path=trail.map(t=>project(t.x,t.y,t.z))
     const g=gradient(c.createLinearGradient(...path[0],x,y),chance(game)?'#ff9a3c00':'#fffffa00',chance(game)?'#ffb13c':'#fffffaca')
     line(c,path,g,scale*(film?.0035*closer(p.x,p.y,p.z):chance(game)?.007:.003))
   }
   if(p.lying)drawLying(c,project,p,scale)
-  else{
+  else if(!scene?.dropped||p.y<.15){
   c.save();c.translate(x,y)
   const [u,v]=project(p.x+p.vx*.005,p.y+p.vy*.005,p.z+p.vz*.005)
   c.rotate(p.vx||p.vy?Math.atan2(v-y,u-x)-Math.PI/2:-.54)
@@ -568,7 +582,8 @@ export function draw(c,game){
   c.restore()
   }
   if(p.z<0)net()
-  for(const r of ours)if(seen(r.player)&&p.z<r.player.z)player(c,project,{...r.player,mate:beside(ours,r)},clock,false,r.skin,false,r.racket)
+  for(const o of people)if(!o.far&&seen(o.a)&&p.z<o.a.z)person(o)
+  scene?.front(c)
   // Names float above everyone else in an online match.
   const tag=(name,x,y,z)=>{
     if(!name||name==='Bot')return
@@ -580,14 +595,12 @@ export function draw(c,game){
     c.fillStyle='#fff';c.fillText(name,u,v)
     c.restore()
   }
-  if(game.names&&!film){
-    for(const [r,name] of [[rivals.find(r=>r!==game.rival),game.names.bot],[game.rival,game.names.rival]]){
-      if(r){const a=faceCourt(r.player);tag(name,a.x,a.jump+1.86,a.z)}
-    }
+  if(game.names&&!film&&!scene){
+    for(const {r,a,far} of people)if(far)tag(r.name,a.x,a.jump+1.86,a.z)
     if(game.partner)tag(game.names.partner,game.partner.player.x,game.partner.player.jump+1.99,game.partner.player.z)
   }
   // Last, so the net never hides who you are.
-  if(game.partner&&!film){
+  if(game.partner&&!film&&!scene){
     const [mx,my]=project(game.player.x,game.player.jump+1.99,game.player.z)
     const d=scale*.012
     line(c,[[mx-d,my-d],[mx+d,my-d],[mx,my+d*.55]],'#fff',0,true)
@@ -612,4 +625,5 @@ export function draw(c,game){
     c.fillText(label,left+size*.5,y)
   }
   c.restore()
+  scene?.closeUp(c)
 }

@@ -3,28 +3,29 @@ import assert from 'node:assert/strict'
 import {Practice} from '../public/practice.js'
 import {TeamMatch} from '../public/teams.js'
 import {pose} from '../public/motion.js'
-import {cheers,sorrows,restTime,readyTime} from '../public/celebrate.js'
+import {restTime,readyTime,walkTime,seconds,sad} from '../public/celebrate.js'
+import {emoteIds,emotes,emoteDefaults,collections,validEmotes,equip} from '../public/emotes.js'
 
 test('each celebration moves the arms smoothly and ends on its own',()=>{
-  const tips={}
-  for(const {id} of [...Object.values(cheers),...Object.values(sorrows)]){
+  const tips={},quick={throw:.36,siu:.3,dab:.25,bow:.2}
+  for(const id of emoteIds){
     const g=new Practice(false,()=>{},{mode:'match'})
     assert.equal(g.cheer(id),false,'only between points')
     g.phase='rest'
     for(let i=0;i<40;i++)g.afterPoint(new Set())
     assert.equal(g.cheer(id),true)
     let before,high=0
-    for(let i=0;i<320;i++){
+    for(let i=0;i<seconds[id]*120+30;i++){
       g.afterPoint(new Set())
       const p=pose(g.player,g.clock)
       if(before)for(const k of ['tip','hand','freeHand'])
-        assert.ok(Math.hypot(...p[k].map((v,j)=>v-before[k][j]))<(id==='throw'?.36:.13),id+' '+k+' at '+i)
+        assert.ok(Math.hypot(...p[k].map((v,j)=>v-before[k][j]))<(quick[id]||.13),id+' '+k+' at '+i)
       before=p
       high=Math.max(high,g.player.jump)
       if(i===70)tips[id]=[p.tip,p.freeHand]
     }
     assert.equal(g.player.cheer,null)
-    assert.equal(high>.15,id==='roar')
+    assert.equal(high>.15,!!emotes[id].leap,id)
   }
   assert.ok(tips.roar[0][1]>tips.pump[0][1]+.7,'racket up for the roar, down for the fist pump')
   assert.ok(tips.aegyo[1][1]>1.4,'fist at the eye')
@@ -39,9 +40,10 @@ test('after a doubles point bots react, partners meet and everyone walks to posi
   d.hitter=0
   d.point(1,'')
   const kinds=[1,2,3].map(i=>d.games[i].player.cheer.kind)
-  const sad=[...Object.values(sorrows).map(c=>c.id),'slump']
-  assert.ok(sad.includes(kinds[1]))
+  assert.ok([...sad,'shrug'].includes(kinds[1]))
   assert.ok(!sad.includes(kinds[0])&&!sad.includes(kinds[2]))
+  // The usual break, without a last stand holding it open.
+  for(const i of [1,3])d.games[i].player.cheer={kind:'roar',t:-.2}
   const [a,b]=[d.games[1].player,d.games[3].player]
   let closest=9,ticks=0
   while(d.wait>0){
@@ -91,4 +93,42 @@ test('25 seconds without a serve gives the point away, except in lessons',()=>{
   d.serve()
   for(let i=0;i<25.2*120*.85;i++)d.step()
   assert.deepEqual(d.score,[0,1])
+})
+
+test('the locker always holds three different emotes, and every emote has a place in it',()=>{
+  assert.deepEqual(collections.flatMap(c=>c[1]).sort(),[...emoteIds].sort())
+  assert.ok(validEmotes(emoteDefaults))
+  for(const bad of [null,['roar'],['roar','roar','cry'],['roar','cry','nope'],['roar','cry','constructor']])assert.equal(validEmotes(bad),false)
+  assert.deepEqual(equip(['roar','cry','laser'],0,'dab'),['dab','cry','laser'])
+  assert.deepEqual(equip(['roar','cry','laser'],0,'laser'),['laser','cry','roar'],'they swap')
+})
+test('a last stand holds everyone and the next serve, then play goes on',()=>{
+  const g=new Practice(false,()=>{},{mode:'match'})
+  g.serve()
+  g.award(0,'')
+  g.bot.cheer=null
+  for(let i=0;i<240;i++)g.step(new Set())
+  assert.equal(g.cheer('laser'),true)
+  for(let i=0;i<60;i++)g.step(new Set(['w']))
+  assert.equal(g.cheer('dab'),false,'nobody interrupts it')
+  const at=[g.player.x,g.player.z,g.bot.x,g.bot.z]
+  let steps=60
+  while(g.player.cheer){
+    g.step(new Set(['w','a']))
+    steps++
+    assert.equal(g.phase,'rest')
+  }
+  assert.ok(Math.abs(steps/120-seconds.laser)<.05)
+  assert.ok(Math.hypot(g.player.x-at[0],g.player.z-at[1])<.3&&Math.hypot(g.bot.x-at[2],g.bot.z-at[3])<.3,'nobody walks off')
+  assert.ok(g.wait>walkTime-.05,'time to walk back')
+  while(g.phase==='rest')g.step(new Set())
+  assert.equal(g.phase,'serve')
+  const d=new TeamMatch([{id:0,skin:0},{bot:'Normal',skin:1},{bot:'Normal',skin:2},{bot:'Normal',skin:0}])
+  d.serve();d.serving=false;d.hitter=0;d.point(0,'')
+  for(const i of d.ids)d.games[i].player.cheer=null
+  assert.equal(d.games[0].cheer('laser'),true)
+  d.games[1].player.cheer={kind:'laser',t:-.1}
+  for(let i=0;i<seconds.laser*120-10;i++)d.step()
+  assert.equal(d.games[1].player.cheer,null,'one at a time')
+  assert.ok(d.wait>walkTime-.05)
 })

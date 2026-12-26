@@ -41,7 +41,7 @@
 <button aria-label="Aim left"><kbd></kbd>Left</button><button aria-label="Aim center"><kbd></kbd>Center</button><button aria-label="Aim right"><kbd></kbd>Right</button>
 </div><button id="hit">Start <kbd>Enter</kbd></button></section>
 </footer>
-<div id="cheers" role="group" aria-label="Celebrate" hidden></div>
+<div id="cheers" role="group" aria-label="Emotes" hidden></div>
 <section id="results" hidden aria-labelledby="resultTitle">
   <h2 id="resultTitle"></h2>
   <div id="resultScore"><div><span></span><b></b></div><div><span></span><b></b></div></div>
@@ -50,7 +50,7 @@
   <div id="resultLevel"><span>Bot difficulty</span><div class="playStyle" role="group" aria-label="Bot difficulty"></div></div>
   <div id="resultMore"></div>
 </section>
-<div id="poll" role="group" aria-label="Watch the replay?" hidden><span></span><button value="yes"><kbd>Y</kbd> <span class="play" aria-hidden="true">▶</span> Replay</button><button value="no"><kbd>N</kbd> Skip</button><i aria-hidden="true"><s></s></i></div>
+<div id="poll" role="group" aria-label="Watch the replay?" hidden><span></span><button value="yes"><kbd>Y</kbd> <span class="play" aria-hidden="true">▶</span> Replay</button><button value="no"><kbd>X</kbd> Skip</button><i aria-hidden="true"><s></s></i></div>
 <div id="replay" hidden><b>Replay</b><em></em><i aria-hidden="true"><s></s></i><button id="skipReplay">Skip <kbd>Enter</kbd></button></div>
 <aside id="drillPanel" aria-label="Warm-up" hidden>
   <div id="drillNow"><small></small><b></b><p><kbd></kbd><span></span></p><i aria-hidden="true"></i><em></em></div>
@@ -71,7 +71,7 @@
       <button class="row" id="multi"><b>Play online</b><small>With friends, up to 4 players</small></button>
       <button class="row" value="practice"><b>Warm-up</b><small>Practice your shots, no score</small></button>
     </div>
-    <div class="homeLinks"><button id="beginLesson"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m1 9 11-6 11 6-11 6ZM5 11v6q7 6 14 0v-6m3-2v8"/></svg>Learn to play</button><button id="homeSettings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Settings</button></div>
+    <div class="homeLinks"><button id="beginLesson"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m1 9 11-6 11 6-11 6ZM5 11v6q7 6 14 0v-6m3-2v8"/></svg>Learn to play</button><button id="homeEmotes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M7.500 14q4.500 5 9 0M8.500 9v.500m7-.500v.500"/></svg>Emotes</button><button id="homeSettings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Settings</button></div>
   </div>
   <div class="view" id="setupView">
     <div class="setupHead"><button id="backHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>Back</button><h2 id="setupTitle"></h2></div>
@@ -113,10 +113,14 @@
   <div class="castBody">
     <div class="castShow"><canvas id="castFigure" aria-hidden="true"></canvas><b id="castName"></b><span id="castRacket"></span></div>
     <div class="castPicks">
-      <h3>Player</h3>
-      <div id="castList" role="group" aria-label="Player"></div>
-      <h3 id="castGearTitle">Racket</h3>
-      <div id="castGear" role="group" aria-labelledby="castGearTitle"></div>
+      <div id="castTabs" class="playStyle" role="group" aria-label="Your player"><button value="look">Player and racket</button><button value="emotes">Emotes</button></div>
+      <div id="castLook">
+        <h3>Player</h3>
+        <div id="castList" role="group" aria-label="Player"></div>
+        <h3 id="castGearTitle">Racket</h3>
+        <div id="castGear" role="group" aria-labelledby="castGearTitle"></div>
+      </div>
+      <div id="castEmotes" class="locker" hidden></div>
     </div>
   </div>
 </dialog>
@@ -161,11 +165,12 @@
 <div id="visibility"></div>
 <div class="eyebrow">Room code</div><div id="codeLabel"></div><div id="roomStamina"></div>
 <div id="inviteRow" class="inviteLine" hidden><input readonly id="invite" aria-label="Invite link"><button id="copyLink">Copy link</button></div>
-<div id="lobbyTabs" class="playStyle" role="group" aria-label="Lobby"><button value="line" aria-pressed="true">Teams</button><button value="look" aria-pressed="false">My player</button><button value="match" aria-pressed="false">Settings</button></div>
+<div id="lobbyTabs" class="playStyle" role="group" aria-label="Lobby"><button value="line" aria-pressed="true">Teams</button><button value="look" aria-pressed="false">My player</button><button value="emotes" aria-pressed="false">Emotes</button><button value="match" aria-pressed="false">Settings</button></div>
 <div id="lobbyLine"><div id="courtFormat"></div>
 <div id="teams"></div>
 <p id="teamNote"></p></div>
 <div id="lobbyLook" hidden><label class="nameBox">Your name<input autocomplete="nickname" placeholder="Add your name" spellcheck="false" enterkeyhint="done"></label><div class="eyebrow">Player</div><div id="lobbySkins" class="lookPick"></div><div class="eyebrow">Racket</div><div id="lobbyRackets" class="lookPick"></div></div>
+<div id="lobbyEmotes" hidden><canvas id="lobbyFigure" aria-hidden="true"></canvas><div class="locker"></div></div>
 <div id="lobbyMatch" hidden></div>
 <button id="readyUp">Ready to play</button>
 </div>

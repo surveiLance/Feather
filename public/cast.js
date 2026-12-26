@@ -4,6 +4,7 @@ import {preferences} from './controls.js'
 import {drawPortrait} from './setup.js'
 import {rackets,drawRacket} from './rackets.js'
 import {Figure} from './stage.js'
+import {locker} from './locker.js'
 const $=id=>document.getElementById(id)
 const order={match:[0],doubles:[1,0,2]}
 const first=i=>kits[i].name.split(' · ')[0]
@@ -29,6 +30,16 @@ export function castPicker(changed){
   const gear=i=>i===me?preferences.rackets[0]:i?preferences.gear[i-1]:preferences.rackets[1]
   const save=()=>{try{localStorage.setItem('feather.prefs',JSON.stringify(preferences))}catch{}}
   const show=new Figure($('castFigure'))
+  // Your own player has a second page: the emotes.
+  const chest=locker($('castEmotes'),{changed(){save();changed()},preview:id=>show.play(id)})
+  function page(name){
+    for(const b of $('castTabs').children)b.setAttribute('aria-pressed',b.value===name)
+    $('castLook').hidden=name!=='look'
+    $('castEmotes').hidden=name!=='emotes'
+    if(name==='emotes')chest.show()
+    box.querySelector('.castPicks').scrollTop=0
+  }
+  for(const b of $('castTabs').children)b.onclick=()=>page(b.value)
   function mark(kind){
     for(const card of list.children){
       card.setAttribute('aria-pressed',Number(card.value)===skin(slot))
@@ -89,11 +100,13 @@ export function castPicker(changed){
     $('castGear').append(b)
   }
   $('castClose').onclick=()=>box.close()
-  function open(i){
+  function open(i,name='look'){
     slot=i
+    $('castTabs').hidden=i!==me
     $('castTitle').textContent={[me]:'Your player',0:mode==='doubles'?'Opponent 1':'Your opponent',1:'Your partner',2:'Opponent 2'}[i]
     box.showModal()
     mark()
+    page(name)
   }
   // Everyone on court, standing on their own side. Tap anyone to change them.
   const people={}
@@ -102,7 +115,7 @@ export function castPicker(changed){
     b.className='athlete'
     b.dataset.slot=i===me?'you':i
     canvas.setAttribute('aria-hidden','true')
-    text.innerHTML='<small></small><b></b><i>Change</i>'
+    text.innerHTML='<small></small><b></b><i>'+(i===me?'Change look or emotes':'Change')+'</i>'
     b.append(canvas,text)
     b.onclick=()=>open(i)
     return people[i]={b,text,figure:new Figure(canvas)}

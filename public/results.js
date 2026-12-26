@@ -43,7 +43,7 @@ export function results({levels,level,setLevel,rematch,solo,online}){
       const who=(names||[]).filter(Boolean).join(' & ')
       set($('resultNote'),(who?who+(who.includes(' & ')?' want':' wants')+' a rematch. ':'')+ready+' of '+count+' ready')
     },
-    update(game,labels,show){
+    update(game,labels,show,busy){
       if(!show){
         since=0
         if(!panel.hidden){panel.hidden=true;document.body.classList.remove('finished')}
@@ -51,6 +51,8 @@ export function results({levels,level,setLevel,rematch,solo,online}){
       }
       const now=performance.now()
       if(!since)since=now
+      // The last word belongs to whoever is making a last stand.
+      if(busy){since=Math.max(since,now-pause+500);return}
       if(!panel.hidden||now-since<pause)return
       sent=false
       panel.dataset.online=game.online?'1':''

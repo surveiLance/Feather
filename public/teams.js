@@ -3,7 +3,7 @@ import {dt,outside} from './physics.js'
 import {botServe} from './service.js'
 import {athlete} from './opponent.js'
 import {scorePoint} from './modes.js'
-import {restTime,walkTime,readyTime,react,stand} from './celebrate.js'
+import {restTime,walkTime,readyTime,react,stand,takeStage,holdFor} from './celebrate.js'
 import {Remote,Flight,Skew,share,describe,strokeSound,ticksPerMs,moves} from './netplay.js'
 import {beginToss,counting,tossFor,tossSounds,elapsed} from './toss.js'
 
@@ -130,7 +130,9 @@ export class TeamMatch{
   }
   // Winning partners come together, everyone reacts, then they take positions.
   rest(left){
+    const held=!!takeStage(this.ids.map(i=>this.games[i].player))
     for(const i of this.ids){
+      this.games[i].onHold=held
       const g=this.games[i],away=this.remote.get(i)
       if(away){away.puppet.step();continue}
       const mate=this.games[i^2]?.player
@@ -325,7 +327,7 @@ export class TeamMatch{
   step(){
     if(this.over){this.rest(0);return}
     if(this.wait>0){
-      if(this.rally)this.rest(this.wait)
+      if(this.rally)this.rest(this.wait=holdFor(takeStage(this.ids.map(i=>this.games[i].player)),this.wait))
       const before=elapsed(this.wait)
       this.wait-=dt
       const cue=!this.rally&&this.first!==undefined&&tossSounds(before,elapsed(this.wait))
