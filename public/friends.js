@@ -283,10 +283,16 @@ export function friends({begin,frame,end,net,rematch}){
       try{
         const {remoteRoom}=await import('/remote.js')
         if(ticket!==attempt)return
-        remote=remoteRoom(options,m=>{
+        const room=await remoteRoom(options,m=>{
           if(ticket===attempt)handle(m)
         })
-      }catch{leave();show('connect','Unable to load online play. Refresh and try again.')}
+        if(ticket!==attempt){room.close();return}
+        remote=room
+      }catch{
+        if(ticket!==attempt)return
+        leave()
+        show('connect','Unable to load online play. Refresh and try again.')
+      }
       return
     }
     const ws=socket=new WebSocket('ws://'+location.host+'/play')
