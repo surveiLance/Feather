@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {SoloDoubles} from '../public/doubles.js'
 
-for(const level of ['Easy','Normal','Hard'])test('offline doubles plays a whole '+level+' game with a bot partner',()=>{
+for(const level of ['Easy','Normal','Hard','Pro'])test('offline doubles plays a whole '+level+' game with a bot partner',()=>{
   let hits=0
   const game=new SoloDoubles({mode:'doubles',level},kind=>{if(kind==='hit')hits++},{skins:[0,1],rackets:[0,1]},{beginner:true})
   assert.equal(game.phase,'ready')

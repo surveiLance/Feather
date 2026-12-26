@@ -1,0 +1,100 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Practice} from '../public/practice.js'
+import {plan,smashDepth} from '../public/physics.js'
+
+// One smash off a high feed that would land `depth` metres past the net.
+function smash(level,{depth,side='a',jump=false,bot=[0,3.9]}){
+  const g=new Practice(true,()=>{},{mode:'match',level})
+  g.serve();g.server=1;g.phase='incoming';g.fault='';g.hits=2;g.moveAssist=true;g.stamina=false
+  Object.assign(g.player,{x:.3,z:Math.min(5.6,depth+.2),receiving:false})
+  Object.assign(g.bot,{x:bot[0],z:bot[1],homeX:bot[0],home:bot[1],stroke:0})
+  if(g.pro)g.pro.position=()=>{} // stay where the test put it
+  g.path=plan({rise:9.5},.5,depth,1,{x:0,y:1.2,z:-4})
+  g.p=g.path[0];g.tick=0;g.shot=null;g.findGuide()
+  g.press('l');if(jump)g.press(' ')
+  const held=new Set(['l',side])
+  for(let i=0;i<400&&g.phase==='incoming';i++)g.step(held)
+  const end=g.path.at(-1)
+  assert.equal(g.phase,'outgoing')
+  assert.ok(!end.net,'a clean smash clears the net')
+  return {past:-end.z,time:g.path.length/120,speed:g.speed,back:!!g.goal,game:g}
+}
+// How often it comes back.
+const rate=(level,shot,n=260)=>{let back=0;for(let i=0;i<n;i++)back+=smash(level,{...shot,side:i%2?'a':'d'}).back;return back/n}
+
+test('the closer to the net you smash, the shorter and steeper it lands',()=>{
+  const [close,front,mid,back]=[1.6,2.6,3.8,6].map(depth=>smash('Hard',{depth}))
+  assert.ok(close.past<2.2,'a kill at the net drops in front: '+close.past)
+  assert.ok(close.past<front.past&&front.past<mid.past&&mid.past<=back.past+.01)
+  assert.ok(close.time<back.time*.6)
+  assert.ok(smashDepth({y:2.7,z:2})<smashDepth({y:2.4,z:2}),'higher is steeper')
+  assert.ok(smashDepth({y:1.8,z:2})>smashDepth({y:2.4,z:2}),'a low one has to get over the tape')
+})
+test('a jump smash is steeper and at least as fast as a standing one',()=>{
+  for(const depth of [2.4,4,6]){
+    const stand=smash('Hard',{depth}),jump=smash('Hard',{depth,jump:true})
+    assert.ok(jump.time<=stand.time,depth+': '+jump.time+' '+stand.time)
+    assert.ok(jump.past<=stand.past+.01)
+  }
+})
+test('jumping only makes smashes faster, not clears',()=>{
+  const clear=jump=>{
+    const g=new Practice(true,()=>{},{mode:'match',level:'Hard'})
+    g.serve();g.server=1;g.phase='incoming';g.fault='';g.hits=2;g.moveAssist=true;g.stamina=false
+    Object.assign(g.player,{x:.3,z:4.2,receiving:false})
+    g.path=plan({rise:9.5},.5,4,1,{x:0,y:1.2,z:-4});g.p=g.path[0];g.tick=0;g.shot=null;g.findGuide()
+    g.press('i');if(jump)g.press(' ')
+    for(let i=0;i<400&&g.phase==='incoming';i++)g.step(new Set(['i']))
+    assert.equal(g.player.jumpedAtHit,jump)
+    return g.path.launch.at(-1)
+  }
+  assert.ok(Math.abs(clear(true)-clear(false))<.06)
+})
+test('a Pro gets more smashes back than Hard, but nowhere near all of them',()=>{
+  // A jump smash from the back into a corner, the hardest one to get back.
+  const far={depth:6,jump:true},pro=rate('Pro',far),hard=rate('Hard',far)
+  assert.ok(pro>hard+.15,pro+' '+hard)
+  assert.ok(pro>.2&&pro<.8,'from the back: '+pro)
+  const kill=rate('Pro',{depth:1.8})
+  assert.ok(kill<.2,'at the net: '+kill)
+  // Only somebody already standing there has a chance.
+  let near=0
+  for(let i=0;i<200;i++)near+=smash('Pro',{depth:1.8,side:'a',bot:[1.5,2.3]}).back
+  assert.ok(near/200>kill+.2,'close by: '+near/200)
+})
+test('a Pro never reaches further than a racket and a lunge',()=>{
+  let met=0
+  for(let i=0;i<300;i++){
+    const {game:g,back}=smash('Pro',{depth:3+i%4,side:i%2?'a':'d'})
+    if(!back)continue
+    let was
+    for(let n=0;n<200&&g.phase==='outgoing';n++){was=[-g.path[Math.min(g.tick+1,g.path.length-1)].x-g.bot.x,-g.path[Math.min(g.tick+1,g.path.length-1)].z-g.bot.z];g.step(new Set())}
+    if(g.phase!=='incoming')continue
+    met++
+    assert.ok(Math.hypot(...was)<1.6,'reached '+Math.hypot(...was))
+  }
+  assert.ok(met>60,met+' smashes met')
+})
+test('a Pro learns the side you keep smashing to, and tires over a rally',()=>{
+  const {pro}=new Practice(true,()=>{},{mode:'match',level:'Pro'})
+  const g=smash('Pro',{depth:6}).game
+  for(let i=0;i<6;i++)g.pro.defend(g.path,g.bot,{speed:g.speed,quality:1})
+  assert.equal(Math.abs(g.pro.habit),1)
+  assert.ok(g.pro.wear>0)
+  const tired=g.pro.wear
+  g.pro.rest()
+  assert.ok(g.pro.wear<tired)
+  assert.equal(pro.habit,0)
+  assert.equal(new Practice(true,()=>{},{mode:'match',level:'Hard'}).pro,null)
+})
+test('a whole match against a Pro finishes',()=>{
+  const g=new Practice(true,()=>{},{mode:'match',level:'Pro'});g.beginner=true;g.start()
+  for(let i=0;i<120*60*40&&g.phase!=='over';i++){
+    if(g.phase==='serve'&&!g.serviceKey)g.press(' ')
+    if(g.phase==='incoming'&&g.shot===null&&g.contactTime-g.tick/120<.35)g.press(' ')
+    g.step(new Set())
+    assert.ok(Number.isFinite(g.bot.x)&&Number.isFinite(g.p.y))
+  }
+  assert.equal(g.phase,'over')
+})

@@ -12,6 +12,13 @@ export const shots=[
   {name:'Drop',rise:2.05,depth:1.35},
   {name:'Smash',rise:-3.4,depth:4.2}
 ]
+// Where a smash comes down. The closer to the net and the higher you meet it,
+// the steeper it goes, so a kill at the net drops well in front of anyone
+// waiting at the back. A low one still has to get over the tape first.
+export function smashDepth({y,z}){
+  const over=.8*z*1.62/Math.max(.12,y-1.62)
+  return Math.min(4.2,Math.max(1.45,Math.min(4.2,1.15+z)-.9*(y-2.43),over))
+}
 export const launch={x:0,y:2.72,z:3.75}
 export function advance(p) {
   // Quadratic drag, integrated at a fixed rate regardless of playback speed.

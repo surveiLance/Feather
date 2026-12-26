@@ -5,7 +5,7 @@ import {kits,kitReady} from './kits.js'
 import {rackets,drawRacket} from './rackets.js'
 import {drawPortrait} from './setup.js'
 import {setSound} from './court-audio.js'
-import {cleanName,nameLimit} from './modes.js'
+import {cleanName,nameLimit,levels} from './modes.js'
 import {side} from './scoreboard.js'
 import {courtCards} from './courts.js'
 import {venueOf} from './venues.js'
@@ -157,7 +157,7 @@ export function friends({begin,frame,end,net,rematch}){
           if(host){
             const select=document.createElement('select')
             select.setAttribute('aria-label','Bot difficulty for seat '+(slot+1))
-            for(const level of ['Easy','Normal','Hard'])select.add(new Option(level,level))
+            for(const level of Object.keys(levels))select.add(new Option(level,level))
             select.value=seat.bot
             select.onchange=()=>send({type:'setup',slot,choice:select.value})
             box.append(select)

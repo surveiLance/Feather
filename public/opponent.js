@@ -22,10 +22,15 @@ export function intercept(path,bot,attack=false){
       const cost=stretch*2+Math.abs(p.y-(attack?2.36:1.82))*.36+distance*.055
       // Step around a high one to hit it overhead on the racket side.
       const choice=cost+(side<0&&p.y>1.85?.45:0)
-      if(!best||choice<best.choice)best={x,z,cost,choice,i,point:{x:-p.x,y:p.y,z:-p.z},side,smash:attack&&p.y>1.9}
+      if(!best||choice<best.choice)best={x,z,cost,choice,stretch,i,point:{x:-p.x,y:p.y,z:-p.z},side,smash:attack&&p.y>1.9}
     }
   }
   return best
+}
+// Where the racket gets to on one that is too far away.
+export function stretched(bot,{x,y,z}){
+  const dx=x-bot.x,dz=z-bot.z,short=Math.min(1,1.02/Math.max(.01,Math.hypot(dx,dz)))
+  return {x:bot.x+dx*short,y:Math.max(.3,y),z:bot.z+dz*short}
 }
 export function track(bot,goal,tick,ready,feed=null){
   const seconds=goal?(goal.i-tick)*dt:Infinity
@@ -42,7 +47,8 @@ export function track(bot,goal,tick,ready,feed=null){
   bot.jump=Math.max(0,bot.jump+bot.vy*dt)
   bot.vy=bot.jump?bot.vy-9.81*dt:0
   bot.swing=Math.max(0,bot.swing-dt)
-  bot.wind+=((ready?.65:prepare?1:0)-bot.wind)*.12
+  // Finish the swing before raising the racket again.
+  bot.wind+=((ready?bot.swing?0:.65:prepare?1:0)-bot.wind)*.12
   const above=!!goal&&goal.point.y>1.7&&!bot.swing
   bot.raise=(bot.raise||0)+(Number(above)-(bot.raise||0))*(above?.085:.14)
   bot.split+=dt
@@ -52,7 +58,7 @@ export function track(bot,goal,tick,ready,feed=null){
     bot.back+=((goal?.side<0&&!goal.smash?1:0)-bot.back)*.13
     if(goal?.smash)bot.stroke=3
   }
-  bot.approach=seconds<.225?{point:goal.point,weight:1-seconds/.225,window:.225}:null
+  bot.approach=seconds<.225?{point:goal.miss?stretched(bot,goal.point):goal.point,weight:1-seconds/.225,window:.225}:null
   if(feed&&!bot.swing){
     bot.stroke=0
     const until=Math.max(0,feed.in,(Math.hypot(dx,dz)-.1)/speed)

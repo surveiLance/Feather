@@ -97,6 +97,7 @@
 .pick{display:grid;gap:8px}
 .pick.two{grid-template-columns:1fr 1fr}
 .pick.three{grid-template-columns:repeat(3,1fr)}
+.pick.four{grid-template-columns:repeat(4,1fr)}
 .pick button{display:block;height:auto;min-height:44px;padding:clamp(8px,1.5dvh,17px) 14px clamp(9px,1.6dvh,18px);text-align:left;background:var(--mist);border:0;border-radius:10px}
 .pick button:hover{background:var(--lift)}
 .pick b{display:block;font-size:clamp(15px,1.75dvh,17px);font-weight:700}
@@ -276,7 +277,7 @@ h3+.setting{border-top:0}
   .choices{gap:12px}
   .pick button{padding:7px 9px 8px}
   .pick b{font-size:16px}
-  .pick.three small{font-size:12px}
+  :is(.pick.three,.pick.four) small{font-size:12px}
   #playSolo{border-radius:10px}
   #pauseMenu .row b{font-size:clamp(20px,3.2dvh,27px)}
   #pauseMenu{padding:40px 24px 24px;width:100vw;clip-path:none}
@@ -347,8 +348,8 @@ h3+.setting{border-top:0}
   .pick button{min-height:42px;padding:5px 10px 6px}
   .pick b{font-size:15px}
   .pick small{font-size:12px;margin:0}
-  .pick.three button{display:grid;place-items:center}
-  .pick.three small{display:none}
+  :is(.pick.three,.pick.four) button{display:grid;place-items:center}
+  :is(.pick.three,.pick.four) small{display:none}
   #warmList button{height:40px;font-size:14px}
   #playSolo{height:46px;font-size:21px}
   .go{padding-top:6px}
@@ -378,11 +379,14 @@ h3+.setting{border-top:0}
 @media(prefers-reduced-motion:reduce){.row:before,.setting i:after{transition:none}}
 /* Short upright phones drop the notes, so every question fits. */
 @media(max-width:760px) and (min-height:501px) and (max-height:720px){
-  #gameInfo,.pick.three small{display:none}
+  #gameInfo,:is(.pick.three,.pick.four) small{display:none}
   .choices{gap:10px}
-  .pick.three button{text-align:center}
+  :is(.pick.three,.pick.four) button{text-align:center}
 }
 
 /* Ready stays in view however long the room settings get */
 #lobby #readyUp{position:sticky;bottom:0;z-index:2;box-shadow:0 0 0 6px var(--paper),0 22px 0 var(--paper)}
 #lobby #readyUp:disabled{opacity:1;color:var(--soft);background:var(--line)}
+
+/* No room for the longer button on a phone */
+@media(max-width:760px),(max-height:500px){#lineup .more{display:none}}

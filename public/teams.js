@@ -15,7 +15,8 @@ const full=a=>({...a,level:undefined,sway:a.sway&&{x:a.sway.x,z:a.sway.z,stride:
 export const difficulties={
   Easy:{delay:.29,speed:3.8,attack:.14,drive:.3,spread:.6,punish:.3,steady:1.25},
   Normal:{delay:.18,speed:4.9,attack:.34,drive:.5,spread:.82,punish:.6,steady:1},
-  Hard:{delay:.095,speed:5.6,attack:.56,drive:.55,spread:1,punish:.8,steady:.75}
+  Hard:{delay:.095,speed:5.6,attack:.56,drive:.55,spread:1,punish:.8,steady:.75},
+  Pro:{delay:.045,speed:6.3,attack:.62,drive:.6,spread:1,punish:.92,steady:.5}
 }
 
 // Seats 0 and 2 play together, as do 1 and 3. Each seat simulates movement

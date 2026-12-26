@@ -22,7 +22,7 @@ function rally(g,until,limit=30000){
   return feeds
 }
 test('a warm-up follows the chosen order in one unbroken rally, then goes mixed',()=>{
-  for(const level of ['Easy','Normal','Hard']){
+  for(const level of ['Easy','Normal','Hard','Pro']){
     const g=new Practice(false,()=>{},{mode:'warmup',level,warm:{list:['net','clear','drive'],reps:5}})
     g.beginner=true
     g.start()

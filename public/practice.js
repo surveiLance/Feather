@@ -1,11 +1,12 @@
 import {best,botServe,chargeTime,serveNote,servicePath} from './service.js'
 import {levels,scorePoint,pointWinner} from './modes.js'
-import {athlete,intercept,settle,track} from './opponent.js'
+import {athlete,intercept,settle,stretched,track} from './opponent.js'
 import {restTime,walkTime,readyTime,seconds,cheer,grounded,hurry,react,stand,strollTo,lastStand,recharge,holdFor} from './celebrate.js'
 import {advanceFeet,recoveryVelocity} from './footwork.js'
 import {recordImpact} from './motion.js'
 import {Routine} from './warmup.js'
-import {dt,plan,shots,netHeight,trajectory,aimWidth,outside,fatigueLimit,smashLimit} from './physics.js'
+import {dt,plan,shots,netHeight,trajectory,aimWidth,outside,fatigueLimit,smashLimit,smashDepth} from './physics.js'
+import {Pro} from './pro.js'
 
 export const aimKeys=['aimLeft','aimCenter','aimRight']
 export const driveCost=7
@@ -37,7 +38,8 @@ export function contact(player,p,shot,prep,assist=0){
 }
 export function placement(p,shot,x,z,q,doubles=false){
   const side=x===0?p.x:x*aimWidth(doubles)
-  const depth=clamp(shots[shot].depth+z*(shot===2?.45:1.15),1.1,6.48)
+  const near=shot===3?clamp((p.z-1)/2,0,1):1
+  const depth=clamp((shot===3?smashDepth(p):shots[shot].depth)+z*(shot===2?.45:.35+.8*near),1.1,6.48)
   // Poor drops float past the tape and drift towards midcourt.
   const loss=clamp((.86-q)/.7,0,1)
   return {x:side*(1-.64*loss),z:-depth-(shot===2?loss*2.25:0)}
@@ -130,7 +132,8 @@ function mishit(path,shot,side,roll){
 function returnShot(p,shot,target,q,defend,error,putaway,pace=1){
   // A low contact demands a lift. An overhead smash can travel downwards.
   let rise=[8.8,1.5,2.35,-3.5][shot]+Math.max(0,2.3-p.y)*2.4
-  if(shot===3)rise+=(1-q)*6
+  // Near the net there is room to hit almost straight down.
+  if(shot===3)rise+=(1-q)*6-5.5*q*clamp((3-p.z)/2.2,0,1)*clamp((p.y-1.85)/.4,0,1)
   const loss=clamp((.86-q)/.7,0,1)
   if(defend&&shot===0){
     rise=11.1
@@ -159,6 +162,8 @@ function returnShot(p,shot,target,q,defend,error,putaway,pace=1){
 }
 // A beginner's smash from the back of the court, next to a full one.
 const deepPace=.6
+// Leaving the floor puts the whole body behind a smash.
+const jumpPace=1.1
 const still=new Set()
 // Real matches allow 25 seconds between points to be ready to serve.
 export const serveLimit=25
@@ -185,6 +190,7 @@ export class Practice{
     this.stillTime=0
     this.shotList=rules.shots?.length?rules.shots:['Drop','Midcourt lift']
     this.level=levels[rules.level]||levels.Normal
+    this.pro=this.level.pro&&this.match?new Pro():null
     this.player=athlete(0,3.78)
     this.bot=athlete(-.5,5.1)
     this.bot.level=this.level
@@ -250,6 +256,8 @@ export class Practice{
     this.wait=restTime
     this.player.serviceSide=this.bot.serviceSide=0
     this.played=this.score[0]+this.score[1]
+    this.chase=null
+    this.pro?.rest()
     this.botLog={...this.botLog,played:this.played}
     react(this.bot,winner===1,false,undefined,this.botLog)
   }
@@ -383,10 +391,10 @@ export class Practice{
     let pace=1.22
     if(!opening&&this.rally){
       const pattern=(this.hits+this.score[0]+2*this.score[1])%5
-      if(this.lastShot==='Smash'&&from.y<1.4&&(pattern===3||pattern===1&&this.level===levels.Hard)){
+      if(this.lastShot==='Smash'&&from.y<1.4&&(pattern===3||pattern===1&&this.level.floor<.7)){
         // Take pace off a hard smash and block towards the open forecourt.
         targetZ=1.57
-        targetX=(this.player.x>0?-1:1)*(this.level===levels.Hard?1.85:1.15)
+        targetX=(this.player.x>0?-1:1)*(this.level.floor<.7?1.85:1.15)
         pace=1.04
       }else if(from.y<1.2){
         targetZ=6.05
@@ -420,7 +428,7 @@ export class Practice{
       this.lastShot==='Smash'||this.lastShot==='Net kill'?(.2+Math.max(0,this.speed-130)/160)*steady:
       served?this.quality>=1?.16*steady:0:
       from.y<.95&&this.quality>.8&&(this.lastShot==='Drop'||this.lastShot==='Block')?.2*steady:0
-    const loose=struggle>0&&Math.random()<struggle
+    let loose=struggle>0&&Math.random()<struggle
     // The bot takes the same chance when you leave one up.
     const gift=!opening&&this.rally&&!this.warm&&!this.trainer&&this.gift&&from.y>1.95
     if(gift){
@@ -446,6 +454,24 @@ export class Practice{
         targetZ=4.78
         rise=8.3
       }
+    }
+    // A Pro looks at where you are and what it can do with the shuttle.
+    const arrival=this.arrival
+    this.arrival=null
+    let wild=false
+    if(this.pro&&!opening&&this.rally&&!this.tutorial){
+      const shot=this.pro.reply(from,this.player,arrival,{gift,energy:this.energy})
+      const {kind}=shot
+      loose=arrival?.defence?arrival.loose:struggle>0&&Math.random()<struggle+.25*(arrival?.stretch||0)
+      attack=kind==='smash'&&!loose
+      short=(kind==='block'||kind==='net'||kind==='drop')&&!loose
+      wild=shot.error&&!loose
+      targetX=shot.x;targetZ=shot.z
+      rise={smash:-2.6,drive:2.6,clear:9.2,lift:10.4}[kind]??2
+      // Near the net it hits down steeply too.
+      if(attack&&from.z>-3)rise-=4*clamp((from.y-1.85)/.4,0,1)
+      pace={smash:gift?1.22:1.14,drive:1.24,clear:1.2,lift:1.2}[kind]??1.06
+      bot.home=shot.home;bot.homeX=shot.homeX
     }
     if(this.trainer){
       attack=this.feed==='Smash'
@@ -500,11 +526,25 @@ export class Practice{
     if(loose)pace=1
     else if(this.rally||this.trainer)pace*=this.level.pace*(short?.86:1)
     if(attack)pace*=crossPace(start.x,targetX)
+    // Even a Pro finds the net or the wrong side of the line.
+    if(wild&&!path.at(-1).net)path=mishit(path,bot.stroke,Math.sign(targetX),Math.random())
     this.path=loose?path:paced(path,pace)
     this.p=this.path[0]
     this.tick=0
     this.shot=null
+    this.chase=null
     this.findGuide()
+  }
+  // The bot goes for one it cannot reach: a full stretch, and fresh air.
+  whiff(){
+    const {bot,chase:{point}}=this
+    this.chase=null
+    const at=stretched(bot,point)
+    bot.hitOffset=[at.x-bot.x,at.y,at.z-bot.z]
+    recordImpact(bot,this.clock)
+    bot.stroke=0
+    bot.duration=bot.swing=.34
+    bot.approach=null
   }
   findGuide(){
     // Stand up to a loose one like any overhead, whatever stroke sent it.
@@ -535,7 +575,7 @@ export class Practice{
   // Beginners run, choose and time everything by themselves. Bots have their own plans.
   get easy(){return !!this.beginner&&!this.cpu}
   // How often a bot slips up. Lower is better.
-  get steady(){return this.level===levels.Easy?1.25:this.level===levels.Hard?.65:1}
+  get steady(){return this.level.steady}
   release(key){
     // A beginner's serve lets go by itself, always at the best moment.
     if(this.phase==='serve'&&this.serviceKey===key){if(!this.easy)this.launchServe();return}
@@ -833,7 +873,11 @@ export class Practice{
     this.move(input)
     const previous=this.player.swing?null:this.player.approach
     this.player.approach=null
-    if(!this.duel)track(this.bot,this.goal,this.tick+1,this.phase==='ready'||this.phase==='rest',
+    if(this.pro){
+      this.pro.run(Math.hypot(this.bot.vx,this.bot.vz)*dt)
+      this.pro.position(this.bot,this.player,this.phase==='incoming',this.loose)
+    }
+    if(!this.duel)track(this.bot,this.goal||this.chase,this.tick+1,this.phase==='ready'||this.phase==='rest',
       this.phase==='rest'?{in:this.wait,point:{x:-origin.x,y:origin.y,z:-origin.z}}:null)
     if(this.goal&&this.goal.i-this.tick===10)this.player.split=-9*dt
     if(!this.duel){
@@ -850,10 +894,12 @@ export class Practice{
       return
     }
     this.p=this.path[++this.tick]
+    if(this.chase?.i===this.tick)this.whiff()
     if(this.goal?.i===this.tick){
       const reach=Math.hypot(-this.p.x-this.bot.x,-this.p.z-this.bot.z)
+      this.arrival=this.goal
       this.goal=null
-      if(reach<1.35){this.start(this.p);return}
+      if(reach<(this.arrival.defence?1.9:1.35)){this.start(this.p);return}
     }
     if(this.shot!==null){
       const a=this.player
@@ -900,6 +946,7 @@ export class Practice{
         a.duration=a.receiving?(this.shot===2?.26:.34):[.43,.31,.37,.46][this.shot]
         a.strokeGuard=a.guard
         a.jumpedAtHit=a.jump>.045
+        if(a.jumpedAtHit&&this.shot===3&&q>.45)q=Math.min(1,q+.1)
         this.jumpRequested=false
         a.recovery=0
         a.swing=a.duration
@@ -928,7 +975,7 @@ export class Practice{
           (this.shot===2||this.shot===0&&this.smashIncoming)&&
           Math.random()<looseRisk(q,force,this.cpu?.steady??1)
         const soft=()=>floater({x:this.p.x,y:this.p.y,z:this.p.z},clamp(target.x*.45,-1.3,1.3))
-        this.path=pops||this.weak?soft():returnShot(this.p,this.shot,target,q,a.receiving,error,putaway&&(this.cpu?.3:.4),this.deep?deepPace:1)
+        this.path=pops||this.weak?soft():returnShot(this.p,this.shot,target,q,a.receiving,error,putaway&&(this.cpu?.3:.4),(this.deep?deepPace:1)*(a.jumpedAtHit&&this.shot===3?jumpPace:1))
         // Reaching it is enough. Only tired mishits still find the net or go out.
         const lost=this.path.at(-1)
         const saved=!this.cpu&&!this.weak&&!error&&!this.tutorial&&!this.warm&&(lost.net||outside(lost,this.doubles))
@@ -947,22 +994,23 @@ export class Practice{
         this.gift=pops
         this.warm?.hit(this.shot,!landed.net&&!outside(landed))
         // Give a bot something high and it often goes for the smash.
-        const easy=this.level===levels.Easy
-        this.hunt=pops||this.shot===0&&(this.tutorial?this.hits%2===1:Math.random()<(easy?.18:this.level===levels.Hard?.6:.38))
+        this.hunt=pops||this.shot===0&&(this.tutorial?this.hits%2===1:Math.random()<this.level.hunt)
         if(this.rally&&!outside(this.path.at(-1),this.doubles)){
           this.goal=intercept(this.path,this.bot,this.warm?this.warm.drill.feed==='Smash':this.hunt)
           // Everyone has time to get under a slower one from the back.
-          if(this.goal&&this.shot===3&&!this.warm&&!deep){
+          if(this.pro&&this.shot===3&&!deep)this.goal=this.pro.defend(this.path,this.bot,{speed:this.speed,quality:q})
+          else if(this.goal&&this.shot===3&&!this.warm&&!deep){
             // A late, low interception is less viable against a steep
             // smash. Reward pace and placements away from the defender.
             const pressure=clamp((this.speed-95)/75,0,1)
             const stretch=Math.min(.2,this.goal.cost*.23)
-            const floor=this.level===levels.Easy?.96:this.level===levels.Normal?.78:.61
+            const {floor}=this.level
             const fatigue=Math.min(.26,Math.max(0,this.hits-5)*.017)
             // The closer the finish, the less time anyone has to react.
             const close=putaway?.3*clamp((2.4-this.path[0].z)/1.3,0,1):0
-            if(this.goal.point.y<.44+pressure*(floor+stretch-.44)+fatigue+close)this.goal=null
+            if(this.goal.point.y<.44+pressure*(floor+stretch-.44)+fatigue+close){this.chase={...this.goal,miss:true};this.goal=null}
           }
+          if(this.goal?.miss){this.chase=this.goal;this.goal=null}
         }
         this.feedback=weak?this.tooLow&&!saved?'Too low to smash':'Weak return':error?'Tired · Mishit':pops?'Loose':q>.84?'Clean':q>.61?'Good':q>.36?'Off balance':'Stretched'
         this.lastShot=this.shot===3&&this.p.z<1.35&&this.p.y>1.61?'Net kill':a.receiving&&this.shot===2?'Block':a.receiving&&this.shot===0?'Lift':shots[this.shot].name

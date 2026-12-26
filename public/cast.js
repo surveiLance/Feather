@@ -115,7 +115,7 @@ export function castPicker(changed){
     b.className='athlete'
     b.dataset.slot=i===me?'you':i
     canvas.setAttribute('aria-hidden','true')
-    text.innerHTML='<small></small><b></b><i>'+(i===me?'Change look or emotes':'Change')+'</i>'
+    text.innerHTML='<small></small><b></b><i>'+(i===me?'Change<span class="more"> look or emotes</span>':'Change')+'</i>'
     b.append(canvas,text)
     b.onclick=()=>open(i)
     return people[i]={b,text,figure:new Figure(canvas)}

@@ -36,7 +36,7 @@ Rooms start invite-only. Tick **Let anyone join** before creating a room to let 
 
 Select **Team up vs bots** to start with two Normal bots on Team B and an open Team A seat for a friend. Co-op links preselect **Host’s teammate**. To play 2v1, remove one bot. Select **Custom teams** for a blank court. Guests can choose a side before joining or use **Switch here** on an open seat before play.
 
-A court holds four total players, including bots. The host can pick **Pair with me** to put a friend on Team A, or **Move to B** to play against each other. Use **+ Add bot** in an open seat, then choose Easy, Normal or Hard for that individual bot. The × removes it. Changes reset readiness. Leave one seat open for 2v1, or fill all four for doubles. A solo host can also play with three bots.
+A court holds four total players, including bots. The host can pick **Pair with me** to put a friend on Team A, or **Move to B** to play against each other. Use **+ Add bot** in an open seat, then choose Easy, Normal, Hard or Pro for that individual bot. The × removes it. Changes reset readiness. Leave one seat open for 2v1, or fill all four for doubles. A solo host can also play with three bots.
 
 A cyan triangle marks your player. In doubles, both teammates see a blue cross where the shuttle will land and decide who takes the shot. After a lift, defend side by side. On attack, cover the net and back court. Only the diagonal receiver can take the serve. Either teammate can take the next return. The serving pair switches courts when it wins a point. Doubles uses the wide sidelines and the shorter rear service line. Clean wide returns target 24 cm inside each doubles sideline, versus 31 cm in singles. Three-player games use the same court with the solo player covering both service sides.
 
@@ -64,7 +64,7 @@ Open **Settings → Gameplay** to adjust stamina and visual guides without resta
 
 The blue cross predicts where an untouched incoming shot will land. The green ring shows where to stand and the yellow rings show your aim. You can toggle each separately, along with the dotted height guide, live height in meters and flight trail. Landing prediction and numeric height start off. The tutorial uses the original guides and stamina for its drills, then restores your settings.
 
-Choose Easy, Normal or Hard before each match. Easy slows incoming shots and gives the bot a shorter defensive reach. Starting a new game ends the one in progress, and your choices are saved locally.
+Choose Easy, Normal, Hard or Pro before each match. Easy slows incoming shots and gives the bot a shorter defensive reach. A Pro has a real player's limits instead of a fixed chance (`public/pro.js`): it needs a moment to react, its racket only reaches so far, and it tires. It gets back smashes hit at the body and many from the back of the court, learns which side you favour, and plays to the open court. Smash from close to the net and it goes steeply down in front of it, so it only gets there if it was already close. A jump smash is steeper and faster than a standing one. Starting a new game ends the one in progress, and your choices are saved locally.
 
 - **Doubles** puts you and a bot partner against two bots, with no connection needed. On Easy your partner plays at Normal.
 - **Singles** plays one game to 21 against the bot. Every rally scores. Win by two, with a cap at 30. You serve first. Each point gives you about a second to keep moving, then the point winner serves. Enter starts a rematch.
