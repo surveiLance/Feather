@@ -11,16 +11,18 @@ export const about={
   footwork:'Run to six spots around the court, one after another.'
 }
 export const drillNotes={warmup:'One shot at a time',rally:'Keep it going',trainer:'Repeat a return',footwork:'Learn to move'}
-export const levelNotes={Easy:'Slower shots',Normal:'A fair fight',Hard:'Few mistakes',Pro:'Returns smashes'}
+export const levelNotes={Easy:'Slower shots',Normal:'Rallies, few smashes',Hard:'Few mistakes',Pro:'Returns smashes'}
 export const levels={
   // `skill` is how well it finds the lines with a smash, `hop` how often it
-  // jumps for one. `steady` is how often it slips up (lower is better), `hunt` how keen it is
-  // to smash, and `floor` how low a hard smash it can still pick up. A Pro
-  // works that out from its own reach and reactions instead (pro.js).
-  Easy:{run:4.45,reaction:.22,reach:.43,pace:.82,steady:1.25,hunt:.18,floor:.96,skill:.1,hop:0},
-  Normal:{run:5.55,reaction:.155,reach:.68,pace:1,steady:1,hunt:.38,floor:.78,skill:.4,hop:.12},
-  Hard:{run:6.25,reaction:.115,reach:.79,pace:1.06,steady:.65,hunt:.6,floor:.61,skill:.75,hop:.3},
-  Pro:{run:6.7,reaction:.105,reach:.86,pace:1.1,steady:.5,hunt:.66,floor:.5,skill:1,hop:.55,pro:true}
+  // jumps for one. `kill` means it smashes the weak ones you leave up. Only
+  // Hard and Pro do. Below that a bot mostly gets things back. `steady` is how
+  // often it slips up (lower is better), `hunt` how keen it is to smash, and
+  // `floor` how low a hard smash it can still pick up. A Pro works that out
+  // from its own reach and reactions instead (pro.js).
+  Easy:{run:4.45,reaction:.22,reach:.43,pace:.82,steady:1.25,hunt:.05,floor:.96,skill:.1,hop:0},
+  Normal:{run:5.55,reaction:.155,reach:.68,pace:.97,steady:1.1,hunt:.12,floor:.74,skill:.4,hop:0},
+  Hard:{run:6.25,reaction:.115,reach:.79,pace:1.06,steady:.65,hunt:.6,floor:.61,skill:.75,hop:.3,kill:true},
+  Pro:{run:6.7,reaction:.105,reach:.86,pace:1.1,steady:.5,hunt:.66,floor:.5,skill:1,hop:.55,kill:true,pro:true}
 }
 export const feeds=['Clear','Drive','Drop','Smash','Net shot','Midcourt lift']
 // An Easy partner would lose points for a new player, so start them higher.

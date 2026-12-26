@@ -75,7 +75,7 @@ test('serves are never loose and warm-up partners never pop one up',()=>{
 })
 test('a singles bot pops up a hard smash and punishes yours',()=>{
   withRandom(0,()=>{
-    const g=new Practice(true)
+    const g=new Practice(true,()=>{},{level:'Hard'})
     g.lastShot='Smash';g.speed=190;g.hits=2
     g.start({x:.4,y:.8,z:-3.6})
     assert.ok(g.loose)
@@ -83,5 +83,13 @@ test('a singles bot pops up a hard smash and punishes yours',()=>{
     g.start({x:.4,y:2.3,z:-2.4})
     assert.equal(g.bot.stroke,3)
     assert.ok(!g.path.at(-1).net)
+  })
+})
+test('Easy and Normal bots leave your weak ones alone, only Hard and Pro kill them',()=>{
+  for(const [level,kills] of [['Easy',false],['Normal',false],['Hard',true],['Pro',true]])withRandom(0,()=>{
+    const g=new Practice(true,()=>{},{level})
+    g.hits=2;g.gift=true;g.lastShot='Block';g.hunt=false
+    g.start({x:.4,y:2.3,z:-2.4})
+    assert.equal(g.bot.stroke===3,kills,level)
   })
 })

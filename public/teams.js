@@ -14,8 +14,8 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const full=a=>({...a,level:undefined,sway:a.sway&&{x:a.sway.x,z:a.sway.z,stride:a.sway.stride},feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
 export const difficulties={
-  Easy:{delay:.29,speed:3.8,attack:.14,drive:.3,spread:.6,punish:.3,steady:1.25,skill:.45,hop:0},
-  Normal:{delay:.18,speed:4.9,attack:.34,drive:.5,spread:.82,punish:.6,steady:1,skill:.75,hop:.12},
+  Easy:{delay:.29,speed:3.8,attack:.05,drive:.3,spread:.6,punish:0,steady:1.25,skill:.45,hop:0},
+  Normal:{delay:.18,speed:4.9,attack:.13,drive:.32,spread:.82,punish:0,steady:1,skill:.75,hop:0},
   Hard:{delay:.095,speed:5.6,attack:.56,drive:.55,spread:1,punish:.8,steady:.75,skill:.95,hop:.3},
   Pro:{delay:.045,speed:6.3,attack:.62,drive:.6,spread:1,punish:.92,steady:.5,skill:1,hop:.45}
 }
@@ -255,8 +255,10 @@ export class TeamMatch{
     const gift=this.shots===1&&!this.remote.has(this.hitter)&&this.games[this.hitter].quality<.55?.35:0
     const pressure=clamp((this.shots-6)/20,0,1)
     // Partners go for it a little more often than the other side does.
-    const eager=this.games[this.claim^2]&&!this.games[this.claim^2].cpu?1.35:1
-    const aggressive=g.loose?g.energy>12&&roll<g.cpu.punish*eager:high&&g.energy>24&&roll<g.cpu.attack*eager+pressure*.12+gift
+    const beside=this.games[this.claim^2]&&!this.games[this.claim^2].cpu,eager=beside?1.35:1
+    // Easy and Normal opponents leave the weak ones alone. Your partner helps.
+    const punish=g.cpu.punish||(beside?.45:0)
+    const aggressive=g.loose?g.energy>12&&roll<punish*eager:high&&g.energy>24&&roll<g.cpu.attack*eager+(g.cpu.punish?pressure*.12+gift:0)
     // Flat shuttles come back flat. That is where drive exchanges start.
     const path=g.path,end=path.at(-1)
     const flat=!g.loose&&end.z>3.3&&g.driveGuide&&path.some(f=>f.z>1.2&&f.z<5.2&&f.y>1.15&&f.y<1.75&&f.vy<0)&&

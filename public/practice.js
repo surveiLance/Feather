@@ -419,7 +419,7 @@ export class Practice{
     }
     let smash=null
     let attack=!opening&&this.rally&&from.y>2.09&&(this.lastShot==='Clear'||this.lastShot==='Lift')&&(this.hunt??this.hits%2===1)||
-      !opening&&this.rally&&this.lastShot==='Serve'&&this.punish&&from.y>2.09
+      !opening&&this.rally&&this.lastShot==='Serve'&&this.punish&&this.level.kill&&from.y>2.09
     if(attack){
       targetX=this.player.x+(this.player.x< -1.25?.8:-.8)
       targetX=clamp(targetX,-2.22,2.22)
@@ -436,7 +436,7 @@ export class Practice{
       from.y<.95&&this.quality>.8&&(this.lastShot==='Drop'||this.lastShot==='Block')?.2*steady:0
     let loose=struggle>0&&Math.random()<struggle
     // The bot takes the same chance when you leave one up.
-    const gift=!opening&&this.rally&&!this.warm&&!this.trainer&&this.gift&&from.y>1.95
+    const gift=this.level.kill&&!opening&&this.rally&&!this.warm&&!this.trainer&&this.gift&&from.y>1.95
     if(gift){
       attack=true
       targetX=clamp((this.player.x>0?-1:1)*(this.level===levels.Easy?.7:1.7),-2.2,2.2)
@@ -447,7 +447,7 @@ export class Practice{
     // Drives come back flat more often than not, and some rallies turn flat.
     const flat=this.lastShot==='Drive'
     const drives=!opening&&this.rally&&!this.warm&&!this.trainer&&!this.tutorial&&!loose&&!attack&&from.y>.95&&from.y<2.35&&from.z<-1.6&&
-      Math.random()<(flat?.45:served?this.serviceShort&&this.quality<.55?.5:.1:this.lastShot==='Smash'?.1:.2)*(this.beginner&&!flat?.6:1)
+      Math.random()<(flat?.45:served?this.serviceShort&&this.quality<.55?.5:.1:this.lastShot==='Smash'?.1:.2)*(this.beginner&&!flat?.6:1)*(this.level.kill?1:.55)
     if(drives){
       targetX=clamp(this.player.x*.4+(Math.random()-.5)*2.6,-1.9,1.9)
       targetZ=5.2;rise=2.6;pace=1.22
@@ -1017,7 +1017,7 @@ export class Practice{
         this.gift=pops
         this.warm?.hit(this.shot,!landed.net&&!outside(landed))
         // Give a bot something high and it often goes for the smash.
-        this.hunt=pops||this.shot===0&&(this.tutorial?this.hits%2===1:Math.random()<this.level.hunt)
+        this.hunt=pops&&!!this.level.kill||this.shot===0&&(this.tutorial?this.hits%2===1:Math.random()<this.level.hunt)
         if(this.rally&&!outside(this.path.at(-1),this.doubles)){
           const eager=this.warm?this.warm.drill.feed==='Smash':this.hunt
           this.goal=eager&&this.match&&!this.tutorial&&Math.random()<this.level.hop?intercept(this.path,this.bot,true,true):null

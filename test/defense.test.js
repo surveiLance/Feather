@@ -52,7 +52,7 @@ test('clean overhead drop stays low over the net',()=>{
 
 test('defending a smash offers either a short block or an upward backhand lift',()=>{
   function receive(key){
-    const g=new Practice(true)
+    const g=new Practice(true,()=>{},{level:'Hard'})
     g.press('i')
     const random=Math.random
     Math.random=()=>.3
