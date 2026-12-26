@@ -1,5 +1,6 @@
 import {Practice,keys,aimKeys} from './practice.js'
 import {dt,outside} from './physics.js'
+import {botServe} from './service.js'
 import {athlete} from './opponent.js'
 import {scorePoint} from './modes.js'
 import {restTime,walkTime,readyTime,react,stand} from './celebrate.js'
@@ -240,10 +241,12 @@ export class TeamMatch{
     if(!g.cpu||g.fault||outside(g.path.at(-1),this.doubles)){this.plan=null;return}
     const high=!g.player.receiving&&g.spot.y>1.9
     const roll=Math.random()
+    // A high serve that falls short is there to be smashed.
+    const gift=this.shots===1&&!this.remote.has(this.hitter)&&this.games[this.hitter].quality<.55?.35:0
     const pressure=clamp((this.shots-6)/20,0,1)
     // Partners go for it a little more often than the other side does.
     const eager=this.games[this.claim^2]&&!this.games[this.claim^2].cpu?1.35:1
-    const aggressive=g.loose?g.energy>12&&roll<g.cpu.punish*eager:high&&g.energy>24&&roll<g.cpu.attack*eager+pressure*.12
+    const aggressive=g.loose?g.energy>12&&roll<g.cpu.punish*eager:high&&g.energy>24&&roll<g.cpu.attack*eager+pressure*.12+gift
     // Flat shuttles come back flat. That is where drive exchanges start.
     const path=g.path,end=path.at(-1)
     const flat=!g.loose&&end.z>3.3&&g.driveGuide&&path.some(f=>f.z>1.2&&f.z<5.2&&f.y>1.15&&f.y<1.75&&f.vy<0)&&
@@ -335,7 +338,9 @@ export class TeamMatch{
       this.serveTime+=dt
       if(h.cpu&&this.serveTime>readyTime){
         h.serviceKey=this.rally%3===0?'i':'j'
-        h.charge=h.serviceKey==='i'?.68:.43
+        const {charge,aim}=botServe(h.serviceKey,h.cpu.steady)
+        h.charge=charge
+        h.serveAim=aim
         h.launchServe()
       }
       if(h.phase==='serve'){
@@ -456,7 +461,7 @@ export class TeamMatch{
       claim:this.claim===i,partnerClaim:this.claim===(i^2),base:covering?this.cover(i):null,
       phase:g.phase,p:i?g.p:this.skew.apply(g.p),trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
       stamina:g.stamina,beginner:g.beginner,landing:g.phase==='incoming'||g.phase==='cover'?g.path.at(-1):undefined,
-      spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,serviceKey:g.serviceKey,charge:g.charge,fault:g.fault,energy:g.energy,
+      spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,serviceKey:g.serviceKey,charge:g.charge,serveAim:g.serveAim,serveNote:g.serveNote,fault:g.fault,energy:g.energy,
       shot:g.shot,aim:g.aim,guide:g.guide,locked:g.locked,moving:g.moving,putaway:g.putaway,loose:g.loose,smashed:this.smashed,
       serveLeft:this.games[server].serveLeft,
       stroke:g.stroke,lastShot:g.lastShot,feedback:g.feedback,speed:g.speed,

@@ -1,6 +1,6 @@
 import {courtLayout,applyTouch,touchControls,touchEnabled,touchHint} from './touch.js'
 import {tutorial} from './tutorial.js'
-import {zones} from './service.js'
+import {aims,best,zones} from './service.js'
 import {friends,lobby} from './friends.js'
 import {kits,kitReady} from './kits.js'
 import {modes,levels,drills,about,drillNotes,levelNotes,feeds} from './modes.js'
@@ -412,7 +412,7 @@ const lanes=Array.from($('lanes').children)
 lanes.forEach((button,i)=>{
   // Two thumbs at once never make a click, so answer the touch itself.
   button.onpointerdown=()=>{
-    if(paused||!game.beginner||game.phase!=='incoming')return
+    if(paused||!game.beginner||!['incoming','serve'].includes(game.phase))return
     const key=aimKeys[i]
     if(room.active){room.press(key,true);room.press(key,false)}
     else game.press(key)
@@ -740,15 +740,18 @@ function hud(){
     label('serveClock',left+'s')
     $('serveClock').classList.toggle('late',left<=5)
     const k=game.serviceKey
-    const [lo,hi]=zones[k||'j']
-    const power=game.charge||0
-    label('serveTitle',k?(k==='j'?'Short serve':'High serve'):'Your serve')
-    label('timing',!k?'Choose a serve':power<lo?'Hold…':power<=hi?'Release now':'Too late')
-    $('green').style.left=lo*100+'%'
-    $('green').style.width=(hi-lo)*100+'%'
+    const [lo,hi]=zones[k||'i'],[from,to]=best[k||'i']
+    const power=game.charge||0,side=aims[(game.serveAim||0)+1]
+    label('serveTitle',(k?(k==='j'?'Short serve':'High serve'):'Your serve')+(side==='Middle'?'':'  ·  '+side))
+    label('timing',!k?'Choose a serve':power<from?'Hold…':power<=to?'Release now':power<=hi?'A bit late':'Too late')
+    for(const [id,a,b] of [['green',lo,hi],['best',from,to]]){
+      $(id).style.left=a*100+'%'
+      $(id).style.width=(b-a)*100+'%'
+    }
     $('needle').style.left=power*100+'%'
     $('meter').classList.toggle('idle',!k)
-    hint='Hold '+cap('j')+' for short or '+cap('i')+' for high  ·  Release in green'
+    const turn=cap('a')+' '+cap('s')+' '+cap('d')+' to aim  ·  '
+    hint=turn+(k?'Let go on the bright green':'Hold '+cap('j')+' for short or '+cap('i')+' for high')
   }
   if(phase==='receive')hint=game.online?(rival==='Friend'?'Your friend':rival)+' is about to serve':'Get ready. The bot is about to serve'
   if(phase==='receive'&&game.online&&timed&&left<=10&&left>0)hint+=' · '+left+'s left'
@@ -759,6 +762,7 @@ function hud(){
   }
   if(game.fault&&['incoming','outgoing'].includes(phase))hint='Service fault  ·  '+game.fault
   if(touchEnabled())hint=touchHint(game,hint)
+  if(phase==='outgoing'&&game.lastShot==='Serve'&&game.serveNote)hint=game.serveNote
   if(game.beginner&&phase==='incoming'&&!game.fault){
     hint=shot===null?'Pick a shot, then a side':
       (game.netOnly&&shot===2?'Net':shots[shot].name)+' · '+['← Left','Center','Right →'][aim.x+1]
@@ -795,14 +799,14 @@ function hud(){
   if(simple){
     const live=phase==='incoming'&&!game.fault&&(!game.teamGame||game.claim)
     const wait=live&&shot===null,out=live&&!game.netOnly&&!game.player.receiving&&leaving(game)
-    const hit=touchEnabled()?'Tap Hit':'Press '+cap(' ')
+    const hit=touchEnabled()?serving?'Tap Serve':'Tap Hit':'Press '+cap(' ')
     const next=live?game.netOnly?'Net shot':['Clear','Drive','Drop','Smash'][shot??bestShot(game)]:''
     label2('swing',phase==='serve'?'Serve':'Hit',phase==='serve'?'Starts the point':next||'Get ready')
     $('swing').classList.toggle('now',serving||wait&&!out)
     $('swing').disabled=phase==='receive'||phase==='cover'
     if(!coach.active){
       if(phase==='ready')hint=hit+' to start'
-      else if(serving)hint=hit+' to serve'
+      else if(serving)hint=hit+(touchEnabled()?'  ·  Left or Right to aim':' to serve'+'  ·  '+cap('a')+' or '+cap('d')+' to aim')
       else if(wait)hint=out?'It is going out. Let it land!':game.loose?'Easy one! '+hit+' to smash it':hit+(touchEnabled()?'  ·  Left or Right to aim':'  ·  '+cap('a')+' or '+cap('d')+' to aim')
       else if(live)hint=['Going left','Going straight','Going right'][aim.x+1]
       else if(phase==='outgoing')hint=game.feedback==='Weak return'?'Weak return. Smash only when Smash is glowing':'You run back by yourself'
@@ -829,9 +833,9 @@ function hud(){
     $('hit').innerHTML=over?'Play again <kbd>Enter</kbd>':'Start <kbd>Enter</kbd>'
   }
   buttons[1].hidden=!!game.beginner&&!game.warm
-  $('lanes').hidden=!game.beginner||phase!=='incoming'||!!game.fault
+  $('lanes').hidden=!game.beginner||!serving&&phase!=='incoming'||!!game.fault
   if(!$('lanes').hidden)lanes.forEach((b,i)=>{
-    const selected=String(i===aim.x+1)
+    const selected=String(i===(serving?game.serveAim||0:aim.x)+1)
     if(b.ariaPressed!==selected)b.setAttribute('aria-pressed',selected)
   })
   const good=suggest(game)

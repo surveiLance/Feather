@@ -57,7 +57,7 @@ try{
   }
   // An attacking bot can miss the return. The host then serves again.
   for(let tries=0;;tries++){
-    const seen=await host.waitForFunction(()=>['lanes','service'].find(id=>document.getElementById(id).checkVisibility())).then(h=>h.jsonValue())
+    const seen=await host.waitForFunction(()=>['service','lanes'].find(id=>document.getElementById(id).checkVisibility())).then(h=>h.jsonValue())
     if(seen==='lanes')break
     assert.ok(tries<4,'the bots never returned a serve')
     console.log('Serving again')

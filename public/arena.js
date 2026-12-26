@@ -7,6 +7,7 @@ import {drawOfficials} from './officials.js'
 import {shuttleAt,tossBody,tosserOf,drawLying,drawPointer} from './toss.js'
 import {PerspectiveCamera,Vector3} from '/three.js'
 import {netHeight,aimWidth} from './physics.js'
+import {best,perfect,serveSpot} from './service.js'
 import {drawVenue,venueOf} from './venues.js'
 // The Feather shuttle, as on the walls and the browser tab.
 const shuttle=new Path2D('M10.6 22.5L12.8 12.3 16 14.8 12.3 23.8zM13.2 10.5L14.8 3.2Q17.6 0.6 20.1 2.6Q21.4 4.4 19.3 6.7L16.7 13.2zM12.7 24.1L16.9 15.5 20 17.9 14.4 25.5zM17.6 14L21.3 6.5Q24.1 4 26.6 6Q27.9 7.8 25.8 10.1L21 16.6zM14.8 25.8L20.8 18.5 23.9 20.9 16.5 27.1zM21.8 17.2L26.9 10.9Q29.8 8.4 32.3 10.4Q33.6 12.2 31.5 14.5L25.1 19.8zM16.9 27.4L24.8 21.6 28 24.1 18.6 28.7zM26.1 20.6L31.8 16.4Q34.6 13.9 37.1 15.9Q38.4 17.7 36.3 20L29.6 23.3zM9.4 23.5L18 30.2 16.8 31.7C12.3 37.4 3.7 30.7 8.2 24.9z')
@@ -199,6 +200,20 @@ function spotlight(c,{x,z,walk},a){
   c.fillStyle=color;c.beginPath();c.roundRect(u-width/2,top,width,height,height*.3);c.fill()
   c.fillStyle='#0f1523';c.fillText(text,u,top+height*.54)
   c.restore()
+}
+// The best landing spot for the serve in hand, and where it would land now.
+function serveMarks(c,game){
+  const side=game.player.serviceSide,{serviceKey:key,serveAim:aim=0,charge=0,doubles}=game
+  if(!side||game.server)return
+  const keys=key?[key]:game.beginner?[doubles?'j':'i']:['i','j']
+  for(const k of keys){
+    const spot=perfect(k,aim,side,doubles)
+    for(const r of [.44,.4,.36])ring(c,spot.x,-spot.depth,'#9dffa6',r)
+  }
+  if(!key||game.beginner)return
+  const now=serveSpot(key,charge,aim,side,doubles)
+  const good=charge>=best[key][0]&&charge<=best[key][1]
+  ring(c,now.x,-now.depth,good?'#ffffff':now.fault?'#ff6a5e':'#ffda6d',.2)
 }
 export function ring(c,x,z,color,r){
   const [a,b]=project(x,0,z)
@@ -470,6 +485,7 @@ export function draw(c,game){
   if(!game.doubles)for(const i of [-1,1])area(i*2.6,-6.7,i*3.05,6.7,venue.id==='arena'?'#04243a8c':'#0424384d')
   if(phase==='serve'&&game.player.serviceSide&&!game.server)
     area(0,-1.98,-game.player.serviceSide*(game.doubles?3.05:2.59),game.doubles?-5.94:-6.7,venue.id==='ateneo'?'#ffd95c99':'#fff5c84d')
+  if(phase==='serve'&&aids.aim&&!game.replay)serveMarks(c,game)
   const [a,b]=project(p.x,0,p.z)
   const [x,y]=project(p.x,p.y,p.z)
   if(game.match&&!game.tutorial)drawOfficials(c,project,toss?{...game,p}:game,venue.chair,film&&(o=>depth(o.x,1,o.z)>7))

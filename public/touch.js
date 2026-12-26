@@ -155,7 +155,7 @@ export function touchHint(game,hint){
   const {phase,shot,aim}=game
   if(phase==='over')return 'Tap Rematch to play again'
   if(phase==='ready'&&!game.online)return game.match?'First to 21 · Win by two':'Left thumb moves · Right thumb hits'
-  if(phase==='serve')return 'Hold Short or High · Release in green'
+  if(phase==='serve')return game.serviceKey?'Let go on the bright green':'Stick aims · Hold Short or High'
   if(phase==='incoming'&&!game.fault){
     if(shot!==null)return (game.locked?'Locked':'Aim')+' · '+['Left','Straight','Right'][aim.x+1]+' · '+['Short','Normal','Deep'][aim.z+1]
     if(game.netOnly)return 'Tap Net or Clear to chase'

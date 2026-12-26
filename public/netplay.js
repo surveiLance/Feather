@@ -401,7 +401,7 @@ export class GuestMatch{
       trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
       landing:g.phase==='incoming'||g.phase==='cover'?g.path.at(-1):undefined,
       claim:!covering&&s.claim,partnerClaim:!covering&&s.partnerClaim,
-      spot:g.spot,guide:g.guide,smashIncoming:g.smashIncoming,netOnly:g.netOnly,serviceKey:g.serviceKey,charge:g.charge,
+      spot:g.spot,guide:g.guide,smashIncoming:g.smashIncoming,netOnly:g.netOnly,serviceKey:g.serviceKey,charge:g.charge,serveAim:g.serveAim,serveNote:g.serveNote,
       serveLeft:g.phase==='serve'?g.serveLeft:s.serveLeft,
       fault:g.fault,energy:g.energy,shot:g.shot,aim:g.aim||{x:0,z:0},locked:g.locked,moving:g.moving,putaway:g.putaway,loose:g.loose,
       stroke:g.stroke,lastShot:g.lastShot,feedback:g.feedback,speed:g.speed,events:this.events.splice(0)}

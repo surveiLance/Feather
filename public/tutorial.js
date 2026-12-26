@@ -14,9 +14,9 @@ const lessons=[
   },
   {
     title:'Serve',keys:'ji',
-    text:'Hold {j}. Let go when the white line is inside the green.',
-    cue:'Hold {j}, then let go in the green.',
-    done:'In! Every point starts with a serve. {j} serves short, {i} serves high.'
+    text:'Hold {j}. Let go when the white line reaches the bright green.',
+    cue:'Hold {j}, then let go on the bright green.',
+    done:'In! {j} serves short, {i} serves high. The bright green part is always the best spot. {a}, {s} and {d} aim it.'
   },
   {
     title:'Aim a clear',keys:'id',shot:'i',
@@ -51,7 +51,7 @@ const lessons=[
 ]
 const phoneLessons=[
   ['Push the left stick right to walk into the green circle, then let go.','Follow the arrow into the green circle.'],
-  ['Hold Short. Lift your thumb when the white line is inside the green.','Hold Short, then let go in the green.'],
+  ['Hold Short. Lift your thumb when the white line reaches the bright green.','Hold Short, then let go on the bright green.'],
   ['Hold Clear and push the stick right. Keep both thumbs down until you hit.','Keep both thumbs down until you hit.'],
   ['Hold Drop until you hit. The shuttle lands just over the net.','Keep holding Drop until the hit.'],
   ['Hold Drive until you hit. The shuttle flies flat and fast.','Keep holding Drive until the hit.'],
@@ -252,7 +252,7 @@ export function tutorial({input,sound,swap,restore,unlock,hint}){
     }
     if(g.phase!=='rest')return
     if(g.fault){
-      result(false,g.fault==='Net'||g.fault==='Short'?'Too early. Keep holding until the white line enters green.':'Too late. Release as soon as the white line enters green.')
+      result(false,g.fault==='Net'||g.fault==='Short'?'Too early. Keep holding until the white line reaches the bright green.':'Too late. Let go as soon as the white line reaches the bright green.')
     }else if(g.p.net||g.p.z>=0)result(false,'The shuttle didn’t clear the net. '+lessonAt(stage).text)
     else if(g.beginner)result(true)
     else if(stage===2&&g.p.x<1.2)result(false,'Your clear went '+(g.p.x<0?'left':'straight')+'. Hold {i} with {d} until the racket hits.')
@@ -263,7 +263,7 @@ export function tutorial({input,sound,swap,restore,unlock,hint}){
     const lesson=lessonAt(stage)
     holdBar(lesson)
     for(const el of $('lessonKeys').children)el.classList.toggle('held',input.has(el.dataset.key))
-    const message=state==='practice'?(frozen?lesson.now:!g.beginner&&stage===1&&g.serviceKey?'Let go in the green':g.beginner&&g.phase==='outgoing'?'':lesson.cue):
+    const message=state==='practice'?(frozen?lesson.now:!g.beginner&&stage===1&&g.serviceKey?'Let go on the bright green':g.beginner&&g.phase==='outgoing'?'':lesson.cue):
       state==='retry'?'Press Enter to retry':stage===course().length-1?'Press Enter to play':'Press Enter to continue'
     hint(touchEnabled()&&state!=='practice'?'':format(message,!touchEnabled()))
     $('counter').textContent='Tutorial'

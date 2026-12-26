@@ -70,7 +70,7 @@ export function scoreboard(game){
       detail=game.toss?servesFirst(game):game.partner?'You have the white arrow. First to '+(game.target||21)+' wins.':'First to '+(game.target||21)+' wins'
     }else if(phase==='serve'&&!score[0]&&!score[1]&&!game.serviceKey){
       title='First to '+(game.target||21)+' wins'
-      detail='Serve into the bright box across the net'
+      detail='Aim for the green ring across the net'
     }
   }
   call.hidden=!title

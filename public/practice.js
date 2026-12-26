@@ -1,4 +1,4 @@
-import {chargeTime,servicePath,zones} from './service.js'
+import {best,botServe,chargeTime,serveNote,servicePath} from './service.js'
 import {levels,scorePoint,pointWinner} from './modes.js'
 import {athlete,intercept,settle,track} from './opponent.js'
 import {restTime,walkTime,readyTime,seconds,cheer,grounded,hurry,react,stand,strollTo} from './celebrate.js'
@@ -221,8 +221,8 @@ export class Practice{
     actor.serviceSide=side
     actor.low=1
     this.serviceKey=null
-    this.charge=0
-    this.fault=''
+    this.charge=this.serveAim=0
+    this.serveNote=this.fault=''
     this.serveLeft=serveLimit
     this.netOnly=false
     this.p={...start,vx:0,vy:0,vz:0}
@@ -231,7 +231,9 @@ export class Practice{
     this.goal=null
     if(this.server){
       this.serviceKey=(this.score[1]+this.score[0])%4===2?'j':'i'
-      this.charge=this.serviceKey==='j'?.42:.67
+      const {charge,aim}=botServe(this.serviceKey,this.steady)
+      this.charge=charge
+      this.serveAim=aim
       // Give the receiver a moment to settle before the bot serves.
       this.phase='receive'
       this.wait=readyTime
@@ -264,8 +266,8 @@ export class Practice{
     }
     this.charge=Math.min(1,this.charge+dt/chargeTime)
     this.player.wind=.06+.18*this.charge
-    const [lo,hi]=zones[this.serviceKey]
-    if(this.charge>=(this.easy?(lo+hi)/2:1))this.launchServe()
+    const [from,to]=best[this.serviceKey]
+    if(this.charge>=(this.easy?(from+to)/2:1))this.launchServe()
   }
   launchServe(){
     const dir=this.server?-1:1,side=this.score[this.server]%2?-1:1
@@ -276,15 +278,16 @@ export class Practice{
     actor.stroke=short?2:0
     actor.duration=actor.swing=.33
     recordImpact(actor,this.clock,true)
-    const {path,fault}=servicePath(this.p,dir,side,this.serviceKey,this.charge,touchShot,this.doubles)
+    const {path,fault,quality,early}=servicePath(this.p,dir,side,this.serviceKey,this.charge,touchShot,this.doubles,this.serveAim)
     this.fault=fault
+    this.serveNote=fault||this.easy?'':serveNote(quality,early)
     this.sound('hit',short?.32:.62,!!this.server,actor.stroke,this.p.x,this.p.y)
     this.path=paced(path,(this.server?this.level.pace:1)*(short?.9:1.13))
     this.p=this.path[0]
     this.lastShot='Serve'
     this.serviceShort=short
     this.stroke=short?'Short':'High'
-    this.quality=1
+    this.quality=quality
     this.feedback=fault?'Fault · '+fault:this.server?'Bot serves':'In play'
     if(this.server){
       this.phase='incoming'
@@ -295,7 +298,9 @@ export class Practice{
     }else{
       this.phase='outgoing'
       this.bot.split=0
-      if(!this.duel&&!fault)this.goal=intercept(this.path,this.bot)
+      // A high serve that falls short is there to be smashed.
+      this.punish=!short&&!fault&&quality<.55&&!this.tutorial&&Math.random()<.45/this.steady
+      if(!this.duel&&!fault)this.goal=intercept(this.path,this.bot,this.punish)
     }
   }
   recoverEnergy(distance=0,depth=0){
@@ -391,7 +396,8 @@ export class Practice{
         }
       }
     }
-    let attack=!opening&&this.rally&&from.y>2.09&&(this.lastShot==='Clear'||this.lastShot==='Lift')&&(this.hunt??this.hits%2===1)
+    let attack=!opening&&this.rally&&from.y>2.09&&(this.lastShot==='Clear'||this.lastShot==='Lift')&&(this.hunt??this.hits%2===1)||
+      !opening&&this.rally&&this.lastShot==='Serve'&&this.punish&&from.y>2.09
     if(attack){
       targetX=this.player.x+(this.player.x< -1.25?.8:-.8)
       targetX=clamp(targetX,-2.22,2.22)
@@ -400,9 +406,10 @@ export class Practice{
       pace=1.12
     }
     // Good attacks force a mistake. So does a tight net shot, less often.
-    const steady=this.level===levels.Easy?1.25:this.level===levels.Hard?.65:1
+    const {steady}=this,served=this.lastShot==='Serve'
     const struggle=opening||!this.rally||this.trainer||this.warm||this.tutorial?0:
       this.lastShot==='Smash'||this.lastShot==='Net kill'?(.2+Math.max(0,this.speed-130)/160)*steady:
+      served?this.quality>=1?.16*steady:0:
       from.y<.95&&this.quality>.8&&(this.lastShot==='Drop'||this.lastShot==='Block')?.2*steady:0
     const loose=struggle>0&&Math.random()<struggle
     // The bot takes the same chance when you leave one up.
@@ -416,7 +423,7 @@ export class Practice{
     // Drives come back flat more often than not, and some rallies turn flat.
     const flat=this.lastShot==='Drive'
     const drives=!opening&&this.rally&&!this.warm&&!this.trainer&&!this.tutorial&&!loose&&!attack&&from.y>.95&&from.y<2.35&&from.z<-1.6&&
-      Math.random()<(flat?.45:this.lastShot==='Smash'?.1:.2)*(this.beginner&&!flat?.6:1)
+      Math.random()<(flat?.45:served?this.serviceShort&&this.quality<.55?.5:.1:this.lastShot==='Smash'?.1:.2)*(this.beginner&&!flat?.6:1)
     if(drives){
       targetX=clamp(this.player.x*.4+(Math.random()-.5)*2.6,-1.9,1.9)
       targetZ=5.2;rise=2.6;pace=1.22
@@ -518,8 +525,10 @@ export class Practice{
   }
   // Beginners run, choose and time everything by themselves. Bots have their own plans.
   get easy(){return !!this.beginner&&!this.cpu}
+  // How often a bot slips up. Lower is better.
+  get steady(){return this.level===levels.Easy?1.25:this.level===levels.Hard?.65:1}
   release(key){
-    // A beginner's serve lets go by itself, always in the green.
+    // A beginner's serve lets go by itself, always at the best moment.
     if(this.phase==='serve'&&this.serviceKey===key){if(!this.easy)this.launchServe();return}
     if(!this.beginner&&this.shot!==null&&keys[key]===this.shot&&this.prep>=.13)this.locked=true
   }
@@ -534,6 +543,8 @@ export class Practice{
     if(this.phase==='ready' && (key==='enter'||key in keys))this.start()
     if(this.phase==='serve'){
       if(!this.serviceKey&&(key==='j'||key==='i'))this.serviceKey=key
+      const side=Math.max(aimKeys.indexOf(key),['a','s','d'].indexOf(key))
+      if(side>=0)this.serveAim=side-1
       return
     }
     if(this.fault&&this.phase!=='ready')return

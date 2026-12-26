@@ -80,7 +80,7 @@ The public game includes eight masked head textures in `public/faces.png`. The p
 
 ## How to play
 
-In Singles, Doubles and Friends, hold **J** for a short serve or **I** for a high serve. Release in the green zone. Going early can hit the net or fall short. Holding too long can send the serve wide or long. A fault awards the receiver one point. The practice modes still use automatic feeds.
+In Singles, Doubles and Friends, hold **J** for a short serve or **I** for a high serve. Aim it with **A** (left), **S** (middle) and **D** (right), or with the stick or aim buttons on a phone. The green part of the bar is in, and the bright part inside it is the best spot: a high serve lands right by the back line and a short one skims the net. Let go early and it falls shorter and drifts to the middle, where a bot may smash it. Let go late and it runs towards the lines. Outside the green it is a fault. A fault awards the receiver one point. The practice modes still use automatic feeds.
 
 Move with WASD. The green ring suggests a stance. The yellow marker shows your intended target, which can shift with contact quality. The dotted line shows the shuttle's height above the floor. Tap a shot while moving and keep chasing with WASD. You can also hold the shot, aim with WASD and release to lock direction. Contact stays automatic. In reach, WASD makes small balance steps and aims until contact. Hold Shift with a direction for full movement even in reach. Shift needs to be free of other bindings for this shortcut.
 

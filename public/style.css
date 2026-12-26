@@ -61,10 +61,11 @@ button[hidden]{display:none}
 #serveClock.late{background:var(--go);color:#fff}
 #serveClock[hidden]{display:none}
 #meter{position:relative;height:11px;border-radius:6px;background:var(--go);margin-top:10px}
-#green,#needle{position:absolute;background:#4fd06a;height:100%;border-radius:3px}
+#green,#best,#needle{position:absolute;background:#23713f;height:100%;border-radius:3px}
+#best{background:#7dff8a;top:-3px;height:17px}
 #needle{background:white;width:4px;top:-4px;height:19px;box-shadow:0 0 4px #000;transform:translateX(-50%)}
 #meter.idle{background:#3b4766}
-#meter.idle #green{opacity:.45}
+#meter.idle :is(#green,#best){opacity:.55}
 #shots button:disabled{opacity:.3}
 @media(max-width:850px),(max-height:650px){#service{padding:7px 12px 11px}#hint{font-size:11px}}
 
