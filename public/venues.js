@@ -150,11 +150,11 @@ const scenes={
   // An open-air covered court: concrete, lines for every sport, blue padded
   // posts, tarps along the fence and trees behind.
   ateneo(g){
-    const back=-12.5
+    const back=-11
     g.sky('#16202a')
     g.mural([-26,back-3],[26,back-3],0,10.5,trees(),26)
     if(!g.low)g.quad([[-26,10.2,back-3],[26,10.2,back-3],[26,10.6,24],[-26,10.6,24]],'#1c242c')
-    trusses(g,9,'#3c4854',[-12,-7,-2,3,8],20,1.4)
+    trusses(g,9,'#3c4854',[-10.5,-7,-2,3,8],20,1.4)
     for(const x of [-11,-4,4,11])for(const z of [-10,-4.5,1])tube(g,x-.7,8.8,z,x+.7,8.8,z,.13)
     g.floor(-60,back,60,40,'#989fa6')
     for(let i=0;i<9;i++)g.glow(-14+i*3.5,-8+(i%3)*6,3.2,1.6,'#d8e4ec2e')
@@ -202,7 +202,7 @@ const scenes={
   },
   // A bright red wall, a full row of green courts and long strip lights.
   qcsc(g){
-    const back=-13
+    const back=-10.8
     g.sky('#0b1512')
     g.quad([[-30,7.4,back],[0,12,back],[0,12,24],[-30,7.4,24]],'#17302a')
     g.quad([[30,7.4,back],[0,12,back],[0,12,24],[30,7.4,24]],'#142a25')
@@ -211,9 +211,9 @@ const scenes={
     g.panel(-30,3.5,60,.05,back+.01,'#5d101b80')
     g.panel(-30,0,60,.16,back+.02,'#3c1015')
     for(const x of [-12,-3,6,15])g.wash(x,2.4,back+.03,5,3.2,'#ff5a5a26')
-    trusses(g,7.4,'#2f443e',[-12,-6,0,6],30,4.6)
+    trusses(g,7.4,'#2f443e',[-10.5,-6,0,6],30,4.6)
     for(const s of [-1,1])for(let i=0;i<9;i++){
-      const z=-11.5+i*2.5
+      const z=-10+i*2.5
       tube(g,s*4.7,6.3,z,s*4.7,6.3,z+2.1,.11);tube(g,s*13.5,6.3,z,s*13.5,6.3,z+2.1,.11)
     }
     g.floor(-60,back,60,40,'#0b7a50')
@@ -240,7 +240,7 @@ const scenes={
   },
   // Deep blue walls hung with cloth, notice boards and rows of black chairs.
   celebrity(g){
-    const back=-11.5,right=9.2
+    const back=-10.6,right=9.2
     g.sky('#0a1020')
     g.quad([[-34,8.6,back],[right,10.4,back],[right,10.4,24],[-34,8.6,24]],'#141b2b')
     trusses(g,8,'#39455c',[-11,-6,-1,4],24,2)
@@ -255,7 +255,7 @@ const scenes={
     g.panel(4.15,0,1.05,2.3,back+.05,'#0d2f8c');g.panel(3.95,0,.12,2.4,back+.06,'#d8dfe8')
     g.panel(4.6,.05,.55,2.15,back+.06,'#f2c24a');g.panel(4.6,.05,.55,.5,back+.065,'#d8743c')
     // House rules.
-    g.photo(-4.7,1.35,2.1,1.25,back+.05,texture('policy',630,375,c=>{
+    g.photo(-5.35,1.3,2.1,1.25,back+.05,texture('policy',630,375,c=>{
       c.scale(3,3)
       c.fillStyle='#f3f5f6';c.fillRect(0,0,210,125)
       c.fillStyle='#d23a3e';c.fillRect(0,0,210,24)

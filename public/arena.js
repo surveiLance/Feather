@@ -32,12 +32,15 @@ export function setVenue(id,canvas){
 }
 // The far wall in metres, measured once the normal view is set.
 const wall={z:-10,h:1,panel:1,seats:1}
+// Where the match is watched from. The real courts are seen from
+// higher up, through a slightly wider lens so the place still shows.
+const seat={arena:{height:8.4,tilt:.458,lens:3.72},place:{height:9.4,tilt:.49,lens:3.6}}
 function aimCamera(){
   camera.zoom=1
-  // Real courts are filmed from a little lower, to show the place itself.
-  const real=venue.id!=='arena'
-  camera.position.set(0,real?6.7:8.4,18.3)
-  camera.rotation.set(real?-.328:-.458,0,0)
+  const {height,tilt,lens}=venue.id==='arena'?seat.arena:seat.place
+  camera.fov=360/Math.PI*Math.atan(H/(lens*scale))
+  camera.position.set(0,height,18.3)
+  camera.rotation.set(-tilt,0,0)
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
 }
@@ -66,7 +69,6 @@ export function resize(canvas){
   pad=Math.ceil(H*.2)
   scale=Math.min(H,W*.85)
   camera.aspect=W/H
-  camera.fov=360/Math.PI*Math.atan(H/(3.72*scale))
   aimCamera()
   const c=base=layer()
   if(venue.id!=='arena'){
@@ -217,7 +219,7 @@ function fitCourt(){
   const real=venue.id!=='arena'
   const top=project(0,0,-6.9)[1],low=project(0,0,7.05)[1],wide=project(3.38,0,7.05)[0]-project(-3.38,0,7.05)[0]
   const touch=document.body.classList.contains('touch')
-  const from=H*(real?.3:touch?.18:.205),to=H*(touch?.935:.875)
+  const from=H*(real?.25:touch?.18:.205),to=H*(touch?.935:.875)
   const k=Math.max(1,Math.min(real?1.06:1.13,(to-from)/(low-top),W*.97/wide))
   // Keep the near baseline just above the buttons.
   fit={k,y:k===1?H/2:Math.min(H-H/2/k,low-(to-H/2)/k)}
@@ -276,7 +278,7 @@ function hang(c,x,y,w,h,width,height,paint){
 // Simple 3D drawing tools for venues.js. From the match seat only the lower
 // part of a hall fits the picture, so tall things are pulled down into view.
 function tools(c,real){
-  const back=-12.5,seen=camera.position.y-(camera.position.z-back)*Math.tan(-camera.rotation.x-camera.fov*Math.PI/360)
+  const back=-11,seen=camera.position.y-(camera.position.z-back)*Math.tan(-camera.rotation.x-camera.fov*Math.PI/360)
   const squeeze=real?1:Math.max(.3,Math.min(1,(seen-2.8)/6.4))
   const up=y=>y>2.8?2.8+(y-2.8)*squeeze:y
   const lens=()=>H/2*camera.projectionMatrix.elements[5]
@@ -364,7 +366,6 @@ export function drawPlace(canvas,id,dim=0){
   ;[W,H,pad,scale,venue]=keep
   if(!W)return
   camera.aspect=W/H
-  camera.fov=360/Math.PI*Math.atan(H/(3.72*scale))
   aimCamera()
 }
 function hall(c){
