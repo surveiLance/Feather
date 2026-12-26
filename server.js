@@ -7,7 +7,7 @@ const aliases = {
   '/text.woff2':'node_modules/@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-500-normal.woff2',
   '/text-bold.woff2':'node_modules/@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-700-normal.woff2',
   '/keys.woff2':'node_modules/@fontsource/atkinson-hyperlegible-mono/files/atkinson-hyperlegible-mono-latin-700-normal.woff2',
-  '/title.woff2':'node_modules/@fontsource/shrikhand/files/shrikhand-latin-400-normal.woff2',
+  '/shrikhand.woff2':'node_modules/@fontsource/shrikhand/files/shrikhand-latin-400-normal.woff2',
   '/three.js':'node_modules/three/build/three.core.js'
 }
 const types={html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',wav:'audio/wav',woff2:'font/woff2',webmanifest:'application/manifest+json'}

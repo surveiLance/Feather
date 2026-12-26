@@ -3,30 +3,30 @@ const team=new Image()
 team.src='/faces.png'
 export const kitReady=team.decode().catch(()=>{})
 export const kits=[
-  {name:'Crimson · Glasses',color:'#191c36',shade:'#091125',light:'#393955',trim:'#e9edf0',
+  {name:'Russell · Crimson',color:'#191c36',shade:'#091125',light:'#393955',trim:'#e9edf0',
    skin:['#935735','#d49b72','#ffcf9b','#d29874'],hair:'#0b0e0d',width:.95,glasses:true,
    rect:[439,945,95,112],
    clip:'M440 998 Q434 950 473 946 C500 941 533 952 533 985 L527 1000 Q528 1016 518 1019 L502 1045 Q483 1064 465 1050 L452 1032 L446 1017 L441 1011 Z'},
-  {name:'AFC · 56',afc:true,color:'#2b2e36',shade:'#101218',light:'#505462',trim:'#e0556c',low:true,
+  {name:'Lance · AFC 56',afc:true,color:'#2b2e36',shade:'#101218',light:'#505462',trim:'#e0556c',low:true,
    skin:['#81482e','#c48a5f','#edb686','#b47953'],hair:'#10121e',width:.98,blue:true,
    rect:[780,681,87,121],
    clip:'M784 742 Q773 713 789 697 Q793 687 816 684 Q847 675 861 700 Q871 715 862 742 Q866 757 856 764 Q849 792 830 799 Q815 803 801 790 L792 770 Q781 768 784 742'},
-  {name:'Black · Eagle',color:'#30313c',shade:'#121319',light:'#565a6b',trim:'#6155ae',
+  {name:'Felipe · Black',color:'#30313c',shade:'#121319',light:'#565a6b',trim:'#6155ae',
    skin:['#9c5e3b','#dc9c6e','#ffce9c','#ca835b'],hair:'#170f0d',width:1.04,
    rect:[1030,649,101,120],
    clip:'M1041 724 Q1021 688 1046 667 Q1052 655 1076 652 Q1092 646 1108 659 Q1139 669 1124 709 Q1125 731 1116 735 Q1102 760 1086 764 Q1066 769 1053 747 L1045 735 Q1038 734 1041 724'},
   // These heads are already cut out in the texture, so they need no clip.
-  {name:'Trifecta · Waves',trifecta:true,color:'#26282f',shade:'#0d0f14',light:'#4a4d59',trim:'#c9b8a6',low:true,specs:true,ponytail:true,
+  {name:'Bianca · Trifecta',trifecta:true,color:'#26282f',shade:'#0d0f14',light:'#4a4d59',trim:'#c9b8a6',low:true,specs:true,ponytail:true,
    skin:['#95593c','#cf9470','#f3c09b','#c38460'],hair:'#1d1210',width:.88,rect:[0,0,117,140]},
-  {name:'Fern · Brown',fern:true,color:'#4d3532',shade:'#2a1a19',light:'#6f504b',trim:'#cfd3d6',low:true,specs:true,longHair:true,
+  {name:'Angie · Fern',fern:true,color:'#4d3532',shade:'#2a1a19',light:'#6f504b',trim:'#cfd3d6',low:true,specs:true,longHair:true,
    pants:['#857c6b','#c9c0ac','#e2dac8','#b5ab96','#7d7463'],
    skin:['#8a5236','#c58a64','#ebb58d','#b67a57'],hair:'#15110f',width:.9,size:1.08,rect:[0,0,124,133]},
-  {name:'Jubilee · White',jubilee:true,color:'#e4e6ea',shade:'#a9afba',light:'#ffffff',trim:'#7a1f33',low:true,
+  {name:'Kenji · Jubilee',jubilee:true,color:'#e4e6ea',shade:'#a9afba',light:'#ffffff',trim:'#7a1f33',low:true,
    skin:['#a5684b','#dda07c','#ffd0ab','#cf8f6c'],hair:'#14110f',width:1.22,bulk:1.18,size:1.06,rect:[0,0,111,140]},
   // `racket` is the one this player owns. Picking them picks it too.
-  {name:'Polo · White',polo:true,color:'#e6e8ea',shade:'#b0b6bd',light:'#ffffff',trim:'#8d99a6',racket:3,
+  {name:'Izo · White polo',polo:true,color:'#e6e8ea',shade:'#b0b6bd',light:'#ffffff',trim:'#8d99a6',racket:3,
    skin:['#7d4c33','#b57e58','#dda67c','#a26c49'],hair:'#101014',width:.94,rect:[0,0,117,140]},
-  {name:'Orange · Blue',orange:true,color:'#f08c1c',shade:'#a95608',light:'#ffb04a',trim:'#23262e',cuff:'#17181d',specs:true,
+  {name:'Cima · Orange',orange:true,color:'#f08c1c',shade:'#a95608',light:'#ffb04a',trim:'#23262e',cuff:'#17181d',specs:true,
    shorts:['#2a6ea8','#4fa3e0','#79c0f2','#3f8fcc','#2a6ea8'],seam:'#1b2f45',sock:['#0f1218','#2b303b','#171a21'],
    skin:['#7c4a30','#b9805a','#e2ab7e','#a56d4a'],hair:'#121013',width:.97,rect:[0,0,107,140]}
 ]

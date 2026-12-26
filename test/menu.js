@@ -67,7 +67,7 @@ try{
     assert.equal(await pressed('#partnerLevel [value=Normal]'),'true')
     await page.click('#partnerLevel [value=Hard]')
     assert.equal(await pressed('#soloLevel [value=Easy]'),'true')
-    assert.match(await page.textContent('#lineup [data-slot="1"]'),/Jubilee/)
+    assert.match(await page.textContent('#lineup [data-slot="1"]'),/Kenji/)
     assert.deepEqual((await saved('prefs')).cast,[2,5,-1])
     const casts=await page.evaluate(async()=>{
       const {castGame}=await import('/cast.js')
@@ -99,7 +99,7 @@ try{
     assert.equal(await page.isVisible('#castList [value="-1"]'),false)
     await page.click('#castList [value="2"]')
     await click('castClose')
-    assert.match(await page.textContent('#lineup [data-slot=you]'),/Black/)
+    assert.match(await page.textContent('#lineup [data-slot=you]'),/Felipe/)
     assert.equal((await saved('prefs')).skins[0],2)
     await click('homeSettings')
     await page.waitForSelector('#controls:visible')

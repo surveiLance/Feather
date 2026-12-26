@@ -11,7 +11,7 @@ const files={
   'text.woff2':'@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-500-normal.woff2',
   'text-bold.woff2':'@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-700-normal.woff2',
   'keys.woff2':'@fontsource/atkinson-hyperlegible-mono/files/atkinson-hyperlegible-mono-latin-700-normal.woff2',
-  'title.woff2':'@fontsource/shrikhand/files/shrikhand-latin-400-normal.woff2',
+  'shrikhand.woff2':'@fontsource/shrikhand/files/shrikhand-latin-400-normal.woff2',
   'three-license.txt':'three/LICENSE',
   'atkinson-hyperlegible-license.txt':'@fontsource/atkinson-hyperlegible-next/LICENSE',
   'title-license.txt':'@fontsource/shrikhand/LICENSE'

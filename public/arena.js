@@ -13,7 +13,9 @@ import {drawVenue,venueOf} from './venues.js'
 const shuttle=new Path2D('M10.6 22.5L12.8 12.3 16 14.8 12.3 23.8zM13.2 10.5L14.8 3.2Q17.6 0.6 20.1 2.6Q21.4 4.4 19.3 6.7L16.7 13.2zM12.7 24.1L16.9 15.5 20 17.9 14.4 25.5zM17.6 14L21.3 6.5Q24.1 4 26.6 6Q27.9 7.8 25.8 10.1L21 16.6zM14.8 25.8L20.8 18.5 23.9 20.9 16.5 27.1zM21.8 17.2L26.9 10.9Q29.8 8.4 32.3 10.4Q33.6 12.2 31.5 14.5L25.1 19.8zM16.9 27.4L24.8 21.6 28 24.1 18.6 28.7zM26.1 20.6L31.8 16.4Q34.6 13.9 37.1 15.9Q38.4 17.7 36.3 20L29.6 23.3zM9.4 23.5L18 30.2 16.8 31.7C12.3 37.4 3.7 30.7 8.2 24.9z')
 const bg=new Image()
 bg.src='/stands.png'
-export const ready=Promise.all([kitReady,bg.decode(),document.fonts.load('36px Title'),document.fonts.load('500 15px Text'),document.fonts.load('700 15px Text')])
+// A font that fails to arrive only changes the lettering. The game still opens.
+const font=name=>document.fonts.load(name).catch(()=>{})
+export const ready=Promise.all([kitReady,bg.decode(),font('36px Title'),font('500 15px Text'),font('700 15px Text')])
 const camera=new PerspectiveCamera()
 const vector=new Vector3()
 let W,H,base,mesh,scale,pad
