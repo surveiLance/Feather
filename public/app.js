@@ -477,6 +477,8 @@ const touch=touchControls({
     else if(room.active)room.press(key,true)
     else game.press(key)
   },
+  // Drag Smash up to jump, and Clear or Drop too when the shuttle is overhead.
+  canJump:key=>key==='l'||!coach.active&&(key==='i'||key==='j')&&game.phase==='incoming'&&!game.fault&&!game.netOnly&&!game.player.receiving,
   release(key){
     if(!input.delete(key))return
     if(room.active)room.press(key,false)

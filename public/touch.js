@@ -23,7 +23,7 @@ export function applyTouch(){
   }
 }
 
-export function touchControls({press,release,blocked}){
+export function touchControls({press,release,canJump=()=>true,blocked}){
   const pad=$('stick'),thumb=$('thumb')
   // `finger` is the thumb on the left side of the screen. It stays known while
   // it is down, so the stick picks up again after a point or a pause.
@@ -117,7 +117,7 @@ export function touchControls({press,release,blocked}){
       press(key)
     }
     button.onpointermove=e=>{
-      if(e.pointerId!==id||key!=='l'||jumped||!touchEnabled()||blocked())return
+      if(e.pointerId!==id||jumped||!touchEnabled()||blocked()||!canJump(key))return
       if(startY-(rotated()?-e.clientX:e.clientY)>=Math.max(18,button.offsetHeight*.38)){
         jumped=true
         button.classList.add('jump')
@@ -160,7 +160,7 @@ export function touchHint(game,hint){
     if(shot!==null)return (game.locked?'Locked':'Aim')+' · '+['Left','Straight','Right'][aim.x+1]+' · '+['Short','Normal','Deep'][aim.z+1]
     if(game.netOnly)return 'Tap Net or Clear to chase'
     if(game.player.receiving&&game.smashIncoming)return 'Tap Block or Lift as the smash approaches'
-    return 'Hold a shot to aim · Swipe Smash up to jump'
+    return 'Hold a shot to aim · Drag it up to jump'
   }
   if(phase==='outgoing'&&!game.fault)return 'Recover toward center'
   return hint

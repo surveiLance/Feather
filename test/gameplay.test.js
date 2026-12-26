@@ -249,3 +249,20 @@ test('a drive is slower than a smash even when tired, and costs less stamina',t=
   }
   assert.equal(attack('k',100).energy,93)
 })
+test('smashes, back clears and back drops can all be hit in the air, near the top of the jump',()=>{
+  for(const [key,shot] of [['l','Smash'],['i','Clear'],['j','Drop']]){
+    const g=new Practice(false,()=>{},{mode:'trainer',shots:['Clear'],level:'Normal'})
+    g.moveAssist=true
+    g.start()
+    advance(g,30)
+    g.press(key)
+    g.press(' ')
+    assert.equal(g.player.jump,0,'waits for the shuttle')
+    Object.assign(g.player,{x:g.guide.x,z:g.guide.z})
+    for(let t=0;t<300&&g.phase==='incoming';t++)g.step(idle)
+    assert.equal(g.phase,'outgoing',shot)
+    assert.equal(g.lastShot,shot)
+    assert.ok(g.player.jumpedAtHit,shot+' in the air')
+    assert.ok(!g.path.at(-1).net,shot+' clears the net')
+  }
+})

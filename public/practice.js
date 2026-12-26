@@ -778,7 +778,7 @@ export class Practice{
     // A queued overhead takes off just before the projected interception.
     // Space by itself remains an immediate jump. Carry a small amount of
     // momentum through takeoff and allow very little steering in the air.
-    const overhead=this.shot===3||this.shot===0
+    const overhead=this.shot===3||this.shot===0||this.shot===2&&this.spot.y>1.9
     if(this.jumpRequested){
       const timed=overhead&&this.phase==='incoming'&&!a.receiving
       if(!timed||this.contactTime-this.tick*dt<=.295){
