@@ -14,7 +14,7 @@
 #welcome:before{content:"";position:absolute;inset:0 0 0 calc(var(--split) - var(--tape));background:var(--go);clip-path:polygon(var(--slant) 0,100% 0,100% 100%,0 100%)}
 .floor{position:absolute;inset:0;width:100%;height:100%}
 .view{position:absolute;inset:0 auto 0 0;width:calc(var(--split) - var(--tape) - 26px);padding:4.4dvh 0 4dvh clamp(20px,4.6vw,76px);display:flex;flex-direction:column}
-#welcome[data-view=home] #setupView,#welcome[data-view=setup] #homeView{display:none}
+#welcome:not([data-view=home]) #homeView,#welcome:not([data-view=setup]) #setupView,#welcome:not([data-view=cup]) #cupView{display:none}
 #welcomeTitle{margin:0;font:clamp(34px,8dvh,80px)/1 Title}
 /* The list runs to the tape at every height, so the yellow bar ends along it. */
 #homeView{width:calc(var(--split) - var(--tape) - 26px + var(--slant));clip-path:polygon(0 0,100% 0,calc(100% - var(--slant)) 100%,0 100%)}
@@ -46,7 +46,7 @@
 #courtPick b{grid-area:2/1;font:17px/1.2 Title}
 #courtPick i{grid-area:1/2/3/3;padding:7px 11px;font-style:normal;font-size:14px;font-weight:700;background:var(--lift);border-radius:7px}
 #courtPick:hover i{background:var(--go);color:#fff}
-[data-view=home] #courtPick{display:none}
+:is([data-view=home],[data-view=cup]) #courtPick{display:none}
 #courtBox{width:min(980px,96vw);max-width:none;max-height:96dvh}
 .courts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .courts button{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;height:auto;padding:0 0 11px;overflow:hidden;text-align:center;background:var(--mist);border:3px solid var(--mist);border-radius:10px}
@@ -82,7 +82,7 @@
 
 /* Match setup. A few plain questions, then Start. */
 .setupHead{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
-#backHome{height:40px;padding:0 14px 0 8px;margin-left:-8px;gap:4px;font-size:16px;font-weight:700}
+#backHome,#cupHome{height:40px;padding:0 14px 0 8px;margin-left:-8px;gap:4px;font-size:16px;font-weight:700}
 #setupTitle{font-size:clamp(29px,5.3dvh,50px)!important;line-height:1!important}
 .choices{flex:0 1 auto;min-height:0;overflow:auto;display:grid;align-content:start;gap:clamp(10px,3dvh,28px);padding:6px 4px 16px;margin:6px -4px 0;scrollbar-width:thin;-webkit-mask-image:linear-gradient(#000 calc(100% - 16px),#0000);mask-image:linear-gradient(#000 calc(100% - 16px),#0000)}
 .practice .choices{gap:clamp(9px,1.8dvh,18px)}
@@ -113,6 +113,41 @@
 .touch #playSolo:focus-visible{box-shadow:none}
 #setupNote{margin:8px 0 0;font-size:14px;font-weight:700;color:var(--coral)}
 #setupNote:empty{display:none}
+/* Tournament: the draw on the left, you and your next opponent on court. */
+#cupTitle{font-size:clamp(29px,5.3dvh,50px)!important;line-height:1!important}
+#cupNote{margin:clamp(8px,1.8dvh,16px) 0 0;font-size:clamp(14px,1.9dvh,17px);line-height:1.4;color:var(--soft)}
+#cupNote b{color:var(--text)}
+#bracket{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:clamp(8px,1.2vw,18px);margin:auto 0;padding:10px 0}
+.round{display:flex;flex-direction:column;min-width:0}
+.round>small{margin-bottom:6px;font-size:13px;font-weight:700;color:var(--soft)}
+.round.now>small{color:var(--text)}
+.round>div{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:clamp(5px,1.1dvh,12px)}
+.tie{position:relative;padding:3px;border-radius:9px;background:var(--mist)}
+.tie.next{box-shadow:0 0 0 2px var(--live)}
+/* A line from each match to the one it leads to. */
+.round:not(:last-child) .tie:after{content:"";position:absolute;left:100%;top:50%;width:clamp(8px,1.2vw,18px);border-top:2px solid var(--line)}
+.entrant{display:flex;align-items:center;gap:7px;height:clamp(24px,4dvh,33px);padding:0 7px 0 3px;border-radius:7px;font-size:clamp(13px,1.8dvh,16px)}
+.entrant canvas{flex:none;width:auto;height:88%;aspect-ratio:1;border-radius:50%;background:#4b5d8c}
+.entrant b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.entrant span{font-weight:700}
+.entrant.empty b{padding-left:6px;color:var(--line)}
+.entrant.lost{color:var(--soft)}
+.entrant.lost canvas{opacity:.55}
+.entrant.me{background:var(--pick);color:#fff}
+.entrant.me.lost canvas{opacity:1}
+#playCup{width:100%;height:clamp(48px,7.4dvh,64px);font:clamp(21px,3.2dvh,28px)/1 Title;background:var(--go);color:#fff;border-radius:10px 0 0 10px;clip-path:polygon(0 0,100% 0,calc(100% - var(--slant)*.07) 100%,0 100%)}
+#playCup:hover{background:var(--go-up)}
+#playCup:focus-visible{outline:0!important;box-shadow:inset 0 0 0 3px #fff}
+#newCup{margin:6px 0 -8px -12px}
+.athlete.drawn>span{grid-template-columns:auto}
+.athlete.drawn b{grid-area:auto}
+#trophy,#confetti{display:none}
+.champion[data-view=cup] :is(#trophy,#confetti){display:block;position:absolute;z-index:2;pointer-events:none}
+.champion[data-view=cup] #trophy{right:9%;bottom:7dvh;height:43dvh;width:auto;filter:drop-shadow(0 12px 22px #05080f99)}
+.champion[data-view=cup] #lineup{right:22%}
+#confetti{inset:0;overflow:hidden}
+#confetti i{position:absolute;top:-20px;width:9px;height:15px;border-radius:2px;animation:paper 3.4s linear both}
+@keyframes paper{to{transform:translate(var(--drift),112dvh) rotate(var(--spin))}}
 #warmList{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
 #warmList button{height:42px;padding:0 9px;justify-content:flex-start;gap:8px;background:var(--mist);border-radius:10px;font-size:15px}
 #warmList i{flex:none;width:22px;height:22px;line-height:22px;border-radius:50%;background:var(--line);font-style:normal;font-size:13px;text-align:center}
@@ -271,8 +306,20 @@ h3+.setting{border-top:0}
   #lineup[data-count="4"] .athlete>span{min-width:0}
   #lineup[data-count="4"] .athlete i{padding:4px 5px;font-size:12px}
   .setupHead{flex-direction:row;align-items:center;gap:6px}
-  #setupTitle{font-size:25px!important;white-space:nowrap}
-  #backHome svg{width:26px;height:26px}
+  :is(#setupTitle,#cupTitle){font-size:25px!important;white-space:nowrap}
+  [data-view=cup]:before{height:calc(33dvh + var(--tape))!important}
+  [data-view=cup] .stage{height:33dvh}
+  [data-view=cup] #cupView{top:33dvh}
+  [data-view=cup] #lineup canvas{height:27dvh}
+  #cupNote{margin-top:4px;font-size:14px}
+  .round>small{margin-bottom:4px;font-size:12px}
+  .entrant{height:clamp(21px,3.3dvh,29px);gap:5px;padding-right:5px;font-size:13px}
+  #cupView .go{display:flex;gap:6px;padding-top:6px}
+  #playCup{border-radius:10px;clip-path:none}
+  #newCup{order:-1;margin:0;height:auto;white-space:nowrap}
+  .champion[data-view=cup] #trophy{right:9%;bottom:34px;height:22dvh}
+  .champion[data-view=cup] #lineup{right:44%}
+  :is(#backHome,#cupHome) svg{width:26px;height:26px}
   #gameInfo{font-size:15px}
   .choices{gap:12px}
   .pick button{padding:7px 9px 8px}
@@ -305,6 +352,7 @@ h3+.setting{border-top:0}
   [data-view=setup]:before{height:calc(34dvh + var(--tape))!important}
   [data-view=setup] #setupView{top:34dvh}
   .choices{gap:8px}
+  .row{padding:4px 8px 5px}
   .pick button{padding:6px 9px 7px}
   [data-view=setup] #lineup canvas,#lineup:not([data-count="1"]) canvas{height:24dvh;margin-bottom:-44px}
   #lineup[data-count="4"] canvas{height:19dvh!important;margin-bottom:-28px!important}
@@ -317,7 +365,8 @@ h3+.setting{border-top:0}
   .row{display:flex;justify-content:flex-start;align-items:baseline;gap:12px;padding:5px 12px 6px}
   .row b{flex:none;font-size:clamp(19px,5.6dvh,24px)}
   .row small{margin:0;font-size:14px}
-  .homeLinks button{height:44px;font-size:15px}
+  .homeLinks{gap:6px}
+  .homeLinks button{height:44px;padding:0 10px;gap:6px;font-size:14px;white-space:nowrap}
   #lineup{inset:0 max(6px,env(safe-area-inset-right)) 0 7%;padding-bottom:8px}
   .athlete canvas{height:100dvh;margin:-16dvh -4% -20px}
   #courtPick{top:10px;right:max(10px,env(safe-area-inset-right));padding:5px 6px 5px 12px;gap:0 12px;max-width:80%}
@@ -339,7 +388,17 @@ h3+.setting{border-top:0}
   #lineup[data-count="4"] .athlete b{font-size:13px}
   #lineup[data-count="4"] .athlete small{font-size:11px}
   .setupHead{flex-direction:row;align-items:center;gap:6px}
-  #setupTitle{font-size:24px!important;white-space:nowrap}
+  :is(#setupTitle,#cupTitle){font-size:24px!important;white-space:nowrap}
+  #cupHome{height:44px}
+  #cupNote{margin:0;font-size:13px;line-height:1.3}
+  #bracket{gap:8px;padding:4px 0}
+  .round>small{margin-bottom:2px;font-size:11px}
+  .round>div{gap:3px}
+  .tie{padding:1px 2px}
+  .entrant{height:19px;gap:5px;padding-right:5px;font-size:12px}
+  #cupView .go{display:flex;gap:6px}
+  #playCup{height:44px;font-size:19px}
+  #newCup{order:-1;margin:0;height:44px;padding:0 8px;font-size:14px;white-space:nowrap}
   #backHome{height:44px}
   #gameInfo{display:none}
   .choices{gap:8px;margin-top:2px}

@@ -3,6 +3,7 @@ import {tutorial} from './tutorial.js'
 import {aims,best,zones} from './service.js'
 import {friends,lobby} from './friends.js'
 import {kits,kitReady} from './kits.js'
+import {rackets} from './rackets.js'
 import {modes,levels,drills,about,drillNotes,levelNotes,feeds} from './modes.js'
 import {actionFor,keyLabel,preferences,speeds} from './controls.js'
 import {stylePicker,openSettings,settings,setupKey,savePreferences,rules,saveRules} from './setup.js'
@@ -22,6 +23,8 @@ import {stands} from './celebrate.js'
 import {countVisits} from './visits.js'
 import {emotes,emoteKeys} from './emotes.js'
 import {warmups,repChoices,readWarm} from './warmup.js'
+import {addWin,cupTarget,foeOf,harder,newCup,readCup,readWins,record,reseat,roundOf,rounds,saveCup,styleOf,tuneFor} from './cup.js'
+import {confetti,nameOf,showStory} from './cupview.js'
 const $=id=>document.getElementById(id)
 const court=$('arena'),ctx=court.getContext('2d')
 applyTouch()
@@ -40,6 +43,8 @@ function sound(...args){
 $('full').hidden=false
 // Normal speed is the pace of online matches. The simulation itself runs a little faster.
 const normal=.85
+// The tournament you are in, or the last one you finished.
+let cup=readCup()
 const input=new Set()
 let paused=false,last=0,accumulator=0,game=createGame()
 const buttons=[]
@@ -68,6 +73,7 @@ for(const feed of feeds)option('feeds',feed,feed,'',v=>{
   if(next.length)pick.shots=next
 })
 gameButtons.forEach(b=>b.onclick=()=>{
+  if(b.value==='cup'&&cup&&!cup.over){showView('cup');return}
   pick.mode=b.value==='practice'?drill:b.value
   showView('setup')
 })
@@ -150,7 +156,13 @@ function drillBar(){
   const after=warm.next
   put(next,warm.mixed?'Random order':after?n+' of '+warm.reps+' · Then '+warmups[after].name:n+' of '+warm.reps+' · Then mixed')
 }
-const cast=castPicker(()=>showPick())
+let seated=preferences.skins[0]
+const cast=castPicker(()=>{
+  const now=preferences.skins[0]
+  if(now!==seated&&cup&&!cup.over&&!cupMatch()){cup=reseat(cup,seated,now);saveCup(cup)}
+  seated=now
+  showPick()
+})
 const showStyle=stylePicker('welcomeStyle',()=>{
   savePreferences()
   applyStyle()
@@ -183,12 +195,15 @@ $('courtPick').onclick=()=>{
 }
 $('courtClose').onclick=()=>$('courtBox').close()
 const mark=(box,on)=>{for(const b of $(box).children)b.setAttribute('aria-pressed',on(b.value))}
+const cupMatch=()=>!!game.cup&&inProgress()
 const inProgress=()=>!['ready','over'].includes(game.phase)
 const standing=()=>modes[rules.mode]+(game.match?'  '+game.score.join(' – '):'')
 function showPick(){
-  const setup=home.dataset.view==='setup',{mode}=pick
-  const practice=drills.includes(mode),pair=mode==='doubles'
+  const {view}=home.dataset,setup=view==='setup',{mode}=pick
+  const practice=drills.includes(mode),pair=mode==='doubles',wins=readWins(),won=Object.keys(wins).filter(l=>wins[l])
+  if(view==='cup'){showCup();return}
   cast.lineup(mode,!setup)
+  $('cupRow').lastChild.textContent=cup&&!cup.over?rounds[roundOf(cup)]+' next, against '+nameOf(foeOf(cup)):won.length?'Cups won: '+won.join(', '):'Win three matches to take the cup'
   for(const b of gameButtons)b.setAttribute('aria-current',b.value===(practice?'practice':mode))
   $('resumeSolo').hidden=!inProgress()
   $('resumeSolo').lastChild.textContent=standing()
@@ -203,14 +218,16 @@ function showPick(){
   $('warmPick').hidden=mode!=='warmup'
   $('partnerPick').hidden=!pair
   $('levelPick').hidden=mode==='footwork'
-  $('levelNote').textContent=pair?'How good are your opponents?':mode==='warmup'?'How fast does your partner hit?':'How good is your opponent?'
+  $('levelNote').textContent=mode==='cup'?'How good are the players?':pair?'How good are your opponents?':mode==='warmup'?'How fast does your partner hit?':'How good is your opponent?'
   mark('soloMode',v=>v===mode)
   mark('soloLevel',v=>v===pick.level)
+  for(const b of $('soloLevel').children)b.lastChild.textContent=mode==='cup'&&wins[b.value]?'Cup won':levelNotes[b.value]
   mark('partnerLevel',v=>v===pick.partner)
   mark('feeds',v=>pick.shots.includes(v))
-  $('playSolo').textContent=practice?'Start':'Start match'
+  $('playSolo').textContent=practice?'Start':mode==='cup'?'Start tournament':'Start match'
   more()
-  $('setupNote').textContent=inProgress()&&game.match?'This ends your '+modes[rules.mode].toLowerCase()+' match at '+game.score.join(' – '):''
+  $('setupNote').textContent=mode==='cup'&&cup&&!cup.over?'This ends the tournament you are in, at the '+rounds[roundOf(cup)].toLowerCase()+'.':
+    inProgress()&&game.match?'This ends your '+modes[rules.mode].toLowerCase()+' match at '+game.score.join(' – '):''
 }
 // Small screens cannot fit every question. Say so when some are below.
 const choices=$('setupView').querySelector('.choices')
@@ -223,8 +240,53 @@ function showView(view){
   choices.scrollTop=0
   $('homeView').inert=view!=='home'
   $('setupView').inert=view!=='setup'
-  const first=view==='setup'?$('playSolo'):!$('resumeSolo').hidden?$('resumeSolo'):gameButtons.find(b=>b.ariaCurrent==='true')
+  $('cupView').inert=view!=='cup'
+  const first=view==='setup'?$('playSolo'):view==='cup'?$('playCup'):!$('resumeSolo').hidden?$('resumeSolo'):gameButtons.find(b=>b.ariaCurrent==='true')
   first.focus({preventScroll:true})
+}
+// The draw, and who you play next.
+function showCup(){
+  const live=!cup.over,foe=foeOf(cup),me=preferences.skins[0]
+  showStory(cup,me,cupMatch())
+  $('trophy').lastElementChild.textContent=cup.level
+  cast.lineup('cup',false,live?{skin:foe,racket:foeRacket(foe),style:styleOf(foe).name}:null)
+}
+$('cupHome').onclick=()=>showView('home')
+$('newCup').onclick=()=>newTournament()
+function newTournament(){
+  pick.mode='cup'
+  pick.level=cup.over==='won'?harder(cup.level)||cup.level:cup.level
+  showView('setup')
+}
+$('playCup').onclick=()=>{
+  if(cup.over){newTournament();return}
+  unlock()
+  if(!cupMatch()){
+    saveRules({...rules,mode:'cup',level:cup.level})
+    game=createGame()
+    home.close()
+    start()
+  }else home.close()
+  hud()
+}
+// The last point is in. Write the score down at once, then show the draw.
+let cupSince=0
+function cupOver(busy){
+  if(!game.counted){
+    game.counted=true
+    cup=record(cup,game.score)
+    saveCup(cup)
+    if(cup.over==='won')addWin(cup.level)
+    cupSince=performance.now()
+  }
+  if(busy)cupSince=Math.max(cupSince,performance.now()-1200)
+  if(performance.now()-cupSince<1700||home.open)return
+  input.clear()
+  touch.reset()
+  home.showModal()
+  showView('cup')
+  if(cup.over==='won'){cast.play('siu');confetti();shout(1)}
+  else if(cup.over)cast.play('cry')
 }
 function showMenu(){
   if(paused)pause()
@@ -240,7 +302,7 @@ $('backHome').onclick=()=>showView('home')
 function stepBack(e){
   e.preventDefault()
   if(e.repeat)return
-  if(home.dataset.view==='setup')showView('home')
+  if(home.dataset.view!=='home')showView('home')
   else if(inProgress())home.close()
 }
 home.oncancel=stepBack
@@ -266,6 +328,13 @@ $('resumeSolo').onclick=()=>home.close()
 $('playSolo').onclick=()=>{
   unlock()
   saveRules({...rules,...structuredClone(pick)})
+  if(pick.mode==='cup'){
+    cup=newCup(pick.level,preferences.skins[0])
+    saveCup(cup)
+    game=createGame()
+    showView('cup')
+    return
+  }
   home.close()
   game=createGame()
   start()
@@ -349,6 +418,7 @@ window.addEventListener('pointerdown',unlock)
 // One less thing to watch while learning. Online the host decides.
 function stamina(){return preferences.aids.stamina&&!preferences.beginner}
 function createGame(){
+  if(rules.mode==='cup')return cupGame()
   const [foe,partner,second]=castGame(preferences.cast,preferences.skins[0],rules.mode)
   preferences.skins[1]=foe
   if(rules.mode==='doubles')return new SoloDoubles(rules,sound,preferences,{
@@ -359,6 +429,16 @@ function createGame(){
   next.stamina=stamina()&&!next.warm
   next.beginner=preferences.beginner
   next.moveAssist=touchEnabled()&&preferences.touch.assist
+  return next
+}
+function foeRacket(skin){return kits[skin].racket??skin%rackets.length}
+function cupGame(){
+  const live=cup&&!cup.over,foe=live?foeOf(cup):preferences.skins[1],round=live?roundOf(cup):0,level=live?cup.level:rules.level
+  const next=new Practice(false,sound,{...rules,mode:'match',level,tune:tuneFor(level,round,foe),target:cupTarget})
+  next.stamina=stamina()
+  next.beginner=preferences.beginner
+  next.moveAssist=touchEnabled()&&preferences.touch.assist
+  if(live)Object.assign(next,{cup:rounds[round],names:{bot:nameOf(foe)},friendSkin:foe,friendRacket:foeRacket(foe)})
   return next
 }
 // Between points V, B and N play the emotes from your locker. A key you gave to a shot keeps its shot.
@@ -472,6 +552,7 @@ function pause(){
   $('friends').firstChild.textContent=room.watching?'Stop watching':'Leave match'
   $('restart').firstChild.textContent=game.match?'Restart match':'Start over'
   for(const id of ['restart','learn','menu'])$(id).hidden=on
+  if(game.cup)$('restart').hidden=true
   $('friends').hidden=!on
   box.showModal()
   $('resume').focus()
@@ -526,6 +607,8 @@ $('wide').onclick=()=>{
 $('dismissTip').onclick=()=>$('rotateTip').hidden=true
 function start(){
   if(room.active){if(game.phase==='over')room.rematch();return}
+  // A tournament match is played once. The draw decides what comes next.
+  if(game.cup&&game.phase!=='ready')return
   if(paused)pause()
   if(game.phase!=='ready')game=createGame()
   game.start()
@@ -667,7 +750,8 @@ window.onkeydown=e=>{
   if(key==='enter'&&!inProgress())start()
   if(key==='r'){
     // One slip of the finger should never throw away a match.
-    if(game.match&&inProgress()&&game.score.some(Boolean)){pause();$('restart').focus()}
+    if(game.cup)pause()
+    else if(game.match&&inProgress()&&game.score.some(Boolean)){pause();$('restart').focus()}
     else start()
     return
   }
@@ -716,7 +800,7 @@ function hud(){
   const {phase,shot,aim}=game
   const over=phase==='over',ready=phase==='ready'||over
   label('mode',coach.active?'Learn to play':game.online?'Online '+(game.teamGame?'doubles':'singles')+' · First to '+(game.target||21)+(game.crowd?' · '+game.crowd+' watching':''):
-    modes[rules.mode]+(game.match?' · '+rules.level+' · First to 21':''))
+    (game.cup||modes[rules.mode])+(game.match?' · '+rules.level+' · First to '+(game.target||21):''))
   let hint=caps()+' move  ·  Tap a shot to prepare  ·  '+cap(' ')+' jump'
   if(phase==='incoming')hint=(preferences.aids.stance?'Move to the ring':'Move into position')+'  ·  Tap a shot  ·  '+cap(' ')+' jump'
   if(phase==='incoming'&&game.player.receiving)hint=cap('j')+' block at net  ·  '+cap('i')+' lift deep'
@@ -730,13 +814,13 @@ function hud(){
   if(shot!==null&&game.locked)hint='Aim locked  ·  '+caps()+' to move'
   if(phase==='incoming'&&shot===null&&game.putaway)hint=cap('l')+' attack early  ·  '+cap('j')+' block  ·  '+cap('i')+' lift'
   if(game.match){
-    label('counter','You  '+game.score[0]+'   –   '+game.score[1]+'  Bot')
-    if(ready)hint=over?'Press Enter for a rematch':rules.level+' bot  ·  First to 21  ·  Win by two'
-    if(phase==='rest')hint=game.server?'Bot serves next':'You serve next'
+    label('counter','You  '+game.score[0]+'   –   '+game.score[1]+'  '+(game.names?.bot||'Bot'))
+    if(ready)hint=over?'Press Enter for a rematch':rules.level+' bot  ·  First to '+(game.target||21)+'  ·  Win by two'
+    if(phase==='rest')hint=game.server?(game.names?.bot||'Bot')+' serves next':'You serve next'
   }else if(game.trainer)label('counter',game.feed||rules.shots.join(' / '))
   if(!game.match&&ready)hint=caps()+' move  ·  Hold a shot to aim'
   $('verdict').hidden=!over
-  if(over)label('verdict',(game.server?'Bot wins':'You win')+'  '+game.score.join(' – '))
+  if(over)label('verdict',(game.server?(game.names?.bot||'Bot')+' wins':'You win')+'  '+game.score.join(' – '))
   const rival=names(game)[1]
   if(game.online){
     label('counter','You  '+game.score[0]+'   –   '+game.score[1]+'  '+rival)
@@ -774,7 +858,7 @@ function hud(){
     const turn=cap('a')+' '+cap('s')+' '+cap('d')+' to aim  ·  '
     hint=turn+(k?'Let go on the bright green':'Hold '+cap('j')+' for short or '+cap('i')+' for high')
   }
-  if(phase==='receive')hint=game.online?(rival==='Friend'?'Your friend':rival)+' is about to serve':'Get ready. The bot is about to serve'
+  if(phase==='receive')hint=game.online?(rival==='Friend'?'Your friend':rival)+' is about to serve':'Get ready. '+(game.cup?rival:'The bot')+' is about to serve'
   if(phase==='receive'&&game.online&&timed&&left<=10&&left>0)hint+=' · '+left+'s left'
   if(phase==='incoming'&&game.netOnly){
     const direction=shot===null?'':aim.x<0?'Left':aim.x>0?'Right':'Straight'
@@ -841,13 +925,15 @@ function hud(){
   drillBar()
   if(phase==='intro')hint='Starting in '+game.countdown
   showHint(hint)
-  label('result',game.match&&!game.tutorial&&phase==='rest'?'':game.online&&!game.teamGame?game.feedback?.replace('Friend',()=>rival):game.feedback)
+  label('result',game.match&&!game.tutorial&&phase==='rest'?'':game.online&&!game.teamGame?game.feedback?.replace('Friend',()=>rival):game.cup?game.feedback?.replace(/^Bot\b/,()=>rival):game.feedback)
   label('stroke',game.stroke?game.stroke+' · '+game.lastShot:'')
   label('value',game.speed)
   $('shotSpeed').hidden=!Number(game.speed)
   scoreboard(game)
   if(over&&game.online&&!game.teamGame&&game.server)label('verdict',rival+' wins  '+game.score.join(' – '))
-  end.update(game,names(game),over&&!!game.match&&!game.tutorial&&!coach.active&&!replay.active&&!replay.waiting,onStage().length>0)
+  const done=over&&!!game.match&&!game.tutorial&&!coach.active&&!replay.active&&!replay.waiting
+  end.update(game,names(game),done&&!game.cup,onStage().length>0)
+  if(done&&game.cup)cupOver(onStage().length>0)
   if(end.open)$('verdict').hidden=true
   // Only there to begin. Restarting lives in the pause menu.
   $('hit').hidden=!ready||over&&!!game.match||!!game.online&&!over

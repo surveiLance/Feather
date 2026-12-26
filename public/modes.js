@@ -1,10 +1,11 @@
 import {outside} from './physics.js'
 import {readWarm} from './warmup.js'
-export const modes={match:'Singles',doubles:'Doubles',warmup:'Warm-up',rally:'Rally',trainer:'Shot practice',footwork:'Footwork'}
+export const modes={match:'Singles',doubles:'Doubles',cup:'Tournament',warmup:'Warm-up',rally:'Rally',trainer:'Shot practice',footwork:'Footwork'}
 export const drills=['warmup','rally','trainer','footwork']
 export const about={
   match:'Land the shuttle on their side to score. First to 21 wins.',
   doubles:'Hit the shuttles near you. Your partner covers the rest. First to 21 wins.',
+  cup:'Eight players, three matches to win, and you play each one to 11. The players get better every round. You can lose once and try again.',
   warmup:'Hit back and forth with a partner, one shot at a time.',
   rally:'Keep the shuttle going as long as you can. Nobody loses points.',
   trainer:'The same shots come again and again, so you can practice your returns.',

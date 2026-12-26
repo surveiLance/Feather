@@ -191,6 +191,10 @@ export class Practice{
     this.stillTime=0
     this.shotList=rules.shots?.length?rules.shots:['Drop','Midcourt lift']
     this.level=levels[rules.level]||levels.Normal
+    this.gentle=this.level===levels.Easy
+    // A tournament opponent has their own way of playing, and a shorter game.
+    if(rules.tune)this.level={...this.level,...rules.tune}
+    this.target=rules.target||21
     this.pro=this.level.pro&&this.match?new Pro():null
     this.attack=new Attack()
     this.player=athlete(0,3.78)
@@ -252,7 +256,7 @@ export class Practice{
   award(winner,reason){
     if(reason)this.smashed=false
     this.server=winner
-    const won=scorePoint(this.score,winner)
+    const won=scorePoint(this.score,winner,this.target)
     this.feedback=(winner?'Bot':'You')+(won?' won the game':' · Point')+reason
     this.phase=won?'over':'rest'
     this.wait=restTime
@@ -415,6 +419,10 @@ export class Practice{
         }else{
           targetX=openSide*1.65;targetZ=6.25
         }
+        // Someone who loves the net brings you forward more often.
+        if(this.level.net&&from.y>1.2&&Math.random()<this.level.net){
+          targetZ=1.55;targetX=openSide*1.4;rise=4.2;pace=1.04
+        }
       }
     }
     let smash=null
@@ -439,7 +447,7 @@ export class Practice{
     const gift=this.level.kill&&!opening&&this.rally&&!this.warm&&!this.trainer&&this.gift&&from.y>1.95
     if(gift){
       attack=true
-      targetX=clamp((this.player.x>0?-1:1)*(this.level===levels.Easy?.7:1.7),-2.2,2.2)
+      targetX=clamp((this.player.x>0?-1:1)*(this.gentle?.7:1.7),-2.2,2.2)
       targetZ=4.7;rise=-2.6;pace=1.24
       if(this.match&&!this.tutorial)smash=this.pickSmash(from)
     }
@@ -447,13 +455,13 @@ export class Practice{
     // Drives come back flat more often than not, and some rallies turn flat.
     const flat=this.lastShot==='Drive'
     const drives=!opening&&this.rally&&!this.warm&&!this.trainer&&!this.tutorial&&!loose&&!attack&&from.y>.95&&from.y<2.35&&from.z<-1.6&&
-      Math.random()<(flat?.45:served?this.serviceShort&&this.quality<.55?.5:.1:this.lastShot==='Smash'?.1:.2)*(this.beginner&&!flat?.6:1)*(this.level.kill?1:.55)
+      Math.random()<(flat?.45:served?this.serviceShort&&this.quality<.55?.5:.1:this.lastShot==='Smash'?.1:.2)*(this.beginner&&!flat?.6:1)*(this.level.kill?1:.55)*(this.level.flat||1)
     if(drives){
       targetX=clamp(this.player.x*.4+(Math.random()-.5)*2.6,-1.9,1.9)
       targetZ=5.2;rise=2.6;pace=1.22
     }
     let short=targetZ<3&&!opening&&this.rally&&!gift
-    if(!drives&&!opening&&this.rally&&this.level===levels.Easy){
+    if(!drives&&!opening&&this.rally&&this.gentle){
       if(short){targetX*=.66;targetZ=1.93}
       else if(!gift&&((!attack&&this.hits%2===0)||(attack&&this.hunt===undefined&&this.hits%4===3))){
         attack=false
@@ -467,7 +475,7 @@ export class Practice{
     this.arrival=null
     let wild=false
     if(this.pro&&!opening&&this.rally&&!this.tutorial){
-      const shot=this.pro.reply(from,this.player,arrival,{gift,energy:this.energy})
+      const shot=this.pro.reply(from,this.player,arrival,{gift,energy:this.energy,taste:this.level.taste})
       const {kind}=shot
       loose=arrival?.defence?arrival.loose:struggle>0&&Math.random()<struggle+.25*(arrival?.stretch||0)
       attack=kind==='smash'&&!loose
@@ -503,7 +511,7 @@ export class Practice{
       const feed=drill.feed==='Smash'&&from.y<2.02?'High lift':drill.feed
       attack=feed==='Smash'
       short=feed==='Net shot'
-      const wide=(this.count%2?1:-1)*(this.level===levels.Easy?.45:this.level===levels.Normal?.75:1.1)
+      const wide=(this.count%2?1:-1)*(this.gentle?.45:this.level===levels.Normal?.75:1.1)
       const params={
         Clear:[6,9.4],Drive:[5.6,3.15],Smash:[5.4,-1.85],'Net shot':[1.12,2],'High lift':[5.5,10.2]
       }[feed]
@@ -512,7 +520,7 @@ export class Practice{
       this.player.home=drill.you
       bot.home=drill.bot
     }
-    let path=short?touchShot(start,{x:targetX,z:targetZ},this.level===levels.Easy?1.12:.2):plan({rise},targetX,targetZ,1,start)
+    let path=short?touchShot(start,{x:targetX,z:targetZ},this.gentle?1.12:.2):plan({rise},targetX,targetZ,1,start)
     while(path.at(-1).net&&rise<15)path=plan({rise:++rise},targetX,targetZ,1,start)
     // A late pickup close to the tape cannot always be lifted to the baseline.
     // Offer a reachable straight reply instead of forcing a crosscourt winner.

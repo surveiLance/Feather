@@ -38,8 +38,9 @@ function watch(room,seconds,each=()=>{}){
 
 test('the stands follow a doubles rally closely, stroke for stroke',()=>{
   const room=playing({},true)
-  let worst=0,shots=0,last=null
+  let worst=0,shots=0,last=null,sent
   const show=watch(room,60,(show,i)=>{
+    if(i%12===0)sent=[...room.match.score]
     const {g}=show,h=room.match.games[0]
     if(show.flight&&show.flight!==last){shots++;last=show.flight}
     if(i%12!==6||!show.flight||show.flight.done||g.phase!=='outgoing')return
@@ -51,7 +52,8 @@ test('the stands follow a doubles rally closely, stroke for stroke',()=>{
   const view=show.view()
   assert.equal(view.watching,true)
   assert.ok(view.partner&&view.rival)
-  assert.deepEqual(view.score,room.match.score)
+  // A point can land after the last update, so compare with what was sent.
+  assert.deepEqual(view.score,sent)
 })
 
 test('the stands cannot touch the match, and the host keeps its own sounds',()=>{

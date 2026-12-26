@@ -62,6 +62,13 @@
     <canvas class="floor" id="place" aria-hidden="true"></canvas>
     <button id="courtPick"><small>Court</small><b></b><i>Change</i></button>
     <div id="lineup" role="group" aria-label="Players on court"></div>
+    <svg id="trophy" viewBox="0 0 200 260" role="img" aria-label="The cup"><defs><linearGradient id="metal" x2="1"><stop stop-color="#7f8ba5"/><stop offset=".28" stop-color="#f3f6fc"/><stop offset=".55" stop-color="#b3bdd2"/><stop offset=".8" stop-color="#8793ae"/><stop offset="1" stop-color="#5d6985"/></linearGradient></defs>
+      <path d="M52 42H20q-6 0-5 7 6 53 53 63M148 42h32q6 0 5 7-6 53-53 63" fill="none" stroke="#97a3bd" stroke-width="13" stroke-linecap="round"/>
+      <path d="M44 18h112q0 118-39 143-5 4-5 11v18H88v-18q0-7-5-11Q44 136 44 18Z" fill="url(#metal)"/><ellipse cx="100" cy="18" rx="56" ry="9" fill="#5d6985"/><ellipse cx="100" cy="17" rx="56" ry="8" fill="none" stroke="#f3f6fc" stroke-width="3"/>
+      <path d="M61 34q3 66 22 98" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="7" stroke-linecap="round"/>
+      <path d="M72 188h56l8 20H64Z" fill="url(#metal)"/><path d="M50 208h100l7 44H43Z" fill="#d92d26"/><path d="M50 208h100l1.500 9H48.500Z" fill="#ff6a61"/>
+      <text x="100" y="240" text-anchor="middle" font-family="Title" font-size="21" fill="#fff"></text></svg>
+    <div id="confetti" aria-hidden="true"></div>
   </div>
   <div class="view" id="homeView">
     <h1 id="welcomeTitle">Feather</h1>
@@ -69,6 +76,7 @@
       <button class="row" id="resumeSolo" hidden><b>Continue</b><small></small></button>
       <button class="row" value="match"><b>Singles</b><small>You against one opponent</small></button>
       <button class="row" value="doubles"><b>Doubles</b><small>You and a partner against two</small></button>
+      <button class="row" id="cupRow" value="cup"><b>Tournament</b><small></small></button>
       <button class="row" id="multi"><b>Play online</b><small>With friends, up to 4 players</small></button>
       <button class="row" value="practice"><b>Warm-up</b><small>Practice your shots, no score</small></button>
     </div>
@@ -89,6 +97,12 @@
       <div class="choice"><h3>How do you want to play?</h3><div class="pick two" id="welcomeStyle" role="group" aria-label="Controls"><button><b>Beginner</b><small>One button. It runs for you</small></button><button><b>Advanced</b><small>You run, aim and pick shots</small></button></div></div>
     </div>
     <div class="go"><button id="playSolo"></button><p id="setupNote"></p></div>
+  </div>
+  <div class="view" id="cupView">
+    <div class="setupHead"><button id="cupHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>Menu</button><h2 id="cupTitle"></h2></div>
+    <p id="cupNote" aria-live="polite"><b></b> <span></span></p>
+    <div id="bracket" role="group" aria-label="Tournament draw"></div>
+    <div class="go"><button id="playCup"></button><button class="quiet" id="newCup">Start over</button></div>
   </div>
 </dialog>
 <dialog id="pauseMenu" aria-labelledby="pauseTitle">

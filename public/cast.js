@@ -111,6 +111,7 @@ export function castPicker(changed){
   // Everyone on court, standing on their own side. Tap anyone to change them.
   const people={}
   function person(i){
+    if(i==='foe')return opponent()
     const b=document.createElement('button'),canvas=document.createElement('canvas'),text=document.createElement('span')
     b.className='athlete'
     b.dataset.slot=i===me?'you':i
@@ -120,9 +121,20 @@ export function castPicker(changed){
     b.onclick=()=>open(i)
     return people[i]={b,text,figure:new Figure(canvas)}
   }
-  function lineup(next,home){
+  // Tournament opponents come from the draw, so there is nothing to change.
+  function opponent(){
+    const b=document.createElement('div'),canvas=document.createElement('canvas'),text=document.createElement('span')
+    b.className='athlete drawn'
+    b.dataset.slot='foe'
+    canvas.setAttribute('aria-hidden','true')
+    text.innerHTML='<small></small><b></b>'
+    b.append(canvas,text)
+    return people.foe={b,text,figure:new Figure(canvas)}
+  }
+  function lineup(next,home,foe){
     mode=next
     const ours=[me],theirs=[]
+    if(foe)theirs.push('foe')
     if(!home&&order[mode]){
       if(mode==='doubles'){ours.push(1);theirs.push(0,2)}
       else theirs.push(0)
@@ -135,7 +147,14 @@ export function castPicker(changed){
       row.dataset.key=key
       row.dataset.count=ours.length+theirs.length
     }
+    if(foe){
+      const {text,figure}=people.foe
+      text.children[0].textContent=foe.style
+      text.children[1].textContent=first(foe.skin)
+      figure.set(foe.skin,foe.racket,'pump')
+    }
     for(const i of [...ours,...theirs]){
+      if(i==='foe')continue
       const {b,text,figure}=people[i],pick=skin(i)
       const role={[me]:'You',1:'Partner',0:mode==='doubles'?'Opponent 1':'Opponent',2:'Opponent 2'}[i]
       const name=pick<0?'Surprise':first(pick)
@@ -145,5 +164,5 @@ export function castPicker(changed){
       figure.set(pick,gear(i),'pump')
     }
   }
-  return {lineup,open}
+  return {lineup,open,play:kind=>people[me]?.figure.play(kind)}
 }

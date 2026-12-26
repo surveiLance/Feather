@@ -20,6 +20,10 @@ Choose **Beginner** for Drop, Clear and Smash. Tap Left, Center or Right before 
 
 Choose the tutorial on your first visit or select **Learn to play** on the home screen or in the pause menu to replay it. Seven drills cover movement, serve timing, aiming a clear, drops, drives (left placement in Beginner), chasing a net shot and smashing. Every shot lesson asks you to hold the shot button until the racket hits. A bar shows how long to hold, and letting go early restarts the lesson. The prompts use your saved controls. Press Enter after each attempt to continue or try again, R to repeat a drill, or Esc to leave.
 
+## Tournament
+
+Eight players, three rounds, each match first to 11. Pick a level, then beat a quarterfinalist, a semifinalist and a finalist. The quarterfinal is a little easier than the level you picked and the final a little harder. Every character has a style on top of the level (Smasher, Defender, Net player, Fast hitter, Runner or All-rounder), shown with a tip before you play them. You can lose once and play that match again. The draw and the cups you have won are saved in the browser. The rules and styles are in `public/cup.js`, the page in `public/cupview.js`.
+
 ## Deploy on Vercel
 
 Import the repository at its root with the **Other** preset. The included `vercel.json` runs `npm run build` and serves `dist/`. The static build bundles the Realtime client separately and loads it when you connect. The project URL and browser publishable key are in `public/online-config.js`. Never use a secret or service-role key here.

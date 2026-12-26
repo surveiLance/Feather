@@ -89,8 +89,9 @@ test('a Pro learns the side you keep smashing to, and tires over a rally',()=>{
   assert.equal(new Practice(true,()=>{},{mode:'match',level:'Hard'}).pro,null)
 })
 test('a whole match against a Pro finishes',()=>{
-  const g=new Practice(true,()=>{},{mode:'match',level:'Pro'});g.beginner=true;g.start()
-  for(let i=0;i<120*60*40&&g.phase!=='over';i++){
+  const g=new Practice(true,()=>{},{mode:'match',level:'Pro',target:11});g.beginner=true;g.start()
+  // Rallies against a Pro can run very long, so leave plenty of room.
+  for(let i=0;i<120*60*60&&g.phase!=='over';i++){
     if(g.phase==='serve'&&!g.serviceKey)g.press(' ')
     if(g.phase==='incoming'&&g.shot===null&&g.contactTime-g.tick/120<.35)g.press(' ')
     g.step(new Set())

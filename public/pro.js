@@ -70,14 +70,14 @@ export class Pro{
   }
   // Which shot, and where. Everything that is possible gets a score: how far
   // it makes you run, how good the chance is, and a bit of whim.
-  reply(from,you,goal,{gift,energy}){
+  reply(from,you,goal,{gift,energy,taste={}}){
     const depth=-from.z,{y}=from,strain=goal?.strain??clamp((goal?.stretch||0)/.8),fresh=1-this.wear
     const away=you.x>0?-1:1,list=[]
     const add=(kind,z,score,x,extra={})=>{
       for(const dir of [away,-away]){
         const tx=dir*x*(.86+.14*Math.random())
         const run=Math.hypot(tx-you.x,(z-you.z)*.8)
-        list.push({kind,x:tx,z,...extra,score:score+run*.34+.42*luck()+(dir===away?.12:0)})
+        list.push({kind,x:tx,z,...extra,score:score+(taste[kind]||0)+run*.34+.42*luck()+(dir===away?.12:0)})
       }
     }
     if(goal?.defence){

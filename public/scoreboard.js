@@ -11,7 +11,7 @@ const many=label=>/ & |^Bots$/.test(label)
 export function names(game){
   const n=game.names||{}
   if(game.watching)return [[n.player,game.partner&&n.partner],[n.bot,game.rival&&n.rival]].map(([a,b],i)=>side((i?game.rival:game.partner)?[a,b]:[a]))
-  if(!game.teamGame)return ['You',game.online?n.bot||'Friend':'Bot']
+  if(!game.teamGame)return ['You',n.bot||(game.online?'Friend':'Bot')]
   const us=game.partner?(n.partner&&n.partner!=='Bot'?'You & '+n.partner:'Your team'):'You'
   if(!game.online)return [us,'Bots']
   const them=game.rival?[n.bot,n.rival]:[n.bot]
