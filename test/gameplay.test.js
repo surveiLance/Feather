@@ -33,6 +33,8 @@ test('two serve timing windows, short and deep landings, early and late faults',
 test('the player can move between points while the score stays fixed',()=>{
   const g=serve('i',5)
   advance(g,g.path.length)
+  // Now and then the bot answers with a last stand, which holds everyone.
+  g.bot.cheer=null
   const x=g.player.x
   advance(g,60,new Set('d'))
   assert.ok(g.player.x>x+.5)

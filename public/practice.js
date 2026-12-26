@@ -1,7 +1,7 @@
 import {best,botServe,chargeTime,serveNote,servicePath} from './service.js'
 import {levels,scorePoint,pointWinner} from './modes.js'
 import {athlete,intercept,settle,track} from './opponent.js'
-import {restTime,walkTime,readyTime,seconds,cheer,grounded,hurry,react,stand,strollTo,takeStage,holdFor} from './celebrate.js'
+import {restTime,walkTime,readyTime,seconds,cheer,grounded,hurry,react,stand,strollTo,lastStand,recharge,holdFor} from './celebrate.js'
 import {advanceFeet,recoveryVelocity} from './footwork.js'
 import {recordImpact} from './motion.js'
 import {Routine} from './warmup.js'
@@ -249,7 +249,9 @@ export class Practice{
     this.phase=won?'over':'rest'
     this.wait=restTime
     this.player.serviceSide=this.bot.serviceSide=0
-    react(this.bot,winner===1)
+    this.played=this.score[0]+this.score[1]
+    this.botLog={...this.botLog,played:this.played}
+    react(this.bot,winner===1,false,undefined,this.botLog)
   }
   // The shuttle falls from the server's hand when time runs out.
   drop(){
@@ -338,12 +340,15 @@ export class Practice{
   }
   cheer(kind){
     if(this.phase!=='rest'&&this.phase!=='over')return false
-    // Nobody else gets a word in during a last stand.
-    if(this.onHold)return false
+    // During a last stand the only thing left to do is join in.
+    if(this.onHold&&kind!=='laser'||kind==='laser'&&this.recharge)return false
     // Too late to act it out before the next serve. A last stand makes its own time.
     if(this.restLeft-walkTime<(kind==='laser'?.25:seconds[kind]/3+.1))return false
-    return cheer(this.player,kind)
+    if(!cheer(this.player,kind))return false
+    if(kind==='laser')this.stoodAt=this.played||0
+    return true
   }
+  get recharge(){return recharge(this)}
   start(from=origin){
     if(this.match&&from===origin){this.serve();return}
     const opening=from===origin
@@ -789,7 +794,7 @@ export class Practice{
   step(input){
     if(this.phase==='over'){
       if(this.match){
-        this.onHold=!!takeStage([this.player,this.bot])
+        this.onHold=!!lastStand([this.player,this.bot])
         this.afterPoint(still)
         if(grounded(this.bot)||this.onHold)settle(this.bot)
         else track(this.bot,null,0,false)
@@ -813,7 +818,7 @@ export class Practice{
     }
     if(this.match&&this.phase==='rest'){
       const x=.72*(this.score[this.server]%2?-1:1)
-      const hero=takeStage([this.player,this.bot])
+      const hero=lastStand([this.player,this.bot])
       this.onHold=!!hero
       this.wait=holdFor(hero,this.wait)
       this.afterPoint(input,{x,z:3.53},this.wait)

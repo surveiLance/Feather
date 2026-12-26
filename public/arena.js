@@ -480,20 +480,20 @@ export function draw(c,game){
   // teammate stands on, for a shrug in their direction.
   const beside=(pair,r)=>{const other=pair.find(o=>o!==r);return other?other.player.x-r.player.x:0}
   const called=game.names||{}
-  const rivals=[{player:body(game.bot,'bot'),skin:game.friendSkin,racket:game.friendRacket,name:called.bot}]
-  if(game.rival)rivals.push({...game.rival,name:called.rival})
-  const ours=[{player:body(game.player,'player'),name:game.online&&preferences.name}]
+  const rivals=[{player:body(game.bot,'bot'),skin:game.friendSkin,racket:game.friendRacket,name:called.bot,id:'bot'}]
+  if(game.rival)rivals.push({...game.rival,name:called.rival,id:'rival'})
+  const ours=[{id:'player',player:body(game.player,'player'),...(game.watching?{skin:game.skin,racket:game.racket,name:called.player}:{name:game.online&&preferences.name})}]
   if(game.partner){
-    ours.push({...game.partner,player:body(game.partner.player,'partner'),name:called.partner})
+    ours.push({...game.partner,player:body(game.partner.player,'partner'),name:called.partner,id:'partner'})
     ours.sort((a,b)=>a.player.z-b.player.z)
   }
   const people=[...rivals.sort((a,b)=>b.player.z-a.player.z).map(r=>({r,a:{...faceCourt(r.player),mate:beside(rivals,r)},far:true})),
     ...ours.map(r=>({r,a:{...r.player,mate:beside(ours,r)},far:false}))]
-  for(const p of people)Object.assign(p,{skin:p.r.skin??preferences.skins[p.far?1:0],racket:p.r.racket??preferences.rackets[p.far?1:0]})
+  for(const p of people)Object.assign(p,{id:p.r.id,skin:p.r.skin??preferences.skins[p.far?1:0],racket:p.r.racket??preferences.rackets[p.far?1:0]})
   const scene=film||game.replay?null:lastStandScene({people,project,W,H,scale,clock})
-  const person=({a,far,skin,racket})=>{
+  const person=({id,a,far,skin,racket})=>{
     const paint=(to,a)=>player(to,project,a,clock,far,skin,false,racket)
-    if(scene)scene.cast(c,a,paint)
+    if(scene)scene.cast(c,a,paint,false,id)
     else paint(c,a)
   }
   c.save()
@@ -595,12 +595,15 @@ export function draw(c,game){
     c.fillStyle='#fff';c.fillText(name,u,v)
     c.restore()
   }
-  if(game.names&&!film&&!scene){
-    for(const {r,a,far} of people)if(far)tag(r.name,a.x,a.jump+1.86,a.z)
-    if(game.partner)tag(game.names.partner,game.partner.player.x,game.partner.player.jump+1.99,game.partner.player.z)
+  if(game.names&&!film){
+    // In a last stand, only whoever is making it.
+    const named=id=>!scene||scene.fires(id)
+    for(const {id,r,a,far} of people)if(far&&named(id))tag(r.name,a.x,a.jump+1.86,a.z)
+    if(game.watching&&named('player'))tag(called.player,game.player.x,game.player.jump+1.99,game.player.z)
+    if(game.partner&&named('partner'))tag(game.names.partner,game.partner.player.x,game.partner.player.jump+1.99,game.partner.player.z)
   }
   // Last, so the net never hides who you are.
-  if(game.partner&&!film&&!scene){
+  if(game.partner&&!film&&!scene&&!game.watching){
     const [mx,my]=project(game.player.x,game.player.jump+1.99,game.player.z)
     const d=scale*.012
     line(c,[[mx-d,my-d],[mx+d,my-d],[mx,my+d*.55]],'#fff',0,true)
@@ -625,5 +628,4 @@ export function draw(c,game){
     c.fillText(label,left+size*.5,y)
   }
   c.restore()
-  scene?.closeUp(c)
 }

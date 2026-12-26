@@ -3,7 +3,7 @@ import {dt,outside} from './physics.js'
 import {botServe} from './service.js'
 import {athlete} from './opponent.js'
 import {scorePoint} from './modes.js'
-import {restTime,walkTime,readyTime,react,stand,takeStage,holdFor} from './celebrate.js'
+import {restTime,walkTime,readyTime,react,stand,lastStand,holdFor} from './celebrate.js'
 import {Remote,Flight,Skew,share,describe,strokeSound,ticksPerMs,moves} from './netplay.js'
 import {beginToss,counting,tossFor,tossSounds,elapsed} from './toss.js'
 
@@ -130,7 +130,7 @@ export class TeamMatch{
   }
   // Winning partners come together, everyone reacts, then they take positions.
   rest(left){
-    const held=!!takeStage(this.ids.map(i=>this.games[i].player))
+    const held=!!lastStand(this.ids.map(i=>this.games[i].player))
     for(const i of this.ids){
       this.games[i].onHold=held
       const g=this.games[i],away=this.remote.get(i)
@@ -195,7 +195,7 @@ export class TeamMatch{
     this.landed=false
     this.silent=0
     this.missed.clear()
-    if(this.remote.size)this.flight={...describe(h,service),by:from}
+    if(this.remote.size||this.shown)this.flight={...describe(h,service),by:from}
     const path=h.path.map(mirror)
     const defend=service?h.serviceShort:h.player.stroke!==0
     this.incoming=this.teams[1-t]
@@ -306,6 +306,7 @@ export class TeamMatch{
     this.smashed=!reason&&this.games[this.hitter]?.player.stroke===3
     const serving=this.server%2
     this.over=scorePoint(this.score,winner,this.target)
+    for(const i of this.ids)this.games[i].played=this.score[0]+this.score[1]
     // Only a pair that wins on its own serve changes service courts.
     const pair=this.teams[winner]
     if(serving===winner)pair.reverse()
@@ -319,7 +320,7 @@ export class TeamMatch{
       g.jumpRequested=false
       g.player.approach=null
       this.input[i].clear()
-      if(g.cpu){g.celebrates=winner===i%2;react(g.player,g.celebrates,!!this.games[i^2])}
+      if(g.cpu){g.celebrates=winner===i%2;react(g.player,g.celebrates,!!this.games[i^2],undefined,g)}
     }
     if(!this.over)this.keepRunning()
     this.wait=restTime
@@ -327,7 +328,7 @@ export class TeamMatch{
   step(){
     if(this.over){this.rest(0);return}
     if(this.wait>0){
-      if(this.rally)this.rest(this.wait=holdFor(takeStage(this.ids.map(i=>this.games[i].player)),this.wait))
+      if(this.rally)this.rest(this.wait=holdFor(lastStand(this.ids.map(i=>this.games[i].player)),this.wait))
       const before=elapsed(this.wait)
       this.wait-=dt
       const cue=!this.rally&&this.first!==undefined&&tossSounds(before,elapsed(this.wait))
@@ -463,7 +464,7 @@ export class TeamMatch{
       claim:this.claim===i,partnerClaim:this.claim===(i^2),base:covering?this.cover(i):null,
       phase:g.phase,p:i?g.p:this.skew.apply(g.p),trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
       stamina:g.stamina,beginner:g.beginner,landing:g.phase==='incoming'||g.phase==='cover'?g.path.at(-1):undefined,
-      spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,serviceKey:g.serviceKey,charge:g.charge,serveAim:g.serveAim,serveNote:g.serveNote,fault:g.fault,energy:g.energy,
+      spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,serviceKey:g.serviceKey,charge:g.charge,serveAim:g.serveAim,serveNote:g.serveNote,fault:g.fault,energy:g.energy,recharge:g.recharge,
       shot:g.shot,aim:g.aim,guide:g.guide,locked:g.locked,moving:g.moving,putaway:g.putaway,loose:g.loose,smashed:this.smashed,
       serveLeft:this.games[server].serveLeft,
       stroke:g.stroke,lastShot:g.lastShot,feedback:g.feedback,speed:g.speed,

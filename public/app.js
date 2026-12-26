@@ -18,7 +18,7 @@ import {SoloDoubles} from './doubles.js'
 import {castGame,castPicker,me} from './cast.js'
 import {results} from './results.js'
 import {names,scoreboard,suggest,chance,leaving} from './scoreboard.js'
-import {lastStand} from './celebrate.js'
+import {stands} from './celebrate.js'
 import {countVisits} from './visits.js'
 import {emotes,emoteKeys} from './emotes.js'
 import {warmups,repChoices,readWarm} from './warmup.js'
@@ -312,6 +312,8 @@ function onlineControls(on){
 const room=friends({
   begin(){
     home.close()
+    document.body.classList.toggle('watching',room.watching)
+    $('watchBar').hidden=!room.watching
     if(!solo)solo=game
     if(paused)pause()
     goTo(room.court)
@@ -329,6 +331,8 @@ const room=friends({
     $('net').hidden=!text
   },
   end(){
+    document.body.classList.remove('watching')
+    $('watchBar').hidden=true
     game=solo
     solo=null
     goTo(preferences.court)
@@ -339,7 +343,8 @@ const room=friends({
     if(!inProgress())showMenu()
   }
 })
-$('friends').onclick=()=>room.leave()
+$('friends').onclick=()=>room.watching?room.browse():room.leave()
+$('watchBar').lastChild.onclick=()=>room.browse()
 window.addEventListener('pointerdown',unlock)
 // One less thing to watch while learning. Online the host decides.
 function stamina(){return preferences.aids.stamina&&!preferences.beginner}
@@ -364,13 +369,16 @@ function celebrate(key){
   else game.cheer?.(id)
 }
 let offered
-function offer(){
-  const set=preferences.emotes.join()
+function offer(joining=false){
+  const left=game.recharge||0,set=preferences.emotes.join()+left+joining
   if(set===offered)return
   offered=set
   $('cheers').replaceChildren(...emoteKeys.map((key,i)=>{
     const b=document.createElement('button')
-    b.innerHTML='<kbd>'+key.toUpperCase()+'</kbd>'+emotes[preferences.emotes[i]].name
+    const id=preferences.emotes[i],wait=id==='laser'?left:0
+    b.innerHTML='<kbd>'+key.toUpperCase()+'</kbd>'+emotes[id].name+(wait?' in '+wait+(wait>1?' points':' point'):'')
+    b.disabled=!!wait
+    b.hidden=joining&&id!=='laser'
     b.onclick=()=>{b.blur();celebrate(key)}
     return b
   }))
@@ -458,9 +466,10 @@ function pause(){
   const box=$('pauseMenu'),on=room.active
   document.body.classList.toggle('paused',paused)
   if(!paused){box.close();$('pause').blur();return}
-  $('pauseTitle').textContent=on?'Match menu':'Paused'
+  $('pauseTitle').textContent=room.watching?'Watching':on?'Match menu':'Paused'
   $('pauseInfo').textContent=on?'The match keeps going while this is open.':matchLine()
   $('resume').firstChild.textContent=on?'Back to the match':'Resume'
+  $('friends').firstChild.textContent=room.watching?'Stop watching':'Leave match'
   $('restart').firstChild.textContent=game.match?'Restart match':'Start over'
   for(const id of ['restart','learn','menu'])$(id).hidden=on
   $('friends').hidden=!on
@@ -559,7 +568,7 @@ function showPoll(ms){
   if(!poll)answered=watched=finished=0
   // Replays switched off here count as a no.
   if(room.active&&!preferences.aids.replay)castVote('no')
-  const mine=canVote(),asked=poll?.yes>0
+  const mine=canVote(),asked=poll?.yes>0&&!room.watching
   const open=preferences.aids.replay&&(mine||poll?.stage==='vote'&&asked)
   if(box.hidden===open)box.hidden=!open
   if(!open)return
@@ -691,10 +700,22 @@ function showHint(text){
     return key
   }))
 }
+// People in the stands get the score, the calls and the shot speed.
+function watchHud(){
+  label('mode','Watching · '+(game.doubles?'Doubles':'Singles')+' · First to '+game.target)
+  $('watchBar').children[1].textContent=game.crowd>1?'Live · '+game.crowd+' watching':'Live'
+  label('stroke',game.stroke?game.stroke+' · '+game.lastShot:'')
+  label('value',game.speed)
+  $('shotSpeed').hidden=!Number(game.speed)
+  $('verdict').hidden=true
+  scoreboard(game)
+  end.update(game,names(game),false)
+}
 function hud(){
+  if(game.watching){watchHud();return}
   const {phase,shot,aim}=game
   const over=phase==='over',ready=phase==='ready'||over
-  label('mode',coach.active?'Learn to play':game.online?'Online '+(game.teamGame?'doubles':'singles')+' · First to '+(game.target||21):
+  label('mode',coach.active?'Learn to play':game.online?'Online '+(game.teamGame?'doubles':'singles')+' · First to '+(game.target||21)+(game.crowd?' · '+game.crowd+' watching':''):
     modes[rules.mode]+(game.match?' · '+rules.level+' · First to 21':''))
   let hint=caps()+' move  ·  Tap a shot to prepare  ·  '+cap(' ')+' jump'
   if(phase==='incoming')hint=(preferences.aids.stance?'Move to the ring':'Move into position')+'  ·  Tap a shot  ·  '+cap(' ')+' jump'
@@ -813,8 +834,10 @@ function hud(){
       else if(phase==='outgoing')hint=game.feedback==='Too low to smash'?'Too low to smash. Smash when it is glowing':game.feedback==='Weak return'?'Weak return, but it stayed in play':'You run back by yourself'
     }
   }
-  offer()
-  $('cheers').hidden=!!onStage()||!game.match||!!game.tutorial||coach.active||!['rest','over'].includes(phase)
+  // In a last stand the only thing left to do is join in.
+  const joining=onStage().length>0
+  offer(joining)
+  $('cheers').hidden=!game.match||!!game.tutorial||coach.active||!['rest','over'].includes(phase)||joining&&(!preferences.emotes.includes('laser')||!!game.recharge)
   drillBar()
   if(phase==='intro')hint='Starting in '+game.countdown
   showHint(hint)
@@ -824,7 +847,7 @@ function hud(){
   $('shotSpeed').hidden=!Number(game.speed)
   scoreboard(game)
   if(over&&game.online&&!game.teamGame&&game.server)label('verdict',rival+' wins  '+game.score.join(' – '))
-  end.update(game,names(game),over&&!!game.match&&!game.tutorial&&!coach.active&&!replay.active&&!replay.waiting,!!onStage())
+  end.update(game,names(game),over&&!!game.match&&!game.tutorial&&!coach.active&&!replay.active&&!replay.waiting,onStage().length>0)
   if(end.open)$('verdict').hidden=true
   // Only there to begin. Restarting lives in the pause menu.
   $('hit').hidden=!ready||over&&!!game.match||!!game.online&&!over
@@ -857,14 +880,14 @@ function hud(){
 let heard=0
 function hearStand(){
   const still=document.hidden||replay.active||home.open||!room.active&&(paused||settings.open||lobby.open||$('castBox').open)
-  const hero=still?null:onStage(),t=hero?hero.cheer.t:null
-  document.body.classList.toggle('showtime',!!hero)
-  standSound(t,room.active?normal:preferences.speed*normal)
-  if(t!==null&&heard<2.3&&t>=2.3)shout(1)
-  heard=t??0
+  const all=still?[]:onStage(),t=Math.max(0,...all.map(([,t])=>t))
+  standSound(all,room.active?normal:preferences.speed*normal)
+  if(heard<1&&t>=1)shout(1)
+  heard=t
 }
-// Whoever is making a last stand right now, if anyone.
-const onStage=()=>game.match&&!coach.active?lastStand([game.player,game.bot,game.partner?.player,game.rival?.player]):null
+// Everyone making a last stand right now, and how far along they are.
+const onStage=()=>game.match&&!coach.active?Object.entries({player:game.player,bot:game.bot,partner:game.partner?.player,rival:game.rival?.player})
+  .filter(([,a])=>stands([a]).length).map(([who,a])=>[who,a.cheer.t]):[]
 function frame(ms){
   showPoll(ms)
   hearStand()

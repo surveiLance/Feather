@@ -228,26 +228,29 @@ button[hidden]{display:none}
 #lobbyMatch p{margin:0 0 6px;font-size:14px;color:var(--soft)}
 .matchRow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:2px solid var(--mist);font-size:15px}
 .matchRow small{display:block;color:var(--soft);font-size:12px;margin-top:2px}
-#lobbyLook,#lobbyMatch{margin-bottom:12px}
+#lobbyLook,#lobbyEmotes,#lobbyMatch{margin-bottom:12px}
 #teamNote{color:var(--soft);font-size:13px;margin:6px 0 14px}
 @media(max-width:450px){#lobby{padding:14px}.seat{padding:8px}.seat button{padding:0 6px}#teams{gap:6px}}
 @media(max-height:510px){#lobby:has(#waiting:not([hidden])){width:min(94vw,790px);padding:14px}
 #waiting:not([hidden]){display:grid;grid-template-columns:40% 58%;gap:5px 2%}
-#lobbyTabs{grid-area:1/2;margin:0 0 5px}:is(#lobbyLine,#lobbyLook,#lobbyMatch){grid-area:2/2/8/3;margin:0}.lookPick{margin:3px 0 5px}.lookPick canvas{height:52px;object-fit:contain}#lobbyRackets canvas{height:34px}.matchRow{padding:5px 0}#inviteRow:not([hidden]){margin:4px 0}#teamNote{margin:3px 0}#courtFormat{margin:0}#lobby h1{font-size:20px}#roomStatus{margin:2px 0 8px}.seat{min-height:0;padding:6px}.seat span{margin-bottom:3px}}
+#lobbyTabs{grid-area:1/2;margin:0 0 5px}:is(#lobbyLine,#lobbyLook,#lobbyEmotes,#lobbyMatch){grid-area:2/2/8/3;margin:0}.lookPick{margin:3px 0 5px}.lookPick canvas{height:52px;object-fit:contain}#lobbyRackets canvas{height:34px}.matchRow{padding:5px 0}#inviteRow:not([hidden]){margin:4px 0}#teamNote{margin:3px 0}#courtFormat{margin:0}#lobby h1{font-size:20px}#roomStatus{margin:2px 0 8px}.seat{min-height:0;padding:6px}.seat span{margin-bottom:3px}}
 
 /* Multiplayer room creation and live court list */
-#modeNote,#privacyNote,#openRooms{color:var(--soft);font-size:14px;line-height:1.4}
+#modeNote,#privacyNote,#openRooms,#liveRooms{color:var(--soft);font-size:14px;line-height:1.4}
 #modeNote,#privacyNote{margin:6px 0 14px}
-#listOption,#joinOptions:not([hidden]){display:flex;align-items:center;gap:10px;cursor:pointer}
-#listRoom{accent-color:var(--live);width:19px;height:19px;margin:0}
+.roomOption,#joinOptions:not([hidden]){display:flex;align-items:center;gap:10px;min-height:34px;cursor:pointer}
+.roomOption[hidden]{display:none}
+.roomOption input{accent-color:var(--live);width:19px;height:19px;margin:0}
 #joinOptions{margin-top:12px}
 #joinSide{flex:1;padding:9px;background:var(--mist);color:var(--text);border:2px solid var(--line);border-radius:9px;font:500 15px Text}
 #joinRoom:only-of-type{flex:1}
-#directory{border-top:2px solid var(--mist);margin-top:18px;padding-top:13px}
+#directory:not([hidden]){display:grid;align-content:start;gap:20px;margin-top:20px;padding:16px;border-radius:14px;background:var(--night)}
+#directory section:not([hidden]){display:block;padding:0;background:none;border-radius:0}
 #directory h2{margin:0;font:18px Title}
 #openCount,#visibility{color:var(--soft);font-size:14px}
+#liveCount{color:var(--coral);font-size:14px;font-weight:700}
 #visibility{margin-bottom:6px}
-#openRooms{margin-top:8px;display:grid;gap:8px}
+#openRooms,#liveRooms{margin-top:8px;display:grid;gap:8px}
 .openCourt{display:grid;grid-template-columns:1fr 1fr;gap:7px;background:var(--mist);border-radius:12px;padding:12px}
 .openCourt b,.openCourt small{grid-column:1/-1}
 .openCourt b{font-size:16px}
@@ -255,12 +258,34 @@ button[hidden]{display:none}
 .openCourt button{height:40px;background:var(--lift);padding:0 5px}
 .openCourt button:only-of-type{grid-column:1/-1}
 .openCourt button:hover{background:var(--line)}
-@media(max-height:510px) and (orientation:landscape){
-  #lobby:has(#createOptions:not([hidden])):has(#connect:not([hidden])){width:min(94vw,790px);padding:14px}
-  #connect:has(#createOptions:not([hidden])):not([hidden]){display:grid;grid-template-columns:1fr 1fr;column-gap:18px}
-  #connect:has(#createOptions:not([hidden])) #directory{grid-area:1/2/5/3;border:0;padding:0;margin:0}
-  #waiting #visibility{display:none}
+.liveCourt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;align-items:center;background:var(--mist);border-radius:12px;padding:12px;color:var(--text)}
+.liveCourt span{grid-column:1;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:16px}
+.liveCourt span b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.liveCourt strong{font:19px/1.2 Title;min-width:24px;text-align:right}
+.liveCourt small{grid-column:1;margin-top:4px;font-size:13px;color:var(--soft)}
+.liveCourt button{grid-area:1/2/4/3;height:44px;padding:0 18px;font-size:15px;font-weight:700;color:#fff;background:var(--go);border-radius:9px}
+.liveCourt button:hover{background:var(--go-up)}
+/* Creating on the left, everyone else's matches in their own window on the right */
+@media(min-width:760px){
+  #lobby:has(#createOptions:not([hidden])):has(#connect:not([hidden])){width:min(94vw,900px)}
+  #connect:has(#createOptions:not([hidden])):not([hidden]){display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);grid-template-rows:auto auto auto 1fr;column-gap:22px}
+  #connect:has(#createOptions:not([hidden])) #directory{grid-area:1/2/5/3;margin:0;min-height:min(430px,60dvh);max-height:72dvh;overflow:auto}
 }
+@media(max-height:510px) and (orientation:landscape){
+  #lobby:has(#createOptions:not([hidden])):has(#connect:not([hidden])){padding:14px}
+  #connect:has(#createOptions:not([hidden])) #directory{padding:12px;gap:12px}
+  #waiting #visibility,#modeNote{display:none}
+  #createOptions .roomOption{display:inline-flex;gap:7px;margin:8px 12px 0 0;font-size:14px}
+  #createOptions .roomOption[hidden]{display:none}
+  #privacyNote{margin:4px 0 8px;font-size:13px}
+}
+/* In the stands: the court, the score, and one way out */
+.watching :is(footer,#hint,#stick,#shots,#lanes,#swing,#energyBox,#result,#service,#cheers,#rotateTip,#hit){display:none!important}
+#watchBar{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:3;display:flex;align-items:center;gap:10px;padding:6px 6px 6px 16px;border-radius:12px;background:var(--paper);font-size:15px;font-weight:700;white-space:nowrap}
+#watchBar[hidden],.replaying #watchBar,.watching #lastShot:has(#stroke:empty){display:none}
+#watchBar i{width:9px;height:9px;border-radius:50%;background:var(--go-up)}
+#watchBar button{height:40px;margin-left:8px;padding:0 14px;font-size:15px;font-weight:700;background:var(--mist);border-radius:8px}
+#watchBar button:hover{background:var(--lift)}
 @media(max-width:440px){#roomMode button{padding:0 3px;font-size:13px}.openCourt{padding:9px}}
 
 /* Match status */
@@ -335,7 +360,8 @@ button[hidden]{display:none}
 .touch.sideways.warming #lanes:not([hidden]){right:calc(max(var(--edge),env(safe-area-inset-bottom)) + var(--cluster) + 8px)}
 /* Celebrations */
 #cheers{position:absolute;left:50%;bottom:136px;transform:translate(-50%);display:flex;gap:6px;padding:5px;border-radius:12px;background:var(--paper)}
-#cheers[hidden]{display:none}
+#cheers[hidden],#cheers button[hidden]{display:none}
+#cheers button:disabled{opacity:1;color:var(--soft)}
 #cheers button{height:36px;padding:0 12px;gap:8px;font-size:14px;white-space:nowrap}
 .touch #cheers{bottom:calc(64px + env(safe-area-inset-bottom));gap:3px;padding:3px}
 .touch #cheers button{height:40px;padding:0 9px;font-size:12px}
@@ -397,7 +423,6 @@ button[hidden]{display:none}
 #replay button{position:absolute;z-index:1;right:max(20px,env(safe-area-inset-right));bottom:calc(9% + 16px);height:46px;padding:0 24px;pointer-events:auto;background:var(--paper);font-size:16px;font-weight:700}
 /* A last stand has the screen to itself. The score stays. */
 :is(footer,#stats,#call,#hint,#stick,#shots,#lanes,#energyBox,#rotateTip){transition:opacity .25s}
-.showtime :is(footer,#stats,#call,#hint,#stick,#shots,#lanes,#energyBox,#rotateTip){opacity:0}
 .replaying>:is(header,footer,#score,#call,#cheers,#energyBox,#shotSpeed,#verdict,#stick,#lanes),.replaying :is(#stats,#poll,#drillPanel,#rotateTip,#stick,#shots,#hint,#cheers,#call,#score,#lanes,#energyBox){visibility:hidden}
 /* A replay is offered at the side after every point, clear of the court. */
 #poll{position:absolute;z-index:5;right:max(20px,env(safe-area-inset-right));top:24%;display:flex;flex-wrap:wrap;gap:7px;width:190px;padding:11px 12px 14px;border-radius:12px;overflow:hidden;background:var(--paper);border:3px solid var(--paper)}

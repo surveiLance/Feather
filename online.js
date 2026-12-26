@@ -4,6 +4,9 @@ import {project,publishable} from './public/online-config.js'
 import {MatchRoom} from './match-room.js'
 import {GuestMatch,ticksPerMs} from './public/netplay.js'
 import {identity,seal,unseal,validId as valid,Once} from './signed.js'
+import {Spectator,readNames} from './public/spectator.js'
+import {venueIds} from './public/venues.js'
+import {live as liveMatches,scopeOf,checkIn,openStands,readRow,speaker} from './audience.js'
 
 const compact=(_,v)=>typeof v==='number'?Math.round(v*1000)/1000:v
 
@@ -16,9 +19,21 @@ const realtime=()=>new RealtimeClient(project.replace('https:','wss:')+'/realtim
 const directory='feather:open:v2'
 
 // Presence drops the listing on disconnect. Browsers never track themselves.
+// Calls `update` with the open rooms and the ongoing matches, or with nothing
+// while they cannot be reached.
 export function browseRooms(update){
-  const client=realtime(),channel=client.channel(directory)
-  let closed=false,look=0
+  const client=realtime(),channel=client.channel(directory),stage=client.channel(liveMatches)
+  let closed=false,look=0,glance=0,open=null,ongoing=null
+  const tell=()=>update(open,ongoing)
+  stage.on('presence',{event:'sync'},async()=>{
+    if(closed)return
+    const turn=++glance,matches=new Map()
+    const signed=await Promise.all(Object.values(stage.presenceState()).flat().slice(0,200).map(row=>unseal(row,liveMatches)))
+    if(closed||turn!==glance)return
+    for(const row of signed.map(readRow))if(row&&!(matches.get(row.code)?.n>row.n))matches.set(row.code,row)
+    ongoing=[...matches.values()].sort((a,b)=>b.score[0]+b.score[1]-a.score[0]-a.score[1])
+    tell()
+  }).subscribe(s=>{if(!closed&&s!=='SUBSCRIBED'){ongoing=null;tell()}})
   channel.on('presence',{event:'sync'},async()=>{
     if(closed)return
     const turn=++look,rooms=new Map()
@@ -30,13 +45,14 @@ export function browseRooms(update){
       if(row&&row.code===m.from&&!(rooms.get(row.code)?.n>row.n)&&[1,2,3].includes(row.players)&&[0,1,2].includes(row.bots)&&
         row.players+row.bots<4&&(row.partner===true||row.opponent===true))rooms.set(row.code,row)
     }
-    update([...rooms.values()])
-  }).subscribe(s=>{if(!closed&&s!=='SUBSCRIBED')update(null)})
-  return ()=>{closed=true;client.removeChannel(channel).finally(()=>client.disconnect())}
+    open=[...rooms.values()]
+    tell()
+  }).subscribe(s=>{if(!closed&&s!=='SUBSCRIBED'){open=null;tell()}})
+  return ()=>{closed=true;Promise.allSettled([channel,stage].map(c=>client.removeChannel(c))).then(()=>client.disconnect())}
 }
 
-function advertise(client,me,report){
-  const channel=client.channel(directory)
+function advertise(client,me,report,list=directory){
+  const channel=client.channel(list)
   let connected=false,latest=null,previous='',closed=false,queue=Promise.resolve()
   function publish(){
     if(!connected||closed)return
@@ -45,7 +61,7 @@ function advertise(client,me,report){
     previous=JSON.stringify(row)
     queue=queue.then(async()=>{
       if(closed)return
-      const result=await (row?channel.track(await seal(me,directory,JSON.stringify({...row,n:Date.now()}))):channel.untrack())
+      const result=await (row?channel.track(await seal(me,list,JSON.stringify({...row,n:Date.now()}))):channel.untrack())
       if(!closed&&row===latest)report(result==='ok')
     }).catch(()=>{if(!closed)report(false)})
   }
@@ -73,13 +89,84 @@ async function seat(code){
   return me
 }
 
+// A seat in the stands. It only ever listens, apart from saying it is there.
+export async function watchRoom(code,receive){
+  if(!valid(code))throw Error('Invalid match')
+  const me=await identity(),scope=scopeOf(code),client=realtime(),channel=client.channel(scope)
+  const voice=speaker(channel,me,scope),once=new Once()
+  let game=null,court,heard=0,seen=performance.now(),last=seen,pending=0,closed=false,notice='',inbox=Promise.resolve()
+  const hello=()=>voice.tell('watch',{to:code})
+  function say(text){
+    if(text===notice)return
+    notice=text
+    game?.freeze(!!text)
+    receive({type:'net',text})
+  }
+  function close(){
+    if(closed)return
+    voice.tell('leave',{to:code})
+    closed=true
+    clearInterval(timer);clearInterval(beats)
+    removeEventListener('pagehide',close)
+    setTimeout(()=>client.removeChannel(channel).finally(()=>client.disconnect()),300)
+  }
+  function fail(message){
+    if(closed)return
+    close()
+    receive({type:'error',message})
+  }
+  function hear({type,...m}){
+    seen=performance.now()
+    if(type==='end'){fail('That match is over. Pick another one to watch.');return}
+    if(type==='full'&&m.who===me.id){fail('The stands are full for that match. Try another one.');return}
+    if(type==='ping')say(typeof m.net==='string'?m.net.slice(0,80):'')
+    if(type==='begin'&&m.message){
+      court=venueIds.includes(m.message.court)?m.message.court:'arena'
+      game=new Spectator()
+      heard=pending=0
+      last=seen
+      receive({type:'begin',watching:true,court,names:readNames(m.message.names)})
+    }
+    if(type==='show'&&game&&m.t>heard){
+      heard=m.t
+      game.receive(m.state)
+    }
+  }
+  function tick(){
+    const now=performance.now()
+    pending+=Math.min(100,now-last)*ticksPerMs
+    last=now
+    if(closed||!game)return
+    while(pending>=1){game.step();pending--}
+    const state=game.view()
+    if(state)receive({type:'frame',state})
+  }
+  addEventListener('pagehide',close)
+  channel.on('broadcast',{event:'court'},({payload})=>{
+    inbox=inbox.then(async()=>{
+      const m=closed?null:await unseal(payload,scope,from=>from===code)
+      if(m&&!closed&&once.accept(m.from,m.data))hear(m.data)
+    }).catch(reportError)
+  }).subscribe(state=>{
+    voice.open=state==='SUBSCRIBED'
+    if(voice.open)hello()
+  })
+  const timer=setInterval(tick,40),beats=setInterval(()=>{
+    hello()
+    const silent=performance.now()-seen
+    if(silent>16000)fail(game?'That match is over. Pick another one to watch.':'That match just ended. Pick another one to watch.')
+    else if(silent>7000&&game)say('Waiting for the match…')
+  },checkIn)
+  return {send(){},close,tick}
+}
+
 export async function remoteRoom(options,receive){
   const host=options.type==='host'
   if(!host&&!valid(options.code))throw Error('Invalid invite')
   const key=await (host?identity():seat(options.code)),self=key.id
   // The invite names the host, so a guest knows whose word to trust.
   const code=host?self:options.code,scope='feather:v3:'+code
-  const court=host?new MatchRoom({...options,net:true}):null
+  const court=host?new MatchRoom({...options,net:true}):null,standKey=host?await identity():null
   const peers=new Map()
   let ad,joined=false,me,playing=false,connected=false,everConnected=false,closed=false
   let lastSeen=performance.now(),lastBeat=lastSeen,down=0,lastFrame=0,timer,notice='',held=false,resumeAt=0
@@ -88,7 +175,8 @@ export async function remoteRoom(options,receive){
   addEventListener('pagehide',hide)
   document.addEventListener('visibilitychange',ping)
   const client=realtime()
-  const channel=client.channel(scope)
+  const channel=client.channel(scope),stands=host?openStands(client,standKey,advertise):null
+  let shownScore=''
   const post=payload=>{
     if(connected&&!closed)channel.send({type:'broadcast',event:'court',payload}).catch(()=>{})
   }
@@ -122,7 +210,10 @@ export async function remoteRoom(options,receive){
     return performance.now()-overAt<15000
   }
   function ping(){
-    if(host){if(peers.size)tell('ping',{away:document.hidden,net:held?notice:''})}
+    if(host){
+      stands.say(held?notice:'')
+      if(peers.size)tell('ping',{away:document.hidden,net:held?notice:''})
+    }
     else if(joined&&document.hidden)away()
     else if(joined)tell('ping',{away:false})
   }
@@ -142,7 +233,7 @@ export async function remoteRoom(options,receive){
     const p=peers.get(token)
     if(!p)return
     // The room outlives a finished match.
-    court.regroup()
+    if(court.regroup())stands.end()
     if(!court.remove(p.id)){fail('A player left the room.');return}
     peers.delete(token)
     status()
@@ -156,9 +247,12 @@ export async function remoteRoom(options,receive){
     removeEventListener('pagehide',hide)
     document.removeEventListener('visibilitychange',ping)
     ad?.close()
+    // Whoever is watching hears that it is over.
+    const wait=stands?.size?400:0
+    stands?.close()
     clearInterval(timer)
     clearInterval(heartbeat)
-    client.removeChannel(channel).finally(()=>client.disconnect())
+    client.removeChannel(channel).finally(()=>setTimeout(()=>client.disconnect(),wait))
   }
   function fail(message){
     if(closed)return
@@ -189,7 +283,7 @@ export async function remoteRoom(options,receive){
     const views={}
     lastTurn=court.match.turn
     // Return each guest's clock so they can measure the round trip.
-    for(const p of peers.values())views[p.id]={...court.frame(p.id).state,echo:p.heard&&[p.heard.t,now-p.heard.at]}
+    for(const p of peers.values())views[p.id]={...court.frame(p.id).state,crowd:stands.size,echo:p.heard&&[p.heard.t,now-p.heard.at]}
     tell('frame',{t:Math.round(now),views})
   }
   function guestTick(){
@@ -209,7 +303,7 @@ export async function remoteRoom(options,receive){
   function tick(){
     if(closed)return
     if(!host){guestTick();return}
-    if(!running())return
+    if(!running()){if(court?.match&&stands.size)stands.end();return}
     const now=performance.now(),why=trouble(now)
     if(why){
       if(!held){court.hold();if(connected)sendFrames(now)}
@@ -223,11 +317,18 @@ export async function remoteRoom(options,receive){
     if(held){court.last=now;return}
     court.step(now)
     if(peers.size&&(now-lastFrame>=frameGap||court.match.turn!==lastTurn))sendFrames(now)
-    receive(court.frame(0))
+    const mine=court.frame(0)
+    mine.state.crowd=stands.size
+    stands.hear(mine.state.events)
+    stands.show(now,court.match.turn+mine.state.phase,()=>court.audience())
+    const score=court.match.score+'/'+court.match.over
+    if(score!==shownScore){shownScore=score;stands.row(court.row(standKey.id))}
+    receive(mine)
   }
   function handle(i,m){
     if(court.setup(i,m))status()
     if(m.type==='lobby'&&court.regroup()){
+      stands.end()
       held=false
       say('')
       list()
@@ -243,6 +344,7 @@ export async function remoteRoom(options,receive){
       lastFrame=0
       for(const [token,p] of peers)tell('begin',{message:court.begin(p.id)},token)
       receive(court.begin(0))
+      if(court.watch){shownScore='';stands.begin(court.stage(),court.row(standKey.id))}
       clearInterval(timer)
       timer=setInterval(tick,40)
       tick()

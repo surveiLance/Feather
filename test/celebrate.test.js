@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import {Practice} from '../public/practice.js'
 import {TeamMatch} from '../public/teams.js'
 import {pose} from '../public/motion.js'
-import {restTime,readyTime,walkTime,seconds,sad} from '../public/celebrate.js'
-import {emoteIds,emotes,emoteDefaults,collections,validEmotes,equip} from '../public/emotes.js'
+import {restTime,readyTime,walkTime,seconds,sad,stands,react} from '../public/celebrate.js'
+import {emoteIds,emotes,emoteDefaults,collections,validEmotes,equip,standGap} from '../public/emotes.js'
 
 test('each celebration moves the arms smoothly and ends on its own',()=>{
   const tips={},quick={throw:.36,siu:.3,dab:.25,bow:.2}
@@ -127,8 +127,44 @@ test('a last stand holds everyone and the next serve, then play goes on',()=>{
   d.serve();d.serving=false;d.hitter=0;d.point(0,'')
   for(const i of d.ids)d.games[i].player.cheer=null
   assert.equal(d.games[0].cheer('laser'),true)
-  d.games[1].player.cheer={kind:'laser',t:-.1}
-  for(let i=0;i<seconds.laser*120-10;i++)d.step()
-  assert.equal(d.games[1].player.cheer,null,'one at a time')
-  assert.ok(d.wait>walkTime-.05)
+  for(let i=0;i<60;i++)d.step()
+  assert.equal(d.games[1].cheer('dab'),false)
+  assert.equal(d.games[1].cheer('laser'),true,'anyone can join in')
+  for(let i=0;i<120;i++)d.step()
+  assert.equal(stands(d.ids.map(i=>d.games[i].player)).length,2,'both at once')
+  while(d.games[1].player.cheer)d.step()
+  assert.equal(d.games[0].player.cheer,null)
+  assert.ok(d.wait>walkTime-.05,'the serve waits for the last one')
+})
+
+test('each player gets one last stand every four points, whatever the others do',()=>{
+  const d=new TeamMatch([{id:0,skin:0},{id:1,skin:1},{id:2,skin:2},{id:3,skin:3}])
+  const point=()=>{d.serve();d.serving=false;d.hitter=0;d.point(0,'');for(const i of d.ids)d.games[i].player.cheer=null}
+  const [a,b]=d.games
+  point()
+  assert.equal(a.cheer('laser'),true)
+  assert.equal(d.state(0).recharge,standGap)
+  a.player.cheer=null
+  assert.equal(a.cheer('laser'),false,'not twice after one point')
+  for(let left=standGap-1;left>0;left--){
+    point()
+    assert.equal(d.state(0).recharge,left)
+    assert.equal(a.cheer('laser'),false)
+    assert.equal(d.state(1).recharge,0,'nobody else has to wait')
+  }
+  assert.equal(b.cheer('laser'),true)
+  point()
+  assert.equal(a.cheer('laser'),true,'ready again')
+  assert.equal(b.cheer('laser'),false)
+  // The same against bots, and a new match starts fresh.
+  const g=new Practice(false,()=>{},{mode:'match'})
+  for(let i=0;i<=standGap;i++){
+    g.serve();g.award(0,'');g.bot.cheer=null
+    assert.equal(g.cheer('laser'),i%standGap===0,'after point '+(i+1))
+    g.player.cheer=null
+  }
+  assert.equal(new Practice(false,()=>{},{mode:'match'}).recharge,0)
+  // Bots keep to it too.
+  const log={played:3},never=Array.from({length:400},()=>{const p={};react(p,true,false,.999,log);return p.cheer.kind})
+  assert.equal(never.filter(k=>k==='laser').length,1)
 })

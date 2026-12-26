@@ -23,6 +23,7 @@
 <div id="result" aria-live="polite">Ready</div>
 <div id="energyBox"><span>Stamina</span><div id="energyTrack" role="meter" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100"><div id="energyFill"></div></div><span id="energyText"></span></div>
 </div>
+<div id="watchBar" hidden><i aria-hidden="true"></i><span></span><button>Stop watching</button></div>
 <div id="call" role="status" hidden><b></b><span></span></div>
 <div id="net" role="status" hidden></div>
 <div id="rotateTip"><span>Turn sideways for a wider court</span><button id="wide">Landscape</button><button id="dismissTip" aria-label="Dismiss">×</button></div>
@@ -148,8 +149,9 @@
 <div id="createOptions">
   <div class="roomChoice playStyle" id="roomMode"><button aria-pressed="true">Custom teams</button><button aria-pressed="false">Team up vs bots</button></div>
   <p id="modeNote">Play head-to-head or build your own teams.</p>
-  <label id="listOption"><input id="listRoom" type="checkbox"> List in open matches</label>
-  <p id="privacyNote">Invite only. Share the link with friends.</p>
+  <label class="roomOption" id="listOption"><input id="listRoom" type="checkbox"> Let anyone join</label>
+  <label class="roomOption" id="watchOption"><input id="watchRoom" type="checkbox" checked> Let people watch</label>
+  <p id="privacyNote"></p>
   <button id="hostRoom">Create room</button>
 </div>
 <label id="joinOptions" hidden>Join as
@@ -157,8 +159,10 @@
 </label>
 <div class="inviteLine"><input id="roomCode" maxlength="8" autocomplete="off" aria-label="Room code" placeholder="Room code"><button id="joinRoom">Join room</button></div>
 <div id="directory">
-  <div class="row"><h2>Open matches</h2><span id="openCount"></span></div>
-  <div id="openRooms" aria-live="polite"></div>
+  <section><div class="row"><h2>Open matches</h2><span id="openCount"></span></div>
+  <div id="openRooms" aria-live="polite"></div></section>
+  <section id="liveBox"><div class="row"><h2>Ongoing matches</h2><span id="liveCount"></span></div>
+  <div id="liveRooms"></div></section>
 </div>
 </div>
 <div id="waiting" hidden>

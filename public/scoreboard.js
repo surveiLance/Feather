@@ -5,14 +5,17 @@ import {pointAt} from './toss.js'
 const $=id=>document.getElementById(id)
 const set=(el,text)=>{if(el.textContent!==text)el.textContent=text}
 
+// Everyone on one side, in a few words.
+export const side=list=>list.every(n=>n==='Bot')?list.length>1?'Bots':'Bot':list.map(n=>n||'Player').join(' & ')
+const many=label=>/ & |^Bots$/.test(label)
 export function names(game){
   const n=game.names||{}
+  if(game.watching)return [[n.player,game.partner&&n.partner],[n.bot,game.rival&&n.rival]].map(([a,b],i)=>side((i?game.rival:game.partner)?[a,b]:[a]))
   if(!game.teamGame)return ['You',game.online?n.bot||'Friend':'Bot']
   const us=game.partner?(n.partner&&n.partner!=='Bot'?'You & '+n.partner:'Your team'):'You'
   if(!game.online)return [us,'Bots']
   const them=game.rival?[n.bot,n.rival]:[n.bot]
-  if(them.every(name=>name==='Bot'))return [us,them.length>1?'Bots':'Bot']
-  return [us,them.some(Boolean)?them.map(name=>name||'Player').join(' & '):'Other team']
+  return [us,them.some(Boolean)?side(them):'Other team']
 }
 export function servesFirst(game){
   const who=names(game)[game.toss.first]
@@ -28,6 +31,7 @@ export function reason(game){
   if(feedback.includes(' serve'))return loser+' missed the serve'
   if(feedback.includes('Net'))return loser+' hit the net'
   if(feedback.includes('Out'))return loser+' hit it out'
+  if(game.watching)return 'It landed on '+loser+(loser.endsWith('s')?'’':'’s')+' side'
   return game.server?'It landed on your side':'It landed on their side'
 }
 // The other side left one up, and it is yours to finish.
@@ -58,16 +62,20 @@ export function scoreboard(game){
       row.classList.toggle('serving',phase!=='ready'&&phase!=='over'&&game.server===i)
     }
     if(phase==='rest'){
-      title=game.server?(['Friend','Other team'].includes(labels[1])?'Their point':labels[1]+(/ & |^Bots$/.test(labels[1])?' score':' scores')):'Your point!'
+      title=game.watching?labels[game.server]+(many(labels[game.server])?' score':' scores'):game.server?(['Friend','Other team'].includes(labels[1])?'Their point':labels[1]+(many(labels[1])?' score':' scores')):'Your point!'
       detail=reason(game)
-      if(game.smashed&&!game.server)title='Kill! Your point'
+      if(game.smashed&&!game.server&&!game.watching)title='Kill! Your point'
     }else if(game.toss&&!game.countdown){
       const shown=game.toss.t>=pointAt
       title=shown?servesFirst(game):'Who serves first?'
-      detail=shown?'The shuttle points to '+(game.toss.first?'their side':'your side'):'Watch where the shuttle points'
+      detail=shown?'The shuttle points to '+(game.watching?labels[game.toss.first]:game.toss.first?'their side':'your side'):'Watch where the shuttle points'
     }else if(game.countdown){
       title='Starting in '+game.countdown
-      detail=game.toss?servesFirst(game):game.partner?'You have the white arrow. First to '+(game.target||21)+' wins.':'First to '+(game.target||21)+' wins'
+      detail=game.toss?servesFirst(game):game.partner&&!game.watching?'You have the white arrow. First to '+(game.target||21)+' wins.':'First to '+(game.target||21)+' wins'
+    }else if(phase==='over'&&game.watching){
+      const best=Number(score[1]>score[0])
+      title=labels[best]+(many(labels[best])?' win ':' wins ')+score[best]+' – '+score[1-best]
+      detail='Stay for the rematch, or stop watching'
     }else if(phase==='serve'&&!score[0]&&!score[1]&&!game.serviceKey){
       title='First to '+(game.target||21)+' wins'
       detail='Aim for the green ring across the net'
@@ -77,6 +85,6 @@ export function scoreboard(game){
   if(title){
     set(call.children[0],title)
     set(call.children[1],detail)
-    call.classList.toggle('lost',phase==='rest'&&!!game.server)
+    call.classList.toggle('lost',phase==='rest'&&!!game.server&&!game.watching)
   }
 }

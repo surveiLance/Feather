@@ -1,6 +1,6 @@
 import {Duel} from './duel.js'
 import {TeamMatch,difficulties} from './public/teams.js'
-import {readStroke} from './public/netplay.js'
+import {readStroke,share} from './public/netplay.js'
 import {cleanName,skinCount,targets,validSkin} from './public/modes.js'
 import {flip} from './public/toss.js'
 import {venueIds} from './public/venues.js'
@@ -14,9 +14,11 @@ const answerTime=4,watchTime=16,cheerTime=.5,serveSoon=.4
 // One roster for both transports. Seat parity determines the team.
 // Stable participant IDs keep input ownership separate from court positions.
 export class MatchRoom{
-  constructor({stamina,beginner,court,skin,racket,name,coop,listed,net}){
+  constructor({stamina,beginner,court,skin,racket,name,coop,listed,net,watch}){
     // Internet guests run their own player. On a local network the host can.
     this.net=net===true
+    // Anyone browsing can watch, unless the host says otherwise.
+    this.watch=this.net&&watch!==false
     this.stamina=stamina!==false
     this.beginner=beginner===true
     this.court=venueIds.includes(court)?court:'arena'
@@ -57,14 +59,15 @@ export class MatchRoom{
   reset(){for(const p of this.humans())p.ready=false;this.poll=null}
   get canStart(){return (!this.coop||!!this.seats[2])&&!!(this.seats[1]||this.seats[3])}
   status(id){
-    return {type:'lobby',coop:this.coop,listed:this.listed,stamina:this.stamina,beginner:this.beginner,target:this.target,court:this.court,seats:this.seats,
+    return {type:'lobby',coop:this.coop,listed:this.listed,watch:this.watch,stamina:this.stamina,beginner:this.beginner,target:this.target,court:this.court,seats:this.seats,
       me:id,canStart:this.canStart,count:this.humans().length,ready:this.seats[this.slot(id)]?.ready}
   }
   // The host sets the match up. Any change asks everyone to ready up again.
-  rules(id,{stamina,beginner,target,court}){
+  rules(id,{stamina,beginner,target,court,watch}){
     if(this.match||id!==0)return false
     if(typeof stamina==='boolean')this.stamina=stamina
     if(typeof beginner==='boolean')this.beginner=beginner
+    if(typeof watch==='boolean')this.watch=this.net&&watch
     if(targets.includes(target))this.target=target
     if(venueIds.includes(court))this.court=court
     this.reset()
@@ -121,6 +124,7 @@ export class MatchRoom{
     const away=this.net?this.humans().filter(s=>s.id).map(s=>this.slot(s.id)):[]
     this.match=singles?new Duel(this.stamina,this.beginner,away):new TeamMatch(this.seats,this.stamina,this.beginner,away)
     this.match.target=this.target
+    this.match.shown=this.watch
     this.match.toss(this.flip())
     this.reset()
     this.rally=this.polls=0
@@ -240,6 +244,29 @@ export class MatchRoom{
       count:this.humans().length,mine:poll.votes.get(id),done:poll.done.has(id)}
   }
   frame(id){return {type:'frame',state:{...this.match.state(this.slot(id)),poll:this.ballot(id)}}}
+  // This match's line in the list of ongoing ones, the host's team first.
+  row(code){
+    const {match}=this
+    if(!this.watch||!match||match.over)return null
+    const team=side=>this.seats.map((s,i)=>s&&i%2===side&&(s.bot?'Bot':s.name||'Player '+(i+1))).filter(Boolean)
+    return {code,a:team(0),b:team(1),score:[...match.score],target:match.target,court:this.court}
+  }
+  // What the stands see: the host's end of the court, with nothing of the
+  // host's own controls. Sounds travel separately.
+  audience(){
+    const {match}=this,[me,foe]=this.seats,kept=match.events[0]
+    // Reading a seat's view empties its sounds, and those belong to the host.
+    match.events[0]=[]
+    const s=match.state(0)
+    match.events[0]=kept
+    const seen=o=>o&&{bot:o.bot,skin:o.skin,racket:o.racket,player:share(o.player)}
+    const {phase,p,turn,score,server,wait,toss,countdown,feedback,stroke,lastShot,smashed,target,teamGame,doubles}=s
+    return {phase,p:{x:p.x,y:p.y,z:p.z},turn,score,server,wait,toss,countdown,feedback,stroke,lastShot,smashed,target,teamGame,doubles,
+      flight:match.flight,player:share(s.player),bot:share(s.bot),partner:seen(s.partner),rival:seen(s.rival),
+      skin:me.skin,racket:me.racket,friendSkin:s.friendSkin??foe?.skin,friendRacket:s.friendRacket??foe?.racket,
+      lag:Math.round(match.remote.get(match.claim??match.receiver)?.delay.ms||0),poll:this.ballot(-1)}
+  }
+  stage(){return {type:'begin',court:this.court,names:this.seats.map((s,i)=>s?.bot?'Bot':s?s.name||'Player '+(i+1):'')}}
   begin(id){
     const {skin,racket}=this.seats.find((s,j)=>s&&j%2!==this.slot(id)%2)
     return {type:'begin',skin,racket,court:this.court,names:this.seats.map(s=>s?.bot?'Bot':s?.name||'')}

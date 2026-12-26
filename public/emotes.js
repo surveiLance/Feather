@@ -22,7 +22,7 @@ export const collections=[
   ['Drama',['aegyo','heart','cry','throw','faint']]
 ]
 export const emotes={
-  laser:{name:'Last stand',seconds:5.9,still:1.7,tall:1.75},
+  laser:{name:'Last stand',seconds:3.8,still:.7,tall:1.75},
   griddy:{name:'Griddy',seconds:2.7,still:.5},
   floss:{name:'Floss',seconds:2.6,still:.95},
   robot:{name:'Robot',seconds:2.75,still:.4,tall:2.5},
@@ -55,8 +55,10 @@ export function equip(list,slot,id){
   out[slot]=id
   return out
 }
-// The last stand in steps: down on the knees, visor off, blast, collapse.
-export const stand={visor:.55,grab:1.05,off:2.0,blast:2.2,fade:4.55,done:4.95}
+// The last stand in steps: down on the knees, visor off, blast, collapse, and
+// everybody up again. Each player can do it once every `standGap` points.
+export const stand={grab:.35,off:.8,blast:.92,fade:2.6,done:2.9,up:3.1}
+export const standGap=4
 
 // Poses are in metres from the middle of the shoulders: x towards the racket
 // side, y up, z backwards. `aim` is where the racket points from the hand.
@@ -156,15 +158,15 @@ export const moves={
   },
   laser(t){
     const {grab,off,blast,fade,done}=stand
-    const down=rise(t,0,.5),reach=rise(t,grab,.32)*(1-rise(t,off,.13)),free=rise(t,off,.14)
-    const fire=rise(t,blast-.06,.2)*(1-rise(t,fade,.35)),spent=rise(t,fade+.1,.35)*(1-rise(t,5.35,.3))
+    const down=rise(t,0,.32),reach=rise(t,grab,.22)*(1-rise(t,off,.11)),free=rise(t,off,.12)
+    const fire=rise(t,blast-.06,.16)*(1-rise(t,fade,.3)),spent=rise(t,fade+.05,.28)*(1-rise(t,3.3,.25))
     // Shaking harder and harder until it all comes out.
-    const shake=.012*(rise(t,.7,1.3)*(1-free)+1.5*fire)*wave(t,13.7)
-    return {lay:true,kneel:down*(1-rise(t,5.4,.42)),turn:0,bend:.11*(1-free)-.21*fire+.18*spent,tilt:shake,
+    const shake=.012*(rise(t,.3,.5)*(1-free)+1.5*fire)*wave(t,13.7)
+    return {lay:true,kneel:down*(1-rise(t,3.38,.36)),turn:0,bend:.11*(1-free)-.21*fire+.18*spent,tilt:shake,
       nod:.6*shake,duck:.05*down*(1-free)+.075*spent-.035*fire,
       hand:mix(mix(mix([.26,-.43,-.18],[.165,.245,-.15],reach),[.60,.17,-.10],free*(1-spent)),[.50+2*shake,-.17,.17],fire),
       free:mix(mix([-.26,-.43,-.18],[-.27,-.46+shake,-.10],reach),[-.50+2*shake,-.17,.17],fire),
-      visor:t<off?rise(t,.12,.3):0,held:t>=off&&t<fade?1:0,eyes:t>=off?1-rise(t,fade+.15,.5):rise(t,.9,1)*.8}
+      visor:t<off?rise(t,.05,.2):0,held:t>=off&&t<fade?1:0,eyes:t>=off?1-rise(t,fade+.1,.4):rise(t,.3,.45)*.8}
   },
   // Whoever is in the room for a last stand. Never picked, only suffered.
   zapped(t){

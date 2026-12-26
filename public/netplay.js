@@ -328,7 +328,7 @@ export class GuestMatch{
     if(phase==='rest'||phase==='over'){
       const hero=lastStand([g.player,...Object.values(this.others).map(o=>o.a)])
       g.onHold=!!hero
-      if(hero&&hero!==g.player&&g.player.cheer?.kind==='laser')g.player.cheer=null
+      g.played=this.state.score[0]+this.state.score[1]
       if(phase==='rest'){
         // The host holds the next serve while a replay is asked for.
         this.left-=dt
@@ -407,7 +407,7 @@ export class GuestMatch{
       claim:!covering&&s.claim,partnerClaim:!covering&&s.partnerClaim,
       spot:g.spot,guide:g.guide,smashIncoming:g.smashIncoming,netOnly:g.netOnly,serviceKey:g.serviceKey,charge:g.charge,serveAim:g.serveAim,serveNote:g.serveNote,
       serveLeft:g.phase==='serve'?g.serveLeft:s.serveLeft,
-      fault:g.fault,energy:g.energy,shot:g.shot,aim:g.aim||{x:0,z:0},locked:g.locked,moving:g.moving,putaway:g.putaway,loose:g.loose,
+      fault:g.fault,energy:g.energy,recharge:g.recharge,shot:g.shot,aim:g.aim||{x:0,z:0},locked:g.locked,moving:g.moving,putaway:g.putaway,loose:g.loose,
       stroke:g.stroke,lastShot:g.lastShot,feedback:g.feedback,speed:g.speed,events:this.events.splice(0)}
   }
 }

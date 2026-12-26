@@ -1,7 +1,7 @@
 // Between points: time to react, a choice of celebrations, then an unhurried
 // walk to the serving positions so nobody is moved mid-animation.
 import {athlete} from './opponent.js'
-import {emotes,emoteIds} from './emotes.js'
+import {emotes,emoteIds,standGap} from './emotes.js'
 
 export const restTime=3.7,walkTime=1.15,readyTime=1
 // How bots feel about a point they won, and one they lost.
@@ -15,18 +15,13 @@ export const cheerTime=Math.max(...Object.values(seconds))
 const moving=new Set(['pump','roar','aegyo','shrug','slump'])
 export const grounded=a=>a.cheer?.t>0&&!moving.has(a.cheer.kind)
 
-// A last stand takes over the whole room, and the next serve waits for it.
-export function lastStand(athletes){
-  let hero=null
-  for(const a of athletes)if(a?.cheer?.kind==='laser'&&a.cheer.t>=0&&!(hero?.cheer.t>=a.cheer.t))hero=a
-  return hero
-}
-// Two people cannot blow up the same room. The first one gets it.
-export function takeStage(athletes){
-  const hero=lastStand(athletes)
-  if(hero)for(const a of athletes)if(a!==hero&&a.cheer?.kind==='laser')a.cheer=null
-  return hero
-}
+// Last stands take over the whole room, and the next serve waits for the end.
+export const stands=athletes=>athletes.filter(a=>a?.cheer?.kind==='laser'&&a.cheer.t>=0)
+// The one that will finish last, or null.
+export const lastStand=athletes=>stands(athletes).reduce((last,a)=>last?.cheer.t<=a.cheer.t?last:a,null)
+// How many more points until this player can do it again. `played` counts the
+// points so far and `stoodAt` is what it said when they last did.
+export const recharge=({stoodAt,played=0})=>stoodAt===undefined||played<stoodAt?0:Math.max(0,stoodAt+standGap-played)
 export const holdFor=(hero,wait)=>hero?Math.max(wait,seconds.laser-hero.cheer.t+walkTime):wait
 
 export function cheer(a,kind,delay=0){
@@ -53,11 +48,12 @@ export function hurry(a,left){
   if(a.cheer)a.cheer.rush=seconds[a.cheer.kind]-a.cheer.t>left-walkTime
 }
 // Bots show how they feel about it too. Shrugging needs a partner to blame.
-export function react(a,won,partner=false,roll=Math.random()){
+export function react(a,won,partner=false,roll=Math.random(),log={}){
   a.cheer=null
   // Now and then a bot that won the point goes all the way.
-  const kinds=won?[...glad,...(Math.random()<.45?['laser']:[])]:partner?[...sad,'shrug']:sad
+  const kinds=won?[...glad,...(Math.random()<.45&&!recharge(log)?['laser']:[])]:partner?[...sad,'shrug']:sad
   cheer(a,kinds[Math.min(kinds.length-1,Math.floor(roll*kinds.length))],.12+Math.random()*.2)
+  if(a.cheer.kind==='laser')log.stoodAt=log.played||0
 }
 // Start a serve where the player already stands, without resetting their feet.
 export function stand(previous,x,z){

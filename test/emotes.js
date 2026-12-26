@@ -53,10 +53,12 @@ try{
   const before=await Promise.all([host,guest].map(red))
   const start=Date.now()
   await guest.keyboard.press('v')
-  await host.waitForSelector('#cheers',{state:'hidden'})
+  // The other player can join in, and nothing else.
+  await host.waitForFunction(()=>document.querySelector('#cheers').innerText.replace(/\s+/g,' ').trim()==='N Last stand')
   await host.keyboard.press('b')
+  if(!process.env.ALONE)await host.keyboard.press('n')
   let peak=[0,0]
-  for(const at of [2000,2900,3400,3900,4400,4900,5800]){
+  for(const at of [700,1500,2000,2500,3000,3600,4400]){
     await host.waitForTimeout(Math.max(0,at-(Date.now()-start)))
     const now=await Promise.all([host,guest].map(red))
     peak=peak.map((v,i)=>Math.max(v,now[i]))
@@ -67,7 +69,12 @@ try{
   for(const i of [0,1])assert.ok(peak[i]>before[i]*1.6,'the beam lights up both screens '+before+' '+peak)
   await guest.waitForSelector('#service:visible')
   const took=(Date.now()-start)/1000
-  assert.ok(took>6.9&&took<11,'play goes on after it: '+took)
+  assert.ok(took>4.9&&took<9.5,'play goes on after it: '+took)
+  // Four more points before the same player can do it again.
+  await guest.keyboard.press('i')
+  await guest.waitForSelector('#cheers:visible')
+  assert.match((await guest.innerText('#cheers')).replace(/\s+/g,' '),/V Last stand in 3 points B Cry N Roar/)
+  assert.ok(await guest.isDisabled('#cheers button:first-child'))
   assert.deepEqual(errors,[])
-  console.log('Locker at home and in a room, last stand on both screens, next serve after '+took.toFixed(1)+' s')
+  console.log('Locker at home and in a room, last stands from both sides, the 4-point wait, next serve after '+took.toFixed(1)+' s')
 }finally{await browser.close();server.close()}

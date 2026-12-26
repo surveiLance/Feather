@@ -7,7 +7,7 @@ const before=4,longest=7000 // shots shown before the last one, and their time l
 export const longRally=16
 const pace=.42,crawl=.2,quick=.95
 const people=['player','bot','partner','rival']
-const plain=['match','doubles','teamGame','online','seat','names','server','friendSkin','friendRacket','loose','phase','fault','energy','claim','clock','feedback']
+const plain=['match','doubles','teamGame','online','seat','names','server','friendSkin','friendRacket','loose','phase','fault','energy','claim','clock','feedback','watching','skin','racket']
 
 const body=a=>a&&structuredClone({...a,level:undefined,feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
 export function snapshot(game,at){
@@ -130,14 +130,14 @@ export class Replay{
     const ours=hit.k==='player'||hit.k==='partner',long=this.strokes>=longRally
     const contact=this.frames[hit.i].at,end=this.landed+tail
     const a=who(this.frames[hit.i],hit.k),turn=ours?1:-1,p=this.frames.findLast(f=>f.at<=this.landed)?.p||game.p
-    const whose=hit.k==='player'?'Your ':hit.k==='partner'?'Your partner’s ':'Their '
+    const whose=game.watching?(game.names?.[hit.k]||'Player')+'’s ':hit.k==='player'?'Your ':hit.k==='partner'?'Your partner’s ':'Their '
     // The shots that set it up come first, then the last one in slow motion.
     const close=Math.max(this.frames[0].at,contact-lead)
     const strokes=strokesIn(this.frames).filter(s=>s.at<contact&&s.at>contact-longest).slice(-before)
     const from=strokes.length?Math.min(close,Math.max(this.frames[0].at,strokes[0].at-300)):close
     return {frames:this.frames,contact,end,close,from,strokes,last:heard(this.frames[hit.i],hit),kill:!!game.smashed,struck:false,
       hitter:{x:a.x*turn,z:a.z*turn},land:{x:p.x,z:p.z},
-      title:game.smashed?whose+(hit.air?'jump smash':'smash'):long?this.strokes+' shot rally':over?'Match point':game.server?'Their point':'Your point'}
+      title:game.smashed?whose+(hit.air?'jump smash':'smash'):long?this.strokes+' shot rally':over?'Match point':game.watching?'Last point':game.server?'Their point':'Your point'}
   }
   stop(){this.active=this.waiting=false;this.clip=null}
   // The picture to draw now, or null once the replay has finished.
