@@ -7,6 +7,8 @@ import {drawOfficials} from './officials.js'
 import {shuttleAt,tossBody,tosserOf,drawLying,drawPointer} from './toss.js'
 import {PerspectiveCamera,Vector3} from '/three.js'
 import {netHeight,aimWidth} from './physics.js'
+// The Feather shuttle, as on the walls and the browser tab.
+const shuttle=new Path2D('M4 29 13 3l7 1-11 25zm8 0L24 4l8 3-16 24zm6 4L35 9l6 7-19 20zM3 32l15 6A9 9 0 0 1 3 32')
 const bg=new Image()
 bg.src='/stands.png'
 export const ready=Promise.all([kitReady,bg.decode(),document.fonts.load('36px Sport'),document.fonts.load('15px Grotesk')])
@@ -81,7 +83,7 @@ export function resize(canvas){
       c.translate(-scale*.063,scale*.015)
       c.scale(scale*.00072,scale*.00072)
       c.fillStyle='#caff53'
-      c.fill(new Path2D(document.querySelector('.brand path').getAttribute('d')))
+      c.fill(shuttle)
     }else{
       c.font=scale*.019+'px Grotesk'
       c.fillText('◈   C O U R T   0 1',0,scale*.031)
@@ -266,7 +268,7 @@ function hall(c){
     if(i%2===0){
       c.font='29px Sport';c.fillText('FEATHER',18,31)
       c.translate(-63,15);c.scale(.72,.72);c.fillStyle='#caff53'
-      c.fill(new Path2D(document.querySelector('.brand path').getAttribute('d')))
+      c.fill(shuttle)
     }else{c.font='19px Grotesk';c.fillText('◈   C O U R T   0 1',0,31)}
   })
   court((x,z,a,b,color)=>shape(c,[[x,0,z],[a,0,z],[a,0,b],[x,0,b]],color),'#07917c')

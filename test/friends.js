@@ -12,9 +12,7 @@ try{
     page.on('pageerror',e=>{console.log(e.message);errors.push(e.message)})
   }
   await host.goto(url)
-  await host.click('#skipWelcome')
-  for(const id of ['setup','aidsTab','aid-stamina','save'])await host.click('#'+id)
-  await host.click('#friends')
+  for(const id of ['homeSettings','aidsTab','aid-stamina','save','multi'])await host.click('#'+id)
   await host.click('#hostRoom')
   await host.waitForSelector('#invite')
   const link=await host.inputValue('#invite')
@@ -49,6 +47,7 @@ try{
   await server.keyboard.up('l')
   await receiver.waitForFunction(()=>document.querySelector('#counter').textContent.includes('1  Friend'))
   assert.match(await server.innerText('#counter'),/You  1/)
+  await guest.click('#pause')
   await guest.click('#friends')
   await host.waitForFunction(()=>document.querySelector('#roomStatus').textContent.includes('left'))
   assert.deepEqual(errors,[])

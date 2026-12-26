@@ -1,89 +1,115 @@
-import {modes,levels,feeds,readRules} from './modes.js'
+import {readRules} from './modes.js'
 export let rules=readRules()
-let next
 export function saveRules(newRules){
   rules=newRules
   try{localStorage.setItem('feather.rules',JSON.stringify(rules))}catch{}
 }
 import {touchEnabled} from './touch.js'
-import {actions,touchRanges,touchDefaults,aidDefaults,defaults,display,preferences,bind} from './controls.js'
-import {kits,kitReady} from './kits.js'
-import {rackets,drawRacket} from './rackets.js'
+import {actions,touchRanges,touchDefaults,aidDefaults,defaults,display,preferences,bind,speeds,fixedKeys} from './controls.js'
 import {player} from './player.js'
 import {setSound,shout,sound,unlock} from './court-audio.js'
 import {athlete} from './opponent.js'
 
 const $=id=>document.getElementById(id)
 export const settings=$('settings')
-const names=['You','Opponent']
-const tip='Occupied keys swap automatically. Esc cancels a change.'
-let side=0,waiting=null,draft
+const tip='Click one, then press the key you want.'
+let waiting=null
 
-function displayRules(){
-  for(const id of ['formats','levels','feeds']){
-    for(const b of $(id).children){
-      const active=id==='formats'?next.mode===b.value:id==='levels'?next.level===b.value:next.shots.includes(b.value)
-      b.setAttribute('aria-pressed',active)
-      b.disabled=id==='feeds'&&active&&next.shots.length===1
+// Every change counts at once, so there is nothing to apply or lose.
+export function savePreferences(){
+  try{localStorage.setItem('feather.prefs',JSON.stringify(preferences))}
+  catch{$('saveNote').textContent='This browser cannot save settings'}
+}
+function commit(){
+  savePreferences()
+  settings.dispatchEvent(new Event('apply'))
+}
+
+export function drawPortrait(canvas,index,racket){
+  const ctx=canvas.getContext('2d')
+  ctx.clearRect(0,0,canvas.width,canvas.height)
+  ctx.save()
+  ctx.scale(canvas.width/420,canvas.width/420)
+  player(ctx,(x,y,z)=>[210+x*461,815-y*461+z*8],athlete(0,0),0,true,index,true,racket??-1)
+  ctx.restore()
+}
+
+// Beginner or Advanced. Shown before a game and in Settings, always in step.
+export function stylePicker(id,onChange){
+  const buttons=Array.from($(id).children)
+  const render=()=>buttons.forEach((b,i)=>b.setAttribute('aria-pressed',preferences.beginner===(i===0)))
+  buttons.forEach((b,i)=>b.onclick=()=>{preferences.beginner=i===0;render();onChange()})
+  return render
+}
+const showStyle=stylePicker('setupStyle',()=>{commit();showControls()})
+
+// Gameplay. Grouped by the question a player would ask.
+const groups=[
+  ['Match',{
+    speed:['Game speed','Online matches always play at normal speed.'],
+    stamina:['Stamina','Smashes and drives tire you out. Beginner matches never use it.'],
+    replay:['Replays','Offer a slow-motion replay after every point.']
+  }],
+  ['Help on the court',{
+    stance:['Where to stand','A lime ring on the best spot to hit from.'],
+    aim:['Where your shot goes','Gold rings on the spot you are aiming at.'],
+    landing:['Where the shuttle lands','A blue cross on the floor.'],
+    height:['Shuttle height','A dotted line from the shuttle down to the floor.'],
+    meters:['Height in meters','The number beside the shuttle.'],
+    trail:['Shuttle trail','A short streak behind the shuttle.']
+  }],
+  ['View',{
+    camera:['Moving camera','The camera follows the rally. Turn it off to keep it still.']
+  }]
+]
+for(const [title,items] of groups){
+  const h=document.createElement('h3')
+  h.textContent=title
+  $('switches').append(h)
+  for(const [key,[name,detail]] of Object.entries(items)){
+    if(key==='speed'){
+      const row=document.createElement('div')
+      row.className='setting'
+      row.innerHTML='<span>'+name+'<small>'+detail+'</small></span><div class="playStyle" id="speed" role="group" aria-label="'+name+'"></div>'
+      $('switches').append(row)
+      for(const value of speeds){
+        const b=document.createElement('button')
+        b.value=value
+        b.textContent=value===1?'Normal':value+'×'
+        b.onclick=()=>{preferences.speed=value;commit();showAids()}
+        row.lastChild.append(b)
+      }
+      continue
     }
-  }
-  $('feedChoice').hidden=next.mode!=='trainer'
-  $('ruleInfo').textContent={
-    match:'You against one bot. First to 21, win by two, capped at 30. The point winner serves.',
-    doubles:'You and a bot partner against two bots. First to 21, win by two, capped at 30.',
-    warmup:'Rally with a partner, one shot at a time. Choose the shots and order on the home menu, or tap a drill while you play.',
-    rally:'Play continuous rallies. Easy gives you more time and more midcourt lifts.',
-    trainer:'Pick one or more feeds. Each sequence alternates left and right.',
-    footwork:'Move to six targets around the court. Playback speed controls the pace.'
-  }[next.mode]
-  $('levels').hidden=next.mode==='footwork'
-  $('levels').previousElementSibling.hidden=next.mode==='footwork'
-  $('levels').previousElementSibling.textContent=next.mode==='doubles'?'OPPONENTS LEVEL':'BOT DIFFICULTY'
-  $('save').textContent=JSON.stringify(next)===JSON.stringify(rules)?'Apply changes':'Apply & restart'
-}
-for(const [id,values] of [['formats',Object.keys(modes)],['levels',Object.keys(levels)],['feeds',feeds]]){
-  for(const value of values){
-    const b=document.createElement('button')
-    b.value=value
-    b.textContent=modes[value]||value
-    b.onclick=()=>{
-      if(id==='formats')next.mode=value
-      else if(id==='levels')next.level=value
-      else next.shots=feeds.filter(s=>s===value?!next.shots.includes(s):next.shots.includes(s))
-      displayRules()
+    const button=document.createElement('button')
+    button.id='aid-'+key
+    button.className='setting'
+    button.setAttribute('role','switch')
+    button.setAttribute('aria-label',name)
+    button.innerHTML='<span>'+name+'<small>'+detail+'</small></span><i aria-hidden="true"></i>'
+    button.onclick=()=>{
+      preferences.aids[key]=!preferences.aids[key]
+      commit();showAids()
     }
-    $(id).append(b)
+    $('switches').append(button)
   }
 }
-$('gameTab').onclick=()=>panel('game')
-const aids={
-  stamina:['Stamina','Smashes and drives use stamina and weaken below 35%. Mishits can happen below 15%. High, close finishes stay strong.'],
-  landing:['Landing prediction','Blue cross where the incoming shuttle would land untouched.'],
-  stance:['Footwork guide','Lime ring where you should stand to hit.'],
-  aim:['Aim target','Gold rings show where you’re aiming your return.'],
-  height:['Height guide','Dotted line from the shuttle to the floor.'],
-  meters:['Height in meters','Live height beside the shuttle.'],
-  trail:['Flight trail','Short streak behind the shuttle.'],
-  replay:['Replays','Offer a slow-motion replay after every point.']
+function showAids(){
+  for(const key of Object.keys(aidDefaults))$('aid-'+key).setAttribute('aria-checked',preferences.aids[key])
+  for(const b of $('speed').children)b.setAttribute('aria-pressed',Number(b.value)===preferences.speed)
 }
-for(const [key,[name,detail]] of Object.entries(aids)){
-  const button=document.createElement('button')
-  button.id='aid-'+key
-  button.setAttribute('role','switch')
-  button.setAttribute('aria-label',name)
-  button.innerHTML='<span>'+name+'<small>'+detail+'</small></span><i aria-hidden="true"></i>'
-  button.onclick=()=>{
-    draft.aids[key]=!draft.aids[key]
-    button.setAttribute('aria-checked',draft.aids[key])
-  }
-  $('switches').append(button)
+$('resetAids').onclick=()=>{
+  preferences.aids={...aidDefaults}
+  preferences.speed=1
+  commit();showAids()
 }
-// Sound changes play live while the panel is open. Cancel puts them back.
-for(const [key,name] of Object.entries({shots:'Racket hits',ring:'Metallic ring',steps:'Footsteps',crowd:'Crowd shout'})){
+
+for(const [key,name] of Object.entries({shots:'Racket hits',ring:'Racket ring',steps:'Footsteps',crowd:'Crowd'})){
   const row=document.createElement('label')
   row.innerHTML=name+'<input type="range" id="sound-'+key+'" min="0" max="100"><output></output>'
   const range=row.querySelector('input')
-  range.oninput=()=>{draft.sound[key]=range.valueAsNumber;showSound()}
+  range.oninput=()=>{preferences.sound[key]=range.valueAsNumber;showSound()}
+  range.onchange=commit
   $('mixer').append(row)
 }
 for(const [name,test] of Object.entries({
@@ -101,163 +127,103 @@ for(const [name,test] of Object.entries({
   $('soundTests').append(b)
 }
 function showSound(){
-  const {sound}=draft
-  for(const key of Object.keys(sound)){
-    $('sound-'+key).value=sound[key]
-    $('sound-'+key).nextSibling.textContent=sound[key]?sound[key]+'%':'Off'
+  for(const [key,value] of Object.entries(preferences.sound)){
+    $('sound-'+key).value=value
+    $('sound-'+key).nextSibling.textContent=value?value+'%':'Off'
   }
-  setSound(sound)
+  setSound(preferences.sound)
 }
-$('soundTab').onclick=()=>panel('sound')
-settings.addEventListener('close',()=>setSound())
-function showAids(){
-  for(const key of Object.keys(aids))$('aid-'+key).setAttribute('aria-checked',draft.aids[key])
-}
-$('resetAids').onclick=()=>{draft.aids={...aidDefaults};showAids()}
-$('aidsTab').onclick=()=>panel('aids')
-function panel(controls){
-  const assists=controls==='aids'
-  $('aids').hidden=!assists
-  $('aidsTab').setAttribute('aria-pressed',assists)
-  const game=controls==='game'
-  $('rules').hidden=!game
-  $('gameTab').setAttribute('aria-pressed',game)
-  const audio=controls==='sound'
-  $('soundPanel').hidden=!audio
-  $('soundTab').setAttribute('aria-pressed',audio)
-  $('players').hidden=!!controls
-  $('controls').hidden=controls!==true
-  $('playersTab').setAttribute('aria-pressed',!controls)
-  $('controlsTab').setAttribute('aria-pressed',controls===true)
+
+const tabs={controls:['controlsTab','controls'],aids:['aidsTab','aids'],sound:['soundTab','soundPanel']}
+function panel(name){
+  for(const [key,[tab,body]] of Object.entries(tabs)){
+    $(tab).setAttribute('aria-pressed',key===name)
+    $(body).hidden=key!==name
+  }
   waiting=null
-  if(game)displayRules()
-  else if(audio)showSound()
-  else if(assists)showAids()
-  else if(controls)controlPanel(touchEnabled()||navigator.maxTouchPoints>0)
-  else showRoster()
+  settings.scrollTop=0
+  if(name==='sound')showSound()
+  else if(name==='aids')showAids()
+  else showControls(touchEnabled())
 }
-function showRoster(){
-  $('you').setAttribute('aria-pressed',side===0)
-  $('rival').setAttribute('aria-pressed',side===1)
-  for(const [id,chosen] of [['roster',draft.skins],['rackets',draft.rackets]])
-    Array.from($(id).children).forEach((card,i)=>{
-      card.setAttribute('aria-pressed',chosen[side]===i)
-      card.querySelector('small').textContent=names.filter((_,j)=>chosen[j]===i).join(' + ')
-    })
-}
-for(const [i,kit] of kits.entries()){
-  const card=document.createElement('button')
-  card.innerHTML='<canvas width="420" height="466"></canvas><small></small>'+kit.name
-  card.onclick=()=>{draft.skins[side]=i;draft.rackets[side]=kits[i].racket??draft.rackets[side];showRoster()}
-  $('roster').append(card)
-  kitReady.then(()=>{
-    drawPortrait(card.querySelector('canvas'),i)
-  })
-}
+for(const [key,[tab]] of Object.entries(tabs))$(tab).onclick=()=>panel(key)
 
-for(const [i,{name}] of rackets.entries()){
-  const card=document.createElement('button')
-  const [frame,grip]=name.split(' · ')
-  card.innerHTML='<canvas width="420" height="170" aria-hidden="true"></canvas><small></small><b>'+frame+'</b>'+grip
-  card.onclick=()=>{draft.rackets[side]=i;showRoster()}
-  $('rackets').append(card)
-  drawRacket(card.querySelector('canvas').getContext('2d'),[82,112],[306,68],480,i)
-}
-
-export function drawPortrait(canvas,index,racket){
-  const ctx=canvas.getContext('2d')
-  ctx.clearRect(0,0,canvas.width,canvas.height)
-  ctx.save()
-  ctx.scale(canvas.width/420,canvas.width/420)
-  player(ctx,(x,y,z)=>[210+x*461,815-y*461+z*8],athlete(0,0),0,true,index,true,racket??-1)
-  ctx.restore()
-}
-
-export function playStyle(id,help,config,onChange){
-  const buttons=Array.from($(id).children)
-  function render(){
-    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',config.beginner===(i===0)))
-    $(help).textContent=config.beginner?'Recommended for new players. You run by yourself. One button hits the best shot.':'You control the running and the aim. Move into place, hold a shot to aim, release to lock.'
-  }
-  buttons.forEach((b,i)=>b.onclick=()=>{config.beginner=i===0;render();onChange?.()})
-  render()
-}
-function controlPanel(touch){
-  const syncAssist=()=>{
-    $('touchAssist').disabled=draft.beginner
-    $('bindings').querySelector('[data-action=k]').hidden=draft.beginner
-  }
-  playStyle('setupStyle','styleHelp',draft,syncAssist)
-  syncAssist()
+let onTouch=false
+function showControls(touch=onTouch){
+  onTouch=touch
+  showStyle()
   waiting=null
   $('touchOptions').hidden=$('resetTouch').hidden=!touch
-  $('keyboardOptions').hidden=touch
+  $('keyboardOptions').hidden=$('reset').hidden=touch
   $('keysTab').setAttribute('aria-pressed',!touch)
   $('touchTab').setAttribute('aria-pressed',touch)
   if(!touch){showKeys();return}
-  $('touchMode').value=draft.touch.mode
-  $('touchAssist').checked=draft.touch.assist
+  $('touchMode').value=preferences.touch.mode
+  $('touchAssist').checked=preferences.touch.assist
+  // Beginners always run by themselves.
+  $('touchAssist').closest('label').hidden=preferences.beginner
   for(const key of Object.keys(touchRanges)){
-    const range=$('touch-'+key)
-    range.value=draft.touch[key]
-    range.oninput()
+    $('touch-'+key).value=preferences.touch[key]
+    label(key)
   }
 }
-$('keysTab').onclick=()=>controlPanel(false)
-$('touchTab').onclick=()=>controlPanel(true)
-$('touchMode').onchange=e=>draft.touch.mode=e.target.value
-$('touchAssist').onchange=e=>draft.touch.assist=e.target.checked
-$('resetTouch').onclick=()=>{draft.touch={...touchDefaults};controlPanel(true)}
-for(const [key,title] of Object.entries({size:'Size',opacity:'Opacity',inset:'Side inset',lift:'Bottom offset'})){
-  const label=document.createElement('label')
+$('keysTab').onclick=()=>showControls(false)
+$('touchTab').onclick=()=>showControls(true)
+$('touchMode').onchange=e=>{preferences.touch.mode=e.target.value;commit()}
+$('touchAssist').onchange=e=>{preferences.touch.assist=e.target.checked;commit()}
+$('resetTouch').onclick=()=>{preferences.touch={...touchDefaults};commit();showControls(true)}
+const label=key=>{$('touch-'+key).nextSibling.textContent=$('touch-'+key).value+(['size','opacity'].includes(key)?'%':' px')}
+for(const [key,title] of Object.entries({size:'Button size',opacity:'Button visibility',inset:'Space from the sides',lift:'Space from the bottom'})){
+  const row=document.createElement('label')
   const [min,max]=touchRanges[key]
-  label.innerHTML=title+'<input type="range" id="touch-'+key+'" min="'+min+'" max="'+max+'"><output></output>'
-  const range=label.querySelector('input')
-  range.oninput=()=>{
-    draft.touch[key]=range.valueAsNumber
-    label.lastChild.textContent=range.value+(['size','opacity'].includes(key)?'%':' px')
-  }
-  $('sliders').append(label)
+  row.innerHTML=title+'<input type="range" id="touch-'+key+'" min="'+min+'" max="'+max+'"><output></output>'
+  const range=row.querySelector('input')
+  range.oninput=()=>{preferences.touch[key]=range.valueAsNumber;label(key)}
+  range.onchange=commit
+  $('sliders').append(row)
 }
-function showKeys(message=tip){
-  for(const button of $('bindings').children){
-    const action=button.dataset.action
-    button.setAttribute('aria-pressed',waiting===action)
-    button.querySelector('kbd').textContent=waiting===action?'…':display(draft.bindings[action])
+
+// Keys, grouped by what they do.
+const keyNames={w:'Forward',a:'Left',s:'Back',d:'Right'}
+for(const [title,list] of [['Shots','ijkl'],['Move and aim','wasd'],['Jump',' ']]){
+  const group=document.createElement('div')
+  group.innerHTML='<h4>'+title+'</h4>'
+  for(const action of list){
+    const name=keyNames[action]||actions[action],button=document.createElement('button')
+    button.innerHTML='<span>'+name+'</span><kbd></kbd>'
+    button.dataset.action=action
+    button.onclick=()=>{
+      waiting=waiting===action?null:action
+      showKeys(waiting?'Press the new key for '+button.firstChild.textContent+'. Esc cancels.':tip)
+    }
+    group.append(button)
   }
+  $('bindings').append(group)
+}
+$('fixedKeys').append(...fixedKeys.map(([keys,name])=>{
+  const row=document.createElement('span')
+  row.append(...keys.split(' ').map(k=>Object.assign(document.createElement('kbd'),{textContent:k})),name)
+  return row
+}))
+function showKeys(message=tip){
+  for(const button of $('bindings').querySelectorAll('button')){
+    const {action}=button.dataset
+    button.setAttribute('aria-pressed',waiting===action)
+    button.querySelector('kbd').textContent=waiting===action?'?':display(preferences.bindings[action])
+    // Beginners hit with the jump key and never drive.
+    if(action===' ')button.firstChild.textContent=preferences.beginner?'Hit':'Jump'
+    button.hidden=action==='k'&&preferences.beginner
+  }
+  $('bindings').lastChild.firstChild.textContent=preferences.beginner?'Hit':'Jump'
   $('message').textContent=message
 }
-for(const [action,name] of Object.entries(actions)){
-  const button=document.createElement('button')
-  button.innerHTML=name+'<kbd></kbd>'
-  button.dataset.action=action
-  button.onclick=()=>{
-    waiting=waiting===action?null:action
-    showKeys(waiting?'Press a new key for '+name+'.':tip)
-  }
-  $('bindings').append(button)
-}
-$('you').onclick=()=>{side=0;showRoster()}
-$('rival').onclick=()=>{side=1;showRoster()}
-$('playersTab').onclick=()=>panel(false)
-$('controlsTab').onclick=()=>panel(true)
-$('reset').onclick=()=>{draft.bindings=defaults();waiting=null;showKeys()}
-$('close').onclick=()=>settings.close()
-$('save').onclick=()=>{
-  saveRules(next)
-  if(draft.skins[1]!==preferences.skins[1])draft.cast[0]=draft.skins[1]
-  Object.assign(preferences,draft)
-  try{localStorage.setItem('feather.prefs',JSON.stringify(preferences))}
-  catch{$('saveNote').textContent='Session only. Storage unavailable.'}
-  settings.dispatchEvent(new Event('apply'))
-  settings.close()
-}
-export function openSettings(game=false){
-  next=structuredClone(rules)
-  displayRules()
-  draft=structuredClone(preferences)
-  side=0
-  panel(game?'game':false)
+$('reset').onclick=()=>{preferences.bindings=defaults();commit();showControls()}
+$('save').onclick=()=>settings.close()
+// Online the host has already chosen how everyone plays.
+export function openSettings(online=false){
+  settings.classList.toggle('online',online)
+  for(const b of [...$('setupStyle').children,...$('speed').children,$('aid-stamina')])b.disabled=online
+  panel('controls')
   settings.showModal()
 }
 export function setupKey(e){
@@ -265,11 +231,11 @@ export function setupKey(e){
   e.preventDefault()
   if(e.repeat)return
   if(e.key==='Escape'){waiting=null;showKeys();return}
-  const key=e.key.toLowerCase()
-  if(!bind(draft.bindings,waiting,key)){
-    showKeys('Try a different key. B, F, M, P, R, T and Enter are game shortcuts.')
+  if(!bind(preferences.bindings,waiting,e.key.toLowerCase())){
+    showKeys('That key is taken. Try another one.')
     return
   }
+  commit()
   waiting=null
-  showKeys()
+  showKeys('Saved. '+tip)
 }

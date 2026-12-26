@@ -5,24 +5,25 @@
 <link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/icon.png">
 <meta name="theme-color" content="#061827"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Feather"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon.png"><link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 52'%3E%3Crect width='52' height='52' rx='12' fill='%23071829'/%3E%3Cpath transform='translate(4 4.500)' fill='%23ccfa54' d='M4 29 13 3l7 1-11 25zm8 0L24 4l8 3-16 24zm6 4L35 9l6 7-19 20zM3 32l15 6A9 9 0 0 1 3 32'/%3E%3C/svg%3E"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/menu.css">
 </head><body>
 <canvas id="arena" aria-label="Move with WASD. Tap J, K, L or I to prepare."></canvas>
 <header>
-<div class="brand"><svg viewBox="0 0 44 44" width="42" height="42" fill="currentColor"><path d="M4 29 13 3l7 1-11 25zm8 0L24 4l8 3-16 24zm6 4L35 9l6 7-19 20zM3 32l15 6A9 9 0 0 1 3 32"/></svg>FEATHER</div>
-<button class="mode" id="mode" title="Choose game and difficulty">Rally </button>
+<div id="mode"></div>
 <div id="counter"></div><div id="verdict" hidden aria-live="polite"></div>
-<nav><button id="menu" aria-haspopup="dialog">Menu</button><button id="learn" title="Replay tutorial" aria-label="Replay tutorial"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.83Q12 12 12 14M12 17v.1"/></svg><span>Learn to play</span></button><button id="friends" title="Play with a friend">Friends</button><button id="setup" title="Court setup (Esc)" aria-label="Settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg><span>Settings</span></button>
-<button id="sound" aria-label="Mute sound" title="Mute sound (M)"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button><button id="speed" title="Change playback speed (T)">1×</button>
-<button id="pause" title="Pause (P)" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
-<button id="full" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></nav>
+<nav>
+<button id="sound" aria-label="Mute sound" title="Mute sound (M)"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="full" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+<button id="pause" title="Pause (Esc)" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg><span>Pause</span></button>
+</nav>
 </header>
-<div id="stats"><div id="energyBox">
-<div class="eyebrow">STAMINA <span id="energyText"></span></div>
-<div id="energyTrack" role="meter" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100"><div id="energyFill"></div></div></div><div id="shotSpeed" hidden><div class="eyebrow">LAST SHOT SPEED</div><strong id="value">–</strong> km/h</div><div id="stroke"></div><div id="result" aria-live="polite">Ready</div></div>
 <div id="score" hidden><div><span></span><b></b></div><div><span></span><b></b></div></div>
+<div id="stats">
+<div id="lastShot"><span id="stroke"></span><span id="shotSpeed" hidden><b id="value">–</b> km/h</span></div>
+<div id="result" aria-live="polite">Ready</div>
+<div id="energyBox"><span>Stamina</span><div id="energyTrack" role="meter" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100"><div id="energyFill"></div></div><span id="energyText"></span></div>
+</div>
 <div id="call" role="status" hidden><b></b><span></span></div>
-<div id="overlay" hidden>PAUSED</div>
 <div id="net" role="status" hidden></div>
 <div id="rotateTip"><span>Turn sideways for a wider court</span><button id="wide">Landscape</button><button id="dismissTip" aria-label="Dismiss">×</button></div>
 <div id="stick" aria-label="Movement and aim joystick" role="group">
@@ -55,48 +56,54 @@
   <div id="drillNow"><small></small><b></b><p><kbd></kbd><span></span></p><i aria-hidden="true"></i><em></em></div>
   <div id="drillBar" role="group" aria-label="Warm-up drills"></div>
 </aside>
-<dialog id="welcome" aria-labelledby="welcomeTitle">
-  <div class="locker">
-    <h1 id="welcomeTitle"><svg viewBox="0 0 44 44" width="42" height="42" fill="currentColor"><path d="M4 29 13 3l7 1-11 25zm8 0L24 4l8 3-16 24zm6 4L35 9l6 7-19 20zM3 32l15 6A9 9 0 0 1 3 32"/></svg>FEATHER</h1>
-    <canvas id="portrait" width="600" height="670" aria-hidden="true"></canvas>
-    <div class="kitChoice">
-      <span id="kitName"></span>
-      <button id="chooseKit"><svg viewBox="0 0 24 24"><path d="M8 3 1 7l3 6 3-2v10h10V11l3 2 3-6-7-4a4 4 0 0 1-8 0Z"/></svg>Player &amp; racket</button>
-    </div>
+<dialog id="welcome" aria-labelledby="welcomeTitle" data-view="home">
+  <div class="stage">
+    <svg class="floor" viewBox="0 0 1000 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <path fill="#092a3d" d="M0 0h1000v800H0z"/><image href="/stands.png" x="0" y="196" width="1000" height="226" preserveAspectRatio="xMidYMin slice" opacity=".5"/><path fill="#0c5560" d="M0 420h1000v82H0z"/>
+      <g fill="#ccfa54" opacity=".22" transform="translate(90 444) scale(.8)"><path id="mark" d="M4 29 13 3l7 1-11 25zm8 0L24 4l8 3-16 24zm6 4L35 9l6 7-19 20zM3 32l15 6A9 9 0 0 1 3 32"/><use href="#mark" x="330"/><use href="#mark" x="660"/><use href="#mark" x="990"/></g>
+      <path fill="#0b3f52" d="M0 502h1000v298H0z"/><path fill="#14806f" d="M150 530h700l270 270H-120z"/>
+      <path fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="5" d="M166 540h668M116 590h768M225 540-20 800M775 540l245 260M500 590v210M166 540-90 800M834 540l256 260"/>
+    </svg>
+    <div id="lineup" role="group" aria-label="Players on court"></div>
   </div>
-  <div class="homeActions">
-    <button id="skipWelcome" aria-label="Close menu" title="Close menu">×</button>
-    <h2>Choose your game</h2>
-    <button id="resumeSolo" hidden>Resume game</button>
-    <div id="gamePick" class="gamePick" role="group" aria-label="Choose a game">
-      <button value="match"><svg viewBox="0 0 48 24"><circle cx="13" cy="7" r="4"/><path d="M6 22v-3a7 6 0 0 1 14 0v3"/><path d="M24 3v18" stroke-dasharray="2 3"/><circle cx="35" cy="7" r="4"/><path d="M28 22v-3a7 6 0 0 1 14 0v3"/></svg><b>Singles</b><small>1 v 1</small></button>
-      <button value="doubles"><svg viewBox="0 0 48 24"><circle cx="6" cy="8" r="3.5"/><path d="M1 22v-3a5 5 0 0 1 10 0v3"/><circle cx="17" cy="8" r="3.5"/><path d="M12 22v-3a5 5 0 0 1 10 0v3"/><path d="M24.500 3v18" stroke-dasharray="2 3"/><circle cx="32" cy="8" r="3.500"/><path d="M27 22v-3a5 5 0 0 1 10 0v3"/><circle cx="43" cy="8" r="3.500"/><path d="M38 22v-3a5 5 0 0 1 10 0v3"/></svg><b>Doubles</b><small>2 v 2</small></button>
-      <button value="practice"><svg viewBox="0 0 48 24"><circle cx="24" cy="12" r="10"/><circle cx="24" cy="12" r="5"/><circle cx="24" cy="12" r="1"/></svg><b>Warm-up</b><small>No score</small></button>
+  <div class="view" id="homeView">
+    <h1 id="welcomeTitle">Feather</h1>
+    <div class="rows" id="gamePick">
+      <button class="row" id="resumeSolo" hidden><b>Continue</b><small></small></button>
+      <button class="row" value="match"><b>Singles</b><small>You against one opponent</small></button>
+      <button class="row" value="doubles"><b>Doubles</b><small>You and a partner against two</small></button>
+      <button class="row" id="multi"><b>Play online</b><small>With friends, up to 4 players</small></button>
+      <button class="row" value="practice"><b>Warm-up</b><small>Practice your shots, no score</small></button>
     </div>
-    <p id="gameInfo" aria-live="polite"></p>
-    <label id="drillPick" hidden>Type<select id="soloMode"></select></label>
-    <div id="warmPick" hidden>
-      <span id="warmNote"></span>
-      <div id="warmList" role="group" aria-label="Warm-up shots in order"></div>
-      <div class="warmRow">
-        <div class="playStyle" id="warmOrder" role="group" aria-label="Order"><button>In order</button><button>Mixed</button></div>
-        <div class="playStyle" id="warmReps" role="group" aria-label="Shots each"></div>
+    <div class="homeLinks"><button id="beginLesson"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m1 9 11-6 11 6-11 6ZM5 11v6q7 6 14 0v-6m3-2v8"/></svg>Learn to play</button><button id="homeSettings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Settings</button></div>
+  </div>
+  <div class="view" id="setupView">
+    <div class="setupHead"><button id="backHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>Back</button><h2 id="setupTitle"></h2></div>
+    <div class="choices">
+      <p id="gameInfo" aria-live="polite"></p>
+      <div class="choice" id="drillPick"><h3>What do you want to practice?</h3><div class="pick two" id="soloMode" role="group" aria-label="Practice type"></div></div>
+      <div class="choice" id="feedPick"><h3>Shots that come to you</h3><div class="pick three" id="feeds" role="group" aria-label="Shots that come to you"></div></div>
+      <div class="choice" id="warmPick"><h3>Shots <span id="warmNote"></span></h3>
+        <div id="warmList" role="group" aria-label="Warm-up shots in order"></div>
+        <div class="warmRow"><div class="playStyle" id="warmOrder" role="group" aria-label="Order"><button>In order</button><button>Mixed</button></div><div class="playStyle" id="warmReps" role="group" aria-label="Shots each"></div></div>
       </div>
+      <div class="choice" id="partnerPick"><h3>How good is your partner?</h3><div class="pick three" id="partnerLevel" role="group" aria-label="Partner level"></div></div>
+      <div class="choice" id="levelPick"><h3 id="levelNote"></h3><div class="pick three" id="soloLevel" role="group" aria-label="Opponent level"></div></div>
+      <div class="choice"><h3>How do you want to play?</h3><div class="pick two" id="welcomeStyle" role="group" aria-label="Controls"><button><b>Beginner</b><small>One button. It runs for you</small></button><button><b>Advanced</b><small>You run, aim and pick shots</small></button></div></div>
     </div>
-    <div id="castPick" role="group" aria-label="Choose who the bots play as"></div>
-    <div id="levelPick">
-      <div id="partnerPick" hidden><span>Partner level</span><div class="playStyle" id="partnerLevel" role="group" aria-label="Partner difficulty"></div></div>
-      <div><span id="levelNote">Bot difficulty</span><div class="playStyle" id="soloLevel" role="group" aria-label="Bot difficulty"></div></div>
-    </div>
-    <div class="controlTitle"><span>How do you want to play?</span><small id="welcomeNote"></small></div>
-    <div class="playStyle" id="welcomeStyle"><button><b>Beginner</b><small>One button. You run by yourself</small></button><button><b>Advanced</b><small>You run, aim and pick every shot</small></button></div>
-    <p id="welcomeHelp" hidden></p>
-    <button id="playSolo" autofocus><svg viewBox="0 0 24 24"><path d="M6 3v18l14-9Z" fill="currentColor"/></svg><span>Play solo</span></button>
-    <button id="multi"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2M16 4a4 4 0 0 1 0 8m2 2q4 1 4 7"/></svg><span>Play with friends<small>Online · Send a link · Up to 4 players</small></span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
-    <div class="homePair">
-      <button id="beginLesson"><svg viewBox="0 0 24 24"><path d="m1 9 11-6 11 6-11 6ZM5 11v6q7 6 14 0v-6m3-2v8"/></svg>Learn to play</button>
-      <button id="homeSettings"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Settings</button>
-    </div>
+    <div class="go"><button id="playSolo"></button><p id="setupNote"></p></div>
+  </div>
+</dialog>
+<dialog id="pauseMenu" aria-labelledby="pauseTitle">
+  <h2 id="pauseTitle">Paused</h2>
+  <p id="pauseInfo"></p>
+  <div class="rows">
+    <button class="row" id="resume" autofocus><b>Resume</b></button>
+    <button class="row" id="restart"><b>Restart</b></button>
+    <button class="row" id="learn"><b>Learn to play</b></button>
+    <button class="row" id="setup"><b>Settings</b></button>
+    <button class="row" id="menu"><b>Main menu</b></button>
+    <button class="row" id="friends"><b>Leave match</b></button>
   </div>
 </dialog>
 <dialog id="first" aria-labelledby="firstTitle">
@@ -106,10 +113,16 @@
   <button id="firstNo">No, take me to the menu</button>
 </dialog>
 <dialog id="castBox" aria-labelledby="castTitle">
-  <div class="row"><h2 id="castTitle"></h2><button id="castClose">Done</button></div>
-  <div id="castList" role="group" aria-label="Character"></div>
-  <h3 id="castGearTitle">Racket</h3>
-  <div id="castGear" role="group" aria-labelledby="castGearTitle"></div>
+  <div class="boxHead"><h2 id="castTitle"></h2><button class="done" id="castClose">Done</button></div>
+  <div class="castBody">
+    <div class="castShow"><canvas id="castFigure" aria-hidden="true"></canvas><b id="castName"></b><span id="castRacket"></span></div>
+    <div class="castPicks">
+      <h3>Player</h3>
+      <div id="castList" role="group" aria-label="Player"></div>
+      <h3 id="castGearTitle">Racket</h3>
+      <div id="castGear" role="group" aria-labelledby="castGearTitle"></div>
+    </div>
+  </div>
 </dialog>
 <aside id="lesson" hidden aria-labelledby="lessonTitle">
   <div id="lessonProgress"></div>
@@ -158,51 +171,31 @@
 </div>
 </dialog>
 <dialog id="settings" aria-labelledby="title">
-<div class="row"><h1 id="title">COURT SETUP</h1><button id="close" aria-label="Cancel changes" title="Cancel changes (Esc)">×</button></div>
-<div class="switch"><button id="gameTab" aria-controls="rules">Game</button><button id="playersTab" aria-controls="players">Players</button><button id="controlsTab" aria-controls="controls">Controls</button><button id="aidsTab" aria-controls="aids">Assists</button><button id="soundTab" aria-controls="soundPanel">Sound</button></div>
-<div id="aids" hidden>
-  <div class="row"><span>Gameplay &amp; court guides</span><button id="resetAids">Restore defaults</button></div>
-  <div id="switches"></div>
-</div>
-<div id="soundPanel" hidden>
-  <div id="mixer"></div>
-  <div class="eyebrow">HEAR IT</div>
-  <div id="soundTests" class="options"></div>
-</div>
-<div id="rules" hidden>
-  <div class="eyebrow">PLAY MODE</div>
-  <div id="formats" class="options"></div>
-  <div class="eyebrow">BOT DIFFICULTY</div>
-  <div id="levels" class="options"></div>
-  <p id="ruleInfo"></p>
-  <div id="feedChoice" hidden>
-    <div class="eyebrow">REPEAT THESE SHOTS</div>
-    <div id="feeds" class="options"></div>
+<div class="boxHead"><h2 id="title">Settings</h2><span id="saveNote">Changes save by themselves</span><button class="done" id="save">Done</button></div>
+<div class="tabs" role="group" aria-label="Settings"><button id="controlsTab" aria-controls="controls">Controls</button><button id="aidsTab" aria-controls="aids">Gameplay</button><button id="soundTab" aria-controls="soundPanel">Sound</button></div>
+<div class="panel" id="controls">
+  <h3>How do you want to play?</h3>
+  <div class="pick two" id="setupStyle" role="group" aria-label="Controls"><button><b>Beginner</b><small>One button. It runs for you</small></button><button><b>Advanced</b><small>You run, aim and pick shots</small></button></div>
+  <p class="hostNote">Online, the host picks this in the room.</p>
+  <div class="panelRow"><div class="playStyle" role="group" aria-label="Device"><button id="keysTab">Keyboard</button><button id="touchTab">Touch</button></div><button class="quiet" id="reset">Reset keys</button><button class="quiet" id="resetTouch" hidden>Reset touch</button></div>
+  <div id="keyboardOptions">
+    <p id="message" aria-live="polite"></p>
+    <div id="bindings"></div>
+    <h3>Always the same</h3>
+    <div id="fixedKeys"></div>
   </div>
-</div>
-<div id="players">
-  <div class="row chooseSide"><span>Player and racket for</span><div class="sides"><button id="you">You</button><button id="rival">Opponent</button></div></div>
-  <div id="roster"></div>
-  <div class="eyebrow">RACKET</div>
-  <div id="rackets" role="group" aria-label="Racket"></div>
-</div>
-<div id="controls" hidden>
-  <div class="playStyle" id="setupStyle"><button>Beginner</button><button>Advanced</button></div>
-  <p id="styleHelp"></p>
-  <div class="row"><div class="sides"><button id="keysTab">Keyboard</button><button id="touchTab">Touch</button></div><button id="resetTouch" hidden>Reset touch</button></div>
   <div id="touchOptions" hidden>
     <label>On-screen controls<select id="touchMode"><option value="auto">Automatic</option><option value="on">Always on</option><option value="off">Off</option></select></label>
-    <label>Movement assist <input id="touchAssist" type="checkbox"></label>
-    <p>In solo play, hold a shot to run toward contact while steering your aim. Release to move freely.</p>
+    <label><span>Run for me<small>Hold a shot and you run to the shuttle. The stick only aims.</small></span><input id="touchAssist" type="checkbox"></label>
     <div id="sliders"></div>
-    <p>Put your thumb anywhere on the left side to move. Hold a shot and steer to aim. Swipe up from Smash to jump. Hold Short or High and release in green to serve.</p>
-  </div>
-  <div id="keyboardOptions">
-  <div class="row"><span>Click a key, then press its replacement.</span><button id="reset">Reset keys</button></div>
-  <div id="bindings"></div>
-  <p id="message" aria-live="polite"></p>
   </div>
 </div>
-<div class="row finish"><span id="saveNote">Saved in this browser</span><button id="save">Apply changes</button></div>
+<div class="panel" id="aids" hidden><div id="switches"></div><button class="quiet" id="resetAids">Reset these settings</button></div>
+<div class="panel" id="soundPanel" hidden>
+  <h3>Volume</h3>
+  <div id="mixer"></div>
+  <h3>Listen</h3>
+  <div id="soundTests" class="pick"></div>
+</div>
 </dialog>
 <script type="module" src="/app.js"></script></body></html>

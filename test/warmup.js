@@ -35,6 +35,7 @@ try{
   await page.screenshot({path:'/private/tmp/warmup.jpg'})
   await page.reload()
   await page.waitForSelector('#welcome[open]')
+  await page.click('#gamePick [value=practice]')
   assert.equal(await page.textContent('#warmList [value=net] i'),'1')
   assert.deepEqual(errors,[])
   console.log('Warm-up order, hold hints, drill switching, mixed and saved routine passed')

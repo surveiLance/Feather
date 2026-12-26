@@ -288,7 +288,6 @@ export function tutorial({input,sound,swap,restore,unlock,hint}){
   $('lessonExit').onclick=()=>close()
   $('lessonRetry').onclick=()=>load(stage)
   $('beginLesson').onclick=()=>load(0)
-  $('skipWelcome').onclick=()=>close()
   return {
     get active(){return active()},
     get intro(){return intro.open},
@@ -296,7 +295,6 @@ export function tutorial({input,sound,swap,restore,unlock,hint}){
     step,press,update,
     down(e){
       if(intro.open){
-        if(e.key==='Enter'&&document.activeElement===intro)e.preventDefault()
         return true
       }
       if(!active())return false

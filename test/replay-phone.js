@@ -10,6 +10,7 @@ async function look(name,width,height,upright){
   page.on('pageerror',e=>problems.push(e.message))
   await page.goto('http://127.0.0.1:'+server.address().port)
   await page.waitForSelector('#welcome[open]')
+  await page.click('#gamePick [value=match]')
   await page.click('#playSolo')
   if(upright)await page.tap('#full')
   // Let the serve clock run out on a rally that did happen.

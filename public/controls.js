@@ -2,6 +2,8 @@ import {isRacket} from './rackets.js'
 import {cleanName,validSkin} from './modes.js'
 // The simulation consumes default action keys. Map physical keys only at the UI boundary.
 export const actions={j:'Drop',k:'Drive',l:'Smash',i:'Clear',w:'Forward / deep',a:'Left',s:'Back / short',d:'Right',' ':'Jump'}
+// Shown in Settings. These keep their keys.
+export const fixedKeys=[['Esc','Pause'],['R','Restart'],['M','Mute sound'],['F','Fullscreen'],['T','Change speed'],['C V B','Celebrate'],['Y N','Watch or skip a replay']]
 export const defaults=()=>Object.fromEntries(Object.keys(actions).map(k=>[k,k]))
 const reserved=new Set(['p','t','m','f','r'])
 const aliases={' ':'Space',arrowup:'↑',arrowdown:'↓',arrowleft:'←',arrowright:'→',shift:'Shift'}
@@ -21,17 +23,20 @@ export function readSound(saved){
   return Object.fromEntries(Object.entries(soundDefaults).map(([key,value])=>
     [key,Number.isFinite(saved?.[key])?Math.max(0,Math.min(100,Math.round(saved[key]))):value]))
 }
-export const aidDefaults={stamina:true,landing:false,stance:true,aim:true,height:true,meters:false,trail:true,replay:true}
+export const aidDefaults={stamina:true,landing:false,stance:true,aim:true,height:true,meters:false,trail:true,camera:true,replay:true}
+// 1 is the pace of online matches.
+export const speeds=[.6,.8,1,1.2]
 export const touchDefaults={mode:'auto',assist:false,size:100,opacity:92,inset:18,lift:14}
 export const touchRanges={size:[80,125],opacity:[35,100],inset:[4,64],lift:[0,70]}
 // New players start with Beginner controls. Returning players keep theirs.
 const saved=()=>{try{return localStorage.getItem('feather.prefs')}catch{return null}}
 export function readPreferences(){
-  const result={name:'',beginner:!saved(),bindings:defaults(),skins:[1,2],cast:[2,-1,-1],rackets:[0,1],gear:[-1,-1],aids:{...aidDefaults},touch:{...touchDefaults},sound:readSound()}
+  const result={name:'',beginner:!saved(),speed:1,bindings:defaults(),skins:[1,2],cast:[2,-1,-1],rackets:[0,1],gear:[-1,-1],aids:{...aidDefaults},touch:{...touchDefaults},sound:readSound()}
   try{
-    const {bindings,skins,cast,rackets,gear,aids,touch,beginner,sound,name}=JSON.parse(localStorage.getItem('feather.prefs')||'{}')
+    const {bindings,skins,cast,rackets,gear,aids,touch,beginner,sound,name,speed}=JSON.parse(localStorage.getItem('feather.prefs')||'{}')
     result.sound=readSound(sound)
     result.name=cleanName(name)
+    if(speeds.includes(speed))result.speed=speed
     if(typeof beginner==='boolean')result.beginner=beginner
     if(['auto','on','off'].includes(touch?.mode))result.touch.mode=touch.mode
     if(typeof touch?.assist==='boolean')result.touch.assist=touch.assist

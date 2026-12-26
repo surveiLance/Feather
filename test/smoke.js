@@ -16,7 +16,8 @@ try{
  page.on('pageerror',e=>errors.push(e.message))
  await page.goto('http://127.0.0.1:5173/')
  await page.waitForSelector('#hit[data-ready=true]')
-  await page.click('#skipWelcome')
+  await page.waitForSelector('#welcome[open]')
+  await page.evaluate(()=>document.querySelector('#welcome').close())
  await page.screenshot({path:'/private/tmp/feather.jpg'})
  // A slow screenshot can outlast the first feed.
  await page.keyboard.press('r')

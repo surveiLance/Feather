@@ -3,8 +3,8 @@ import {kits,kitReady} from './kits.js'
 import {preferences} from './controls.js'
 import {drawPortrait} from './setup.js'
 import {rackets,drawRacket} from './rackets.js'
+import {Figure} from './stage.js'
 const $=id=>document.getElementById(id)
-const slots=[['Opponent',0],['Partner',1],['Opponent 2',2]]
 const order={match:[0],doubles:[1,0,2]}
 const first=i=>kits[i].name.split(' · ')[0]
 
@@ -20,78 +20,117 @@ export function castGame(cast,you,mode,random=Math.random){
   }
   return out
 }
+// One picker for everyone on court: you, your partner and the opponents.
+export const me=3
 export function castPicker(changed){
-  const row=$('castPick'),box=$('castBox'),list=$('castList')
-  let slot=0
-  // Slot 0 shares its racket with the opponent in Court setup.
-  const gear=i=>i?preferences.gear[i-1]:preferences.rackets[1]
+  const row=$('lineup'),box=$('castBox'),list=$('castList')
+  let slot=me,mode
+  const skin=i=>i===me?preferences.skins[0]:preferences.cast[i]
+  const gear=i=>i===me?preferences.rackets[0]:i?preferences.gear[i-1]:preferences.rackets[1]
   const save=()=>{try{localStorage.setItem('feather.prefs',JSON.stringify(preferences))}catch{}}
-  function mark(){
-    for(const card of list.children)card.setAttribute('aria-pressed',Number(card.value)===preferences.cast[slot])
+  const show=new Figure($('castFigure'))
+  function mark(kind){
+    for(const card of list.children){
+      card.setAttribute('aria-pressed',Number(card.value)===skin(slot))
+      if(card.value<0)card.hidden=slot===me
+    }
     for(const card of $('castGear').children){
       card.setAttribute('aria-pressed',Number(card.value)===gear(slot))
-      if(card.value<0)card.hidden=!slot
+      if(card.value<0)card.hidden=!slot||slot===me
     }
+    const i=skin(slot),r=gear(slot)
+    show.set(i,r,kind)
+    $('castName').textContent=i<0?'Surprise':first(i)
+    $('castRacket').textContent=i<0?'Someone new every match':r<0?'Any racket':rackets[r].name.split(' · ')[0]+' racket'
   }
-  function face(canvas,i,racket=-1){
-    canvas.width=canvas.height=132
-    canvas.setAttribute('aria-hidden','true')
-    if(i>=0){kitReady.then(()=>drawPortrait(canvas,i,racket));return}
-    const c=canvas.getContext('2d')
-    c.fillStyle='#ccfa54';c.font='92px Sport';c.textAlign='center';c.textBaseline='middle';c.fillText('?',66,72)
+  function pickSkin(i){
+    if(slot===me){
+      preferences.skins[0]=i
+      preferences.rackets[0]=kits[i].racket??preferences.rackets[0]
+      return
+    }
+    preferences.cast[slot]=i
+    if(i<0)return
+    if(!slot){
+      preferences.skins[1]=i
+      preferences.rackets[1]=kits[i].racket??preferences.rackets[1]
+    }else if(kits[i].racket!==undefined)preferences.gear[slot-1]=kits[i].racket
   }
   for(const i of [-1,...kits.keys()]){
     const b=document.createElement('button'),canvas=document.createElement('canvas')
     b.value=i
-    face(canvas,i)
+    canvas.width=canvas.height=132
+    canvas.setAttribute('aria-hidden','true')
+    if(i>=0)kitReady.then(()=>drawPortrait(canvas,i,-1))
+    else question(canvas,92)
     b.append(canvas,i<0?'Surprise':first(i))
-    b.onclick=()=>{
-      preferences.cast[slot]=i
-      if(!slot&&i>=0){
-        preferences.skins[1]=i
-        preferences.rackets[1]=kits[i].racket??preferences.rackets[1]
-      }
-      if(slot&&i>=0&&kits[i].racket!==undefined)preferences.gear[slot-1]=kits[i].racket
-      save();mark();changed()
-    }
+    b.onclick=()=>{pickSkin(i);save();mark('roar');changed()}
     list.append(b)
+  }
+  function question(canvas,size){
+    const c=canvas.getContext('2d')
+    c.fillStyle='#ccfa54';c.font=size+'px Sport';c.textAlign='center';c.textBaseline='middle'
+    c.fillText('?',canvas.width/2,canvas.height*.55)
   }
   for(const i of [-1,...rackets.keys()]){
     const b=document.createElement('button'),canvas=document.createElement('canvas')
     b.value=i
     canvas.width=210;canvas.height=85
     canvas.setAttribute('aria-hidden','true')
-    const c=canvas.getContext('2d')
-    if(i>=0)drawRacket(c,[41,56],[153,34],240,i)
-    else{c.fillStyle='#ccfa54';c.font='64px Sport';c.textAlign='center';c.textBaseline='middle';c.fillText('?',105,46)}
+    if(i>=0)drawRacket(canvas.getContext('2d'),[41,56],[153,34],240,i)
+    else question(canvas,64)
     b.append(canvas,i<0?'Any':rackets[i].name.split(' · ')[0])
     b.onclick=()=>{
-      if(slot)preferences.gear[slot-1]=i
+      if(slot===me)preferences.rackets[0]=i
+      else if(slot)preferences.gear[slot-1]=i
       else preferences.rackets[1]=i
       save();mark();changed()
     }
     $('castGear').append(b)
   }
   $('castClose').onclick=()=>box.close()
-  return mode=>{
-    row.hidden=!order[mode]
-    row.replaceChildren(...(order[mode]||[]).map(i=>{
-      const b=document.createElement('button'),canvas=document.createElement('canvas'),text=document.createElement('span')
-      const role=mode==='doubles'&&!i?'Opponent 1':slots[i][0],pick=preferences.cast[i]
-      face(canvas,pick,gear(i))
-      text.innerHTML='<small></small><b></b>'
-      text.firstChild.textContent=role
-      text.lastChild.textContent=pick<0?'Surprise':first(pick)
-      b.dataset.slot=i
-      b.setAttribute('aria-label',role+': '+text.lastChild.textContent+'. Change')
-      b.append(canvas,text)
-      b.onclick=()=>{
-        slot=i
-        $('castTitle').textContent='Choose '+(i===1?'your partner':role.toLowerCase())
-        mark()
-        box.showModal()
-      }
-      return b
-    }))
+  function open(i){
+    slot=i
+    $('castTitle').textContent={[me]:'Your player',0:mode==='doubles'?'Opponent 1':'Your opponent',1:'Your partner',2:'Opponent 2'}[i]
+    box.showModal()
+    mark()
   }
+  // Everyone on court, standing on their own side. Tap anyone to change them.
+  const people={}
+  function person(i){
+    const b=document.createElement('button'),canvas=document.createElement('canvas'),text=document.createElement('span')
+    b.className='athlete'
+    b.dataset.slot=i===me?'you':i
+    canvas.setAttribute('aria-hidden','true')
+    text.innerHTML='<small></small><b></b><i>Change</i>'
+    b.append(canvas,text)
+    b.onclick=()=>open(i)
+    return people[i]={b,text,figure:new Figure(canvas)}
+  }
+  function lineup(next,home){
+    mode=next
+    const ours=[me],theirs=[]
+    if(!home&&order[mode]){
+      if(mode==='doubles'){ours.push(1);theirs.push(0,2)}
+      else theirs.push(0)
+    }
+    const key=ours+'/'+theirs
+    if(row.dataset.key!==key){
+      const vs=document.createElement('em')
+      vs.textContent='VS'
+      row.replaceChildren(...ours.map(i=>(people[i]||person(i)).b),...(theirs.length?[vs]:[]),...theirs.map(i=>(people[i]||person(i)).b))
+      row.dataset.key=key
+      row.dataset.count=ours.length+theirs.length
+    }
+    for(const i of [...ours,...theirs]){
+      const {b,text,figure}=people[i],pick=skin(i)
+      const role={[me]:'You',1:'Partner',0:mode==='doubles'?'Opponent 1':'Opponent',2:'Opponent 2'}[i]
+      const name=pick<0?'Surprise':first(pick)
+      text.children[0].textContent=home?'Your player':role
+      text.children[1].textContent=name
+      b.setAttribute('aria-label',role+': '+name+'. Change')
+      figure.set(pick,gear(i),'pump')
+    }
+  }
+  return {lineup,open}
 }

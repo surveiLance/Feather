@@ -3,14 +3,15 @@ import {readWarm} from './warmup.js'
 export const modes={match:'Singles',doubles:'Doubles',warmup:'Warm-up',rally:'Rally',trainer:'Shot practice',footwork:'Footwork'}
 export const drills=['warmup','rally','trainer','footwork']
 export const about={
-  match:'You against one bot. Land the shuttle on their side to score. First to 21 wins.',
-  doubles:'You and a bot partner against two bots. Take the shots near you, your partner covers the rest. First to 21 wins.',
-  warmup:'Hit with a partner, like before a real match.',
+  match:'Land the shuttle on their side to score. First to 21 wins.',
+  doubles:'Hit the shuttles near you. Your partner covers the rest. First to 21 wins.',
+  warmup:'Hit back and forth with a partner, one shot at a time.',
   rally:'Keep the shuttle going as long as you can. Nobody loses points.',
-  trainer:'The bot repeats the same shots so you can practice your returns.',
-  footwork:'Run to six targets around the court, one after another.'
+  trainer:'The same shots come again and again, so you can practice your returns.',
+  footwork:'Run to six spots around the court, one after another.'
 }
-export const levelNotes={Easy:'Slower shots',Normal:'A fair fight',Hard:'Fast, few mistakes'}
+export const drillNotes={warmup:'One shot at a time',rally:'Keep it going',trainer:'Repeat a return',footwork:'Learn to move'}
+export const levelNotes={Easy:'Slower shots',Normal:'A fair fight',Hard:'Few mistakes'}
 export const levels={
   Easy:{run:4.45,reaction:.22,reach:.43,pace:.82},
   Normal:{run:5.55,reaction:.155,reach:.68,pace:1},

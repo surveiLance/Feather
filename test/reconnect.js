@@ -81,6 +81,7 @@ async function reload(){
   await net(host,'')
   await serve(host,guest)
   console.log('Guest reloaded into the same seat')
+  await guest.click('#pause')
   await guest.click('#friends')
   await host.waitForFunction(()=>document.querySelector('#roomStatus').textContent.includes('left'))
   console.log('Leaving still closes the room at once')

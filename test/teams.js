@@ -14,9 +14,7 @@ async function seat(url){
 try{
   const url=process.env.FEATHER_URL||'http://127.0.0.1:'+server.address().port
   const host=await seat(url)
-  await host.click('#welcomeStyle button:first-child')
-  await host.click('#skipWelcome')
-  await host.click('#friends')
+  for(const id of ['homeSettings','setupStyle button:first-child','save','multi'])await host.click('#'+id)
   await host.click('#hostRoom')
   await host.waitForSelector('#invite')
   const link=await host.inputValue('#invite')
@@ -72,6 +70,7 @@ try{
   console.log('Scored',await host.innerText('#counter'))
   for(const p of guests)await p.waitForFunction(()=>document.querySelector('#counter').textContent.includes('1'))
   if(!process.env.FOUR)assert.equal(await friend.innerText('#counter'),await host.innerText('#counter'))
+  await friend.click('#pause')
   await friend.click('#friends')
   await host.waitForFunction(()=>document.querySelector('#roomStatus').textContent.includes('left'))
   assert.deepEqual(errors,[])

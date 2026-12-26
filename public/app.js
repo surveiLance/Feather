@@ -3,9 +3,9 @@ import {tutorial} from './tutorial.js'
 import {zones} from './service.js'
 import {friends,lobby} from './friends.js'
 import {kits,kitReady} from './kits.js'
-import {modes,levels,drills,about,levelNotes} from './modes.js'
-import {actionFor,keyLabel,preferences} from './controls.js'
-import {drawPortrait,playStyle,openSettings,settings,setupKey,rules,saveRules} from './setup.js'
+import {modes,levels,drills,about,drillNotes,levelNotes,feeds} from './modes.js'
+import {actionFor,keyLabel,preferences,speeds} from './controls.js'
+import {stylePicker,openSettings,settings,setupKey,savePreferences,rules,saveRules} from './setup.js'
 import {unlock,sound as courtSound,mute,shout} from './court-audio.js'
 import {smashShout} from './crowd.js'
 import {shots,dt,fatigueLimit,smashLimit} from './physics.js'
@@ -13,7 +13,7 @@ import {ready,resize,draw,drawReplay} from './arena.js'
 import {Replay} from './replay.js'
 import {Practice,keys,aimKeys,bestShot} from './practice.js'
 import {SoloDoubles} from './doubles.js'
-import {castGame,castPicker} from './cast.js'
+import {castGame,castPicker,me} from './cast.js'
 import {results} from './results.js'
 import {names,scoreboard,suggest,chance,leaving} from './scoreboard.js'
 import {cheers,sorrows} from './celebrate.js'
@@ -34,29 +34,39 @@ function sound(...args){
   if(!coach.active&&!game?.warm&&!game?.trainer)shout(smashShout(stroke,power,rallyHits,jumped))
 }
 $('full').hidden=false
-// 1x is the pace of online matches. The simulation itself runs a little faster.
-const speeds=[1,1.2,.6,.8],normal=.85
+// Normal speed is the pace of online matches. The simulation itself runs a little faster.
+const normal=.85
 const input=new Set()
-let speed=0,paused=false,last=0,accumulator=0,game=createGame()
+let paused=false,last=0,accumulator=0,game=createGame()
 const buttons=[]
-const home=$('welcome'),modeSelect=$('soloMode'),levelSelect=$('soloLevel')
-const pick={mode:rules.mode,level:rules.level,partner:rules.partner,warm:readWarm(rules.warm)}
-const gameButtons=[...$('gamePick').children]
-for(const value of drills)modeSelect.add(new Option(modes[value],value))
-for(const level of Object.keys(levels)){
+const home=$('welcome')
+const pick={mode:rules.mode,level:rules.level,partner:rules.partner,shots:[...rules.shots],warm:readWarm(rules.warm)}
+let drill=drills.includes(rules.mode)?rules.mode:'warmup'
+const gameButtons=[...$('gamePick').querySelectorAll('[value]')]
+// A choice with a name and one short line that explains it.
+function option(box,value,name,note,choose){
   const b=document.createElement('button')
-  b.value=b.textContent=level
-  b.onclick=()=>{pick.level=level;showPick()}
-  levelSelect.append(b)
-  const mate=b.cloneNode(true)
-  mate.onclick=()=>{pick.partner=level;showPick()}
-  $('partnerLevel').append(mate)
+  b.value=value
+  b.innerHTML='<b></b>'+(note?'<small></small>':'')
+  b.firstChild.textContent=name
+  if(note)b.lastChild.textContent=note
+  b.onclick=()=>{choose(value);showPick()}
+  $(box).append(b)
 }
-gameButtons.forEach(b=>b.onclick=()=>{
-  pick.mode=b.value==='practice'?modeSelect.value:b.value
-  showPick()
+for(const value of drills)option('soloMode',value,modes[value],drillNotes[value],v=>{pick.mode=drill=v})
+for(const level of Object.keys(levels)){
+  option('soloLevel',level,level,levelNotes[level],v=>{pick.level=v})
+  option('partnerLevel',level,level,levelNotes[level],v=>{pick.partner=v})
+}
+// At least one shot always stays on.
+for(const feed of feeds)option('feeds',feed,feed,'',v=>{
+  const next=feeds.filter(s=>s===v?!pick.shots.includes(s):pick.shots.includes(s))
+  if(next.length)pick.shots=next
 })
-modeSelect.onchange=()=>{pick.mode=modeSelect.value;showPick()}
+gameButtons.forEach(b=>b.onclick=()=>{
+  pick.mode=b.value==='practice'?drill:b.value
+  showView('setup')
+})
 // Tap shots to build a warm-up. The number shows when each one is played.
 for(const [id,{name}] of Object.entries(warmups)){
   const b=document.createElement('button')
@@ -81,7 +91,6 @@ for(const reps of repChoices){
 }
 function showWarm(){
   const {list,reps,mixed}=pick.warm
-  $('warmPick').hidden=pick.mode!=='warmup'
   for(const b of $('warmList').children){
     const at=list.indexOf(b.value)
     b.setAttribute('aria-pressed',at>=0)
@@ -89,7 +98,7 @@ function showWarm(){
   }
   ;[...$('warmOrder').children].forEach((b,i)=>b.setAttribute('aria-pressed',mixed===(i===1)))
   for(const b of $('warmReps').children)b.setAttribute('aria-pressed',Number(b.value)===reps)
-  $('warmNote').textContent=mixed?'Tap the shots to include. They come in a random order.':'Tap shots off and on to set your own order.'
+  $('warmNote').textContent=mixed?'They come in a random order':'Tap to choose. The numbers are the order'
 }
 // The same drills stay on screen during play, so you can switch any time.
 const drillButtons=Object.fromEntries([...Object.entries(warmups).map(([id,d])=>[id,d.name]),['mixed','Mixed']].map(([id,name])=>{
@@ -137,70 +146,91 @@ function drillBar(){
   const after=warm.next
   put(next,warm.mixed?'Random order':after?n+' of '+warm.reps+' · Then '+warmups[after].name:n+' of '+warm.reps+' · Then mixed')
 }
-const showCast=castPicker(()=>showPick())
+const cast=castPicker(()=>showPick())
+const showStyle=stylePicker('welcomeStyle',()=>{
+  savePreferences()
+  applyStyle()
+})
+const mark=(box,on)=>{for(const b of $(box).children)b.setAttribute('aria-pressed',on(b.value))}
+const inProgress=()=>!['ready','over'].includes(game.phase)
+const standing=()=>modes[rules.mode]+(game.match?'  '+game.score.join(' – '):'')
 function showPick(){
+  const setup=home.dataset.view==='setup',{mode}=pick
+  const practice=drills.includes(mode),pair=mode==='doubles'
+  cast.lineup(mode,!setup)
+  for(const b of gameButtons)b.setAttribute('aria-current',b.value===(practice?'practice':mode))
+  $('resumeSolo').hidden=!inProgress()
+  $('resumeSolo').lastChild.textContent=standing()
+  if(!setup)return
   showWarm()
-  showCast(pick.mode)
-  const practice=drills.includes(pick.mode)
-  if(practice)modeSelect.value=pick.mode
-  for(const b of gameButtons)b.setAttribute('aria-pressed',b.value===(practice?'practice':pick.mode))
-  for(const b of levelSelect.children)b.setAttribute('aria-pressed',b.value===pick.level)
-  const pair=pick.mode==='doubles'
-  $('levelPick').classList.toggle('two',pair)
-  $('partnerPick').hidden=!pair
-  for(const b of $('partnerLevel').children)b.setAttribute('aria-pressed',b.value===pick.partner)
+  showStyle()
+  home.classList.toggle('practice',practice)
+  $('setupTitle').textContent=practice?'Warm-up':modes[mode]
+  $('gameInfo').textContent=about[mode]
   $('drillPick').hidden=!practice
-  $('levelPick').hidden=pick.mode==='footwork'
-  $('gameInfo').textContent=about[pick.mode]
-  $('levelNote').textContent=pair?'Opponents level':pick.mode==='warmup'?'Partner speed':'Bot difficulty · '+levelNotes[pick.level]
-  // Once a different game is picked, starting it becomes the main button.
-  const playing=!$('resumeSolo').hidden
-  const changed=playing&&(pick.mode!==rules.mode||pick.level!==rules.level&&pick.mode!=='footwork'||pair&&pick.partner!==rules.partner||
-    pick.mode==='warmup'&&JSON.stringify(pick.warm)!==JSON.stringify(rules.warm))
-  home.classList.toggle('changed',changed)
-  $('resumeSolo').textContent=(changed?'Back to ':'Resume ')+modes[rules.mode]+(game.match?'  '+game.score.join(' – '):'')
-  $('playSolo').querySelector('span').textContent=!playing?'Play '+modes[pick.mode]:
-    !changed?'Restart '+modes[pick.mode]:
-    pick.mode!==rules.mode?'Switch to '+modes[pick.mode]:
-    pair?'Start with these bots':pick.level!==rules.level?'Start on '+pick.level:'Start this warm-up'
+  $('feedPick').hidden=mode!=='trainer'
+  $('warmPick').hidden=mode!=='warmup'
+  $('partnerPick').hidden=!pair
+  $('levelPick').hidden=mode==='footwork'
+  $('levelNote').textContent=pair?'How good are your opponents?':mode==='warmup'?'How fast does your partner hit?':'How good is your opponent?'
+  mark('soloMode',v=>v===mode)
+  mark('soloLevel',v=>v===pick.level)
+  mark('partnerLevel',v=>v===pick.partner)
+  mark('feeds',v=>pick.shots.includes(v))
+  $('playSolo').textContent=practice?'Start':'Start match'
+  more()
+  $('setupNote').textContent=inProgress()&&game.match?'This ends your '+modes[rules.mode].toLowerCase()+' match at '+game.score.join(' – '):''
 }
-function refreshMenu(){
-  const skin=preferences.skins[0]
-  $('kitName').textContent=kits[skin].name
-  kitReady.then(()=>drawPortrait($('portrait'),skin,preferences.rackets[0]))
-  $('resumeSolo').hidden=['ready','over'].includes(game.phase)
+// Small screens cannot fit every question. Say so when some are below.
+const choices=$('setupView').querySelector('.choices')
+const more=()=>$('setupView').classList.toggle('more',choices.scrollHeight-choices.clientHeight-choices.scrollTop>14)
+choices.onscroll=more
+new ResizeObserver(more).observe(choices)
+function showView(view){
+  home.dataset.view=view
   showPick()
-  playStyle('welcomeStyle','welcomeHelp',preferences,()=>{
-    game.beginner=preferences.beginner
-    if(game.beginner&&!game.warm&&game.shot===1)game.shot=null
-    game.stamina=stamina()&&!game.warm
-    if(!game.stamina)game.energy=100
-    refreshBindings()
-    try{localStorage.setItem('feather.prefs',JSON.stringify(preferences))}catch{}
-  })
+  choices.scrollTop=0
+  $('homeView').inert=view!=='home'
+  $('setupView').inert=view!=='setup'
+  const first=view==='setup'?$('playSolo'):!$('resumeSolo').hidden?$('resumeSolo'):gameButtons.find(b=>b.ariaCurrent==='true')
+  first.focus({preventScroll:true})
 }
 function showMenu(){
+  if(paused)pause()
   input.clear()
   touch.reset()
-  Object.assign(pick,{mode:rules.mode,level:rules.level,partner:rules.partner,warm:readWarm(rules.warm)})
-  refreshMenu()
-  home.showModal()
-  $($('resumeSolo').hidden?'playSolo':'resumeSolo').focus()
+  Object.assign(pick,{mode:rules.mode,level:rules.level,partner:rules.partner,shots:[...rules.shots],warm:readWarm(rules.warm)})
+  if(!home.open)home.showModal()
+  showView('home')
 }
 $('menu').onclick=showMenu
+$('backHome').onclick=()=>showView('home')
+// Esc goes one step back. There is nothing behind the menu until a game is on.
+function stepBack(e){
+  e.preventDefault()
+  if(e.repeat)return
+  if(home.dataset.view==='setup')showView('home')
+  else if(inProgress())home.close()
+}
+home.oncancel=stepBack
+// Arrow keys walk through any menu list.
+for(const box of [home,$('pauseMenu')])box.addEventListener('keydown',e=>{
+  if(box===home&&e.key==='Escape'){stepBack(e);return}
+  const by={ArrowDown:1,ArrowUp:-1}[e.key]
+  if(!by)return
+  e.preventDefault()
+  const all=[...box.querySelectorAll('button')].filter(b=>b.offsetParent&&!b.closest('[inert],.stage'))
+  all[(all.indexOf(document.activeElement)+by+all.length)%all.length]?.focus()
+})
 // Someone who has never been here is asked once whether to start with a lesson.
 let newcomer=false
 try{newcomer=!['prefs','rules','seen'].some(k=>localStorage.getItem('feather.'+k))}catch{}
 $('first').onclose=()=>{try{localStorage.setItem('feather.seen','1')}catch{}}
 $('firstNo').onclick=()=>$('first').close()
 $('firstYes').onclick=()=>{$('first').close();coach.open()}
-$('chooseKit').onclick=()=>openSettings()
-$('homeSettings').onclick=()=>openSettings(true)
+$('homeSettings').onclick=()=>openSettings()
 $('multi').onclick=()=>room.open()
-$('resumeSolo').onclick=()=>{
-  home.close()
-  if(paused)pause()
-}
+$('resumeSolo').onclick=()=>home.close()
 $('playSolo').onclick=()=>{
   unlock()
   saveRules({...rules,...structuredClone(pick)})
@@ -209,6 +239,8 @@ $('playSolo').onclick=()=>{
   start()
   hud()
 }
+// Closing the room without a match goes back to the menu, never to an empty court.
+lobby.addEventListener('close',()=>{if(!room.active&&!inProgress())showMenu()})
 let solo,saved
 const coach=tutorial({
   input,sound,unlock,hint:t=>showHint(t),
@@ -231,16 +263,19 @@ const coach=tutorial({
     if(play&&game.phase==='ready')game.start()
     hud()
     draw(ctx,game)
+    if(!play&&!inProgress())showMenu()
   }
 })
-$('learn').onclick=()=>coach.open()
+$('learn').onclick=()=>{
+  // The match waits behind the lesson, still paused.
+  $('pauseMenu').close()
+  coach.open()
+}
 function onlineControls(on){
   touch.reset()
   input.clear()
-  for(const id of ['mode','setup','pause','speed','learn','menu'])$(id).disabled=on
   document.body.classList.toggle('online',on)
-  $('friends').textContent=on?'Leave room':'Friends'
-  $('speed').textContent=(on?1:speeds[speed])+'×'
+  $('pause').lastChild.textContent=on?'Menu':'Pause'
 }
 const room=friends({
   begin(){
@@ -265,18 +300,16 @@ const room=friends({
     solo=null
     onlineControls(false)
     $('hit').dataset.ready=''
+    if(paused)pause()
     hud()
+    if(!inProgress())showMenu()
   }
 })
-$('friends').onclick=()=>{
-  if(room.active)room.leave()
-  else{input.clear();room.open()}
-}
+$('friends').onclick=()=>room.leave()
 window.addEventListener('pointerdown',unlock)
 // One less thing to watch while learning. Online the host decides.
 function stamina(){return preferences.aids.stamina&&!preferences.beginner}
 function createGame(){
-  $('mode').firstChild.textContent=modes[rules.mode]+' '
   const [foe,partner,second]=castGame(preferences.cast,preferences.skins[0],rules.mode)
   preferences.skins[1]=foe
   if(rules.mode==='doubles')return new SoloDoubles(rules,sound,preferences,{
@@ -289,7 +322,6 @@ function createGame(){
   next.moveAssist=touchEnabled()&&preferences.touch.assist
   return next
 }
-$('mode').onclick=()=>{input.clear();openSettings(true)}
 // Between points C, V and B celebrate a point won or mourn one lost. A key you gave to a shot keeps its shot.
 const reactions=()=>game.server?sorrows:cheers
 function celebrate(key){
@@ -319,7 +351,7 @@ $('sound').onclick=()=>{
   $('sound').setAttribute('aria-label',$('sound').title)
 }
 const touch=touchControls({
-  blocked:()=>paused||end.open||settings.open||lobby.open||coach.intro,
+  blocked:()=>paused||end.open||settings.open||lobby.open||home.open,
   press(key){
     input.add(key)
     if(coach.active)coach.press(key)
@@ -365,49 +397,62 @@ function refreshBindings(){
   court.setAttribute('aria-label',touchEnabled()?'Left stick to move and aim. Tap a shot or swipe up on Smash to jump.':'Move and aim with '+moveKeys()+'. '+Object.entries(keys).filter(([k])=>!game.beginner||k!=='k').map(([key,i])=>keyLabel(key)+' for '+shots[i].name).join(', '))
 }
 refreshBindings()
-$('setup').onclick=()=>{
-  input.clear()
-  openSettings()
-}
-settings.addEventListener('apply',()=>{
-  if(JSON.stringify(game.rules)!==JSON.stringify(rules)){
-    if(paused)pause()
-    game=createGame()
-    Object.assign(pick,{mode:rules.mode,level:rules.level,partner:rules.partner})
-  }
-  touch.reset()
-  applyTouch()
-  resize(court)
+$('setup').onclick=()=>openSettings(room.active)
+function applyStyle(){
+  if(room.active){refreshBindings();return}
   if(preferences.beginner&&!game.beginner&&!game.warm&&game.shot===1)game.shot=null
   game.beginner=preferences.beginner
   game.moveAssist=touchEnabled()&&preferences.touch.assist
   game.stamina=stamina()&&!game.warm
   if(!game.stamina)game.energy=100
   refreshBindings()
+}
+settings.addEventListener('apply',()=>{
+  touch.reset()
+  applyTouch()
+  resize(court)
+  applyStyle()
 })
 settings.onclose=()=>{
-  if(home.open)refreshMenu()
+  if(home.open)showPick()
   input.clear()
-  refreshBindings()
   hud()
   draw(ctx,game)
-  $('setup').blur()
 }
+// Everything you can do during a match sits behind this one button.
 function pause(){
   input.clear()
   touch.reset()
   paused=!paused
+  const box=$('pauseMenu'),on=room.active
   document.body.classList.toggle('paused',paused)
-  $('pause').querySelector('path').setAttribute('d',paused?'M7 5L18 12 7 19Z':'M8 5v14M16 5v14')
-  $('pause').title=paused?'Resume (P)':'Pause (P)'
-  $('pause').setAttribute('aria-label',paused?'Resume':'Pause')
-  $('overlay').hidden=!paused
+  if(!paused){box.close();$('pause').blur();return}
+  $('pauseTitle').textContent=on?'Match menu':'Paused'
+  $('pauseInfo').textContent=on?'The match keeps going while this is open.':matchLine()
+  $('resume').firstChild.textContent=on?'Back to the match':'Resume'
+  $('restart').firstChild.textContent=game.match?'Restart match':'Start over'
+  for(const id of ['restart','learn','menu'])$(id).hidden=on
+  $('friends').hidden=!on
+  box.showModal()
+  $('resume').focus()
 }
-$('speed').onclick=()=>{
-  speed=(speed+1)%speeds.length
-  $('speed').textContent=speeds[speed]+'×'
-}
+const matchLine=()=>$('mode').textContent+(game.match?'  ·  '+names(game).map((n,i)=>n+' '+game.score[i]).join(' – '):'')
+$('pauseMenu').oncancel=e=>{e.preventDefault();pause()}
+$('resume').onclick=()=>pause()
+$('restart').onclick=()=>start()
 $('pause').onclick=pause
+function changeSpeed(){
+  preferences.speed=speeds[(speeds.indexOf(preferences.speed)+1)%speeds.length]
+  savePreferences()
+  toast('Speed '+(preferences.speed===1?'normal':preferences.speed+'×'))
+}
+let toasting
+function toast(text){
+  label('net',text)
+  $('net').hidden=false
+  clearTimeout(toasting)
+  toasting=setTimeout(()=>{$('net').hidden=true},1100)
+}
 function focusMode(on){
   document.body.classList.toggle('focusPlay',on)
   $('full').setAttribute('aria-label',on?'Exit full court':'Fullscreen')
@@ -526,7 +571,7 @@ const end=results({
   levels:Object.keys(levels),level:()=>rules.level,
   setLevel:level=>saveRules({...rules,level}),
   rematch:start,
-  solo:[['Change player',()=>openSettings()],['Change game',showMenu],['Settings',()=>openSettings(true)]],
+  solo:[['Change player',()=>cast.open(me)],['Settings',()=>openSettings()],['Main menu',showMenu]],
   online:[['Switch teams',()=>room.regroup('line')],['Change player',()=>room.regroup('look')],
     ['Match settings',()=>room.regroup('match')],['Leave room',()=>room.leave()]]
 })
@@ -534,8 +579,16 @@ window.onkeydown=e=>{
   if(e.metaKey||e.altKey||e.ctrlKey)return
   if(lobby.open)return
   if(settings.open){setupKey(e);return}
+  if($('castBox').open)return
   if(coach.down(e))return
   const key=e.key.toLowerCase()
+  if(paused){
+    if(key==='escape'||key==='p')e.preventDefault()
+    if(e.repeat)return
+    if(key==='escape'||key==='p')pause()
+    if(key==='r'&&!room.active){e.preventDefault();start()}
+    return
+  }
   if(canVote()&&(key==='y'||key==='n')){
     e.preventDefault()
     castVote(key==='y'?'yes':'no')
@@ -554,23 +607,30 @@ window.onkeydown=e=>{
     unlock()
     if(key==='m')$('sound').click()
     if(key==='f')$('full').click()
+    if(key==='escape'||key==='p'){e.preventDefault();pause();return}
     if(key==='enter'&&game.phase==='over')room.rematch()
     if(action){input.add(action);room.press(action,true)}
     return
   }
-  if(key==='escape'){e.preventDefault();if(!e.repeat)$('setup').click();return}
+  if(key==='escape'){e.preventDefault();if(!e.repeat)pause();return}
   if(key==='shift'&&!actionFor(key))input.add('shift')
   const action=actionFor(key)
   if(action)e.preventDefault()
   if(key===' '||key==='enter')e.preventDefault()
   if(e.repeat)return
-  if(key==='t')$('speed').click()
+  if(key==='t')changeSpeed()
   unlock()
   if(key==='m')$('sound').click()
   if(!action&&Object.hasOwn(cheers,key))celebrate(key)
   if(key==='p')pause()
   if(key==='f')$('full').click()
-  if(key==='r'||key==='enter'&&['ready','over'].includes(game.phase))start()
+  if(key==='enter'&&!inProgress())start()
+  if(key==='r'){
+    // One slip of the finger should never throw away a match.
+    if(game.match&&inProgress()&&game.score.some(Boolean)){pause();$('restart').focus()}
+    else start()
+    return
+  }
   if(paused||!action)return
   input.add(action)
   game.press(action)
@@ -583,7 +643,7 @@ window.onkeyup=e=>{
 window.onblur=()=>{
   if(room.active)for(const key of input)room.press(key,false)
   input.clear()
-  if(!coach.active&&!coach.intro&&!room.active&&!lobby.open&&!settings.open&&game.phase!=='ready'&&!paused)pause()
+  if(!coach.active&&!home.open&&!room.active&&!lobby.open&&!settings.open&&!end.open&&inProgress()&&!paused)pause()
 }
 function label(id,text){if($(id).textContent!==String(text))$(id).textContent=text}
 function label2(id,...text){$(id).querySelectorAll('b,small').forEach((e,i)=>{if(e.textContent!==text[i])e.textContent=text[i]})}
@@ -603,6 +663,8 @@ function showHint(text){
 function hud(){
   const {phase,shot,aim}=game
   const over=phase==='over',ready=phase==='ready'||over
+  label('mode',coach.active?'Learn to play':game.online?'Online '+(game.teamGame?'doubles':'singles')+' · First to '+(game.target||21):
+    modes[rules.mode]+(game.match?' · '+rules.level+' · First to 21':''))
   let hint=caps()+' move  ·  Tap a shot to prepare  ·  '+cap(' ')+' jump'
   if(phase==='incoming')hint=(preferences.aids.stance?'Move to the ring':'Move into position')+'  ·  Tap a shot  ·  '+cap(' ')+' jump'
   if(phase==='incoming'&&game.player.receiving)hint=cap('j')+' block at net  ·  '+cap('i')+' lift deep'
@@ -620,7 +682,7 @@ function hud(){
     if(ready)hint=over?'Press Enter for a rematch':rules.level+' bot  ·  First to 21  ·  Win by two'
     if(phase==='rest')hint=game.server?'Bot serves next':'You serve next'
   }else if(game.trainer)label('counter',game.feed||rules.shots.join(' / '))
-  if(!game.match&&ready)hint=caps()+' move  ·  Hold a shot to aim  ·  Settings → Game for bot options'
+  if(!game.match&&ready)hint=caps()+' move  ·  Hold a shot to aim'
   $('verdict').hidden=!over
   if(over)label('verdict',(game.server?'Bot wins':'You win')+'  '+game.score.join(' – '))
   const rival=names(game)[1]
@@ -728,11 +790,12 @@ function hud(){
   if(over&&game.online&&!game.teamGame&&game.server)label('verdict',rival+' wins  '+game.score.join(' – '))
   end.update(game,names(game),over&&!!game.match&&!game.tutorial&&!coach.active&&!replay.active&&!replay.waiting)
   if(end.open)$('verdict').hidden=true
-  $('hit').hidden=over&&!!game.match||!!game.online&&!over
+  // Only there to begin. Restarting lives in the pause menu.
+  $('hit').hidden=!ready||over&&!!game.match||!!game.online&&!over
   if($('hit').dataset.ready!==String(ready)||$('hit').dataset.over!==String(over)){
     $('hit').dataset.over=over
     $('hit').dataset.ready=ready
-    $('hit').innerHTML=over?'Rematch <kbd>Enter</kbd>':ready?'Start <kbd>Enter</kbd>':'Restart <kbd>R</kbd>'
+    $('hit').innerHTML=over?'Play again <kbd>Enter</kbd>':'Start <kbd>Enter</kbd>'
   }
   buttons[1].hidden=!!game.beginner&&!game.warm
   $('lanes').hidden=!game.beginner||phase!=='incoming'||!!game.fault
@@ -766,11 +829,11 @@ function frame(ms){
     }
     draw(ctx,game)
     hud()
-  }else if(!paused&&!home.open&&!settings.open&&!lobby.open&&!coach.intro){
+  }else if(!paused&&!home.open&&!settings.open&&!lobby.open&&!$('castBox').open){
     // The match waits while a replay is on.
     if(!replay.active){
-      accumulator+=Math.min(.08,(ms-last)/1000)*speeds[speed]*normal
-      game.rate=speeds[speed]*normal
+      accumulator+=Math.min(.08,(ms-last)/1000)*preferences.speed*normal
+      game.rate=preferences.speed*normal
       while(accumulator>=dt){game.step(input);accumulator-=dt}
       game.sync?.()
     }

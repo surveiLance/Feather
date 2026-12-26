@@ -33,6 +33,7 @@ async function play(name,options){
     await page.waitForFunction(()=>['rest','over'].includes(match.phase))
     return page.evaluate(()=>({smashed:match.smashed,air:match.player.jumpedAtHit,score:[...match.score],hits:match.hits}))
   }
+  await page.click('#gamePick [value=match]')
   await page.click('#playSolo')
   let last
   // A miss is possible, so allow a few tries for a clean winner.

@@ -14,8 +14,7 @@ async function seat(url){
 }
 try{
   const host=await seat('http://127.0.0.1:'+server.address().port)
-  await host.click('#skipWelcome')
-  await host.click('#friends')
+  await host.click('#multi')
   await host.fill('#connect .nameBox input',' Lance  C ')
   await host.click('#hostRoom')
   await host.waitForSelector('#waiting:not([hidden])')
