@@ -13,6 +13,8 @@ export const ready=Promise.all([kitReady,bg.decode(),document.fonts.load('36px S
 const camera=new PerspectiveCamera()
 const vector=new Vector3()
 let W,H,base,mesh,scale,pad
+// The still court is drawn a little larger, so it stays sharp up close.
+const sharp=1.2
 export function project(x,y,z){
   vector.set(x,y,z).project(camera)
   return [(1+vector.x)*W/2,(1-vector.y)*H/2]
@@ -28,8 +30,9 @@ function aimCamera(){
 }
 function layer(){
   const el=document.createElement('canvas')
-  el.width=W;el.height=H+pad
+  el.width=Math.round(W*sharp);el.height=Math.round((H+pad)*sharp)
   const ctx=el.getContext('2d')
+  ctx.scale(sharp,sharp)
   ctx.translate(0,pad)
   return ctx
 }
@@ -96,12 +99,14 @@ export function resize(canvas){
   // Pool of overhead light and subtle matte floor grain.
   c.fillStyle=gradient(c.createRadialGradient(W/2,H*.54,0,W/2,H*.54,scale*.89),'#cdfff312','#001d3205','#00112470','#001124aa')
   c.fillRect(0,foot,W,H-foot)
-  const pixels=c.getImageData(0,Math.floor(foot)+pad,W,H-Math.floor(foot))
+  const floorTop=Math.floor((foot+pad)*sharp)
+  const pixels=c.getImageData(0,floorTop,c.canvas.width,c.canvas.height-floorTop)
   for(let i=0;i<pixels.data.length;i+=4){
     const n=(Math.random()-.5)*7
     for(let j=0;j<3;j++)pixels.data[i+j]+=n
   }
-  c.putImageData(pixels,0,Math.floor(foot)+pad)
+  c.putImageData(pixels,0,floorTop)
+  fitCourt()
   mesh=layer()
   drawNet(mesh)
   for(const side of [-1,1]){
@@ -136,12 +141,74 @@ function drawNet(mesh,size=scale){
     mesh.fillStyle='#f6cd54';mesh.fillRect(a-.022*size,b-.014*size,.044*size,.004*size)
   }
 }
+// Lessons point at the one place to stand, and say so on the floor.
+function spotlight(c,{x,z,walk},a){
+  const now=performance.now()/1000,far=Math.hypot(x-a.x,z-a.z),here=far<.34
+  const color=here?'#7dff6b':'#dcff61',r=.62
+  const [u,v]=project(x,0,z),w=project(x+r,0,z)[0]-u
+  const pulse=here?0:(now*1.1)%1
+  c.save()
+  c.beginPath();c.ellipse(u,v,w,w*.42,0,0,7)
+  c.fillStyle=here?'#4dff5a80':'#55e04c66';c.fill()
+  c.lineWidth=scale*.006;c.strokeStyle='#06182799';c.stroke()
+  c.lineWidth=scale*.004;c.strokeStyle=color;c.stroke()
+  c.globalAlpha=1-pulse
+  c.beginPath();c.ellipse(u,v,w*(1+pulse*.45),w*.42*(1+pulse*.45),0,0,7);c.stroke()
+  c.globalAlpha=1
+  if(!here&&far>.75){
+    // A dashed trail along the floor from their feet to the circle.
+    const from=project(a.x+(x-a.x)*.42/far,0,a.z+(z-a.z)*.42/far),to=project(x-(x-a.x)*.72/far,0,z-(z-a.z)*.72/far)
+    const angle=Math.atan2(to[1]-from[1],to[0]-from[0]),h=scale*.022
+    c.lineCap='round'
+    c.setLineDash([scale*.014,scale*.014]);c.lineDashOffset=-now*scale*.05
+    line(c,[from,to],'#fff',scale*.007)
+    c.setLineDash([])
+    line(c,[-1,0,1].map(i=>i?[to[0]-Math.cos(angle+i*.6)*h,to[1]-Math.sin(angle+i*.6)*h]:to),'#fff',scale*.007)
+  }
+  const text=here?'PERFECT. STAY HERE':walk?'STAND HERE':'BEST SPOT TO HIT FROM'
+  c.font=Math.max(13,scale*.03)+'px Sport'
+  c.textAlign='center';c.textBaseline='middle'
+  const width=c.measureText(text).width+scale*.03,height=Math.max(19,scale*.042)
+  const top=v+w*.42+scale*.014
+  c.fillStyle=color;c.beginPath();c.roundRect(u-width/2,top,width,height,height*.3);c.fill()
+  c.fillStyle='#061827';c.fillText(text,u,top+height*.54)
+  c.restore()
+}
 export function ring(c,x,z,color,r){
   const [a,b]=project(x,0,z)
   const width=project(x+r,0,z)[0]-a
   c.beginPath();c.ellipse(a,b,width,width*.36,0,0,7)
   c.fillStyle=color+'30';c.fill()
   c.strokeStyle=color;c.lineWidth=scale*.002;c.stroke()
+}
+// ---- Match camera ----
+// As close as the whole court allows, drifting after you and the shuttle.
+const lens={k:1,x:0,y:0,at:0}
+const still=matchMedia('(prefers-reduced-motion:reduce)')
+let fit={k:1,y:0}
+function fitCourt(){
+  const top=project(0,0,-6.9)[1],low=project(0,0,7.05)[1],wide=project(3.38,0,7.05)[0]-project(-3.38,0,7.05)[0]
+  const touch=document.body.classList.contains('touch')
+  const from=H*(touch?.18:.205),to=H*(touch?.935:.875)
+  const k=Math.max(1,Math.min(1.13,(to-from)/(low-top),W*.97/wide))
+  // Keep the near baseline just above the buttons.
+  fit={k,y:k===1?H/2:Math.min(H-H/2/k,low-(to-H/2)/k)}
+  lens.at=0
+}
+function follow(c,game,p){
+  const now=performance.now(),{k}=fit
+  let x=W/2,y=fit.y
+  if(k>1&&preferences.aids.camera!==false&&!still.matches&&!game.tutorial){
+    const at=project(game.player.x,0,game.player.z)[0]-W/2,ball=project(p.x,0,p.z)[0]-W/2
+    const room=W/2*(1-1/k)
+    x+=Math.max(-room,Math.min(room,at*.3+ball*.12))
+    // Ease up toward the net when the play is there.
+    y-=H*.012*Math.max(0,Math.min(1,(3.4-game.player.z)/2))
+  }
+  const first=!lens.at||now-lens.at>400,t=first?1:1-Math.exp(-(now-lens.at)/260)
+  lens.x+=(x-lens.x)*t;lens.y+=(y-lens.y)*t
+  lens.at=now
+  c.translate(W/2,H/2);c.scale(k,k);c.translate(-lens.x,-lens.y)
 }
 // ---- Replay camera ----
 // Replays are filmed from a camera on the court. Nothing can be prepared for
@@ -249,7 +316,7 @@ export function draw(c,game){
   // Nobody but the hitter may stand in front of the lens.
   const seen=a=>!film||depth(a.x,1,a.z)>(Math.hypot(a.x-film.x,a.z-film.z)<.9?1.7:3.6)
   const net=()=>{
-    if(!film)c.drawImage(mesh.canvas,0,-pad)
+    if(!film)c.drawImage(mesh.canvas,0,-pad,W,H+pad)
     else if(depth(0,1,0)>near+.4&&depth(3.1,1,0)>near&&depth(-3.1,1,0)>near)drawNet(c,scale*closer(0,1,0))
   }
   const p=toss?shuttleAt(toss,tosserOf(game)):game.p
@@ -265,7 +332,8 @@ export function draw(c,game){
   if(film)hall(c)
   else{
     c.translate(0,Math.round(pad*.73*t*t*(3-2*t)))
-    c.drawImage(base.canvas,0,-pad)
+    follow(c,game,p)
+    c.drawImage(base.canvas,0,-pad,W,H+pad)
   }
   const area=(x,z,u,v,color)=>film?shape(c,[[x,0,z],[u,0,z],[u,0,v],[x,0,v]],color):line(c,[[x,z],[u,z],[u,v],[x,v]].map(([x,z])=>project(x,0,z)),color,0,true)
   // Singles ignores the side lanes, so shade everything that counts as out.
@@ -286,9 +354,7 @@ export function draw(c,game){
     ours.sort((a,b)=>a.player.z-b.player.z)
   }
   if(game.lessonTarget){
-    const {x,z}=game.lessonTarget
-    ring(c,x,z,'#dcff61',.36)
-    ring(c,x,z,'#dcff61',.12)
+    spotlight(c,{...game.lessonTarget,walk:true},game.player)
   }
   if((phase==='incoming'||game.doubles&&phase==='cover')&&!game.fault&&!game.replay){
     if(game.doubles||aids.landing){
@@ -301,7 +367,10 @@ export function draw(c,game){
         line(c,[[u,v-r],[u,v+r]],'#9aeaff',scale*.0025)
       }
     }
-    if((!game.doubles||game.claim&&game.partner?.bot)&&aids.stance)ring(c,game.guide.x,game.guide.z,'#dcff61',.31)
+    if((!game.doubles||game.claim&&game.partner?.bot)&&aids.stance){
+      if(game.tutorial)spotlight(c,{...game.guide,walk:!game.beginner},game.player)
+      else ring(c,game.guide.x,game.guide.z,'#dcff61',game.beginner?.42:.31)
+    }
     if(game.aimDrill){
       const side=game.aimDrill===-1?-1:1
       const z=side<0?-1.67:-5.9

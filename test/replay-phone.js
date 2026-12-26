@@ -5,6 +5,7 @@ import {server} from './static-server.js'
 const browser=await chromium.launch({channel:'chrome'}),problems=[]
 async function look(name,width,height,upright){
   const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true})
+  await page.addInitScript(()=>localStorage.setItem('feather.seen','1'))
   page.setDefaultTimeout(20000)
   page.on('pageerror',e=>problems.push(e.message))
   await page.goto('http://127.0.0.1:'+server.address().port)

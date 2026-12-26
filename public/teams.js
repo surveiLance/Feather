@@ -72,7 +72,7 @@ export class TeamMatch{
     if(held.has(key)||this.serving&&this.server!==i)return
     held.add(key)
     if(this.wait||g.fault||g.phase==='cover')return
-    if(g.phase==='incoming'&&key in keys&&(!g.netOnly||key==='j'||key==='i'))this.take(i)
+    if(g.phase==='incoming'&&(key in keys||g.easy&&key===' '))this.take(i)
     g.press(key)
   }
   // How hard this shuttle is for a player. The lowest in a pair takes it.
@@ -275,6 +275,8 @@ export class TeamMatch{
   moveBots(){
     for(const i of this.ids){
       const g=this.games[i]
+      g.yours=i===this.claim
+      if(g.easy)g.cover=g.yours?null:this.cover(i)
       if(!g.cpu)continue
       g.cover=null
       if(i===this.claim&&g.phase==='incoming'&&!g.fault&&this.plan){

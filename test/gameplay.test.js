@@ -56,16 +56,54 @@ test('a held net or clear chases forward while the direction aims either side',(
     g.start()
     assert.equal(g.netOnly,true)
     advance(g,40)
-    for(const key of ['k','l',' '])g.press(key)
+    g.press(' ')
     assert.equal(g.shot,null)
     assert.ok(!g.jumpRequested)
+    // The wrong shot is remembered as a weak one until the right one replaces it.
+    for(const key of ['k','l']){g.press(key);assert.equal(g.shot,2);assert.equal(g.weak,true)}
     g.press(shot)
+    assert.equal(g.weak,false)
     for(let t=0;t<200&&g.phase==='incoming';t++)g.step(new Set('w'+dir+shot))
     assert.equal(g.phase,'outgoing')
     const end=g.path.at(-1)
     assert.ok((dir==='a'?-1:1)*end.x>1.7)
     assert.ok(shot==='i'?end.z< -5:end.z<0&&end.z> -1)
   }
+})
+test('a wrong attack comes back as a weak return, never a miss',()=>{
+  for(const beginner of [false,true])for(const feed of ['Net shot','Drop']){
+    const g=new Practice(false,()=>{},{mode:'trainer',shots:[feed],level:'Normal'})
+    g.beginner=beginner
+    g.start()
+    advance(g,30)
+    g.press('l')
+    for(let t=0;t<240&&g.phase==='incoming';t++)g.step(new Set('wl'))
+    assert.equal(g.phase,'outgoing')
+    assert.equal(g.feedback,'Weak return')
+    const end=g.path.at(-1)
+    assert.ok(!end.net&&end.z<0&&end.z> -4)
+    assert.ok(Math.max(...g.path.map(p=>p.y))>2.6)
+  }
+})
+test('one button runs, picks the shot, times the serve and aims for a beginner',()=>{
+  const g=new Practice(false,()=>{},{mode:'match',level:'Easy'})
+  g.beginner=true
+  g.start()
+  g.press(' ')
+  while(g.phase==='serve')g.step(idle)
+  assert.equal(g.fault,'')
+  while(g.phase==='outgoing')g.step(idle)
+  if(g.phase!=='incoming')return
+  const from=Math.hypot(g.player.x-g.guide.x,g.player.z-g.guide.z)
+  advance(g,60)
+  assert.equal(g.shot,null)
+  assert.ok(Math.hypot(g.player.x-g.guide.x,g.player.z-g.guide.z)<Math.max(.3,from))
+  g.press('d')
+  g.press(' ')
+  assert.notEqual(g.shot,null)
+  while(g.phase==='incoming')g.step(idle)
+  assert.equal(g.phase,'outgoing')
+  assert.ok(g.path.at(-1).x>1)
 })
 test('tired smashes lose pace and resting restores stamina',t=>{
   t.mock.method(Math,'random',()=>.99)

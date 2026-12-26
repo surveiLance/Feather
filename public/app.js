@@ -11,11 +11,11 @@ import {smashShout} from './crowd.js'
 import {shots,dt,fatigueLimit,smashLimit} from './physics.js'
 import {ready,resize,draw,drawReplay} from './arena.js'
 import {Replay} from './replay.js'
-import {Practice,keys,aimKeys} from './practice.js'
+import {Practice,keys,aimKeys,bestShot} from './practice.js'
 import {SoloDoubles} from './doubles.js'
 import {castGame,castPicker} from './cast.js'
 import {results} from './results.js'
-import {names,scoreboard,suggest,chance} from './scoreboard.js'
+import {names,scoreboard,suggest,chance,leaving} from './scoreboard.js'
 import {cheers,sorrows} from './celebrate.js'
 import {warmups,repChoices,readWarm} from './warmup.js'
 const $=id=>document.getElementById(id)
@@ -173,6 +173,8 @@ function refreshMenu(){
   playStyle('welcomeStyle','welcomeHelp',preferences,()=>{
     game.beginner=preferences.beginner
     if(game.beginner&&!game.warm&&game.shot===1)game.shot=null
+    game.stamina=stamina()&&!game.warm
+    if(!game.stamina)game.energy=100
     refreshBindings()
     try{localStorage.setItem('feather.prefs',JSON.stringify(preferences))}catch{}
   })
@@ -186,6 +188,12 @@ function showMenu(){
   $($('resumeSolo').hidden?'playSolo':'resumeSolo').focus()
 }
 $('menu').onclick=showMenu
+// Someone who has never been here is asked once whether to start with a lesson.
+let newcomer=false
+try{newcomer=!['prefs','rules','seen'].some(k=>localStorage.getItem('feather.'+k))}catch{}
+$('first').onclose=()=>{try{localStorage.setItem('feather.seen','1')}catch{}}
+$('firstNo').onclick=()=>$('first').close()
+$('firstYes').onclick=()=>{$('first').close();coach.open()}
 $('chooseKit').onclick=()=>openSettings()
 $('homeSettings').onclick=()=>openSettings(true)
 $('multi').onclick=()=>room.open()
@@ -203,7 +211,7 @@ $('playSolo').onclick=()=>{
 }
 let solo,saved
 const coach=tutorial({
-  input,sound,unlock,
+  input,sound,unlock,hint:t=>showHint(t),
   swap(next){
     touch.reset()
     if(!saved)saved={game,paused}
@@ -246,7 +254,7 @@ const room=friends({
     game=state
     for(const args of state.events)sound(...args)
     hud()
-    if(state.countdown)$('hint').textContent='Starting in '+state.countdown
+    if(state.countdown)showHint('Starting in '+state.countdown)
   },
   net(text){
     label('net',text)
@@ -265,16 +273,18 @@ $('friends').onclick=()=>{
   else{input.clear();room.open()}
 }
 window.addEventListener('pointerdown',unlock)
+// One less thing to watch while learning. Online the host decides.
+function stamina(){return preferences.aids.stamina&&!preferences.beginner}
 function createGame(){
   $('mode').firstChild.textContent=modes[rules.mode]+' '
   const [foe,partner,second]=castGame(preferences.cast,preferences.skins[0],rules.mode)
   preferences.skins[1]=foe
   if(rules.mode==='doubles')return new SoloDoubles(rules,sound,preferences,{
     cast:[partner,second],gear:[partner,second].map((skin,i)=>preferences.gear[i]>=0?preferences.gear[i]:kits[skin].racket),
-    stamina:preferences.aids.stamina,beginner:preferences.beginner,moveAssist:touchEnabled()&&preferences.touch.assist
+    stamina:stamina(),beginner:preferences.beginner,moveAssist:touchEnabled()&&preferences.touch.assist
   })
   const next=new Practice(rules.mode==='rally',sound,rules)
-  next.stamina=preferences.aids.stamina&&!next.warm
+  next.stamina=stamina()&&!next.warm
   next.beginner=preferences.beginner
   next.moveAssist=touchEnabled()&&preferences.touch.assist
   return next
@@ -334,9 +344,11 @@ for(const [key,i] of Object.entries(keys)){
   $('shots').append(b)
   buttons[i]=b
 }
+touch.bindShot($('swing'),' ')
 const lanes=Array.from($('lanes').children)
 lanes.forEach((button,i)=>{
-  button.onclick=()=>{
+  // Two thumbs at once never make a click, so answer the touch itself.
+  button.onpointerdown=()=>{
     if(paused||!game.beginner||game.phase!=='incoming')return
     const key=aimKeys[i]
     if(room.active){room.press(key,true);room.press(key,false)}
@@ -348,6 +360,7 @@ const shotNotes={Drop:'Soft, short',Drive:'Flat, fast',Smash:'Hard, down',Clear:
 const moveKeys=()=>['w','a','s','d'].map(keyLabel).join('')
 function refreshBindings(){
   lanes.forEach((b,i)=>b.querySelector('kbd').textContent=keyLabel('asd'[i]))
+  $('swing').querySelector('kbd').textContent=keyLabel(' ')
   for(const [key,i] of Object.entries(keys))buttons[i].querySelector('kbd').textContent=keyLabel(key)
   court.setAttribute('aria-label',touchEnabled()?'Left stick to move and aim. Tap a shot or swipe up on Smash to jump.':'Move and aim with '+moveKeys()+'. '+Object.entries(keys).filter(([k])=>!game.beginner||k!=='k').map(([key,i])=>keyLabel(key)+' for '+shots[i].name).join(', '))
 }
@@ -368,7 +381,7 @@ settings.addEventListener('apply',()=>{
   if(preferences.beginner&&!game.beginner&&!game.warm&&game.shot===1)game.shot=null
   game.beginner=preferences.beginner
   game.moveAssist=touchEnabled()&&preferences.touch.assist
-  game.stamina=preferences.aids.stamina&&!game.warm
+  game.stamina=stamina()&&!game.warm
   if(!game.stamina)game.energy=100
   refreshBindings()
 })
@@ -573,27 +586,41 @@ window.onblur=()=>{
   if(!coach.active&&!coach.intro&&!room.active&&!lobby.open&&!settings.open&&game.phase!=='ready'&&!paused)pause()
 }
 function label(id,text){if($(id).textContent!==String(text))$(id).textContent=text}
+function label2(id,...text){$(id).querySelectorAll('b,small').forEach((e,i)=>{if(e.textContent!==text[i])e.textContent=text[i]})}
+// Keys inside a sentence are drawn as keys, so an I never reads as an L.
+const cap=k=>'\u2039'+keyLabel(k)+'\u203a',caps=()=>['w','a','s','d'].map(k=>keyLabel(k)).join('').replace(/^.+$/,'\u2039$&\u203a')
+let hinted
+function showHint(text){
+  if(hinted===text&&$('hint').childNodes.length)return
+  hinted=text
+  $('hint').replaceChildren(...text.split(/(\u2039[^\u203a]*\u203a)/).filter(Boolean).map(part=>{
+    if(part[0]!=='\u2039')return part
+    const key=document.createElement('kbd')
+    key.textContent=part.slice(1,-1)
+    return key
+  }))
+}
 function hud(){
   const {phase,shot,aim}=game
   const over=phase==='over',ready=phase==='ready'||over
-  let hint=moveKeys()+' move  ·  Tap a shot to prepare  ·  '+keyLabel(' ')+' jump'
-  if(phase==='incoming')hint=(preferences.aids.stance?'Move to the ring':'Move into position')+'  ·  Tap a shot  ·  '+keyLabel(' ')+' jump'
-  if(phase==='incoming'&&game.player.receiving)hint=keyLabel('j')+' block at net  ·  '+keyLabel('i')+' lift deep'
+  let hint=caps()+' move  ·  Tap a shot to prepare  ·  '+cap(' ')+' jump'
+  if(phase==='incoming')hint=(preferences.aids.stance?'Move to the ring':'Move into position')+'  ·  Tap a shot  ·  '+cap(' ')+' jump'
+  if(phase==='incoming'&&game.player.receiving)hint=cap('j')+' block at net  ·  '+cap('i')+' lift deep'
   if(shot!==null){
     const x=['Left','Straight','Right'][aim.x+1]
     const z=['short','normal','deep'][aim.z+1]
-    hint=(game.player.receiving&&shot===2?'Block':game.player.receiving&&shot===0?'Lift':shots[shot].name)+'  ·  '+x+' / '+z+'  ·  '+moveKeys()+(game.moving?' to move':' to aim  ·  Shift to run')
+    hint=(game.player.receiving&&shot===2?'Block':game.player.receiving&&shot===0?'Lift':shots[shot].name)+'  ·  '+x+' / '+z+'  ·  '+caps()+(game.moving?' to move':' to aim  ·  Shift to run')
   }
   if(game.phase==='outgoing'&&game.rally)hint='Recover toward center  ·  Watch the opponent'
   label('counter',game.rally?'Returns  '+game.hits+'   ·   Best  '+game.best:'')
-  if(shot!==null&&game.locked)hint='Aim locked  ·  '+moveKeys()+' to move'
-  if(phase==='incoming'&&shot===null&&game.putaway)hint=keyLabel('l')+' attack early  ·  '+keyLabel('j')+' block  ·  '+keyLabel('i')+' lift'
+  if(shot!==null&&game.locked)hint='Aim locked  ·  '+caps()+' to move'
+  if(phase==='incoming'&&shot===null&&game.putaway)hint=cap('l')+' attack early  ·  '+cap('j')+' block  ·  '+cap('i')+' lift'
   if(game.match){
     label('counter','You  '+game.score[0]+'   –   '+game.score[1]+'  Bot')
     if(ready)hint=over?'Press Enter for a rematch':rules.level+' bot  ·  First to 21  ·  Win by two'
     if(phase==='rest')hint=game.server?'Bot serves next':'You serve next'
   }else if(game.trainer)label('counter',game.feed||rules.shots.join(' / '))
-  if(!game.match&&ready)hint=moveKeys()+' move  ·  Hold a shot to aim  ·  Settings → Game for bot options'
+  if(!game.match&&ready)hint=caps()+' move  ·  Hold a shot to aim  ·  Settings → Game for bot options'
   $('verdict').hidden=!over
   if(over)label('verdict',(game.server?'Bot wins':'You win')+'  '+game.score.join(' – '))
   const rival=names(game)[1]
@@ -628,14 +655,14 @@ function hud(){
     $('green').style.width=(hi-lo)*100+'%'
     $('needle').style.left=power*100+'%'
     $('meter').classList.toggle('idle',!k)
-    hint='Hold '+keyLabel('j')+' for short or '+keyLabel('i')+' for high  ·  Release in green'
+    hint='Hold '+cap('j')+' for short or '+cap('i')+' for high  ·  Release in green'
   }
   if(phase==='receive')hint=game.online?(rival==='Friend'?'Your friend':rival)+' is about to serve':'Get ready. The bot is about to serve'
   if(phase==='receive'&&game.online&&timed&&left<=10&&left>0)hint+=' · '+left+'s left'
   if(phase==='incoming'&&game.netOnly){
     const direction=shot===null?'':aim.x<0?'Left':aim.x>0?'Right':'Straight'
-    hint=shot===null?keyLabel('w')+' forward  ·  Hold '+keyLabel('j')+' net or '+keyLabel('i')+' clear  ·  '+keyLabel('a')+' / '+keyLabel('d')+' aim':
-      (shot===2?'Net':'Clear')+'  ·  '+direction+(game.locked?'  ·  Aim locked':'  ·  '+keyLabel('a')+' / '+keyLabel('d')+' to aim')
+    hint=shot===null?cap('w')+' forward  ·  Hold '+cap('j')+' net or '+cap('i')+' clear  ·  '+cap('a')+' / '+cap('d')+' aim':
+      (shot===2?'Net':'Clear')+'  ·  '+direction+(game.locked?'  ·  Aim locked':'  ·  '+cap('a')+' / '+cap('d')+' to aim')
   }
   if(game.fault&&['incoming','outgoing'].includes(phase))hint='Service fault  ·  '+game.fault
   if(touchEnabled())hint=touchHint(game,hint)
@@ -643,8 +670,9 @@ function hud(){
     hint=shot===null?'Pick a shot, then a side':
       (game.netOnly&&shot===2?'Net':shots[shot].name)+' · '+['← Left','Center','Right →'][aim.x+1]
   }else if(game.beginner&&ready&&!over)hint='Tap a shot · Aim defaults to center'
+  if(phase==='outgoing'&&game.feedback==='Weak return')hint='Weak return  ·  That one was too low to attack'
   if(chance(game)&&shot===null)hint=touchEnabled()?'Tap Smash, or swipe it up for a jump smash':
-    keyLabel('l')+' to smash it  ·  '+keyLabel(' ')+' as well for a jump smash'
+    cap('l')+' to smash it  ·  '+cap(' ')+' as well for a jump smash'
   if(game.teamGame){
     label('counter','Us  '+game.score[0]+'   –   '+game.score[1]+'  Them')
     // Say who it is when they have a name.
@@ -661,18 +689,37 @@ function hud(){
   }
   if(game.warm){
     const {warm}=game
-    const key=touchEnabled()?'':' '+keyLabel(Object.keys(keys).find(k=>keys[k]===warm.shot))
+    const key=touchEnabled()?'':' '+cap(Object.keys(keys).find(k=>keys[k]===warm.shot))
     label('counter',warm.done?'Warmed up! Keep going or start a match from the menu':'Rally '+game.hits+' · Best '+game.best)
     if(ready)hint=warm.mixed?'Mixed warm-up. A new shot every time.':warm.drill.tip
     else if(phase==='incoming'&&shot===null)hint='Hold'+key+' · '+(game.netOnly&&warm.shot===2?'Net':shots[warm.shot].name)
     else if(phase==='outgoing')hint=warm.mixed?'Next: '+warm.drill.name:warm.drill.tip
     else if(phase==='rest')hint='No problem. Another one is coming.'
   }
+  const simple=!!game.beginner&&!game.warm&&!game.lessonTarget
+  document.body.classList.toggle('simple',simple)
+  $('swing').hidden=!simple||over
+  if(simple){
+    const live=phase==='incoming'&&!game.fault&&(!game.teamGame||game.claim)
+    const wait=live&&shot===null,out=live&&!game.netOnly&&!game.player.receiving&&leaving(game)
+    const hit=touchEnabled()?'Tap Hit':'Press '+cap(' ')
+    const next=live?game.netOnly?'Net shot':['Clear','Drive','Drop','Smash'][shot??bestShot(game)]:''
+    label2('swing',phase==='serve'?'Serve':'Hit',phase==='serve'?'Starts the point':next||'Get ready')
+    $('swing').classList.toggle('now',serving||wait&&!out)
+    $('swing').disabled=phase==='receive'||phase==='cover'
+    if(!coach.active){
+      if(phase==='ready')hint=hit+' to start'
+      else if(serving)hint=hit+' to serve'
+      else if(wait)hint=out?'It is going out. Let it land!':game.loose?'Easy one! '+hit+' to smash it':hit+(touchEnabled()?'  ·  Left or Right to aim':'  ·  '+cap('a')+' or '+cap('d')+' to aim')
+      else if(live)hint=['Going left','Going straight','Going right'][aim.x+1]
+      else if(phase==='outgoing')hint=game.feedback==='Weak return'?'Weak return. Smash only when Smash is glowing':'You run back by yourself'
+    }
+  }
   offer()
   $('cheers').hidden=!game.match||!!game.tutorial||coach.active||!['rest','over'].includes(phase)
   drillBar()
   if(phase==='intro')hint='Starting in '+game.countdown
-  label('hint',hint)
+  showHint(hint)
   label('result',game.match&&!game.tutorial&&phase==='rest'?'':game.online&&!game.teamGame?game.feedback?.replace('Friend',()=>rival):game.feedback)
   label('stroke',game.stroke?game.stroke+' · '+game.lastShot:'')
   label('value',game.speed)
@@ -697,7 +744,7 @@ function hud(){
   const defending=phase==='incoming'&&game.player.receiving&&game.smashIncoming&&!limited
   buttons.forEach((b,i)=>{
     const selected=serving?keys[game.serviceKey]===i:i===shot
-    b.disabled=(limited&&(i===1||i===3))||phase==='receive'||phase==='cover'
+    b.disabled=(serving&&(i===1||i===3))||phase==='receive'||phase==='cover'
     const title=serving?(i===2?'Short':i===0?'High':shots[i].name):limited&&i===2?'Net':defending&&i===2?'Block':defending&&i===0?'Lift':shots[i].name
     const name=b.querySelector('b'),note=b.querySelector('small')
     if(name.textContent!==title){name.textContent=title;note.textContent=shotNotes[title]}
@@ -742,5 +789,8 @@ window.onresize=()=>{
 resize(court)
 draw(ctx,game)
 hud()
-if(!lobby.open)showMenu()
+if(!lobby.open){
+  showMenu()
+  if(newcomer)$('first').showModal()
+}
 requestAnimationFrame(frame)

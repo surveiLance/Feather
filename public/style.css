@@ -839,3 +839,76 @@ body:has(#welcome[open])>#poll,.finished>#poll{display:none}
   .touch:not(.sideways) #poll{top:calc(98px + env(safe-area-inset-top));width:146px}
   .touch:not(.sideways):has(#poll:not([hidden])) #rotateTip{visibility:hidden}
 }
+
+/* Beginner: one big Hit button, the exact shots beside it */
+#swing{background:var(--lime);color:var(--ink);height:56px;min-width:170px;padding:0 20px;gap:12px;opacity:.55}
+#swing[hidden]{display:none}
+#swing:hover{background:#dcff89}
+#swing b{display:block;font:italic 28px/1 Sport;text-transform:uppercase;text-align:left}
+#swing small{display:block;font-size:12px;font-weight:600;text-align:left}
+#swing kbd{border-color:#0716266b;font-size:13px;padding:4px 7px}
+#swing.now{opacity:1;box-shadow:0 0 0 3px #fff,0 0 26px #ccfa54a0}
+.simple #service :is(#meter,#timing){display:none}
+.simple #service{width:auto;min-width:0}
+.simple #hit[data-ready=false]{display:none}
+.touch.simple #stick{display:none}
+.touch.simple #swing{position:fixed;z-index:4;pointer-events:auto;touch-action:none;right:max(env(safe-area-inset-right),var(--edge));bottom:var(--base);width:calc(var(--cluster)*.76);height:calc(var(--cluster)*.76);min-width:0;border-radius:50%;padding:0;flex-direction:column}
+.touch.simple #swing b,.touch.simple #swing small{text-align:center}
+.touch.simple #shots button{width:27%;height:27%;font-size:11px}
+.touch.simple #shots [data-shot=l]{right:4%;left:auto;top:0;padding-top:0}
+.touch.simple #shots [data-shot=l]:before{content:none}
+.touch.simple #shots [data-shot=i]{left:26%;top:4%}
+.touch.simple #shots [data-shot=j]{left:0;top:auto;bottom:34%}
+.touch.simple #lanes:not([hidden]){right:auto;left:max(env(safe-area-inset-left),12px);bottom:var(--base);width:min(34vw,270px);height:78px;gap:6px;padding:6px}
+.touch.simple #lanes button{font-size:15px;font-weight:700;background:#1b3a50}
+.touch.simple #lanes button[aria-pressed=true]{background:#ffda6d}
+.touch.sideways.simple #swing{right:max(var(--edge),env(safe-area-inset-bottom))}
+.touch.sideways.simple #lanes:not([hidden]){right:auto;left:max(12px,env(safe-area-inset-top));width:34dvh}
+.replaying #swing{visibility:hidden}
+.finished #swing{display:none}
+
+/* Lessons: one instruction in big letters */
+#lessonText{color:#fff;font-size:18px;line-height:1.5}
+#lessonText kbd{display:inline-block;font:700 15px Grotesk;background:var(--lime);color:var(--ink);border:0;border-radius:6px;padding:1px 9px;margin:0 2px}
+#lesson[data-easy=true] #lessonKeys,.learning.simple #shots{display:none}
+.learning #hint{font-size:20px;font-weight:700}
+.learning #hint:empty{display:none}
+.frozen #hint{background:var(--lime);color:var(--ink);text-shadow:none;border-radius:10px;padding:7px 16px;font-size:24px}
+#lesson.now{border-color:var(--lime);box-shadow:0 0 0 2px var(--lime)}
+#lanes .point{background:var(--lime)!important;color:var(--ink)!important;box-shadow:0 0 0 3px #fff}
+.learning #swing:not(.now){opacity:.4}
+.touch #lessonText{font-size:14px;line-height:1.35}
+.touch #lessonText kbd{display:inline-block;font-size:13px;padding:0 6px}
+.touch.learning #hint{font-size:15px}
+.touch.frozen #hint{font-size:17px;padding:5px 12px}
+
+/* First visit */
+#first{width:min(460px,92vw);padding:34px 32px 26px;border:2px solid var(--lime);border-radius:22px;background:#0b2132;color:#fff;text-align:center;box-shadow:0 28px 100px #000c}
+#first::backdrop{background:#021220d9;backdrop-filter:blur(5px)}
+#first h2{margin:0 0 10px;font:italic 46px/1 Sport;text-transform:uppercase}
+#first p{margin:0 0 22px;font-size:18px;line-height:1.45;color:#dcebf4}
+#first button{width:100%;height:58px;font-size:19px;font-weight:700;border-radius:12px}
+#firstYes{background:var(--lime);color:var(--ink)}
+#firstYes:hover{background:#dcff89}
+#firstNo{margin-top:8px;height:46px!important;font-size:16px!important;color:#cfe0eb}
+@media(max-height:430px){#first{padding:18px 26px 12px}#first h2{font-size:34px}#first p{font-size:16px;margin-bottom:12px}#first button{height:48px}#firstNo{height:38px!important}}
+/* Menu: everything above Play is part of the game you start */
+.controlTitle{border:0;padding:0;margin:0}
+#welcomeStyle button{height:52px;flex-direction:column;gap:1px;padding:0 6px;border-radius:9px}
+#welcomeStyle b{font-size:16px}
+#welcomeStyle small{font-size:12px;font-weight:400;opacity:.85}
+@media(max-width:640px),(max-height:500px){#welcomeStyle button{height:40px}#welcomeStyle b{font-size:14px}#welcomeStyle small{font-size:10.5px}}
+
+body.frozen:not(.touch) #hint:not(:empty){background:var(--lime);padding:7px 16px}
+.learning #tools:not(:has(>#swing:not([hidden]),>#shots button)),.learning.simple #tools:has(>#swing[hidden]){display:none}
+.touch #lesson[data-easy=true]{max-height:calc(100dvh - 78px - var(--base) - 54px - env(safe-area-inset-top))}
+.touch #lesson[data-easy=true] .lessonNav{margin-top:2px}
+.touch #lesson[data-easy=true] #lessonText{margin:3px 0}
+
+/* Keys: a letter shape with bars, so I and L never look alike */
+kbd,#lessonText kbd,#lessonKeys kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono","Courier New",monospace;font-weight:700}
+#shots [data-shot=i]{order:-1}
+#shots kbd{font-size:15px;min-width:27px;padding:4px 6px;text-align:center;background:#1c3a50;border-color:#8fb3c8}
+#shots button[aria-pressed=true] kbd{background:var(--lime);color:var(--ink);border-color:var(--lime)}
+#hint kbd{font-size:.95em;padding:1px 7px;margin:0 2px;background:#1c3a50;border-color:#8fb3c8}
+.frozen #hint kbd{background:var(--ink);color:#fff;border-color:var(--ink)}

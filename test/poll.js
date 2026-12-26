@@ -7,6 +7,7 @@ try{
   const url='http://127.0.0.1:'+server.address().port,errors=[]
   const open=async options=>{
     const page=await browser.newPage(options)
+    await page.addInitScript(()=>localStorage.setItem('feather.seen','1'))
     page.setDefaultTimeout(16000)
     page.on('pageerror',e=>errors.push(e.message))
     await page.addInitScript(()=>localStorage.setItem('feather.tutorial','done'))

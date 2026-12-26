@@ -6,6 +6,7 @@ const browser=await chromium.launch({channel:'chrome'})
 const errors=[]
 async function play(name,options){
   const page=await browser.newPage(options)
+  await page.addInitScript(()=>localStorage.setItem('feather.seen','1'))
   page.setDefaultTimeout(12000)
   page.on('pageerror',e=>errors.push(e.message))
   await page.goto('http://127.0.0.1:'+server.address().port)

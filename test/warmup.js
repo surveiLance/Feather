@@ -4,6 +4,7 @@ import {server} from './static-server.js'
 const browser=await chromium.launch({channel:'chrome'})
 try{
   const page=await browser.newPage({viewport:{width:1366,height:768}})
+  await page.addInitScript(()=>localStorage.setItem('feather.seen','1'))
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   page.setDefaultTimeout(12000)

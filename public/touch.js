@@ -47,6 +47,8 @@ export function touchControls({press,release,blocked}){
   // Screen distances in the direction the court is drawn.
   const turn=(dx,dy)=>rotated()?[dy,-dx]:[dx,dy]
   function onLeft(e){
+    // Beginners aim with buttons and never steer.
+    if(document.body.classList.contains('simple'))return false
     if(pad.contains(e.target))return true
     if(e.target.closest?.('button,a,input,select,label,dialog,#lesson,#results,#shots,#cheers,#drillPanel'))return false
     const [x,y,w,h]=rotated()?[e.clientY,innerWidth-e.clientX,innerHeight,innerWidth]:[e.clientX,e.clientY,innerWidth,innerHeight]

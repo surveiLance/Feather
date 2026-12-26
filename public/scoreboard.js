@@ -1,4 +1,5 @@
 import {outside} from './physics.js'
+import {bestShot} from './practice.js'
 import {pointAt} from './toss.js'
 // Plain-language match status. No simulation state changes here.
 const $=id=>document.getElementById(id)
@@ -31,17 +32,15 @@ export function reason(game){
 }
 // The other side left one up, and it is yours to finish.
 export const chance=game=>!!game.loose&&game.phase==='incoming'&&!game.fault&&!game.netOnly&&!game.warm&&!game.trainer&&!game.tutorial&&(game.energy??100)>8
+// On its way out. Letting it land wins the point.
+export const leaving=game=>game.phase==='incoming'&&!game.fault&&outside(game.landing||game.path.at(-1),game.doubles)
 // Offer one sensible reply for a new player.
 export function suggest(game){
   if(chance(game)&&game.shot===null)return 3
   if(game.warm)return game.phase==='incoming'&&game.shot===null?game.warm.shot:null
   if(!game.beginner||game.phase!=='incoming'||game.fault||game.shot!==null)return null
-  if(game.netOnly)return 2
-  if(game.smashIncoming)return 2
-  if(game.player.receiving)return 0
-  const end=game.landing||game.path.at(-1)
-  if(outside(end,game.doubles))return null
-  return end.z<5.35&&(game.energy??100)>35?3:0
+  if(!game.netOnly&&!game.player.receiving&&leaving(game))return null
+  return bestShot(game)
 }
 export function scoreboard(game){
   const {phase,score}=game

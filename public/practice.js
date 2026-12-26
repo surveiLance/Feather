@@ -1,4 +1,4 @@
-import {chargeTime,servicePath} from './service.js'
+import {chargeTime,servicePath,zones} from './service.js'
 import {levels,scorePoint,pointWinner} from './modes.js'
 import {athlete,intercept,settle,track} from './opponent.js'
 import {restTime,walkTime,readyTime,seconds,cheer,grounded,hurry,react,stand,strollTo} from './celebrate.js'
@@ -160,6 +160,14 @@ function returnShot(p,shot,target,q,defend,error,putaway){
 const still=new Set()
 // Real matches allow 25 seconds between points to be ready to serve.
 export const serveLimit=25
+// The shot that suits this shuttle. Beginners get it from one button.
+export function bestShot(game){
+  if(game.warm)return game.warm.shot
+  if(game.netOnly||game.smashIncoming)return 2
+  if(game.player.receiving)return 0
+  const end=game.landing||game.path.at(-1)
+  return game.loose||end.z<5.35&&(game.energy??100)>35?3:0
+}
 export class Practice{
   constructor(rally=false,sound=()=>{},rules={}){
     this.rules=rules
@@ -256,7 +264,8 @@ export class Practice{
     }
     this.charge=Math.min(1,this.charge+dt/chargeTime)
     this.player.wind=.06+.18*this.charge
-    if(this.charge>=1)this.launchServe()
+    const [lo,hi]=zones[this.serviceKey]
+    if(this.charge>=(this.easy?(lo+hi)/2:1))this.launchServe()
   }
   launchServe(){
     const dir=this.server?-1:1,side=this.score[this.server]%2?-1:1
@@ -488,7 +497,7 @@ export class Practice{
     this.aim={x:0,z:0}
     this.smashIncoming=this.player.receiving&&this.bot.stroke===3
     this.defenseAssist=0
-    this.explicitAim=false
+    this.explicitAim=this.weak=false
     // A short landing alone does not make a loose, high return unattackable.
     const short=this.player.receiving&&this.path.at(-1).z<=2.4
     const popup=short&&this.path.find(f=>f.z>.16&&f.z<1.35&&f.y>=1.85&&f.vy<0)
@@ -507,18 +516,35 @@ export class Practice{
     const drive=this.path.find(f=>f.z>.45&&f.vy<0&&f.y<1.67)||this.spot
     this.driveGuide={x:drive.x-.65,z:drive.z+.34}
   }
+  // Beginners run, choose and time everything by themselves. Bots have their own plans.
+  get easy(){return !!this.beginner&&!this.cpu}
   release(key){
-    if(this.phase==='serve'&&this.serviceKey===key){this.launchServe();return}
+    // A beginner's serve lets go by itself, always in the green.
+    if(this.phase==='serve'&&this.serviceKey===key){if(!this.easy)this.launchServe();return}
     if(!this.beginner&&this.shot!==null&&keys[key]===this.shot&&this.prep>=.13)this.locked=true
   }
   press(key){
     if(this.beginner&&key==='k'&&!this.warm&&!this.cpu)return
+    // One button does it all, unless a shot is already on its way.
+    if(this.easy&&key===' '&&!this.fault&&this.shot===null){
+      if(this.phase==='ready'){this.start();return}
+      if(this.phase==='serve')key=this.doubles?'j':'i'
+      else if(this.phase==='incoming')key=['i','k','j','l'][bestShot(this)]
+    }
     if(this.phase==='ready' && (key==='enter'||key in keys))this.start()
     if(this.phase==='serve'){
       if(!this.serviceKey&&(key==='j'||key==='i'))this.serviceKey=key
       return
     }
     if(this.fault&&this.phase!=='ready')return
+    // Smashing the wrong shuttle still gets it back, only softly.
+    // With Advanced controls a smash from the back is a real choice, so only
+    // an attack on a shuttle below the net counts as wrong.
+    if(!this.cpu&&this.phase==='incoming'&&key in keys&&!this.warm&&!this.tutorial){
+      const low=this.netOnly&&(key==='l'||key==='k')
+      this.weak=low||this.easy&&key==='l'&&bestShot(this)!==3&&!this.putaway
+      if(this.weak&&(low||this.player.receiving))key=low?'j':'i'
+    }
     if(this.beginner&&this.phase==='incoming'){
       // Keep a tap even when the pointer is released between simulation steps.
       const button=aimKeys.indexOf(key)
@@ -634,6 +660,21 @@ export class Practice{
         const f=Math.min(1,(back?.18:around?1.2:.5)/Math.max(.001,Math.hypot(dx,dz)))
         vx=clamp((this.anchor.x+dx*f+x*.105-a.x)*12,-3,3)
         vz=clamp((this.anchor.z+dz*f+z*.105-a.z)*12,-3,3)
+      }
+    }
+    // Beginners are carried to the best spot before they choose anything, and
+    // back to the middle afterwards. The direction keys are only for aiming.
+    if(this.easy&&!this.fault){
+      const mine=this.phase==='incoming'&&this.yours!==false
+      if(mine&&this.shot===null){
+        const guide=this.putaway&&bestShot(this)===3?this.putaway:this.guide
+        const dx=guide.x-a.x,dz=guide.z-a.z,pace=Math.min(10,5.6/Math.max(.01,Math.hypot(dx,dz)))
+        vx=dx*pace;vz=dz*pace
+        this.moving=Math.hypot(dx,dz)>.62
+      }else if(!mine&&!x&&!z&&a.recovery==null&&(this.cover||this.phase==='outgoing'&&(this.match||this.duel))){
+        const home=this.cover||{x:0,z:4.1}
+        vx=clamp((home.x-a.x)*5,-3.6,3.6)
+        vz=clamp((home.z-a.z)*5,-3.6,3.6)
       }
     }
     if(this.cpu){
@@ -857,7 +898,14 @@ export class Practice{
         const pops=!error&&!this.warm&&!this.trainer&&!this.tutorial&&(this.duel||this.rally)&&
           (this.shot===2||this.shot===0&&this.smashIncoming)&&
           Math.random()<looseRisk(q,force,this.cpu?.steady??1)
-        this.path=pops?floater({x:this.p.x,y:this.p.y,z:this.p.z},clamp(target.x*.45,-1.3,1.3)):returnShot(this.p,this.shot,target,q,a.receiving,error,putaway&&(this.cpu?.3:.4))
+        const soft=()=>floater({x:this.p.x,y:this.p.y,z:this.p.z},clamp(target.x*.45,-1.3,1.3))
+        this.path=pops||this.weak?soft():returnShot(this.p,this.shot,target,q,a.receiving,error,putaway&&(this.cpu?.3:.4))
+        // Reaching it is enough. Only tired mishits still find the net or go out.
+        const lost=this.path.at(-1)
+        const saved=!this.cpu&&!this.weak&&!error&&!this.tutorial&&!this.warm&&(lost.net||outside(lost,this.doubles))
+        if(saved)this.path=soft()
+        const weak=this.weak||saved
+        this.weak=false
         this.tick=0
         this.phase='outgoing'
         this.p=this.path[0]
@@ -886,7 +934,7 @@ export class Practice{
             if(this.goal.point.y<.44+pressure*(floor+stretch-.44)+fatigue+close)this.goal=null
           }
         }
-        this.feedback=error?'Tired · Mishit':pops?'Loose':q>.84?'Clean':q>.61?'Good':q>.36?'Off balance':'Stretched'
+        this.feedback=weak?'Weak return':error?'Tired · Mishit':pops?'Loose':q>.84?'Clean':q>.61?'Good':q>.36?'Off balance':'Stretched'
         this.lastShot=this.shot===3&&this.p.z<1.35&&this.p.y>1.61?'Net kill':a.receiving&&this.shot===2?'Block':a.receiving&&this.shot===0?'Lift':shots[this.shot].name
         this.shot=null
         return

@@ -177,7 +177,7 @@ export function playStyle(id,help,config,onChange){
   const buttons=Array.from($(id).children)
   function render(){
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',config.beginner===(i===0)))
-    $(help).textContent=config.beginner?'Recommended for new players. You run to the shuttle automatically. Just pick a shot and a side.':'You control the running and the aim. Move into place, hold a shot to aim, release to lock.'
+    $(help).textContent=config.beginner?'Recommended for new players. You run by yourself. One button hits the best shot.':'You control the running and the aim. Move into place, hold a shot to aim, release to lock.'
   }
   buttons.forEach((b,i)=>b.onclick=()=>{config.beginner=i===0;render();onChange?.()})
   render()

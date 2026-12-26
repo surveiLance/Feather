@@ -13,8 +13,12 @@ try{
     page.on('pageerror',e=>errors.push(e.message))
     const click=id=>mobile?page.tap('#'+id):page.click('#'+id)
     await page.goto(url)
-    await page.waitForSelector('#welcome[open]')
+    // A first visit asks about the lesson once.
+    await page.waitForSelector('#first[open]')
     await page.evaluate(()=>document.fonts.ready)
+    await page.screenshot({path:'/private/tmp/first-'+width+'.jpg',quality:90})
+    await click('firstNo')
+    await page.waitForSelector('#welcome[open]')
     await page.screenshot({path:'/private/tmp/home-'+width+'.jpg',quality:90})
     assert.ok(await page.locator('#welcome').evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1),String(width))
     const pressed=s=>page.getAttribute(s,'aria-pressed')
