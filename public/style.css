@@ -422,6 +422,7 @@ button[hidden]{display:none}
 #replay s{display:block;height:100%;background:var(--go-up)}
 #replay button{position:absolute;z-index:1;right:max(20px,env(safe-area-inset-right));bottom:calc(9% + 16px);height:46px;padding:0 24px;pointer-events:auto;background:var(--paper);font-size:16px;font-weight:700}
 /* A last stand has the screen to itself. The score stays. */
+#replay #replaySide{right:auto;left:max(20px,env(safe-area-inset-left))}
 :is(footer,#stats,#call,#hint,#stick,#shots,#lanes,#energyBox,#rotateTip){transition:opacity .25s}
 .replaying>:is(header,footer,#score,#call,#cheers,#energyBox,#shotSpeed,#verdict,#stick,#lanes),.replaying :is(#stats,#poll,#drillPanel,#rotateTip,#stick,#shots,#hint,#cheers,#call,#score,#lanes,#energyBox){visibility:hidden}
 /* A replay is offered at the side after every point, clear of the court. */

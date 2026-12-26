@@ -619,6 +619,9 @@ $('hit').onclick=start
 const replay=new Replay()
 const calm=matchMedia('(prefers-reduced-motion:reduce)')
 $('skipReplay').onclick=e=>{e.currentTarget.blur();replay.stop();showReplay(null)}
+// Replays can be watched from either end. It stays that way until you switch back.
+let behind=false
+$('replaySide').onclick=e=>{e.currentTarget.blur();behind=!behind}
 function showReplay(view){
   const on=!!view
   if($('replay').hidden===on){
@@ -689,7 +692,7 @@ function replaying(ms){
   if(!view)return false
   const {hit}=view
   if(hit)sound('hit',hit.power,false,hit.stroke,hit.x,hit.y,hit.air)
-  drawReplay(ctx,view.game,view,calm.matches)
+  drawReplay(ctx,view.game,view,calm.matches,behind)
   return true
 }
 const end=results({
@@ -717,6 +720,10 @@ window.onkeydown=e=>{
   if(canVote()&&(key==='y'||key==='x')){
     e.preventDefault()
     castVote(key==='y'?'yes':'no')
+    return
+  }
+  if(replay.active&&key==='c'&&!actionFor(key)){
+    if(!e.repeat)$('replaySide').click()
     return
   }
   if(replay.active&&[' ','enter','escape'].includes(key)){

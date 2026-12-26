@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Replay,between,lastHit} from '../public/replay.js'
+import {Replay,between,lastHit,otherEnd} from '../public/replay.js'
 import {MatchRoom} from '../match-room.js'
 
 const man=(o={})=>({x:0,z:3,jump:0,swing:0,feet:[],...o})
@@ -155,4 +155,19 @@ test('warm-ups and lessons never offer a replay',()=>{
     assert.equal(r.offer(game({phase:'rest',...o}),ms),false)
     assert.equal(r.frames.length,0)
   }
+})
+test('a replay from the other end swaps the two sides and turns the shuttle around',()=>{
+  const at=(x,z)=>({x,z,jump:0})
+  const game={score:[3,8],server:0,player:at(.5,4),bot:at(-1,3),partner:{skin:5,player:at(1,5)},friendSkin:7,friendRacket:2,
+    p:{x:.4,y:2,z:-3,vx:1,vy:0,vz:-9},path:[{x:1,y:1,z:2}]}
+  const seen=otherEnd(game,[1,9],[3,0])
+  assert.deepEqual([seen.player,seen.bot],[game.bot,game.player])
+  assert.deepEqual([seen.skin,seen.racket,seen.friendSkin,seen.friendRacket],[7,2,1,3])
+  assert.equal(seen.rival.skin,5)
+  assert.equal(seen.partner,undefined)
+  assert.deepEqual([seen.p.x,seen.p.y,seen.p.z,seen.p.vz],[-.4,2,3,9])
+  assert.deepEqual(seen.score,[8,3])
+  // Doing it twice is where we started.
+  const back=otherEnd(seen,[1,9],[3,0])
+  assert.deepEqual([back.player,back.skin,back.friendSkin,back.p.z],[game.player,1,7,-3])
 })

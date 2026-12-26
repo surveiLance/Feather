@@ -61,6 +61,16 @@ export function strokesIn(frames){
   }
   return out
 }
+// The same picture from the other end of the court. Everyone is stored from
+// their own end, so the two sides simply trade places.
+export function otherEnd(game,skins,rackets){
+  const turn=p=>({...p,x:-p.x,z:-p.z,...(p.vx===undefined?{}:{vx:-p.vx,vz:-p.vz})})
+  const seat=(game.online?game.seat||0:0)+1
+  return {...game,watching:true,online:true,seat,player:game.bot,bot:game.player,partner:game.rival,rival:game.partner,
+    skin:game.friendSkin??skins[1],racket:game.friendRacket??rackets[1],
+    friendSkin:game.watching?game.skin:skins[0],friendRacket:game.watching?game.racket:rackets[0],
+    score:[game.score[1],game.score[0]],server:1-game.server,p:turn(game.p),path:game.path.map(turn)}
+}
 // What the stroke in this picture sounds like, close to how it did live.
 const force=[.66,.72,.33,.95] // clear, drive, drop, smash
 function heard(frame,{k,air}){

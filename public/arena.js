@@ -10,6 +10,7 @@ import {netHeight,aimWidth} from './physics.js'
 import {best,perfect,serveSpot} from './service.js'
 import {drawVenue,venueOf} from './venues.js'
 import {lastStandScene} from './laststand.js'
+import {otherEnd} from './replay.js'
 // The Feather shuttle, as on the walls and the browser tab.
 const shuttle=new Path2D('M10.6 22.5L12.8 12.3 16 14.8 12.3 23.8zM13.2 10.5L14.8 3.2Q17.6 0.6 20.1 2.6Q21.4 4.4 19.3 6.7L16.7 13.2zM12.7 24.1L16.9 15.5 20 17.9 14.4 25.5zM17.6 14L21.3 6.5Q24.1 4 26.6 6Q27.9 7.8 25.8 10.1L21 16.6zM14.8 25.8L20.8 18.5 23.9 20.9 16.5 27.1zM21.8 17.2L26.9 10.9Q29.8 8.4 32.3 10.4Q33.6 12.2 31.5 14.5L25.1 19.8zM16.9 27.4L24.8 21.6 28 24.1 18.6 28.7zM26.1 20.6L31.8 16.4Q34.6 13.9 37.1 15.9Q38.4 17.7 36.3 20L29.6 23.3zM9.4 23.5L18 30.2 16.8 31.7C12.3 37.4 3.7 30.7 8.2 24.9z')
 const bg=new Image()
@@ -446,9 +447,14 @@ function fitted(zoom,game,land){
   show(game.p.x,Math.min(game.p.y,6),game.p.z)
   return Math.max(.6,Math.min(1,.93/edge))*zoom
 }
-export function drawReplay(c,game,view,calm=false){
+export function drawReplay(c,game,view,calm=false,behind=false){
+  let {clip,time}=view
+  if(behind){
+    const turn=({x,z})=>({x:-x,z:-z})
+    game=otherEnd(game,preferences.skins,preferences.rackets)
+    clip={...clip,hitter:turn(clip.hitter),land:turn(clip.land)}
+  }
   if(calm){draw(c,game);return}
-  const {clip,time}=view
   const {at,look,zoom}=filmAt(clip,time,game.p)
   camera.position.set(...at)
   camera.lookAt(...look)

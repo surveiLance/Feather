@@ -56,6 +56,12 @@ async function play(name,options){
   assert.equal(await page.evaluate(()=>match.wait),frozen,'the match waits')
   assert.equal(await page.isVisible('#shots'),false)
   await page.screenshot({path:'/private/tmp/replay-'+name+'.png'})
+  // The other end is one tap away, and the replay carries on.
+  if(options.hasTouch)await page.tap('#replaySide')
+  else await page.keyboard.press('c')
+  await page.waitForTimeout(120)
+  assert.equal(await page.isVisible('#replay'),true)
+  await page.screenshot({path:'/private/tmp/replay-'+name+'-behind.png'})
   await page.waitForSelector('#replay',{state:'hidden'})
   // Match point always gets one, before the results. It can be skipped.
   await page.waitForSelector('#service:visible')
