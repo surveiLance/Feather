@@ -9,7 +9,9 @@ import {stylePicker,openSettings,settings,setupKey,savePreferences,rules,saveRul
 import {unlock,sound as courtSound,mute,shout} from './court-audio.js'
 import {smashShout} from './crowd.js'
 import {shots,dt,fatigueLimit,smashLimit} from './physics.js'
-import {ready,resize,draw,drawReplay} from './arena.js'
+import {ready,resize,draw,drawReplay,setVenue,drawPlace} from './arena.js'
+import {courtCards} from './courts.js'
+import {venueOf} from './venues.js'
 import {Replay} from './replay.js'
 import {Practice,keys,aimKeys,bestShot} from './practice.js'
 import {SoloDoubles} from './doubles.js'
@@ -151,6 +153,33 @@ const showStyle=stylePicker('welcomeStyle',()=>{
   savePreferences()
   applyStyle()
 })
+// Where you play. Online it is the host's choice.
+function goTo(id){if(setVenue(id,court))draw(ctx,game)}
+function showCourt(){
+  const canvas=$('place'),box=canvas.getBoundingClientRect(),ratio=Math.min(devicePixelRatio,2)
+  $('courtPick').children[1].textContent=venueOf(preferences.court).name
+  if(!box.width)return
+  canvas.width=Math.round(box.width*ratio)
+  canvas.height=Math.round(box.height*ratio)
+  drawPlace(canvas,preferences.court,.16)
+}
+function courtList(){
+  courtCards($('courtList'),preferences.court,id=>{
+    preferences.court=id
+    savePreferences()
+    goTo(id)
+    showCourt()
+    const at=[...$('courtList').children].findIndex(b=>b.value===id)
+    courtList()
+    $('courtList').children[at].focus()
+  })
+}
+$('courtPick').onclick=()=>{
+  courtList()
+  $('courtBox').showModal()
+  $('courtList').querySelector('[aria-pressed=true]').focus()
+}
+$('courtClose').onclick=()=>$('courtBox').close()
 const mark=(box,on)=>{for(const b of $(box).children)b.setAttribute('aria-pressed',on(b.value))}
 const inProgress=()=>!['ready','over'].includes(game.phase)
 const standing=()=>modes[rules.mode]+(game.match?'  '+game.score.join(' – '):'')
@@ -282,6 +311,7 @@ const room=friends({
     home.close()
     if(!solo)solo=game
     if(paused)pause()
+    goTo(room.court)
     onlineControls(true)
   },
   rematch(m){end.waiting(m)},
@@ -298,6 +328,7 @@ const room=friends({
   end(){
     game=solo
     solo=null
+    goTo(preferences.court)
     onlineControls(false)
     $('hit').dataset.ready=''
     if(paused)pause()
@@ -844,6 +875,8 @@ function frame(ms){
   requestAnimationFrame(frame)
 }
 await ready
+setVenue(preferences.court,court)
+new ResizeObserver(showCourt).observe($('place'))
 let sizeFrame
 window.onresize=()=>{
   cancelAnimationFrame(sizeFrame)

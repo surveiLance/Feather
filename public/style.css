@@ -333,7 +333,7 @@ body:not(.touch) #hint:not(:empty){background:#061927c9;border-radius:9px;paddin
 .touch.warming #lanes{right:calc(var(--edge) + var(--cluster) + 8px);left:auto}
 .touch.sideways.warming #lanes:not([hidden]){right:calc(max(var(--edge),env(safe-area-inset-bottom)) + var(--cluster) + 8px)}
 /* Celebrations */
-#cheers{position:absolute;left:50%;bottom:118px;transform:translate(-50%);display:flex;gap:6px;padding:5px;border-radius:12px;background:#061525d9;border:1px solid #9cbbd433}
+#cheers{position:absolute;left:50%;bottom:124px;transform:translate(-50%);display:flex;gap:6px;padding:5px;border-radius:12px;background:#061525d9;border:1px solid #9cbbd433}
 #cheers[hidden]{display:none}
 #cheers button{height:36px;padding:0 12px;gap:8px;font-size:14px;white-space:nowrap}
 #cheers button:hover{background:#23423f}
@@ -537,6 +537,7 @@ body.learning:not(.touch):has(#lesson[data-step="7"]) #stats{display:block}
 .touch header nav button{height:44px;min-width:44px;padding:0 11px}
 .touch #pause span{display:none}
 .touch #mode{display:none}
+@media(max-width:560px){#mode{display:none}}
 .touch #score{left:max(10px,env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));min-width:0;display:flex;border-radius:9px}
 .touch #score[hidden]{display:none}
 .touch #score div{padding:2px 10px 2px 7px;gap:9px;border-left-width:4px}

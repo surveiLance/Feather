@@ -34,6 +34,14 @@ try{
     assert.equal(await page.isVisible('#resumeSolo'),false)
     await page.click('#gamePick [value=match]')
     await fits('singles')
+    // Choose where to play. It counts at once and is remembered.
+    await click('courtPick')
+    assert.equal(await page.locator('#courtList button').count(),4)
+    await page.click('#courtList [value=ateneo]')
+    assert.equal(await page.getAttribute('#courtList [value=ateneo]','aria-pressed'),'true')
+    await click('courtClose')
+    assert.match(await page.textContent('#courtPick'),/Ateneo College Covered Courts/)
+    assert.equal((await saved('prefs')).court,'ateneo')
     assert.equal(await pressed('#soloLevel [value=Easy]'),'true')
     assert.equal(await pressed('#welcomeStyle button:first-child'),'true')
     assert.equal(await page.locator('#lineup .athlete').count(),2)
@@ -112,6 +120,7 @@ try{
     assert.equal(await page.getAttribute('#gamePick [value=match]','aria-current'),'true')
     await page.click('#gamePick [value=match]')
     assert.equal(await pressed('#soloLevel [value=Hard]'),'true')
+    assert.match(await page.textContent('#courtPick'),/Ateneo College Covered Courts/)
     await page.close()
     console.log(width,height,'passed')
   }

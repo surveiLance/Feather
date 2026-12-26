@@ -3,6 +3,7 @@ import {TeamMatch,difficulties} from './public/teams.js'
 import {readStroke} from './public/netplay.js'
 import {cleanName,skinCount,targets,validSkin} from './public/modes.js'
 import {flip} from './public/toss.js'
+import {venueIds} from './public/venues.js'
 import {isRacket,validRacket} from './public/rackets.js'
 import {restTime} from './public/celebrate.js'
 
@@ -13,11 +14,12 @@ const answerTime=4,watchTime=16,cheerTime=.5,serveSoon=.4
 // One roster for both transports. Seat parity determines the team.
 // Stable participant IDs keep input ownership separate from court positions.
 export class MatchRoom{
-  constructor({stamina,beginner,skin,racket,name,coop,listed,net}){
+  constructor({stamina,beginner,court,skin,racket,name,coop,listed,net}){
     // Internet guests run their own player. On a local network the host can.
     this.net=net===true
     this.stamina=stamina!==false
     this.beginner=beginner===true
+    this.court=venueIds.includes(court)?court:'arena'
     this.flip=flip
     this.target=21
     this.seats=[null,null,null,null]
@@ -55,15 +57,16 @@ export class MatchRoom{
   reset(){for(const p of this.humans())p.ready=false;this.poll=null}
   get canStart(){return (!this.coop||!!this.seats[2])&&!!(this.seats[1]||this.seats[3])}
   status(id){
-    return {type:'lobby',coop:this.coop,listed:this.listed,stamina:this.stamina,beginner:this.beginner,target:this.target,seats:this.seats,
+    return {type:'lobby',coop:this.coop,listed:this.listed,stamina:this.stamina,beginner:this.beginner,target:this.target,court:this.court,seats:this.seats,
       me:id,canStart:this.canStart,count:this.humans().length,ready:this.seats[this.slot(id)]?.ready}
   }
   // The host sets the match up. Any change asks everyone to ready up again.
-  rules(id,{stamina,beginner,target}){
+  rules(id,{stamina,beginner,target,court}){
     if(this.match||id!==0)return false
     if(typeof stamina==='boolean')this.stamina=stamina
     if(typeof beginner==='boolean')this.beginner=beginner
     if(targets.includes(target))this.target=target
+    if(venueIds.includes(court))this.court=court
     this.reset()
     return true
   }
@@ -237,6 +240,6 @@ export class MatchRoom{
   frame(id){return {type:'frame',state:{...this.match.state(this.slot(id)),poll:this.ballot(id)}}}
   begin(id){
     const {skin,racket}=this.seats.find((s,j)=>s&&j%2!==this.slot(id)%2)
-    return {type:'begin',skin,racket,names:this.seats.map(s=>s?.bot?'Bot':s?.name||'')}
+    return {type:'begin',skin,racket,court:this.court,names:this.seats.map(s=>s?.bot?'Bot':s?.name||'')}
   }
 }

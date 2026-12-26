@@ -58,12 +58,8 @@
 </aside>
 <dialog id="welcome" aria-labelledby="welcomeTitle" data-view="home">
   <div class="stage">
-    <svg class="floor" viewBox="0 0 1000 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <path fill="#092a3d" d="M0 0h1000v800H0z"/><image href="/stands.png" x="0" y="196" width="1000" height="226" preserveAspectRatio="xMidYMin slice" opacity=".5"/><path fill="#0c5560" d="M0 420h1000v82H0z"/>
-      <g fill="#ccfa54" opacity=".22" transform="translate(90 444) scale(.8)"><path id="mark" d="M4 29 13 3l7 1-11 25zm8 0L24 4l8 3-16 24zm6 4L35 9l6 7-19 20zM3 32l15 6A9 9 0 0 1 3 32"/><use href="#mark" x="330"/><use href="#mark" x="660"/><use href="#mark" x="990"/></g>
-      <path fill="#0b3f52" d="M0 502h1000v298H0z"/><path fill="#14806f" d="M150 530h700l270 270H-120z"/>
-      <path fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="5" d="M166 540h668M116 590h768M225 540-20 800M775 540l245 260M500 590v210M166 540-90 800M834 540l256 260"/>
-    </svg>
+    <canvas class="floor" id="place" aria-hidden="true"></canvas>
+    <button id="courtPick"><small>Court</small><b></b><i>Change</i></button>
     <div id="lineup" role="group" aria-label="Players on court"></div>
   </div>
   <div class="view" id="homeView">
@@ -123,6 +119,10 @@
       <div id="castGear" role="group" aria-labelledby="castGearTitle"></div>
     </div>
   </div>
+</dialog>
+<dialog id="courtBox" aria-labelledby="courtTitle">
+  <div class="boxHead"><h2 id="courtTitle">Court</h2><button class="done" id="courtClose">Done</button></div>
+  <div id="courtList" role="group" aria-label="Court"></div>
 </dialog>
 <aside id="lesson" hidden aria-labelledby="lessonTitle">
   <div id="lessonProgress"></div>

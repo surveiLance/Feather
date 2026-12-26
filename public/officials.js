@@ -5,7 +5,7 @@ const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t)
 const umpireShirt=['#141a2b','#2b3654','#1a2136']
 const judgeShirt=['#5e2331','#a5475a','#722c3c']
 const trousers=['#10141f','#262d3f','#151a27']
-const wood=['#4c5b6d','#9fb0c0','#5d6d80']
+const metal=['#4c5b6d','#9fb0c0','#5d6d80']
 
 // Everyone in a hall shares the same umpire, so the far team sees them on the
 // other side. Offline the umpire is always on the right.
@@ -37,7 +37,7 @@ export function signals(game,people=officials(game)){
   return out
 }
 const raised={}
-export function drawOfficials(c,project,game,seen){
+export function drawOfficials(c,project,game,chair,seen){
   const people=officials(game),calls=signals(game,people)
   for(const o of people){
     if(seen&&!seen(o))continue
@@ -45,10 +45,10 @@ export function drawOfficials(c,project,game,seen){
     const r=raised[o.id]||(raised[o.id]={t:0,call:''})
     if(call)r.call=call
     r.t+=((call?1:0)-r.t)*.16
-    official(c,project,o,game,r)
+    official(c,project,o,game,r,o.role==='umpire'&&chair||metal)
   }
 }
-function official(c,project,o,game,{t,call}){
+function official(c,project,o,game,{t,call},wood){
   const size=Math.hypot(...o.face),f=o.face.map(v=>v/size)
   const high=o.role==='umpire'?1.12:0
   // Right, up and forward from the seat, in metres.

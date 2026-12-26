@@ -7,6 +7,7 @@ import {drawOfficials} from './officials.js'
 import {shuttleAt,tossBody,tosserOf,drawLying,drawPointer} from './toss.js'
 import {PerspectiveCamera,Vector3} from '/three.js'
 import {netHeight,aimWidth} from './physics.js'
+import {drawVenue,venueOf} from './venues.js'
 // The Feather shuttle, as on the walls and the browser tab.
 const shuttle=new Path2D('M4 29 13 3l7 1-11 25zm8 0L24 4l8 3-16 24zm6 4L35 9l6 7-19 20zM3 32l15 6A9 9 0 0 1 3 32')
 const bg=new Image()
@@ -21,12 +22,22 @@ export function project(x,y,z){
   vector.set(x,y,z).project(camera)
   return [(1+vector.x)*W/2,(1-vector.y)*H/2]
 }
+let venue=venueOf()
+// Change the place without touching the match.
+export function setVenue(id,canvas){
+  if(venueOf(id)===venue)return false
+  venue=venueOf(id)
+  resize(canvas)
+  return true
+}
 // The far wall in metres, measured once the normal view is set.
 const wall={z:-10,h:1,panel:1,seats:1}
 function aimCamera(){
   camera.zoom=1
-  camera.position.set(0,8.4,18.3)
-  camera.rotation.set(-.458,0,0)
+  // Real courts are filmed from a little lower, to show the place itself.
+  const real=venue.id!=='arena'
+  camera.position.set(0,real?6.7:8.4,18.3)
+  camera.rotation.set(real?-.328:-.458,0,0)
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
 }
@@ -58,6 +69,11 @@ export function resize(canvas){
   camera.fov=360/Math.PI*Math.atan(H/(3.72*scale))
   aimCamera()
   const c=base=layer()
+  if(venue.id!=='arena'){
+    stage(c,venue)
+    finish(c,-pad)
+    return
+  }
   const foot=project(0,0,-10)[1]
   const top=foot-.062*scale
   const sw=Math.max(W,(top+pad)*3)
@@ -98,8 +114,13 @@ export function resize(canvas){
   }
   const green=gradient(c.createLinearGradient(0,foot,0,H),'#05736f','#04957e','#05987c','#087365','#00594f')
   court(strip,green)
+  finish(c,foot)
+}
+// Light, floor grain, net and its shadow go on top of every still court.
+function finish(c,foot){
   // Pool of overhead light and subtle matte floor grain.
-  c.fillStyle=gradient(c.createRadialGradient(W/2,H*.54,0,W/2,H*.54,scale*.89),'#cdfff312','#001d3205','#00112470','#001124aa')
+  const real=venue.id!=='arena'
+  c.fillStyle=gradient(c.createRadialGradient(W/2,H*.54,0,W/2,H*.54,real?Math.max(W,H)*.72:scale*.89),...(real?['#ffffff12','#0000','#00081433','#00081488']:['#cdfff312','#001d3205','#00112470','#001124aa']))
   c.fillRect(0,foot,W,H-foot)
   const floorTop=Math.floor((foot+pad)*sharp)
   const pixels=c.getImageData(0,floorTop,c.canvas.width,c.canvas.height-floorTop)
@@ -116,10 +137,11 @@ export function resize(canvas){
     line(c,[[a,b],[a+side*.15*scale,b+scale*.035]],'#0015284d',scale*.009)
   }
 }
-function court(strip,green){
-  strip(-3.38,-7.05,3.38,7.05,green)
-  for(let k=-3;k<=3;k++)strip(k-.49,-7.03,k+.49,7.03,k%2?'#ffffff04':'#00000004')
-  const white='#f2fff2'
+function court(strip,green,white='#f2fff2'){
+  if(green){
+    strip(-3.38,-7.05,3.38,7.05,green)
+    for(let k=-3;k<=3;k++)strip(k-.49,-7.03,k+.49,7.03,k%2?'#ffffff04':'#00000004')
+  }
   for(const i of [-1,1]){
     for(const x of [3.03,2.57])strip(i*x-.02,-6.7,i*x+.02,6.7,white)
     for(const z of [1.98,5.94,6.68])strip(-3.05,i*z-.02,3.05,i*z+.02,white)
@@ -180,8 +202,11 @@ export function ring(c,x,z,color,r){
   const [a,b]=project(x,0,z)
   const width=project(x+r,0,z)[0]-a
   c.beginPath();c.ellipse(a,b,width,width*.36,0,0,7)
-  c.fillStyle=color+'30';c.fill()
-  c.strokeStyle=color;c.lineWidth=scale*.002;c.stroke()
+  // Light concrete needs a dark edge under the colour.
+  const pale=venue.id==='ateneo'
+  c.fillStyle=color+(pale?'70':'30');c.fill()
+  if(pale){c.strokeStyle='#0a1a2ab0';c.lineWidth=scale*.0062;c.stroke()}
+  c.strokeStyle=color;c.lineWidth=scale*(pale?.003:.002);c.stroke()
 }
 // ---- Match camera ----
 // As close as the whole court allows, drifting after you and the shuttle.
@@ -189,10 +214,11 @@ const lens={k:1,x:0,y:0,at:0}
 const still=matchMedia('(prefers-reduced-motion:reduce)')
 let fit={k:1,y:0}
 function fitCourt(){
+  const real=venue.id!=='arena'
   const top=project(0,0,-6.9)[1],low=project(0,0,7.05)[1],wide=project(3.38,0,7.05)[0]-project(-3.38,0,7.05)[0]
   const touch=document.body.classList.contains('touch')
-  const from=H*(touch?.18:.205),to=H*(touch?.935:.875)
-  const k=Math.max(1,Math.min(1.13,(to-from)/(low-top),W*.97/wide))
+  const from=H*(real?.3:touch?.18:.205),to=H*(touch?.935:.875)
+  const k=Math.max(1,Math.min(real?1.06:1.13,(to-from)/(low-top),W*.97/wide))
   // Keep the near baseline just above the buttons.
   fit={k,y:k===1?H/2:Math.min(H-H/2/k,low-(to-H/2)/k)}
   lens.at=0
@@ -246,7 +272,108 @@ function hang(c,x,y,w,h,width,height,paint){
   paint()
   c.restore()
 }
+// ---- Real places ----
+// Simple 3D drawing tools for venues.js. From the match seat only the lower
+// part of a hall fits the picture, so tall things are pulled down into view.
+function tools(c,real){
+  const back=-12.5,seen=camera.position.y-(camera.position.z-back)*Math.tan(-camera.rotation.x-camera.fov*Math.PI/360)
+  const squeeze=real?1:Math.max(.3,Math.min(1,(seen-2.8)/6.4))
+  const up=y=>y>2.8?2.8+(y-2.8)*squeeze:y
+  const lens=()=>H/2*camera.projectionMatrix.elements[5]
+  const quad=(points,color)=>shape(c,points.map(([x,y,z])=>[x,up(y),z]),color)
+  // Stretch a picture between two points on the ground, y up to y+h.
+  const strip=(a,b,y,h,img,sx,sw)=>{
+    const p=[[a,y+h],[b,y+h],[a,y],[b,y]].map(([[x,z],v])=>[x,up(v),z])
+    if(p.some(q=>depth(...q)<near))return
+    const [o,r,l,d]=p.map(q=>project(...q))
+    if(Math.max(o[0],r[0],l[0],d[0])<0||Math.min(o[0],r[0],l[0],d[0])>W)return
+    c.save()
+    c.transform((r[0]-o[0]+d[0]-l[0])/2/sw,(r[1]-o[1]+d[1]-l[1])/2/sw,(l[0]-o[0])/img.height,(l[1]-o[1])/img.height,o[0],o[1])
+    c.drawImage(img,sx,0,sw,img.height,0,0,sw+Math.min(1,sw*.01),img.height)
+    c.restore()
+  }
+  const oval=(x,y,z,a,b,flat)=>Array.from({length:20},(_,i)=>{const t=i*Math.PI/10;return flat?[x+Math.cos(t)*a,y,z+Math.sin(t)*b]:[x+Math.cos(t)*a,y+Math.sin(t)*b,z]})
+  const wash=(x,y,z,a,b,color,flat)=>{
+    c.globalAlpha=.14
+    for(let i=1;i<13;i++)quad(oval(x,y,z,a*i/12,b*i/12,flat),color)
+    c.globalAlpha=1
+  }
+  const panel=(x,y,w,h,z,color)=>quad([[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z]],color)
+  return {
+    // Roofs and near beams would hang in front of the match, so they stay out of it.
+    low:squeeze<.7,
+    quad,panel,wash,
+    sky(color){c.fillStyle=color;c.fillRect(0,-pad,W,H+pad)},
+    floor(x,z,a,b,color){shape(c,[[x,0,z],[a,0,z],[a,0,b],[x,0,b]],color)},
+    glow(x,z,a,b,color){wash(x,0,z,a,b,color,true)},
+    shade(x,z,a,b){for(const k of [1,.7])shape(c,oval(x,0,z,a*k,b*k,true),'#00101c30')},
+    mural(a,b,y,h,img,parts){
+      for(let i=0;i<parts;i++)strip(mixed(a,b,i/parts),mixed(a,b,(i+1)/parts),y,h,img,img.width*i/parts,img.width/parts)
+    },
+    photo(x,y,w,h,z,img){strip([x,z],[x+w,z],y,h,img,0,img.width)},
+    box(x,y,z,w,h,d,color,dark){
+      const v=y+h,cx=camera.position.x
+      const side=cx<x?x:cx>x+w?x+w:null
+      if(side!==null){
+        const face=[[side,y,z],[side,y,z+d],[side,v,z+d],[side,v,z]]
+        quad(face,color);quad(face,dark||'#0003')
+      }
+      panel(x,y,w,h,z+d,color)
+      if(dark)panel(x,y,w,h,z+d,dark)
+      if(camera.position.y>v)quad([[x,v,z],[x+w,v,z],[x+w,v,z+d],[x,v,z+d]],color)
+    },
+    line(points,color,w){
+      const p=points.map(([x,y,z])=>[x,up(y),z])
+      c.strokeStyle=color;c.lineCap='butt';c.lineJoin='round'
+      const k=lens(),far=p.map(q=>depth(...q))
+      if(far.every(d=>d>near)){
+        c.lineWidth=Math.max(.6,w*k*far.length/far.reduce((a,b)=>a+b))
+        c.beginPath();for(const q of p)c.lineTo(...project(...q));c.stroke()
+        return
+      }
+      for(let i=1;i<p.length;i++){
+        let [a,b]=[p[i-1],p[i]],[m,n]=[far[i-1],far[i]]
+        if(m<near&&n<near)continue
+        if(m<near){a=mixed(a,b,(near-m)/(n-m));m=near}
+        if(n<near){b=mixed(b,a,(near-n)/(m-n));n=near}
+        c.lineWidth=w*k*2/(m+n)
+        c.beginPath();c.moveTo(...project(...a));c.lineTo(...project(...b));c.stroke()
+      }
+    }
+  }
+}
+function stage(c,place,real){
+  drawVenue(place.id,tools(c,real))
+  court((x,z,a,b,color)=>shape(c,[[x,0,z],[a,0,z],[a,0,b],[x,0,b]],color),place.mat,place.line)
+}
+// A picture of any court for the menus, seen from the back of the court.
+export function drawPlace(canvas,id,dim=0){
+  const keep=[W,H,pad,scale,venue],c=canvas.getContext('2d')
+  W=canvas.width;H=canvas.height;pad=0;scale=Math.min(H,W*.85)
+  venue=venueOf(id)
+  camera.aspect=W/H
+  camera.fov=42
+  camera.zoom=1
+  camera.position.set(0,2.5,12.6)
+  camera.lookAt(0,1.7,0)
+  camera.updateProjectionMatrix()
+  camera.updateMatrixWorld()
+  hall(c)
+  drawNet(c,H*.62)
+  if(dim){c.fillStyle='rgba(4,18,32,'+dim+')';c.fillRect(0,0,W,H)}
+  ;[W,H,pad,scale,venue]=keep
+  if(!W)return
+  camera.aspect=W/H
+  camera.fov=360/Math.PI*Math.atan(H/(3.72*scale))
+  aimCamera()
+}
 function hall(c){
+  if(venue.id!=='arena'){
+    stage(c,venue,true)
+    c.fillStyle=gradient(c.createRadialGradient(W/2,H*.55,0,W/2,H*.55,Math.max(W,H)*.75),'#0000','#0000','#00081466')
+    c.fillRect(0,0,W,H)
+    return
+  }
   c.fillStyle='#050f1c';c.fillRect(0,0,W,H)
   // The stands in strips, so they turn with the camera.
   const {h,panel,seats}=wall,parts=40
@@ -339,12 +466,12 @@ export function draw(c,game){
   }
   const area=(x,z,u,v,color)=>film?shape(c,[[x,0,z],[u,0,z],[u,0,v],[x,0,v]],color):line(c,[[x,z],[u,z],[u,v],[x,v]].map(([x,z])=>project(x,0,z)),color,0,true)
   // Singles ignores the side lanes, so shade everything that counts as out.
-  if(!game.doubles)for(const i of [-1,1])area(i*2.6,-6.7,i*3.05,6.7,'#04243a8c')
+  if(!game.doubles)for(const i of [-1,1])area(i*2.6,-6.7,i*3.05,6.7,venue.id==='arena'?'#04243a8c':'#0424384d')
   if(phase==='serve'&&game.player.serviceSide&&!game.server)
-    area(0,-1.98,-game.player.serviceSide*(game.doubles?3.05:2.59),game.doubles?-5.94:-6.7,'#dcff6142')
+    area(0,-1.98,-game.player.serviceSide*(game.doubles?3.05:2.59),game.doubles?-5.94:-6.7,venue.id==='ateneo'?'#e2ff5c80':'#dcff6142')
   const [a,b]=project(p.x,0,p.z)
   const [x,y]=project(p.x,p.y,p.z)
-  if(game.match&&!game.tutorial)drawOfficials(c,project,toss?{...game,p}:game,film&&(o=>depth(o.x,1,o.z)>7))
+  if(game.match&&!game.tutorial)drawOfficials(c,project,toss?{...game,p}:game,venue.chair,film&&(o=>depth(o.x,1,o.z)>7))
   // Which side a teammate stands on, for a shrug in their direction.
   const beside=(pair,r)=>{const other=pair.find(o=>o!==r);return other?other.player.x-r.player.x:0}
   const rivals=[{player:body(game.bot,'bot'),skin:game.friendSkin,racket:game.friendRacket}]

@@ -2,7 +2,11 @@
 
 A keyboard and touch badminton game with singles and doubles to 21, continuous rallies, configurable practice feeds and invite matches over Supabase Realtime or a local network.
 
-On the home screen, pick **Singles**, **Doubles** or **Warm-up**, choose who the bots play as and a difficulty, then press **Play**. New players start with Beginner controls, which handle the running. Use **Play with friends** to invite people online. **Choose character** opens the player roster. **Menu** pauses solo play and lets you resume the current game or start a new one.
+On the home screen, pick **Singles**, **Doubles**, **Play online** or **Warm-up**. The next screen asks a few plain questions, such as how good your opponent is and how you want to play, then **Start match**. Everyone on court stands on the right. Press **Change** under anyone to pick their character and racket, or beside the court to pick where you play. New players start with Beginner controls, which handle the running. **Pause** (Esc) holds everything you need during a match: resume, restart, learn to play, settings and the main menu. **Continue** on the home screen picks an unfinished match back up.
+
+## Courts
+
+Play at **Feather Arena**, **Ateneo College Covered Courts**, **QCSC Badminton Courts** or **Celebrity Sports Plaza Badminton Courts**. Online the host picks the court for everyone under **Settings** in the room. The places are drawn in code in `public/venues.js`, in metres, so the match camera, replays and menu pictures all share one drawing.
 
 ## Playing on a phone or tablet
 
@@ -14,7 +18,7 @@ Open **Settings → Controls → Touch** to change the size, opacity and positio
 
 Choose **Beginner** for Drop, Clear and Smash. Tap Left, Center or Right before or after choosing a shot (A, S or D by default). Each return starts aimed down the middle. Footwork and depth are automatic. **Advanced** keeps manual positioning and hold-to-aim controls. Change styles under **Settings → Controls**. All players in a friend match use the host’s style and stamina setting.
 
-Choose the tutorial on your first visit or select **Tutorial** in the header to replay it. Seven drills cover movement, serve timing, aiming a clear, drops, drives (left placement in Beginner), chasing a net shot and smashing. Every shot lesson asks you to hold the shot button until the racket hits. A bar shows how long to hold, and letting go early restarts the lesson. The prompts use your saved controls. Press Enter after each attempt to continue or try again, R to repeat a drill, or Esc to leave.
+Choose the tutorial on your first visit or select **Learn to play** on the home screen or in the pause menu to replay it. Seven drills cover movement, serve timing, aiming a clear, drops, drives (left placement in Beginner), chasing a net shot and smashing. Every shot lesson asks you to hold the shot button until the racket hits. A bar shows how long to hold, and letting go early restarts the lesson. The prompts use your saved controls. Press Enter after each attempt to continue or try again, R to repeat a drill, or Esc to leave.
 
 ## Deploy on Vercel
 
@@ -22,9 +26,9 @@ Import the repository at its root with the **Other** preset. The included `verce
 
 ## Play over the internet
 
-On the deployed site select **Play with friends → Create room → Copy link**. Share the invite privately. Each friend opens the same link and taps **Join room**. Choose the teams before everyone selects **Ready to play**. If someone loses signal, switches tabs or takes a call, the match pauses and resumes when they return. Seats are held for a minute. A guest who reloads can select **Join room** to take the same seat. The host must not reload or close the tab, as the match runs there.
+On the deployed site select **Play online → Create room → Copy link**. Share the invite privately. Each friend opens the same link and taps **Join room**. Choose the teams before everyone selects **Ready to play**. If someone loses signal, switches tabs or takes a call, the match pauses and resumes when they return. Seats are held for a minute. A guest who reloads can select **Join room** to take the same seat. The host must not reload or close the tab, as the match runs there.
 
-Rooms start invite-only. Select **List in open matches** before creating a room to let anyone browsing **Play with friends** join. Open courts show their ID, controls, player and bot counts, and available sides. Full rooms and games in progress disappear from the list. A guest who leaves before play frees their seat.
+Rooms start invite-only. Select **List in open matches** before creating a room to let anyone browsing **Play online** join. Open courts show their ID, controls, player and bot counts, and available sides. Full rooms and games in progress disappear from the list. A guest who leaves before play frees their seat.
 
 ### Teams and bots
 
@@ -46,7 +50,7 @@ Press Enter to start a rally against the computer. R restarts, P pauses, M toggl
 
 ## Local network games
 
-Run `npm start` and open http://127.0.0.1:5173 on the host. Select **Play with friends → Create room**, copy the invite link, and share it privately with a friend on the same trusted Wi-Fi. They open the link and select **Join room**. Choose teams and have all players select **Ready to play**. Before the first serve the host clears the shuttle and it lands pointing at whoever serves first, at random. After the last point a results screen offers a rematch, or brings everyone back to the same room to switch teams, players or settings. Keep the server running and the host tab open.
+Run `npm start` and open http://127.0.0.1:5173 on the host. Select **Play online → Create room**, copy the invite link, and share it privately with a friend on the same trusted Wi-Fi. They open the link and select **Join room**. Choose teams and have all players select **Ready to play**. Before the first serve the host clears the shuttle and it lands pointing at whoever serves first, at random. After the last point a results screen offers a rematch, or brings everyone back to the same room to switch teams, players or settings. Keep the server running and the host tab open.
 
 The Node server runs each room in memory over WebSockets. It accepts controls from the human seats and computes shuttle flight, movement, and scoring. Each player sees their own end of the court. If a player disconnects, the room closes. Unstarted rooms expire after 15 minutes. A local-only session can be started with `LOCAL_ONLY=1 npm start`.
 
@@ -54,23 +58,23 @@ The server listens on localhost and the first available private IPv4 interface. 
 
 ## Setup
 
-Open **Settings → Assists** to adjust stamina and visual guides without restarting a rally. Turning stamina off removes both the meter and smash fatigue. With friends, the host sets stamina, control style and points (11 or 21) for everyone under **Settings** in the lobby. **My player** sets your name, character and racket. Names show in the lobby, on the scoreboard and above each player. Visual settings stay personal.
+Open **Settings → Gameplay** to adjust stamina and visual guides without restarting a rally. Turning stamina off removes both the meter and smash fatigue. With friends, the host sets the court, stamina, control style and points (11 or 21) for everyone under **Settings** in the lobby. **My player** sets your name, character and racket. Names show in the lobby, on the scoreboard and above each player. Visual settings stay personal.
 
 The blue cross predicts where an untouched incoming shot will land. The lime ring shows where to stand and the gold rings show your aim. You can toggle each separately, along with the dotted height guide, live height in meters and flight trail. Landing prediction and numeric height start off. The tutorial uses the original guides and stamina for its drills, then restores your settings.
 
-Click the mode beside the Feather logo or open **Settings → Game**. Choose Easy, Normal or Hard. Easy slows incoming shots and gives the bot a shorter defensive reach. Changes to game options restart play and are saved locally.
+Choose Easy, Normal or Hard before each match. Easy slows incoming shots and gives the bot a shorter defensive reach. Starting a new game ends the one in progress, and your choices are saved locally.
 
 - **Doubles** puts you and a bot partner against two bots, with no connection needed. On Easy your partner plays at Normal.
 - **Singles** plays one game to 21 against the bot. Every rally scores. Win by two, with a cap at 30. You serve first. Each point gives you about a second to keep moving, then the point winner serves. Enter starts a rematch.
 - After winning a point press **C** for a fist pump, **V** to roar or **B** for aegyo. After losing one, **C** throws the racket, **V** drops to the knees in tears and **B** shrugs at the teammate. The buttons work too. Bots react as well, then everyone walks to position before the serve. `public/celebrate.js` holds the timings.
 - You have 25 seconds to serve, the limit the BWF has been trialling between points. When it runs out the other side gets the point. Lessons have no limit.
 - In **Doubles**, whoever is at the net stays there and the partner covers deep shuttles behind them. Bots drive flat shuttles back.
-- In **Doubles**, set your partner's level and the opponents' level separately on the home menu. Tap a bot there to choose its character and racket, in Singles too.
-- **Warm-up** is a knock-up with a partner who plays your shot back: clear to clear, drive to drive, net to net, high lifts for you to smash, and smashes for you to defend. Pick the shots, their order and the number of each on the home menu, or choose Mixed. Tap any drill at the side during play to switch. `public/warmup.js` holds the drills.
+- In **Doubles**, set your partner's level and the opponents' level separately before the match. Tap a bot there to choose its character and racket, in Singles too.
+- **Warm-up** is a knock-up with a partner who plays your shot back: clear to clear, drive to drive, net to net, high lifts for you to smash, and smashes for you to defend. Pick the shots, their order and the number of each before you start, or choose Mixed. Tap any drill at the side during play to switch. `public/warmup.js` holds the drills.
 - **Shot practice** repeats the shots you select, alternating sides on each pass through the list. Try Drop and Midcourt lift to practice moving forward and attacking a short lift.
 - **Rally** keeps a return count. **Footwork** follows a fixed sequence of six targets.
 
-Open **Settings** or press Esc. **Players** lets you select a character and one of three rackets for yourself and your opponent. **Controls** lets you reassign the four shots, movement and jump. Click a key and press its replacement. Two actions swap if the key is already taken. Reset keys restores the defaults. Select **Apply changes** to save both tabs in the current browser.
+Open **Settings** from the home screen or the pause menu. **Controls** lets you reassign the four shots, movement and jump. Click a key and press its replacement. Two actions swap if the key is already taken. Reset keys restores the defaults. **Gameplay** holds the speed and guides, and **Sound** the volumes. Every change saves by itself.
 
 The public game includes eight masked head textures in `public/faces.png`. The private original team photo is excluded from Git and the static build.
 

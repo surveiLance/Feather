@@ -4,6 +4,8 @@ import {rackets,drawRacket} from './rackets.js'
 import {drawPortrait} from './setup.js'
 import {setSound} from './court-audio.js'
 import {cleanName,nameLimit} from './modes.js'
+import {courtCards} from './courts.js'
+import {venueOf} from './venues.js'
 
 const $=id=>document.getElementById(id)
 export const lobby=$('lobby')
@@ -11,7 +13,7 @@ const local=['127.0.0.1','localhost'].includes(location.hostname)
 const online=document.documentElement.hasAttribute('data-static')
 const params=new URLSearchParams(online?location.hash.slice(1):location.search)
 const invited=params.get('join')
-let socket,active=false,skin,racket,seatNames=[]
+let socket,active=false,skin,racket,place,seatNames=[]
 export function friends({begin,frame,end,net,rematch}){
   let wanted=null,remote,latest,attempt=0,coop=false,stopBrowsing,listingOK=true
   const modes=[...$('roomMode').children]
@@ -224,6 +226,15 @@ export function friends({begin,frame,end,net,rematch}){
       box.append(row)
     }
     const rule=key=>v=>send({type:'rules',[key]:v})
+    const label=document.createElement('div'),cards=document.createElement('div')
+    label.className='matchRow'
+    label.innerHTML='<span>Court<small></small></span>'
+    label.querySelector('small').textContent=venueOf(m.court).name
+    cards.id='lobbyCourts'
+    cards.setAttribute('role','group')
+    cards.setAttribute('aria-label','Court')
+    courtCards(cards,venueOf(m.court).id,rule('court'),host,true)
+    box.append(label,cards)
     choice('Stamina',m.stamina?'Running and smashing tire you out':'Nobody gets tired',[['On',true],['Off',false]],m.stamina,rule('stamina'),host)
     choice('Controls',m.beginner?'Players run by themselves and hit with one button':'Everyone moves and aims by hand',[['Beginner',true],['Advanced',false]],m.beginner,rule('beginner'),host)
     choice('Play to','Win by two points',[['11',11],['21',21]],m.target,rule('target'),host)
@@ -265,7 +276,7 @@ export function friends({begin,frame,end,net,rematch}){
     listingOK=true
     let lastLobby
     const options={type,code,side,coop,listed:type==='host'&&$('listRoom').checked,
-      skin:preferences.skins[0],racket:preferences.rackets[0],name:preferences.name,stamina:preferences.aids.stamina,beginner:preferences.beginner}
+      skin:preferences.skins[0],racket:preferences.rackets[0],name:preferences.name,stamina:preferences.aids.stamina,beginner:preferences.beginner,court:preferences.court}
     $('listRoom').checked=false
     $('listRoom').onchange()
     if(online){
@@ -300,6 +311,7 @@ export function friends({begin,frame,end,net,rematch}){
       }
       if(m.type==='listing'){listingOK=m.ok;if(lastLobby)visibility(lastLobby);return}
       if(m.type==='lobby'){
+        place=m.court
         // Back from a finished match, with the same people in the room.
         const back=active
         if(back){active=false;latest=null;net('');end()}
@@ -329,6 +341,7 @@ export function friends({begin,frame,end,net,rematch}){
         latest=null
         skin=m.skin
         racket=m.racket
+        place=m.court
         seatNames=Array.isArray(m.names)?m.names.slice(0,4).map(cleanName):[]
         lobby.close()
         begin()
@@ -376,6 +389,7 @@ export function friends({begin,frame,end,net,rematch}){
   }
   return {
     get active(){return active},
+    get court(){return place},
     open(){show('connect',invited?'Choose how to join this court.':welcome)},
     leave,
     tick(){remote?.tick()},
