@@ -7,7 +7,7 @@ import {rackets} from './rackets.js'
 import {modes,levels,drills,about,drillNotes,levelNotes,feeds} from './modes.js'
 import {actionFor,keyLabel,preferences,speeds} from './controls.js'
 import {stylePicker,openSettings,settings,setupKey,savePreferences,rules,saveRules} from './setup.js'
-import {unlock,sound as courtSound,mute,shout,standSound} from './court-audio.js'
+import {unlock,sound as courtSound,mute,shout,clap,hush,standSound} from './court-audio.js'
 import {applause,roaring,smashShout} from './crowd.js'
 import {shots,dt,fatigueLimit,smashLimit} from './physics.js'
 import {ready,resize,draw,drawReplay,drawFinale,setVenue,drawPlace} from './arena.js'
@@ -1073,17 +1073,19 @@ function hearStand(){
   if(heard<1&&t>=1)shout(1)
   heard=t
 }
-// The stand answers the big points, wherever they were played. A smash that
-// ended one already had its shout.
+// The stand answers every good point, wherever it was played: a few hands for a
+// normal one, everybody for a big one. A smash that ended it already had its shout.
 let points=-1
 function hearPoint(){
   const now=game.match&&!game.tutorial&&!coach.active?game.score[0]+game.score[1]:-1
   if(points>=0&&now===points+1){
     const said=game.feedback||'',loud=applause({hits:rallyHits,smashed:game.smashed||game.ended===1,over:game.phase==='over',fault:/ · Time| serve/.test(said),error:/ · (Net|Out)/.test(said)})
     // Not on top of the shout for the smash that won it, unless it won the match.
+    if(!document.hidden)clap(loud)
     if(loud>=roaring&&!document.hidden&&(loud===1||performance.now()-lastShout>1500))shout(loud)
   }
   // Every rally is counted from its own serve. A replay counts up again.
+  if(game.phase==='serve'||game.phase==='receive')hush()
   if(!replay.active&&['serve','receive','rest'].includes(game.phase))rallyHits=0
   points=now
 }

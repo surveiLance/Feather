@@ -35,6 +35,10 @@ try{
   await heard()
   await page.click('#soundTests button:nth-child(7)')
   assert.ok((await heard()).some(ms=>ms>1000),'crowd preview')
+  await page.waitForFunction(()=>document.documentElement.dataset.claps)
+  await heard()
+  await page.click('#soundTests button:nth-child(8)')
+  assert.ok((await heard()).filter(ms=>ms>5000).length===2,'clapping preview')
   // Every take must exist. A missing file would be silent.
   const quiet=await page.evaluate(async()=>{
     const {sound}=await import('/court-audio.js')

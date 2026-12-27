@@ -7,8 +7,10 @@ import {crowdShouts} from './crowd.js'
 const files=['jumpSmash','smash','drop','lift','clear','medium1','medium2','net1','net2','defend',
   'step1','step2','step3','step4','chirp1','chirp2','chirp3','squeak1','squeak2','squeak3','squeak4','squeak5']
 const data=files.map(name=>fetch('/'+name+'.wav').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null))
+// A real hall of about forty people, from the first few hands to the last ones.
+const applause=fetch('/applause.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)
 const samples=new Map(), last=new Map()
-let context,pending,muted=false,mix,voices,ring=preferences.sound.ring
+let context,pending,muted=false,mix,voices,hands,clapping,ring=preferences.sound.ring
 const vary=amount=>1+(Math.random()*2-1)*amount
 
 // Two faders into one output, plus a short hall echo.
@@ -55,6 +57,7 @@ export function unlock(){
     mix=mixer(context)
     setSound()
     crowdShouts().then(v=>{voices=v;document.documentElement.dataset.crowd='ready'}).catch(()=>console.warn('Crowd sound unavailable'))
+    applause.then(b=>b&&context.decodeAudioData(b)).then(b=>{hands=b;if(b)document.documentElement.dataset.claps='ready'}).catch(()=>console.warn('Clapping unavailable'))
     data.forEach(async (request,i)=>{
       const bytes=await request
       if(!bytes)return
@@ -267,6 +270,40 @@ export function sound(kind,power=1,far=false,stroke=0,x=0,height=2,jumped=false)
 
 // The stand answers a smash. `level` runs from a few fans to everyone.
 export const shout=level=>crowd(voices,level,.2+.36*level,.05)
+// Clapping for a point, 0 to 1. A few hands for a normal one come from the end
+// of the recording, where it thins out. The big ones get all of it, twice over.
+export function clap(level){
+  if(muted||!hands||!level)return
+  hush()
+  clapping=context.createGain()
+  clapping.connect(mix.crowd)
+  const part=(from,length,volume,{wait=.25,rate=1,pan=0,rise=.12}={})=>{
+    const source=context.createBufferSource(),gain=context.createGain(),seat=context.createStereoPanner()
+    const at=context.currentTime+wait,end=at+length
+    source.buffer=hands
+    source.playbackRate.value=rate*vary(.03)
+    seat.pan.value=pan
+    gain.gain.setValueAtTime(0,at)
+    gain.gain.linearRampToValueAtTime(volume,at+rise)
+    gain.gain.setValueAtTime(volume,at+length*.45)
+    gain.gain.linearRampToValueAtTime(0,end)
+    source.connect(gain).connect(seat).connect(clapping)
+    source.start(at,from)
+    source.stop(end)
+  }
+  const side=Math.random()<.5?-1:1
+  if(level<.4)part(2.5+Math.random(),1.9+level,.33+.5*level,{pan:side*.25})
+  else if(level<.62)part(1+Math.random()*.8,3.2,.42+.4*level,{pan:side*.12})
+  else{
+    part(.2,5.2,.5+.25*level,{pan:side*.2})
+    part(1.1,4,.4+.25*level,{wait:.55,rate:.93,pan:-side*.45,rise:.5})
+  }
+}
+// Everybody goes quiet for the serve.
+export function hush(){
+  clapping?.gain.setTargetAtTime(0,context.currentTime,.12)
+  clapping=null
+}
 function crowd(from,level,volume,wait){
   if(muted||!from||!level)return
   const takes=from[level<.5?0:level<.8?1:2],source=context.createBufferSource(),gain=context.createGain()
