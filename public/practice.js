@@ -2,7 +2,7 @@ import {best,botServe,chargeTime,serveNote,servicePath} from './service.js'
 import {levels,scorePoint,pointWinner} from './modes.js'
 import {athlete,intercept,settle,stretched,track} from './opponent.js'
 import {restTime,walkTime,readyTime,seconds,cheer,grounded,hurry,react,stand,strollTo,lastStand,recharge,holdFor,lastCall,skipTime,wrapUp} from './celebrate.js'
-import {advanceFeet,recoveryVelocity} from './footwork.js'
+import {advanceFeet,recoveryVelocity,turnBack} from './footwork.js'
 import {recordImpact} from './motion.js'
 import {Routine} from './warmup.js'
 import {dt,plan,shots,netHeight,trajectory,aimWidth,outside,fatigueLimit,smashLimit,smashDepth,cleanness,clearDepth,dropDepth,deepest} from './physics.js'
@@ -855,6 +855,17 @@ export class Practice{
     // On your own feet the body only shuffles this far without being steered.
     return !!this.cpu||this.beginner||this.moveAssist||a.x-pointX<(this.shot===3?.74:.9)
   }
+  // Seconds until a shuttle on the backhand side is met. That is later than
+  // planned for somebody who is late. Only deep ones count.
+  meeting(){
+    const a=this.player
+    for(let i=Math.max(this.tick,Math.round(this.contactTime/dt));i<this.path.length;i+=2){
+      const p=this.path[i],away=Math.hypot(a.x-p.x-.5,a.z-p.z)-.6,left=(i-this.tick)*dt
+      if(away>left*runSpeed)continue
+      return p.z>backLine&&p.y>.6?left:9
+    }
+    return 9
+  }
   move(input){
     const a=this.player
     let x=axis(input,'d','a'),z=axis(input,'s','w')
@@ -1037,7 +1048,17 @@ export class Practice{
       else if(pace>1.6)this.sound('step',.24+.05*pace,false,0,a.x)
     }
     if(a.swing>0&&a.swing<.245)a.turn*=.925
-    if(!a.swing){
+    // A smash is always struck overhead. Late to the left, it goes around the head.
+    // So does a clear or a drop from the back, unless it is well out of reach.
+    const high=this.shot===3||this.fromBack&&(!this.anchor.backhand||this.spot.x>a.x-.42)
+    const overTop=high&&!(a.approach&&a.approach.point.y-a.jump<1.5)
+    // Too late to get under a deep one on the backhand side: back to the net.
+    const left=!a.swing&&!overTop&&this.phase==='incoming'&&(this.shot===0||this.shot===2)&&
+      this.anchor.backhand&&!a.receiving?this.meeting():9
+    const late=left<.6
+    if(late)turnBack(a,left,dt)
+    else a.turning=0
+    if(!a.swing&&!late){
       const chasing=this.phase==='incoming'&&a.split>.14&&this.spot.z>a.z+.24
       const turning=chasing&&this.shot===0&&!a.receiving
       const angle=turning?(this.spot.x<a.x?1:-1)*Math.min(1,(this.spot.z-a.z)*1.6):chasing&&this.shot===null?(this.spot.x<a.x?.37:-.37):0
@@ -1046,11 +1067,7 @@ export class Practice{
     if(!a.swing){
       if(this.shot!==null)a.stroke=this.shot
       const reading=a.receiving&&this.phase==='incoming'
-      // A smash is always struck overhead. Late to the left, it goes around the head.
-      // So does a clear or a drop from the back, unless it is well out of reach.
-      const high=this.shot===3||this.fromBack&&(!this.anchor.backhand||this.spot.x>a.x-.42)
-      const overhead=high&&!(a.approach&&a.approach.point.y-a.jump<1.5)
-      a.back+=((overhead?0:this.shot!==null?Number(this.anchor.backhand):reading&&this.spot.x<a.x?1:0)-a.back)*.14
+      a.back+=((overTop?0:this.shot!==null?Number(this.anchor.backhand):reading&&this.spot.x<a.x?1:0)-a.back)*.14
       a.low+=((reading||this.shot===1?1:0)-a.low)*.13
     }
     // Racket up and side-on as soon as a high shuttle is coming your way.
@@ -1157,6 +1174,11 @@ export class Practice{
           peak=score
           frames=offset
         }
+      }
+      // Still running with the back to the net, the arm already knows when it meets it.
+      if(!peak&&a.turning&&a.due<=lead*dt){
+        frames=Math.max(1,Math.round(a.due/dt))
+        if(this.path[this.tick+frames])peak=.01
       }
       if(peak>0){
         // The best predicted contact can jump between a normal clear and

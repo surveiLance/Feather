@@ -11,6 +11,17 @@ export function splitPose(t){
   return {air,spread,load}
 }
 
+// Late to a deep one on the backhand side, players turn their back to the net.
+// This is how far into that turn somebody is.
+export const turnedBack=a=>Math.max(0,a.turn||0)*(a.back||0)
+// Start gently and settle in time for the hit, `left` seconds from now.
+export function turnBack(a,left,dt){
+  a.due=left
+  const w=clamp(4.4/Math.max(.05,left),12,25)
+  a.turning=(a.turning||0)+((1-a.turn)*w*w-(a.turning||0)*2*w)*dt
+  a.turn=Math.min(1,a.turn+a.turning*dt)
+}
+
 // The racket leg trails in overhead preparation. The non-racket foot
 // catches the falling body first and the racket leg swings through.
 export function strokePhase(a){
@@ -87,7 +98,9 @@ export function advanceFeet(a,dt){
   const twist=(1-smooth((seconds+.13)/.18))*prep
   // The feet go side-on with the body for overheads: racket foot behind.
   const sideOn=a.stroke===1?0:Math.min(twist,a.wind)*smooth((a.wind-.3)/.4)
-  const pivot=-a.turn*2.12
+  // Once a turned backhand is hit, the feet already head for where they face the net.
+  const pivot=-(a.swing&&a.back>.5&&seconds>.12?0:a.turn)*2.12
+  const rear=turnedBack(a)
   const backhand=phase.offset&&side<0&&Math.abs(a.turn)<.35?a.back:0
   a.cadence-=dt
   // Stop the outside foot, then let the trailing foot gather. Use the
@@ -172,7 +185,7 @@ export function advanceFeet(a,dt){
 
     // A low reach plants the racket foot toward the shuttle, even on the
     // backhand. The second leg and free arm counterbalance the lunge.
-    if(phase.reach>.27&&seconds>=-.175&&seconds<.115&&speed<4.9){
+    if(rear<=.45&&phase.reach>.27&&seconds>=-.175&&seconds<.115&&speed<4.9){
       if(!f.reaching){
         // Commit the final step before the body sinks. Aim the shoe down
         // the line of the lunge and keep it there while the knee loads.
@@ -194,6 +207,24 @@ export function advanceFeet(a,dt){
       continue
     }
     f.reaching=false
+
+    // Back to the net, the racket foot crosses over the other one and lands
+    // toward the corner with the hit. The other foot stays behind and pivots.
+    if(rear>.45&&(a.swing?seconds<.13:(a.due??(rear>.9?.2:1))<.24)&&speed<5.6){
+      if(!f.crossing){
+        f.crossing=f.free=true
+        const until=a.swing?.07:clamp(a.due??.2,.10,.22),cx=-.79,cz=.61
+        // The body runs past the back foot, so that one lands well on the way.
+        const long=i===1?.43:-.21,carry=until*(i===1?.6:.72)
+        swingFoot(f,a.x+a.vx*carry+cx*long+(i===1?0:.05),a.z+a.vz*carry+cz*long,
+          i===1?-2.25:-1.62,i===1?until:Math.min(until,.11),i===1?.15:.04)
+      }
+      // Down together with the hit, even one that comes a little sooner.
+      if(f.step&&a.swing)f.step.duration=Math.min(f.step.duration,f.step.t+.035)
+      travel(f,dt)
+      a.next=1
+      continue
+    }
 
     // An upright backhand is hit off the racket leg. It crosses toward the
     // shuttle and lands with the contact while the other foot pivots, so the
@@ -243,7 +274,7 @@ export function advanceFeet(a,dt){
     if(f.free&&!f.step&&(f.x-a.x)*i>=.06)f.free=false
     // Bound a planted leg during a reversal, including a turn into a late clear.
     if(!f.free&&Math.abs(a.turn)<.2&&lunge<.1){
-      const target=a.x+i*clamp((f.x-a.x)*i,lerp(.06,-.5,a.cross),.655)
+      const target=a.x+i*clamp((f.x-a.x)*i,lerp(.06,-.5,Math.max(a.cross,a.recovery!=null?a.back:0)),.655)
       // Let a crossed stance unwind through a step, without an abrupt
       // sideways snap when the torso turns back toward the net.
       if((oldX-a.x)*i>=0||f.step)f.x=clamp(target,oldX-.097,oldX+.097)

@@ -1,5 +1,5 @@
 import {levels} from './modes.js'
-import {advanceFeet} from './footwork.js'
+import {advanceFeet,turnBack} from './footwork.js'
 import {dt} from './physics.js'
 
 export function athlete(x,z){
@@ -62,7 +62,10 @@ export function track(bot,goal,tick,ready,feed=null){
     // Too late to step around, a smash still goes around the head.
     bot.back+=((goal?.side<0&&!goal.smash?1:0)-bot.back)*.13
     if(goal?.smash)bot.stroke=3
-  }
+    // A deep one on the backhand side is hit with the back to the net.
+    if(goal?.side<0&&!goal.smash&&!goal.miss&&goal.point.z>3.4&&seconds<.55)turnBack(bot,seconds,dt)
+    else{bot.turn*=.93;bot.turning=0}
+  }else if(bot.swing<.245)bot.turn*=.925
   bot.approach=seconds<.225?{point:goal.miss?stretched(bot,goal.point):goal.point,weight:1-seconds/.225,window:.225}:null
   if(feed&&!bot.swing){
     bot.stroke=0
