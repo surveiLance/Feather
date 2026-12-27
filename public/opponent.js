@@ -9,6 +9,8 @@ export function athlete(x,z){
 // Opponent moves in its own local coordinates so it uses the player's footwork.
 // With `hop` it leaves the floor and meets a high one earlier.
 export const takeoff=.25,hopHeight=.3
+// What getting up to speed costs, in seconds. See `track`.
+const ramp=.03
 export function intercept(path,bot,attack=false,hop=false){
   if(path.at(-1).net)return null
   const up=hop?hopHeight:0,ideal=attack?2.36+up:1.82
@@ -18,11 +20,12 @@ export function intercept(path,bot,attack=false,hop=false){
     if(p.z>(p.y<1.4?-.2:-.4)||p.y<.44||p.y>2.42+up||p.vy>0||hop&&p.y<2.3+up)continue
     for(const reach of [-.49,.49]){
       const side=reach*hand(bot)
-      const x=-p.x-side,z=-p.z+.31
+      // A low one at the net is met at the end of a long last step.
+      const low=p.z>-2.3&&p.y<1.5,x=-p.x-side,z=-p.z+(low?.58:.31)
       const distance=Math.hypot(x-bot.x,z-bot.z)
       const {reaction,run,reach:far}=bot.level
-      const stretch=Math.max(0,distance-Math.max(0,i*dt-reaction-(hop?takeoff:0))*run)
-      if(stretch>far)continue
+      const stretch=Math.max(0,distance-Math.max(0,i*dt-reaction-ramp-(hop?takeoff:0))*run)
+      if(stretch>far-(low?.16:0))continue
       const cost=stretch*2+Math.abs(p.y-ideal)*.36+distance*.055
       // Step around a high one to hit it overhead on the racket side.
       const choice=cost+(reach<0&&p.y>1.85?.45:0)
@@ -43,9 +46,14 @@ export function track(bot,goal,tick,ready,feed=null){
   const dx=x-bot.x,dz=z-bot.z
   const chase=goal||ready
   // Straight in behind its own drop, at an easy pace otherwise.
-  const speed=chase?(goal?bot.level.run:4.5):bot.follow?4.7:3.1
+  // With time in hand the run is paced to get there just before the hit,
+  // instead of sprinting over and standing around.
+  const pace=goal?Math.min(bot.level.run,Math.max(1.3,1.2*Math.hypot(dx,dz)/Math.max(.05,seconds-.16))):4.5
+  const speed=chase?pace:bot.follow?4.7:3.1
   const factor=bot.swing>.24||bot.split<(bot.level?.reaction||.155)*.5?0:Math.min(chase?13:5,speed/Math.max(.01,Math.hypot(dx,dz)))
-  const accel=v=>Math.max(-.31,Math.min(.31,v))
+  // Speed builds over the first steps. Stopping is sharper.
+  const most=Math.hypot(dx,dz)*factor>Math.hypot(bot.vx,bot.vz)&&dx*bot.vx+dz*bot.vz>=0?.25:.31
+  const accel=v=>Math.max(-most,Math.min(most,v))
   bot.vx+=accel(dx*factor-bot.vx)
   bot.vz+=accel(dz*factor-bot.vz)
   bot.x+=bot.vx*dt;bot.z+=bot.vz*dt

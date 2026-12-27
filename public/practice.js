@@ -19,6 +19,9 @@ const feeds=[[.52,4.7],[2.25,5.85],[-1.65,4.35],[1.6,2.95],[-1.9,6.25],[.4,3.6]]
 const origin={x:0,y:2.2,z:-4.8}
 const axis=(input,a,b)=>Number(input.has(a))-Number(input.has(b))
 
+// Deep on the other side nobody runs all the way round the shuttle. They stay on
+// the near side of it and hit it above the head, leaning over.
+const overHead=(p,side)=>p.z>backLine&&p.x*side<-.35
 // `room` is how far off the ideal spacing still counts as perfect.
 export function contact(player,p,shot,prep,assist=0,punch=false,room=0){
   const x=(p.x-player.x)*hand(player), ahead=player.z-p.z, h=p.y-player.jump
@@ -35,17 +38,20 @@ export function contact(player,p,shot,prep,assist=0,punch=false,room=0){
   const rescue=!defend&&shot===0&&ahead<-.06
   // A drop from the back can still be played a little behind the head.
   const late=!defend&&shot===2&&assist>0&&p.z>3.4
-  const backhand=x<-.12,chosen=!!player.reverse&&backhand
+  const above=!defend&&!player.reverse&&(high||shot===2)&&h>1.8&&x<.19&&overHead(p,hand(player))
+  const backhand=x<(above?-.42:-.12),chosen=!!player.reverse&&backhand
   // Leaping at it stretches you out, and nobody is square to it in the air.
   const leap=!!player.leap&&player.jump>0&&!defend
   const reach=Math.hypot(x-(backhand?-.09:.17),ahead-(rescue?-.18:.12),h-1.43)
   if(h<.28||h>(rescue?2.36:2.61)||ahead<(rescue?-1.03:late||leap?-.8:-.44)||reach>(backhand?1.25:1.42)+(lunge?.115:0)+(leap?.36:0)+assist*.15||p.z<=0||p.vy>=0)return 0
   const height=putaway?player.early?clamp(h,1.62,1.95):1.86:defend?player.early?clamp(h,1.02,1.46):1.02:rescue?1.98:high?2.45:shot===1?punch?clamp(h,player.early?1.2:1.67,2.1):1.67:p.z>2.6?2.42:2.14
-  const off=Math.abs(x)-(high?.44:shot===2?.5:.65),spacing=off-clamp(off,-room,room)
-  const error=Math.hypot(spacing*1.03,(ahead-(putaway?.7:defend?.78:rescue?-.18:.34))*1.06,(h-height)*.72)
+  const off=above?x+.06:Math.abs(x)-(high?.44:shot===2?.5:.65),spacing=off-clamp(off,-room,room)
+  // A long last step at the net reaches further, and that is just as good.
+  const front=dash&&!putaway?clamp(ahead,.74,1.12):putaway?.7:defend?.78:rescue?-.18:.34
+  const error=Math.hypot(spacing*1.03,(ahead-front)*1.06,(h-height)*.72)
   const penalty=(rescue?chosen?.16:.32:chosen?.06:backhand?(high?leap?.1:.23:shot===2&&p.z>2.6?.2:.14):0)
     +Math.max(0,(dash?.12:.25)-prep)*1.3+Math.hypot(player.vx,player.vz)*(leap?.012:dash?.016:lunge?.032:.059)
-    +Math.max(0,-ahead)*(rescue||late||leap?.34:.9)+Math.max(0,.26-room-Math.abs(x))*.82
+    +Math.max(0,-ahead)*(rescue||late||leap?.34:.9)+(above?0:Math.max(0,.26-room-Math.abs(x)))*.82
     +Math.max(0,reach-1.16)*.5
   return clamp(1-error*.77-penalty+(putaway?.29:0)+assist*.25,.04,1)
 }
@@ -227,6 +233,9 @@ const deepPace=.6
 const guardedPace=.8
 // Leaving the floor puts the whole body behind a smash.
 const jumpPace=1.1
+// Falling away from it, there is no weight to put into it. `back` is how fast the
+// body is going backwards at the hit, in metres a second.
+const driftPace=back=>1-.2*clamp((back-.5)/2,0,1)
 // How fast a leap can carry you sideways, in metres a second.
 const leapSpeed=4
 const netBack={}
@@ -248,7 +257,8 @@ const still=new Set()
 const runSpeed=5.15
 // Going back is quicker, so a clear over your head after a drive can be reached.
 const backSpeed=6.1
-// The dash in to meet a drop at the tape, before it falls.
+// The dash in to meet a drop at the tape, before it falls. Nobody runs faster than
+// this in any direction.
 const dashSpeed=6.6
 // Real matches allow 25 seconds between points to be ready to serve.
 export const serveLimit=25
@@ -771,7 +781,8 @@ export class Practice{
     if(this.player.receiving)this.spot=this.path.find(f=>f.z>(early?.36:.48)&&f.vy<0&&f.y<=(early?1.4:1.12))||this.spot
     // Everything here is measured from the racket hand, so left-handers mirror it.
     const side=hand(this.player),left=this.toLeft=this.player.receiving&&(this.spot.x-this.player.x)*side<0
-    this.guide={x:this.spot.x+(left?.63:-.44)*side,z:this.spot.z+(this.player.receiving?.78:.34)}
+    const above=!this.player.receiving&&this.spot.y>1.9&&overHead(this.spot,side)&&(this.spot.x-this.player.x)*side<.19
+    this.guide={x:this.spot.x+(left?.63:above?.06:-.44)*side,z:this.spot.z+(this.player.receiving?.78:.34)}
     this.contactTime=this.path.indexOf(this.spot)*dt
     this.putaway=null
     if(!this.netOnly&&this.player.receiving&&(popup||this.bot.stroke===2)){
@@ -881,7 +892,7 @@ export class Practice{
       const p=this.path[i]
       if(p.y<.5&&best)break
       const x=p.x+(this.toLeft?.63:-.44)*hand(a)-a.x,z=p.z+.78-a.z
-      const short=Math.max(0,Math.hypot(x,z)-.4)-(i-this.tick)*dt*(z<0?5.7:runSpeed)
+      const short=Math.max(0,Math.hypot(x,z)-.55)-(i-this.tick)*dt*(z<0?5.7:runSpeed)
       if(short<least){least=short;best=i}
       if(short<=0)break
     }
@@ -974,9 +985,12 @@ export class Practice{
       // into small balance steps for aiming. Shift always keeps full speed.
       const guide=this.shot===1?this.driveGuide:this.shot===3&&this.putaway?this.putaway:this.guide
       const pointX=this.shot===1?guide.x+.65*side:guide===this.putaway?guide.x+.44*side:this.spot.x
-      const back=a.reverse||(pointX-a.x)*side<-(this.anchor.backhand?.045:.16)&&!this.stepsAround(pointX)
+      const above=!a.reverse&&guide===this.guide&&(this.shot===3||this.fromBack)&&this.spot.y>1.9&&
+        overHead(this.spot,side)&&(pointX-a.x)*side<.19
+      const back=a.reverse||!above&&(pointX-a.x)*side<-(this.anchor.backhand?.045:.16)&&!this.stepsAround(pointX)
       this.anchor.backhand=back
-      const stance=pointX+(back?(a.receiving?.65:.50):this.shot===1?-.65:-.44)*side
+      this.anchor.above=above
+      const stance=pointX+(above?.06:back?(a.receiving?.65:.50):this.shot===1?-.65:-.44)*side
       const distance=Math.hypot(stance-a.x,guide.z-a.z)
       this.heading={x:stance,z:guide.z}
       // Stepping around leaves the direction keys free for aiming.
@@ -1055,7 +1069,7 @@ export class Practice{
     }
     else{
       // Quick feet. Everyone else runs at the usual speed.
-      const quick=1+.07*this.edge.speed
+      const quick=(1+.07*this.edge.speed)*Math.min(1,dashSpeed/Math.max(.01,Math.hypot(vx,vz)))
       vx*=quick;vz*=quick
     }
     if(this.stroll){[vx,vz]=this.stroll}
@@ -1079,7 +1093,7 @@ export class Practice{
         if(timed){
           // Straight up when you are already there. See backRoom.
           const room=a.leap&&this.fromBack?backRoom:0,past=(d,free=room)=>d-clamp(d,-free,free)
-          const dx=past(this.spot.x+(this.anchor.backhand?.48:-.44)*side-a.x)
+          const dx=past(this.spot.x+(this.anchor.above?.06:this.anchor.backhand?.48:-.44)*side-a.x)
           const dz=past(this.spot.z+.19-a.z,room*.3)
           const scale=Math.min(3,1.12/Math.max(.001,Math.hypot(dx,dz)))
           a.vx=dx*scale
@@ -1093,7 +1107,10 @@ export class Practice{
       }
     }
     const flying=a.jump>0||a.vy>0
-    const accel=(flying?.76:front?51:a.split>.13&&a.split<.28?39:32)*dt
+    // A run builds up over the first steps, sooner off a split step. Stopping and
+    // changing direction stay sharp.
+    const building=vx*a.vx+vz*a.vz>=0&&Math.hypot(vx,vz)>Math.hypot(a.vx,a.vz)
+    const accel=(flying?.76:building?front?42:a.split>.1&&a.split<.3?34:25:front?51:32)*dt
     // Weight shifts onto the braking leg before a change of direction.
     const braking=clamp(-(vx-a.vx)*a.vx/32-(vz-a.vz)*a.vz/32,0,1)
     a.brakeLoad=(a.brakeLoad||0)+(braking-(a.brakeLoad||0))*.11
@@ -1231,7 +1248,7 @@ export class Practice{
       const reach=Math.hypot(-this.p.x-this.bot.x,-this.p.z-this.bot.z)
       this.arrival=this.goal
       this.goal=null
-      if(reach<(this.arrival.defence?1.55:1.35)){this.start(this.p);return}
+      if(reach<(this.arrival.defence?1.55:this.p.z>-2.3?1.45:1.35)){this.start(this.p);return}
       // It got the read right, but the racket is not there.
       if(this.arrival.defence){this.chase=this.arrival;this.whiff()}
     }
@@ -1350,7 +1367,7 @@ export class Practice{
           Math.random()<looseRisk(q,force,this.cpu?.steady??1)*(1-.2*edge.defense)
         const pops=slack&&gone(q),short=slack&&!pops
         const soft=(kind=midcourt)=>kind({x:this.p.x,y:this.p.y,z:this.p.z},clamp(target.x*.45,-1.3,1.3))
-        this.path=pops?soft(floater):short||this.weak?soft():returnShot(this.p,this.shot,target,q,a.receiving,error,putaway&&(this.cpu?.3:.4),(this.deep?deepPace:1)*(a.jumpedAtHit&&this.shot===3?jumpPace:1)*(spot?spot.pace:1)*
+        this.path=pops?soft(floater):short||this.weak?soft():returnShot(this.p,this.shot,target,q,a.receiving,error,putaway&&(this.cpu?.3:.4),(this.deep?deepPace:1)*(a.jumpedAtHit&&this.shot===3?jumpPace*driftPace(a.vz):1)*(spot?spot.pace:1)*
           (this.guarded?guardedPace:1)*(a.reverse&&this.shot===3?.86:1)*(sat?a.jumpedAtHit?1.15:sitPace:1)*(push?.82*(.8+.2*clamp((this.p.y-1.05)/.45,0,1)):1)*(1+[.04,.09,0,.13][this.shot]*edge.power),a.jumpedAtHit,
           {punch,loft:this.cpu&&this.shot===2&&Math.random()<.22*this.cpu.steady?.6+Math.random()*1.8:0,flat:!this.doubles?0:this.beginner?.5:1-(this.cpu?.lob||0)})
         // Reaching it is enough. Only tired mishits still find the net or go out.

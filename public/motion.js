@@ -70,16 +70,19 @@ export function pose(a,time){
   const escape0=Math.abs(a.turn||0)
   const release=remaining?1-ease(t):ease(weight)
   const follow=Math.sin(Math.PI*t)
-  const {offset:extension,lunge,side,exchange,land,seconds,high}=strokePhase(a)
+  const {offset:extension,lunge,side,exchange,land,seconds,high,front,wide,above}=strokePhase(a)
   const stretch=extension?clamp((Math.abs(extension[0])-.6)*1.28)*release:0
   // Late to a shuttle on the other side, the body bends under it and the
   // racket goes around the head instead of turning into a backhand.
-  const around=extension?clamp((.12-extension[0])/.6)*clamp((extension[1]-1.6)/.3)*(1-back)*(1-escape0)*release:0
+  const around=above*Math.max(release,.8*follow)
   const low=extension?clamp(1.55-extension[1])*release:0
   const defense=((a.swing?a.strokeGuard:a.guard)||0)*(remaining?1-ease(t):1)
   const cross=defense*back
   // Weight on the racket leg through an upright backhand.
   const plant=back*release*(1-lunge)*(1-escape0)*(1-defense)
+  // A smash takes the whole body down with it, and it stays down for a moment
+  // before the next step. The racket ends low past the other leg.
+  const fold=smash&&a.swing?ease(clamp((seconds-.12)/.12))*(1-ease(clamp((seconds-a.duration+.13)/.13)))*(1-defense)*(1-back)*(1-escape0)*high:0
   const hop=exchange*Math.sin(Math.PI*clamp((seconds+.092)/.198))*(a.jump?0:1)
   const [leftLift,rightLift]=a.feet?.map(f=>f.lift)||[0,0]
   const lift=Math.max(leftLift,rightLift)
@@ -121,7 +124,7 @@ export function pose(a,time){
   const set=ease(clamp(a.await||0))*(1-release)*(1-show),serves=a.serviceSide?set:0,waits=set-serves
   const serveSwing=a.served&&remaining?1:0
   const stance=.808-.068*defense+.035*split.air-.118*split.load+.009*Math.sin(time*4.5)+.22*lift
-    -.069*speed-.061*brake-.10*low-.055*stretch-.181*lunge+.044*wind-.042*follow
+    -.069*speed-.061*brake-.085*fold-.10*low-.055*stretch-.181*lunge+.044*wind-.042*follow
     +.031*hop-.073*land-.085*waits*(1-speed)-.03*serves-(.05+.05*beat)*pump-.045*slump-.035*(1+Math.abs(rock))*aegyo-.07*slam-.20*stoop-of('low')
   const kneel=cry+of('kneel')
   // Overheads load side-on to the net: racket shoulder back, free arm at the
@@ -144,13 +147,13 @@ export function pose(a,time){
   // Drops load the same way, which keeps them disguised.
   const coilShoulders=sideOn*prep*(1.26-prep),coilHips=sideOn*.56*hipPrep
   const hipYaw=(.06-.31*cross+.41*hipPrep*(1-2*back)+coilHips-.38*unwind-.51*back*reach-.38*plant+.50*open+.42*(a.cross||0)*travel-.27*push*(1-.5*open)-.18*travel-.085*driveStep-.22*kick+of('hips')+.4*of('twist')+.40*waits-.26*serves)*(1-escape)-turn*1.98
-  const rotation=(.14-.38*cross+.98*prep*(1-2*back)+coilShoulders-1.40*back*reach-1.04*unwind+.74*open+.39*push*(1-.6*open)-.24*travel+.10*driveStep-.32*kick-.45*pump+.14*rock*aegyo+.72*look+of('twist')-.14*(act?show:0)+.34*waits-.36*serves)*(1-escape)-2.52*turn-rear*(.24*prep-.22-.36*follow)
+  const rotation=(.14-.38*cross+.98*prep*(1-2*back)+coilShoulders-1.40*back*reach*(1-.32*cross)-1.04*unwind+.74*open+.39*push*(1-.6*open)-.24*travel+.10*driveStep-.32*kick-.45*pump+.14*rock*aegyo+.72*look+of('twist')-.14*(act?show:0)+.34*waits-.36*serves)*(1-escape)-2.52*turn-rear*(.24*prep-.22-.36*follow)
   const shift=.086*prep*(1-2*back)-.068*unwind+.084*side*lunge-.105*plant+.011*a.vx-.045*swayX-.05*land-.062*kick-.036*push+.05*rock*aegyo+of('sway')-.055*rear*release
-  const roll=.16*around+(.204*reach-.145*prep-.178*unwind)*(1-.54*back)+.108*kick+.078*push-.085*travel
-  const flex=.146+.064*defense+.085*speed+.07*sprint*clamp(-a.vz/5)-.09*swayZ-.05*open+.048*driveStep+.045*brake+.105*split.load+(.17-.15*back)*lunge+(.08-.05*back)*low-(.22+.09*sideOn)*prep+(.191-(smash?0:.06*sideOn))*power*follow+.13*pump+.17*slump-.10*roar+(.19+.02*sob)*cry+.16*slam+.17*stoop+of('bend')+.13*waits+.04*serves
+  const roll=.19*around+(.204*reach-.145*prep-.178*unwind*(1-.5*above))*(1-.54*back)+.108*kick+.078*push-.085*travel
+  const flex=.146+.064*defense+.085*speed+.07*sprint*clamp(-a.vz/5)-.09*swayZ-.05*open+.048*driveStep+.045*brake+.105*split.load+(.17-.15*back+.09*front)*lunge+.17*fold+(.08-.05*back)*low-(.22+.09*sideOn)*prep+(.191-(smash?0:.06*sideOn))*power*follow+.13*pump+.17*slump-.10*roar+(.19+.02*sob)*cry+.16*slam+.17*stoop+of('bend')+.13*waits+.04*serves
   // Off the floor the body hangs long and open instead of folding.
   const hang=sideOn*clamp((a.jump||0)/.25)*(1-.6*follow)
-  const lean=shift-.17*around+.11*cross+side*lunge*.11+a.vx*.02+.085*swayX+(.16*stretch+.154*back*release*(1-.62*plant)*(1-.75*rear)+.07*prep)*(1-2*back)-.105*unwind-.057*reach*(1-back)-.135*kick+of('tilt')
+  const lean=shift-.20*around+.11*cross+side*lunge*.11+a.vx*.02+.085*swayX+(1-.45*wide)*(.16*stretch+.154*back*release*(1-.62*plant)*(1-.75*rear)+.07*prep)*(1-2*back)-.105*unwind*(1-.75*above)-.057*reach*(1-back)-.135*kick+of('tilt')
   const depth=-(flex-.075*hang)*Math.cos(turn*2.52)
   const shoulder=hip+Math.sqrt(Math.max(.08,.534**2-depth**2-(lean-shift)**2))+.031*reach
   const pivot=[lean,shoulder,depth]
@@ -199,14 +202,14 @@ export function pose(a,time){
       // A soft slice has a short checking action; a smash carries across
       // the trunk. A net pickup starts below the hand and follows upward.
       const slice=drop?high*(1-defense)*(1-low):0
-      const fore=drop?[.19-.21*slice,shoulder+.18-.42*slice,-.88-.06*slice]:drive?[-.25,shoulder-.07,-.92]:[-.62,shoulder-(smash?.56:.31),-.92]
+      const fore=drop?[.19-.21*slice,shoulder+.18-.42*slice,-.88-.06*slice]:drive?[-.25,shoulder-.07,-.92]:smash?[-.70,shoulder-.70,-.72]:[-.62,shoulder-.31,-.92]
       const backFinish=drop?[-.55,shoulder+.14,-.72]:[-.84,shoulder+(drive?-.17:.16),-.49]
       const touch=[side*.46,shoulder+(drop?-.11:.24),-.92]
       const finish=mix(mix(mix(fore,backFinish,back),touch,low),mix([.63*turn,shoulder+.72,.14],smash?[lean-.52,shoulder+.02,depth-.86]:[lean-.60,shoulder+.60,depth-.62],rear),escape)
       const u=clamp(t/(drop?.38+.16*slice:drive?.45:.52))
       const sweep=u*(1.55-.55*u)
-      const recover=ease(clamp((t-.46)/.54))
-      const palm=mix([lean+(drop?.19:-.10),shoulder-(smash?.245:drive?.105:.082+.10*slice),depth-.415-.06*slice],
+      const late=smash&&!escape?.62:.46,recover=ease(clamp((t-late)/(1-late)))
+      const palm=mix([lean+(drop?.19:smash?-.17:-.10),shoulder-(smash?.35:drive?.105:.082+.10*slice),depth-.415-.06*slice],
         [lean-.365,shoulder-.13,depth-.285],back)
       const check=mix(mix(palm,[side*.285,shoulder-.19,depth-.35],low),mix([.34*turn,shoulder+.28,.25],smash?[lean-.42,shoulder+.09,depth-.20]:[lean-.40,shoulder+.27,depth-.10],rear),escape)
       if(serveSwing){
