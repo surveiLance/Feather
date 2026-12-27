@@ -1,7 +1,7 @@
 import {preferences} from './controls.js'
 
 const portrait=matchMedia('(orientation:portrait)')
-const rotated=()=>document.body.classList.contains('sideways')&&portrait.matches
+export const rotated=()=>document.body.classList.contains('sideways')&&portrait.matches
 let preferWide=true
 export function courtLayout(wide=preferWide){
   preferWide=wide
@@ -49,7 +49,7 @@ export function touchControls({press,release,canJump=()=>true,blocked}){
     // Beginners aim with buttons and never steer.
     if(document.body.classList.contains('simple'))return false
     if(pad.contains(e.target))return true
-    if(e.target.closest?.('button,a,input,select,label,dialog,#lesson,#results,#shots,#cheers,#drillPanel'))return false
+    if(e.target.closest?.('button,a,input,select,label,dialog,#lesson,#results,#shots,#cheers,#wheel,#drillPanel'))return false
     const [x,y,w,h]=rotated()?[e.clientY,innerWidth-e.clientX,innerHeight,innerWidth]:[e.clientX,e.clientY,innerWidth,innerHeight]
     return x<w*.46&&y>h*(w>h?.24:.5)
   }

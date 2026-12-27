@@ -359,13 +359,39 @@ button[hidden]{display:none}
 .touch.warming #lanes{right:calc(var(--edge) + var(--cluster) + 8px);left:auto}
 .touch.sideways.warming #lanes:not([hidden]){right:calc(max(var(--edge),env(safe-area-inset-bottom)) + var(--cluster) + 8px)}
 /* Celebrations */
-#cheers{position:absolute;left:50%;bottom:136px;transform:translate(-50%);display:flex;gap:6px;padding:5px;border-radius:12px;background:var(--paper)}
-#cheers[hidden],#cheers button[hidden]{display:none}
-#cheers button:disabled{opacity:1;color:var(--soft)}
-#cheers button{height:36px;padding:0 12px;gap:8px;font-size:14px;white-space:nowrap}
-.touch #cheers{bottom:calc(64px + env(safe-area-inset-bottom));gap:3px;padding:3px}
-.touch #cheers button{height:40px;padding:0 9px;font-size:12px}
-.touch #cheers kbd{display:none}
+#cheers{position:absolute;left:50%;bottom:136px;transform:translate(-50%);padding:4px;border-radius:12px;background:var(--paper)}
+#cheers[hidden]{display:none}
+#emote{height:38px;padding:0 13px 0 10px;gap:9px;font-size:14px;font-weight:700;white-space:nowrap}
+#emote svg{width:21px;height:21px;stroke-linecap:round}
+#emote.join{background:var(--go);color:#fff}
+#emote.join svg{display:none}
+/* On phones it sits by the right thumb, so the wheel can open around it. */
+.touch #cheers{left:auto;right:calc(max(var(--edge),env(safe-area-inset-right)) + var(--cluster)*1.15 + 16px);bottom:calc(50% - 46px);transform:none}
+.touch #emote{height:44px;font-size:13px}
+.touch #emote kbd{display:none}
+/* The emote wheel. --d is how wide it is. */
+#wheel{position:fixed;inset:0;z-index:7;background:#05080f73;animation:fade .1s}
+#wheel[hidden]{display:none}
+#cheers:has(+#wheel:not([hidden])){visibility:hidden}
+#wheel .emoteWheel{position:absolute;translate:-50% -50%;animation:open .13s ease-out}
+@keyframes open{from{scale:.86;opacity:.3}}
+@keyframes fade{from{opacity:0}}
+.emoteWheel{position:relative;width:var(--d);height:var(--d);flex:none}
+.emoteWheel svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.emoteWheel circle{fill:#0a0e19e6}
+.emoteWheel path{fill:var(--mist);stroke:var(--mist);stroke-width:4;stroke-linejoin:round;transition:scale .09s}
+.emoteWheel .best{fill:#5b1620;stroke:#5b1620}
+.emoteWheel .on:not(button){fill:var(--pick);stroke:var(--pick);scale:1.045}
+.emoteWheel button{position:absolute;translate:-50% -50%;width:28%;height:28%;padding:0;gap:0;flex-direction:column;border-radius:8px;pointer-events:none;background:none!important;font-weight:700;font-size:max(10px,calc(var(--d)*.0305));line-height:1.1;color:var(--quiet)}
+.emoteWheel button canvas{width:84%;height:auto;aspect-ratio:1;margin-bottom:-3%}
+.emoteWheel button span{white-space:nowrap}
+.emoteWheel button.on{color:#fff}
+.emoteWheel button.off canvas{opacity:.35}
+.emoteWheel button.off{color:var(--soft)}
+.emoteWheel p{position:absolute;inset:34%;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;pointer-events:none;color:#fff}
+.emoteWheel p b{font-size:max(12px,calc(var(--d)*.042));line-height:1.12}
+.emoteWheel p small{font-size:max(10px,calc(var(--d)*.031));line-height:1.2;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){#wheel,#wheel .emoteWheel{animation:none}}
 
 /* Results after the last point */
 #results{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;width:min(420px,92vw);flex-direction:column;align-items:stretch;gap:12px;padding:20px 22px 18px;border-radius:18px;background:var(--paper)}
@@ -489,7 +515,7 @@ button[hidden]{display:none}
 .finished>#poll{display:none}
 /* Upright phones: reactions sit above the controls, the replay offer below the score. */
 @media(orientation:portrait){
-  .touch:not(.sideways) #cheers{z-index:3;bottom:calc(max(var(--stick),var(--cluster)) + var(--base) + 42px)}
+  .touch:not(.sideways) #cheers{z-index:3;left:50%;right:auto;transform:translate(-50%);bottom:calc(max(var(--stick),var(--cluster)) + var(--base) + 42px)}
   .touch:not(.sideways) #poll{top:calc(122px + env(safe-area-inset-top));width:146px}
   .touch:not(.sideways):has(#poll:not([hidden])) #rotateTip{visibility:hidden}
 }

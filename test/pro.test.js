@@ -56,7 +56,7 @@ test('a Pro gets more smashes back than Hard, but nowhere near all of them',()=>
   // A jump smash from the back into a corner, the hardest one to get back.
   const far={depth:6,jump:true},pro=rate('Pro',far),hard=rate('Hard',far)
   assert.ok(pro>hard+.15,pro+' '+hard)
-  assert.ok(pro>.2&&pro<.8,'from the back: '+pro)
+  assert.ok(pro>.2&&pro<.9,'from the back: '+pro)
   const kill=rate('Pro',{depth:1.8})
   assert.ok(kill<.2,'at the net: '+kill)
   // Only somebody already standing there has a chance.

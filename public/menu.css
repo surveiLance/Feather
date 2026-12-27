@@ -196,31 +196,35 @@
 #castGear canvas{background:none}
 :is(#castList,#castGear) [aria-pressed=true]{border-color:var(--pick);background:var(--pick);color:#fff}
 
-/* Emote locker: your three keys on top, every emote below */
+/* Emote locker: your wheel, and every emote beside it */
 #castTabs{margin-bottom:16px}
 #castTabs[hidden]{display:none}
-.lockerNote{margin:0 0 10px;font-size:15px;color:var(--soft)}
+.locker:not([hidden]){display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 20px;align-items:start}
+.lockerWheel{position:sticky;top:0;--d:min(300px,calc(94dvh - 162px),38vw);width:var(--d)}
+.lockerWheel .emoteWheel button{pointer-events:auto}
+.lockerWheel path{cursor:pointer}
+.lockerWheel path:hover:not(.on){fill:var(--lift);stroke:var(--lift)}
+.lockerNote{margin:12px 0 0;font-size:14px;text-align:center;color:var(--soft)}
 .touchOnly,.touch .keysOnly{display:none}
 .touch .touchOnly{display:inline}
-.slots{position:sticky;top:0;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 0 12px;background:var(--paper)}
-.slots button{height:52px;padding:0 10px;gap:9px;justify-content:flex-start;font-size:15px;text-align:left;background:var(--mist);border:3px solid var(--mist);border-radius:10px}
-.slots button:hover{border-color:var(--line)}
-.slots button[aria-pressed=true]{border-color:var(--pick);background:var(--pick);color:#fff}
-.slots b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.locker kbd{flex:none;min-width:26px;height:26px;padding:0 6px;display:grid;place-items:center;border:0;border-radius:6px;background:var(--key);color:var(--ink);font-size:14px;font-weight:700}
-.locker kbd[hidden]{display:none}
+.locker kbd{display:inline-grid;min-width:24px;height:24px;padding:0 6px;place-items:center;border:0;border-radius:6px;background:var(--key);color:var(--ink);font-size:13px;font-weight:700}
+.locker h4:first-child{margin-top:0}
 .locker h4{margin:12px 0 7px;font-size:15px;font-weight:700}
-.emoteGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.emoteGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
 .emoteGrid button{position:relative;display:block;height:auto;padding:0 0 7px;overflow:hidden;font-size:14px;text-align:center;background:var(--mist);border:3px solid var(--mist);border-radius:10px}
 .emoteGrid button:hover{border-color:var(--line)}
 .emoteGrid .worn{border-color:var(--pick)}
 .emoteGrid [aria-pressed=true]{background:var(--pick);color:#fff}
 .emoteGrid canvas{display:block;width:100%;height:auto;margin-bottom:5px;background:#4b5d8c}
-.emoteGrid kbd{position:absolute;top:5px;left:5px}
 .emoteGrid [value=laser] canvas{background:radial-gradient(circle at 50% 46%,#c22a20,#4a0f1c 62%,#22101f)}
-.touch .locker kbd{display:none}
-.touch .slots button{justify-content:center}
-#lobbyFigure{display:block;width:100%;height:min(180px,24dvh);margin:0 0 12px;border-radius:12px;background:linear-gradient(#4b5d8c 74%,#26314e 74%)}
+/* The room is narrower, so there the wheel goes on top. */
+#lobbyEmotes .locker{grid-template-columns:1fr}
+#lobbyEmotes .lockerWheel{--d:min(270px,38dvh);top:-24px;z-index:1;width:100%;margin-top:-20px;padding:24px 0 10px;background:var(--paper)}
+#lobbyEmotes .emoteWheel{margin:auto}
+@media(max-height:500px){
+  #lobbyEmotes .locker{grid-template-columns:auto minmax(0,1fr);gap:0 14px}
+  #lobbyEmotes .lockerWheel{--d:min(204px,54dvh);top:0;width:var(--d);margin:0;padding:0}
+}
 
 #settings{width:min(740px,96vw);max-width:none;height:min(760px,94dvh);max-height:none}
 #saveNote{font-size:14px;color:var(--soft)}
@@ -334,7 +338,12 @@ h3+.setting{border-top:0}
   .castShow{display:grid;grid-template:auto auto/auto 1fr;align-content:center;justify-content:start;justify-items:start;gap:0 14px;padding:0 0 0 14px;background:linear-gradient(#4b5d8c 72%,#26314e 72%)}
   .castShow canvas{grid-row:1/3;height:21dvh}
   .castShow{min-height:0}
-  .slots{top:21dvh;padding-top:10px}
+  /* The wheel shows your player as well, so it can have the room. */
+  .castBody:has(#castEmotes:not([hidden])) .castShow{display:none}
+  .locker:not([hidden]){grid-template-columns:1fr}
+  .lockerWheel{--d:min(270px,37dvh);top:-14px;z-index:1;width:100%;margin-top:-14px;padding:16px 0 12px;background:var(--paper)}
+  .lockerWheel .emoteWheel{margin:auto}
+  .lockerNote{margin-top:8px}
   .castShow b{align-self:end}
   .castShow span{align-self:start}
   #castList{grid-template-columns:repeat(4,1fr)}

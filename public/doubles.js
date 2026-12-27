@@ -28,6 +28,8 @@ export class SoloDoubles{
     this.match.press(0,key,true)
   }
   cheer(kind){return this.match.games[0].cheer(kind)}
+  // The serve waits while you look at the emote wheel.
+  set choosing(on){this.match.games[0].choosing=on}
   release(key){this.match.press(0,key,false)}
   step(input){
     if(!this.started)return

@@ -333,7 +333,8 @@ export class GuestMatch{
         // The host holds the next serve while a replay is asked for.
         this.left-=dt
         if(this.state.poll)this.left=Math.max(this.left,this.state.wait)
-        this.left=holdFor(hero,this.left)
+        const people=[g.player,...Object.entries(this.others).filter(([who])=>!this.state[who]?.bot).map(([,o])=>o.a)]
+        this.left=holdFor(hero,this.left,people)
         g.afterPoint(held,this.state.spots,Math.max(.12,this.left))
       }else g.afterPoint(held)
       return

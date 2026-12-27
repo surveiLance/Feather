@@ -22,7 +22,15 @@ export const lastStand=athletes=>stands(athletes).reduce((last,a)=>last?.cheer.t
 // How many more points until this player can do it again. `played` counts the
 // points so far and `stoodAt` is what it said when they last did.
 export const recharge=({stoodAt,played=0})=>stoodAt===undefined||played<stoodAt?0:Math.max(0,stoodAt+standGap-played)
-export const holdFor=(hero,wait)=>hero?Math.max(wait,seconds.laser-hero.cheer.t+walkTime):wait
+// An emote somebody picked gets to finish as well, even when choosing took a
+// while. `people` are the athletes with a person behind them.
+export function holdFor(hero,wait,people=[]){
+  let left=hero?seconds.laser-hero.cheer.t:0
+  for(const {cheer:c} of people)if(c?.t>=0)left=Math.max(left,seconds[c.kind]-c.t+.02)
+  return left?Math.max(wait,left+walkTime):wait
+}
+// The latest anyone can start one, counted from the end of the point.
+export const lastCall=4.6
 
 export function cheer(a,kind,delay=0){
   if(!poses.includes(kind)||a.cheer&&!delay&&(a.cheer.t<.45||a.cheer.kind==='laser'))return false

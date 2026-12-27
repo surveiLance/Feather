@@ -44,11 +44,21 @@ export const emotes={
 }
 export const emoteIds=Object.keys(emotes)
 // `still` is the moment shown on the card and `tall` how much height it needs.
-// What V, B and N do until you change them in the locker.
-export const emoteKeys=['v','b','n']
-export const emoteDefaults=['roar','cry','laser']
-export const validEmotes=list=>Array.isArray(list)&&list.length===3&&new Set(list).size===3&&list.every(id=>Object.hasOwn(emotes,id))
-// Putting an emote on a key that another key already has swaps the two.
+// The wheel has eight places, clockwise from the top. This is what is on it
+// until you change it in the locker.
+export const wheelSize=8
+export const emoteDefaults=['laser','siu','griddy','guitar','cry','chicken','small','roar']
+const known=id=>typeof id==='string'&&Object.hasOwn(emotes,id)
+export const validEmotes=list=>Array.isArray(list)&&list.length===wheelSize&&new Set(list).size===wheelSize&&list.every(known)
+// Keeps whatever was saved, such as the three emotes from before the wheel,
+// and fills the other places.
+export function fillWheel(saved){
+  const mine=(Array.isArray(saved)?saved:[]).filter(known)
+  return [...new Set([...mine,...emoteDefaults])].slice(0,wheelSize)
+}
+// Which place a direction points at: 0 is straight up, then clockwise.
+export const placeAt=(dx,dy)=>(Math.round(Math.atan2(dx,-dy)/(2*Math.PI/wheelSize))+wheelSize)%wheelSize
+// Putting an emote somewhere when it is already on the wheel swaps the two.
 export function equip(list,slot,id){
   const out=[...list],other=out.indexOf(id)
   if(other>=0)out[other]=out[slot]

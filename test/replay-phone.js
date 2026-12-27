@@ -40,8 +40,17 @@ async function look(name,width,height,upright){
   })
   if(hits.length)problems.push(name+': '+hits)
   // Each tap does its own job and nothing else.
-  await page.tap('#cheers button')
+  await page.tap('#emote')
+  await page.waitForSelector('#wheel:visible')
   assert.equal(await page.isVisible('#replay'),false,name)
+  // The whole wheel is on screen, around the thumb where there is room.
+  await page.waitForTimeout(200)
+  await page.screenshot({path:'/private/tmp/wheel-'+name+'.png'})
+  const cut=await page.evaluate(()=>{const r=document.querySelector('#wheel .emoteWheel').getBoundingClientRect();return [r.left,r.top,innerWidth-r.right,innerHeight-r.bottom]})
+  assert.ok(cut.every(v=>v>=0),name+' wheel '+cut)
+  const [x,y]=await page.evaluate(()=>{const r=document.querySelector('#wheel .emoteWheel button:nth-of-type(4)').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})
+  await page.touchscreen.tap(x,y)
+  assert.equal(await page.isVisible('#wheel'),false,name)
   await page.tap('#poll [value=yes]')
   await page.waitForSelector('#replay:visible')
   await page.close()

@@ -17,9 +17,10 @@ try{
   await host.goto(url)
   await host.click('#homeEmotes')
   assert.equal(await host.locator('#castEmotes .emoteGrid button').count(),19)
-  await host.click('#castEmotes .slots button:nth-child(2)')
-  await host.click('#castEmotes [value=chicken]')
-  assert.deepEqual(await worn(host),['roar','chicken','laser'])
+  // Second place on the wheel, clockwise from the top.
+  await host.locator('#castEmotes .emoteWheel button').nth(1).click()
+  await host.click('#castEmotes [value=dab]')
+  assert.deepEqual(await worn(host),['laser','dab','griddy','guitar','cry','chicken','small','roar'])
   await host.click('#castTabs [value=look]')
   assert.equal(await host.isVisible('#castEmotes'),false)
   await host.click('#castClose')
@@ -31,17 +32,17 @@ try{
   await guest.click('#joinRoom')
   await guest.waitForSelector('#readyUp')
   await guest.click('#lobbyTabs [value=emotes]')
-  await guest.click('#lobbyEmotes [value=laser]')
+  await guest.click('#lobbyEmotes [value=cry]')
   if(shots)await guest.screenshot({path:shots+'/room.png'})
-  assert.deepEqual(await worn(guest),['laser','cry','roar'],'picking one from another key swaps them')
+  assert.deepEqual(await worn(guest),['cry','siu','griddy','guitar','laser','chicken','small','roar'],'picking one from another place swaps them')
   await host.click('#readyUp')
   await guest.click('#readyUp')
   await host.waitForSelector('#service:visible')
   // A serve that is barely touched never crosses the net.
   await host.keyboard.press('i')
   await guest.waitForSelector('#cheers:visible')
-  assert.equal((await guest.innerText('#cheers')).replace(/\s+/g,' ').trim(),'V Last stand B Cry N Roar')
-  assert.match((await host.innerText('#cheers')).replace(/\s+/g,' '),/V Roar B Chicken N Last stand/)
+  const label=page=>page.innerText('#cheers').then(t=>t.replace(/\s+/g,' ').trim())
+  assert.deepEqual(await Promise.all([host,guest].map(label)),['V Emotes','V Emotes'])
   await guest.waitForTimeout(600)
   const red=page=>page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>{
     const c=document.createElement('canvas');c.width=64;c.height=38
@@ -52,11 +53,18 @@ try{
   })))
   const before=await Promise.all([host,guest].map(red))
   const start=Date.now()
-  await guest.keyboard.press('v')
+  // Hold, point down at the last stand, let go.
+  await guest.keyboard.down('v')
+  await guest.waitForSelector('#wheel:visible')
+  await guest.mouse.move(640,300)
+  await guest.mouse.move(640,560,{steps:4})
+  assert.equal(await guest.textContent('.emoteWheel p b'),'Last stand')
+  if(shots)await guest.screenshot({path:shots+'/wheel.png'})
+  await guest.keyboard.up('v')
+  assert.equal(await guest.isVisible('#wheel'),false)
   // The other player can join in, and nothing else.
-  await host.waitForFunction(()=>document.querySelector('#cheers').innerText.replace(/\s+/g,' ').trim()==='N Last stand')
-  await host.keyboard.press('b')
-  if(!process.env.ALONE)await host.keyboard.press('n')
+  await host.waitForFunction(()=>/Last stand · Join in/.test(document.querySelector('#cheers').innerText))
+  if(!process.env.ALONE)await host.keyboard.press('v')
   let peak=[0,0]
   for(const at of [700,1500,2000,2500,3000,3600,4400]){
     await host.waitForTimeout(Math.max(0,at-(Date.now()-start)))
@@ -73,8 +81,17 @@ try{
   // Four more points before the same player can do it again.
   await guest.keyboard.press('i')
   await guest.waitForSelector('#cheers:visible')
-  assert.match((await guest.innerText('#cheers')).replace(/\s+/g,' '),/V Last stand in 3 points B Cry N Roar/)
-  assert.ok(await guest.isDisabled('#cheers button:first-child'))
+  // A quick tap leaves the wheel open. Pointing with the keys works too.
+  await guest.keyboard.press('v')
+  await guest.waitForSelector('#wheel:visible')
+  assert.match(await guest.innerText('.emoteWheel button.off'),/in 3 points/)
+  await guest.keyboard.press('5')
+  assert.equal(await guest.textContent('.emoteWheel p small'),'Ready in 3 points')
+  assert.equal(await guest.isVisible('#wheel'),true)
+  await guest.keyboard.press('d')
+  assert.equal(await guest.textContent('.emoteWheel p b'),'Griddy')
+  await guest.keyboard.press('Enter')
+  assert.equal(await guest.isVisible('#wheel'),false)
   assert.deepEqual(errors,[])
   console.log('Locker at home and in a room, last stands from both sides, the 4-point wait, next serve after '+took.toFixed(1)+' s')
 }finally{await browser.close();server.close()}

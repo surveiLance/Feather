@@ -1,7 +1,7 @@
 import {best,botServe,chargeTime,serveNote,servicePath} from './service.js'
 import {levels,scorePoint,pointWinner} from './modes.js'
 import {athlete,intercept,settle,stretched,track} from './opponent.js'
-import {restTime,walkTime,readyTime,seconds,cheer,grounded,hurry,react,stand,strollTo,lastStand,recharge,holdFor} from './celebrate.js'
+import {restTime,walkTime,readyTime,seconds,cheer,grounded,hurry,react,stand,strollTo,lastStand,recharge,holdFor,lastCall} from './celebrate.js'
 import {advanceFeet,recoveryVelocity} from './footwork.js'
 import {recordImpact} from './motion.js'
 import {Routine} from './warmup.js'
@@ -350,6 +350,8 @@ export class Practice{
   afterPoint(input,spot=null,left=0){
     this.clock+=dt
     this.restLeft=spot?left:Infinity
+    if(this.restOf!==this.played){this.restOf=this.played;this.restFor=0}
+    if(!this.choosing)this.restFor+=dt
     if(spot)hurry(this.player,left)
     const down=grounded(this.player)||this.onHold
     this.stroll=down?[0,0]:spot&&left<walkTime?strollTo(this.player,spot,left):null
@@ -361,8 +363,8 @@ export class Practice{
     if(this.phase!=='rest'&&this.phase!=='over')return false
     // During a last stand the only thing left to do is join in.
     if(this.onHold&&kind!=='laser'||kind==='laser'&&this.recharge)return false
-    // Too late to act it out before the next serve. A last stand makes its own time.
-    if(this.restLeft-walkTime<(kind==='laser'?.25:seconds[kind]/3+.1))return false
+    // Everyone is on their way to the next serve. Before that it makes its own time.
+    if(this.restLeft-walkTime<.25||!this.onHold&&this.restLeft<Infinity&&this.restFor>lastCall)return false
     if(!cheer(this.player,kind))return false
     if(kind==='laser')this.stoodAt=this.played||0
     return true
@@ -892,13 +894,15 @@ export class Practice{
       const x=.72*(this.score[this.server]%2?-1:1)
       const hero=lastStand([this.player,this.bot])
       this.onHold=!!hero
-      this.wait=holdFor(hero,this.wait)
+      this.wait=holdFor(hero,this.wait,[this.player])
       this.afterPoint(input,{x,z:3.53},this.wait)
       if(this.wait<walkTime){this.bot.homeX=x;this.bot.home=3.53}
       hurry(this.bot,this.wait)
       if(grounded(this.bot)||hero)settle(this.bot)
       else track(this.bot,null,0,false)
-      if((this.wait-=dt)<=0)this.serve()
+      // Nobody is hurried while they look at the emote wheel.
+      if(!this.choosing||this.wait<walkTime+.3)this.wait-=dt
+      if(this.wait<=0)this.serve()
       return
     }
     this.clock+=dt

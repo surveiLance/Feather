@@ -1,4 +1,4 @@
-import {courtLayout,applyTouch,touchControls,touchEnabled,touchHint} from './touch.js'
+import {courtLayout,applyTouch,touchControls,touchEnabled,touchHint,rotated} from './touch.js'
 import {tutorial} from './tutorial.js'
 import {aims,best,zones} from './service.js'
 import {friends,lobby} from './friends.js'
@@ -23,7 +23,7 @@ import {results,verdict} from './results.js'
 import {names,scoreboard,suggest,chance,leaving} from './scoreboard.js'
 import {stands} from './celebrate.js'
 import {countVisits} from './visits.js'
-import {emotes,emoteKeys} from './emotes.js'
+import {emoteWheel} from './wheel.js'
 import {warmups,repChoices,readWarm} from './warmup.js'
 import {addWin,cupTarget,foeOf,harder,newCup,readCup,readWins,record,reseat,roundOf,rounds,saveCup,styleOf,tuneFor} from './cup.js'
 import {confetti,nameOf,showStory} from './cupview.js'
@@ -441,27 +441,31 @@ function cupGame(){
   if(live)Object.assign(next,{cup:rounds[round],names:{bot:nameOf(foe)},friendSkin:foe,friendRacket:foeRacket(foe)})
   return next
 }
-// Between points V, B and N play the emotes from your locker. A key you gave to a shot keeps its shot.
-function celebrate(key){
-  const id=preferences.emotes[emoteKeys.indexOf(key)]
-  if(!id||paused||coach.active||replay.active||finale.onstage)return
-  if(room.active)room.cheer(id)
-  else game.cheer?.(id)
-}
-let offered
-function offer(joining=false){
-  const left=game.recharge||0,set=preferences.emotes.join()+left+joining
-  if(set===offered)return
-  offered=set
-  $('cheers').replaceChildren(...emoteKeys.map((key,i)=>{
-    const b=document.createElement('button')
-    const id=preferences.emotes[i],wait=id==='laser'?left:0
-    b.innerHTML='<kbd>'+key.toUpperCase()+'</kbd>'+emotes[id].name+(wait?' in '+wait+(wait>1?' points':' point'):'')
-    b.disabled=!!wait
-    b.hidden=joining&&id!=='laser'
-    b.onclick=()=>{b.blur();celebrate(key)}
-    return b
-  }))
+// Between points V opens the emote wheel. If V is one of your shots, the next free key does it.
+const emoteKey=()=>['v','b','n'].find(key=>!actionFor(key))||'v'
+const cheerable=()=>!!game.match&&!game.tutorial&&!coach.active&&!replay.active&&!paused&&!room.watching&&game.phase==='rest'&&
+  !home.open&&!settings.open&&!lobby.open&&!$('castBox').open&&!(onStage().length&&(!preferences.emotes.includes('laser')||game.recharge))
+const wheel=emoteWheel({
+  layer:$('wheel'),button:$('emote'),can:cheerable,touch:touchEnabled,rotated,hotkey:emoteKey,
+  // In a last stand the only thing left to do is join in.
+  joining:()=>onStage().length>0,
+  left:()=>game.recharge||0,
+  play(id){
+    $('emote').blur()
+    if(room.active)room.cheer(id)
+    else game.cheer?.(id)
+  },
+  // Bots wait while you look. Friends do not.
+  choosing(on){if(!room.active)game.choosing=on}
+})
+function offerEmotes(){
+  const free=cheerable(),joining=free&&onStage().length>0
+  wheel.update()
+  $('cheers').hidden=!free
+  if(!free)return
+  write($('emote').firstChild,emoteKey().toUpperCase())
+  write($('emote').lastChild,joining?'Last stand · Join in':'Emotes')
+  $('emote').classList.toggle('join',joining)
 }
 $('sound').onclick=()=>{
   const off=mute()
@@ -757,6 +761,7 @@ window.onkeydown=e=>{
     if(key==='r'&&!room.active){e.preventDefault();start()}
     return
   }
+  if(wheel.key(e,key,actionFor(key)))return
   if(canVote()&&(key==='y'||key==='x')){
     e.preventDefault()
     castVote(key==='y'?'yes':'no')
@@ -786,7 +791,6 @@ window.onkeydown=e=>{
   if(room.active){
     const action=actionFor(key)||(key==='shift'?'shift':null)
     if(action||key==='enter')e.preventDefault()
-    if(!action&&!e.repeat)celebrate(key)
     if(e.repeat)return
     unlock()
     if(key==='m')$('sound').click()
@@ -805,7 +809,6 @@ window.onkeydown=e=>{
   if(key==='t')changeSpeed()
   unlock()
   if(key==='m')$('sound').click()
-  if(!action)celebrate(key)
   if(key==='p')pause()
   if(key==='f')$('full').click()
   if(key==='enter'&&!inProgress())start()
@@ -822,6 +825,7 @@ window.onkeydown=e=>{
 }
 window.onkeyup=e=>{
   const key=actionFor(e.key.toLowerCase())||e.key.toLowerCase()
+  wheel.up(e.key.toLowerCase(),key)
   if(input.has(key)){if(room.active)room.press(key,false);else game.release(key)}
   input.delete(key)
 }
@@ -978,10 +982,7 @@ function hud(){
       else if(phase==='outgoing')hint=game.feedback==='Too low to smash'?'Too low to smash. Smash when it is glowing':game.feedback==='Weak return'?'Weak return, but it stayed in play':'You run back by yourself'
     }
   }
-  // In a last stand the only thing left to do is join in.
-  const joining=onStage().length>0
-  offer(joining)
-  $('cheers').hidden=!game.match||!!game.tutorial||coach.active||!['rest','over'].includes(phase)||joining&&(!preferences.emotes.includes('laser')||!!game.recharge)
+  offerEmotes()
   drillBar()
   if(phase==='intro')hint='Starting in '+game.countdown
   showHint(hint)

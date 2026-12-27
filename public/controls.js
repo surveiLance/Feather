@@ -1,11 +1,11 @@
-import {emoteDefaults,validEmotes} from './emotes.js'
+import {emoteDefaults,fillWheel} from './emotes.js'
 import {venueIds} from './venues.js'
 import {isRacket} from './rackets.js'
 import {cleanName,validSkin} from './modes.js'
 // The simulation consumes default action keys. Map physical keys only at the UI boundary.
 export const actions={j:'Drop',k:'Drive',l:'Smash',i:'Clear',w:'Forward / deep',a:'Left',s:'Back / short',d:'Right',' ':'Jump'}
 // Shown in Settings. These keep their keys.
-export const fixedKeys=[['Esc','Pause'],['R','Restart'],['M','Mute sound'],['F','Fullscreen'],['T','Change speed'],['V B N','Your emotes'],['Y X','Watch or skip a replay']]
+export const fixedKeys=[['Esc','Pause'],['R','Restart'],['M','Mute sound'],['F','Fullscreen'],['T','Change speed'],['V','Emote wheel'],['Y X','Watch or skip a replay']]
 export const defaults=()=>Object.fromEntries(Object.keys(actions).map(k=>[k,k]))
 const reserved=new Set(['p','t','m','f','r'])
 const aliases={' ':'Space',arrowup:'↑',arrowdown:'↓',arrowleft:'←',arrowright:'→',shift:'Shift'}
@@ -55,7 +55,7 @@ export function readPreferences(){
     if(Array.isArray(rackets)&&rackets.length===2&&rackets.every(isRacket))result.rackets=rackets
     // Rackets for the partner and second opponent. -1 leaves it to them.
     if(Array.isArray(gear)&&gear.length===2&&gear.every(n=>n===-1||isRacket(n)))result.gear=gear
-    if(validEmotes(emotes))result.emotes=emotes
+    result.emotes=fillWheel(emotes)
     if(bindings&&Object.keys(actions).every(a=>allowed(bindings[a]))&&new Set(Object.values(bindings)).size===Object.keys(actions).length)
       result.bindings=Object.fromEntries(Object.keys(actions).map(a=>[a,bindings[a]]))
   }catch{}

@@ -124,7 +124,7 @@ export class Duel{
   step(){
     if(this.over){this.rest(0);return}
     if(this.wait>0){
-      if(this.rally)this.rest(this.wait=holdFor(lastStand(this.games.map(g=>g.player)),this.wait))
+      if(this.rally)this.rest(this.wait=holdFor(lastStand(this.games.map(g=>g.player)),this.wait,this.games.map(g=>g.player)))
       const before=elapsed(this.wait)
       this.wait-=dt
       const cue=!this.rally&&this.first!==undefined&&tossSounds(before,elapsed(this.wait))

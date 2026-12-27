@@ -340,9 +340,9 @@ export class TeamMatch{
   step(){
     if(this.over){this.rest(0);return}
     if(this.wait>0){
-      if(this.rally)this.rest(this.wait=holdFor(lastStand(this.ids.map(i=>this.games[i].player)),this.wait))
+      if(this.rally)this.rest(this.wait=holdFor(lastStand(this.ids.map(i=>this.games[i].player)),this.wait,this.ids.filter(i=>!this.seats[i].bot).map(i=>this.games[i].player)))
       const before=elapsed(this.wait)
-      this.wait-=dt
+      if(!this.games[0]?.choosing||this.wait<walkTime+.3)this.wait-=dt
       const cue=!this.rally&&this.first!==undefined&&tossSounds(before,elapsed(this.wait))
       if(cue)for(const i of this.ids)if(!this.seats[i].bot)this.events[i].push([...cue,i%2===1,0,0,1])
       if(this.wait<=0)this.serve()

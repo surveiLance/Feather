@@ -42,7 +42,8 @@
 <button aria-label="Aim left"><kbd></kbd>Left</button><button aria-label="Aim center"><kbd></kbd>Center</button><button aria-label="Aim right"><kbd></kbd>Right</button>
 </div><button id="hit">Start <kbd>Enter</kbd></button></section>
 </footer>
-<div id="cheers" role="group" aria-label="Emotes" hidden></div>
+<div id="cheers" hidden><button id="emote" aria-haspopup="true"><kbd>V</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 14q4 4.5 8 0M8.8 9.2v.6m6.4-.6v.6"/></svg><span>Emotes</span></button></div>
+<div id="wheel" role="dialog" aria-label="Emotes" hidden><div class="emoteWheel"></div></div>
 <section id="results" hidden aria-labelledby="resultTitle">
   <h2 id="resultTitle"></h2>
   <div id="resultScore"><div><span></span><b></b></div><div><span></span><b></b></div></div>
@@ -190,7 +191,7 @@
 <div id="teams"></div>
 <p id="teamNote"></p></div>
 <div id="lobbyLook" hidden><label class="nameBox">Your name<input autocomplete="nickname" placeholder="Add your name" spellcheck="false" enterkeyhint="done"></label><div class="eyebrow">Player</div><div id="lobbySkins" class="lookPick"></div><div class="eyebrow">Racket</div><div id="lobbyRackets" class="lookPick"></div></div>
-<div id="lobbyEmotes" hidden><canvas id="lobbyFigure" aria-hidden="true"></canvas><div class="locker"></div></div>
+<div id="lobbyEmotes" hidden><div class="locker"></div></div>
 <div id="lobbyMatch" hidden></div>
 <button id="readyUp">Ready to play</button>
 </div>

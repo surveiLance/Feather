@@ -2,9 +2,10 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Practice} from '../public/practice.js'
 import {TeamMatch} from '../public/teams.js'
+import {SoloDoubles} from '../public/doubles.js'
 import {pose} from '../public/motion.js'
 import {restTime,readyTime,walkTime,seconds,sad,stands,react} from '../public/celebrate.js'
-import {emoteIds,emotes,emoteDefaults,collections,validEmotes,equip,standGap} from '../public/emotes.js'
+import {emoteIds,emotes,emoteDefaults,collections,validEmotes,equip,fillWheel,placeAt,standGap} from '../public/emotes.js'
 
 test('each celebration moves the arms smoothly and ends on its own',()=>{
   const tips={},quick={throw:.36,siu:.3,dab:.25,bow:.2}
@@ -95,12 +96,51 @@ test('25 seconds without a serve gives the point away, except in lessons',()=>{
   assert.deepEqual(d.score,[0,1])
 })
 
-test('the locker always holds three different emotes, and every emote has a place in it',()=>{
+test('the wheel always holds eight different emotes, and every emote has a place in the locker',()=>{
   assert.deepEqual(collections.flatMap(c=>c[1]).sort(),[...emoteIds].sort())
   assert.ok(validEmotes(emoteDefaults))
-  for(const bad of [null,['roar'],['roar','roar','cry'],['roar','cry','nope'],['roar','cry','constructor']])assert.equal(validEmotes(bad),false)
-  assert.deepEqual(equip(['roar','cry','laser'],0,'dab'),['dab','cry','laser'])
-  assert.deepEqual(equip(['roar','cry','laser'],0,'laser'),['laser','cry','roar'],'they swap')
+  const seven=emoteDefaults.slice(1)
+  for(const bad of [null,['roar'],seven,[...seven,'roar'],[...seven,'nope'],[...seven,'constructor']])assert.equal(validEmotes(bad),false)
+  assert.deepEqual(equip(emoteDefaults,0,'dab'),['dab',...seven])
+  assert.equal(equip(emoteDefaults,0,'roar').join(),['roar',...seven.slice(0,-1),'laser'].join(),'they swap')
+})
+test('three emotes saved before the wheel keep their place on it',()=>{
+  const old=fillWheel(['dab','cry','laser'])
+  assert.deepEqual(old.slice(0,3),['dab','cry','laser'])
+  for(const saved of [old,null,'x',['nope',4,'roar','roar'],emoteIds])assert.ok(validEmotes(fillWheel(saved)),String(saved))
+  assert.deepEqual(fillWheel(old),old)
+})
+test('directions point at the places clockwise from the top',()=>{
+  assert.deepEqual([[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]].map(d=>placeAt(...d)),[0,1,2,3,4,5,6,7])
+  assert.equal(placeAt(-.1,-1),0)
+})
+test('an emote picked late still plays to the end, and looking at the wheel holds the serve against bots',()=>{
+  const g=new Practice(false,()=>{},{mode:'match'})
+  g.serve();g.award(0,'');g.bot.cheer=null
+  const run=n=>{for(let i=0;i<n;i++)g.step(new Set())}
+  run(270) // 2.25 of the 2.55 seconds before the walk
+  assert.equal(g.cheer('faint'),true)
+  let steps=0
+  while(g.player.cheer&&g.phase==='rest'){run(1);steps++}
+  assert.equal(g.phase,'rest')
+  assert.ok(steps/120>seconds.faint-.1,'not rushed: '+steps/120)
+  assert.ok(g.wait>walkTime-.1)
+  assert.equal(g.cheer('dab'),false,'no second one on top')
+  while(g.phase==='rest')run(1)
+  g.award(0,'');g.bot.cheer=null
+  g.choosing=true
+  run(1200)
+  assert.equal(g.phase,'rest','the bot waits')
+  g.choosing=false
+  assert.equal(g.cheer('dab'),true)
+  // Doubles against bots works the same way.
+  const d=new SoloDoubles({level:'Normal',partner:'Normal'},()=>{},{skins:[0,1],rackets:[0,1]},{})
+  d.start();d.match.serve();d.match.serving=false;d.match.hitter=0;d.match.point(0,'')
+  d.choosing=true
+  for(let i=0;i<1200;i++)d.step(new Set())
+  assert.ok(d.match.wait>walkTime,'everyone waits')
+  d.choosing=false
+  assert.equal(d.cheer('dab'),true)
 })
 test('a last stand holds everyone and the next serve, then play goes on',()=>{
   const g=new Practice(false,()=>{},{mode:'match'})
