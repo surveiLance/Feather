@@ -264,7 +264,8 @@ export class TeamMatch{
     const flat=!g.loose&&end.z>3.3&&g.driveGuide&&path.some(f=>f.z>1.2&&f.z<5.2&&f.y>1.15&&f.y<1.75&&f.vy<0)&&
       Math.max(...path.map(f=>f.y))<3
     const taste=g.cpu.drive*(g.smashIncoming?0:flat?1.25:g.spot.y>1.9?.65:.2)*(g.beginner?.6:1)
-    const driving=!aggressive&&!g.loose&&!g.netOnly&&end.z>3.3&&g.energy>15&&Math.random()<taste
+    // A floating serve is there to be driven as well.
+    const driving=!aggressive&&!g.loose&&g.energy>15&&(g.netOnly?g.pushable&&Math.random()<g.cpu.drive*1.3:end.z>3.3&&Math.random()<taste)
     const shot=aggressive?'l':driving?'k':roll>.66||pressure>.5&&high&&roll<.24?'j':'i'
     const rivals=this.teams[1-this.claim%2].map(i=>this.games[i].player)
     const space=side=>Math.min(...rivals.map(a=>Math.hypot(a.x+side*2.3,a.z-(shot==='j'?1.5:5.6))))
@@ -476,7 +477,7 @@ export class TeamMatch{
       claim:this.claim===i,partnerClaim:this.claim===(i^2),base:covering?this.cover(i):null,
       phase:g.phase,p:i?g.p:this.skew.apply(g.p),trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
       stamina:g.stamina,beginner:g.beginner,landing:g.phase==='incoming'||g.phase==='cover'?g.path.at(-1):undefined,
-      spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,serviceKey:g.serviceKey,charge:g.charge,serveAim:g.serveAim,serveNote:g.serveNote,fault:g.fault,energy:g.energy,recharge:g.recharge,
+      spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,pushable:g.pushable,serviceKey:g.serviceKey,charge:g.charge,serveAim:g.serveAim,serveNote:g.serveNote,fault:g.fault,energy:g.energy,recharge:g.recharge,
       shot:g.shot,aim:g.aim,guide:g.guide,locked:g.locked,moving:g.moving,putaway:g.putaway,loose:g.loose,smashed:this.smashed,
       serveLeft:this.games[server].serveLeft,
       stroke:g.stroke,lastShot:g.lastShot,feedback:g.feedback,speed:g.speed,

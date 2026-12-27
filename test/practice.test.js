@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Practice,contact} from '../public/practice.js'
+import {plan} from '../public/physics.js'
 
 function play(key,input='',x=0){
   const g=new Practice()
@@ -74,13 +75,12 @@ test('smashes land in under half a second at default playback',()=>{
 })
 
 test('left-side drops lose precision progressively with reach',()=>{
-  const forehand=play('j'),balanced=play('j','',.95),stretched=play('j','',1.8)
+  const forehand=play('j'),balanced=play('j','',1.6),stretched=play('j','',1.95)
   assert.equal(balanced.stroke,'Backhand')
-  assert.equal(balanced.feedback,'Good')
-  assert.equal(stretched.feedback,'Stretched')
+  assert.equal(play('j','',1.3).stroke,'Around the head','close enough to get around it')
   const depth=g=>-g.path.at(-1).z
   assert.ok(depth(forehand)<depth(balanced))
-  assert.ok(depth(stretched)>depth(balanced)+1)
+  assert.ok(depth(stretched)>depth(balanced)+.5)
   assert.equal(play('j','',2).feedback,'Out of reach')
 })
 
@@ -88,4 +88,45 @@ test('awkward backhand smashes lose power and angle',()=>{
   const clean=play('l'),awkward=play('l','',1.65)
   assert.ok(awkward.speed<clean.speed*.6)
   assert.ok(awkward.p.vy>clean.p.vy)
+})
+
+// A high one to the back, met from a step or so away from the best spot.
+function fromBack(key,dx,dz,jump=false){
+  const g=new Practice(true)
+  g.start()
+  g.path=plan({rise:10.5},.6,5.7,1,{x:0,y:1,z:-2});g.p=g.path[0];g.tick=0
+  g.player.receiving=false
+  g.findGuide()
+  const put=()=>Object.assign(g.player,{x:g.guide.x+dx,z:g.guide.z+dz,vx:0,vz:0})
+  put()
+  while(g.contactTime-g.tick/120>.38)g.step(new Set())
+  put()
+  g.press(key);if(jump)g.press(' ')
+  while(g.phase==='incoming')g.step(new Set())
+  return g
+}
+test('a clear or a drop from the back forgives being a little off, and a full step still costs you',()=>{
+  for(const jump of [false,true]){
+    for(const [dx,dz] of [[.4,0],[-.4,0],[0,.4],[0,-.4]]){
+      const drop=fromBack('j',dx,dz,jump),clear=fromBack('i',dx,dz,jump)
+      assert.ok(drop.path.at(-1).z>-1.6,'drop stays short')
+      const over=drop.path.find(f=>f.z<=0).y-1.524
+      assert.ok(over>0&&over<.2,'and low over the tape: '+over)
+      assert.ok(clear.path.at(-1).z<-6,'clear reaches the back')
+    }
+  }
+  assert.ok(fromBack('j',.95,-.9).quality<fromBack('j',.3,0).quality-.3)
+})
+test('a short serve that floats can be driven, a tight one cannot',()=>{
+  for(const [charge,driven] of [[.42,false],[.31,true]]){
+    const g=new Practice(false,()=>{},{mode:'match',level:'Hard'})
+    g.server=1;g.serve();g.serviceKey='j';g.charge=charge;g.serveAim=0
+    g.launchServe()
+    assert.equal(g.fault,'')
+    assert.equal(g.pushable,driven)
+    g.press('k')
+    while(g.phase==='incoming')g.step(new Set())
+    assert.equal(g.lastShot,driven?'Drive':g.lastShot)
+    if(driven)assert.ok(g.path.at(-1).z<-3&&!g.path.at(-1).net,'flat and deep')
+  }
 })

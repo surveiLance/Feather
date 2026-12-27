@@ -31,3 +31,13 @@ test('every jump smash and some standing smashes bring a shout, bigger in long r
   assert.equal(smashShout(3,1,1,false,.6),0)
   assert.ok(smashShout(3,1,1,true,.99)>smashShout(3,1,1,false,0))
 })
+
+test('the crowd claps for every point, warmest for long rallies, kills and the last one',async()=>{
+  const {applause}=await import('../public/crowd.js')
+  assert.ok(applause({fault:true})>0)
+  assert.ok(applause({hits:3})>applause({fault:true}))
+  assert.ok(applause({hits:14})>applause({hits:3}))
+  assert.ok(applause({hits:3,smashed:true})>applause({hits:3}))
+  assert.equal(applause({over:true}),1)
+  assert.ok(applause({hits:90,smashed:true})<=1)
+})

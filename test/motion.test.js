@@ -50,7 +50,7 @@ test('racket meets the shuttle on both sides and recovers after impact',()=>{
     assert.ok(pose(a,game.clock).tip[0]>.4)
   }
 })
-test('forehand drop checks high, smash finishes lower with extra body rotation',()=>{
+test('a drop swings down softly in front, a smash finishes lower with extra body rotation',()=>{
   function atFollowThrough(key,x=0){
     const game=new Practice()
     game.player.x=x
@@ -62,8 +62,9 @@ test('forehand drop checks high, smash finishes lower with extra body rotation',
     for(let t=0;t<duration*60;t++)game.step(new Set())
     return {impact,finish:pose(game.player,game.clock)}
   }
-  const drop=atFollowThrough('j'),smash=atFollowThrough('l'),back=atFollowThrough('j',1.45)
-  assert.ok(drop.finish.tip[1]>smash.finish.tip[1]+.45)
+  const drop=atFollowThrough('j'),smash=atFollowThrough('l'),back=atFollowThrough('j',1.7)
+  assert.ok(drop.finish.tip[1]>smash.finish.tip[1]+.35)
+  assert.ok(drop.finish.tip[2]<-1&&drop.finish.tip[1]<drop.impact.tip[1]-1,'the racket comes down in front')
   assert.ok(Math.abs(smash.finish.rotation)>Math.abs(drop.finish.rotation)+.35)
   assert.ok(back.impact.rotation<-.95 && back.finish.tip[0]<-.4)
   assert.ok(Math.abs(back.impact.hipYaw-back.impact.rotation)>.4)
@@ -91,7 +92,7 @@ test('a scissor landing catches on the non-racket foot before the racket leg ste
 test('released keys give a brief recovery, manual movement overrides it',()=>{
   const run=()=>{
     const game=new Practice()
-    game.player.x=1.25
+    game.player.x=1.6
     game.press('i')
     while(game.phase==='incoming')game.step(new Set())
     return game
@@ -134,7 +135,7 @@ test('both rackets stay the same length and move continuously through prepared s
 test('an upright backhand lands on the racket foot across the body, then uncrosses without sliding',()=>{
   for(const key of ['i','j','k']){
     const g=new Practice(true)
-    g.player.x=1.2
+    g.player.x=1.7
     g.press(key)
     let hit=0,before
     for(let n=0;n<330&&hit<75;n++){

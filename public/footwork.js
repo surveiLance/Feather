@@ -18,7 +18,7 @@ export function strokePhase(a){
     a.approach.point.x-a.x,a.approach.point.y-a.jump,a.approach.point.z-a.z])
   const seconds=a.swing?a.duration-a.swing:a.approach?-(1-a.approach.weight)*(a.approach.window||.19):-1
   const high=offset?smooth((offset[1]-1.78)/.5):0
-  const strength=a.stroke===3?1:a.stroke===0?.78:a.stroke===2?.36:0
+  const strength=a.stroke===3?1:a.stroke===0?.78:a.stroke===2?.66:0
   const exchange=high*strength*(1-a.back)*(1-Math.abs(a.turn))
   const side=offset&&offset[0]<0?-1:1
   const reach=offset?clamp(.23*((a.swing?a.strokeGuard:a.guard)||0)*a.back+(1.62-offset[1])*.84+Math.max(0,Math.hypot(offset[0],offset[2])-.83)*.75):0
@@ -125,8 +125,9 @@ export function advanceFeet(a,dt){
       f.switching=false
       f.reaching=false
       f.x=a.x+dx
-      f.z=a.z+lerp(dz,-i*.32,exchange*transfer)
-      f.lift=a.jump*(i===1?.24+.43*transfer:.46-.23*transfer)
+      f.z=a.z+lerp(dz,-i*.36,exchange*transfer)
+      // Long legs, with one trailing until they swap for the landing.
+      f.lift=a.jump*(i===1?.10+.36*transfer:.34-.24*transfer)
       f.yaw=yaw
       continue
     }
@@ -159,7 +160,7 @@ export function advanceFeet(a,dt){
         if(seconds>=landing)continue
         f.switching=true
         const finishX=a.x+i*(.236+.15*exchange)
-        const finishZ=a.z-i*(.1+.173*exchange)
+        const finishZ=a.z-i*(.1+.21*exchange)
         swingFoot(f,finishX,finishZ,i*.4,landing-seconds,(i===1?.30:.12)*exchange,
           i===1?.205*exchange:0)
       }

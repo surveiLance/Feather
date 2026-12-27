@@ -80,11 +80,60 @@ async function render(people,length,copies){
   far.type='lowpass';far.frequency.value=3600
   seats.connect(stand(ctx,copies)).connect(low).connect(far).connect(ctx.destination)
   for(let n=0;n<people;n++)voice(ctx,seats,breath,length)
-  const out=await ctx.startRendering()
+  return level(await ctx.startRendering())
+}
+// The same peak for every take.
+function level(out){
   let max=0
   for(const side of [0,1])for(const v of out.getChannelData(side))max=Math.max(max,Math.abs(v))
   for(const side of [0,1]){const x=out.getChannelData(side);for(let i=0;i<x.length;i++)x[i]*=.9/(max||1)}
   return out
+}
+// How warmly to clap for a point, 0 to 1. Long rallies and kills earn more, and
+// a serve that misses gets a polite few.
+export function applause({hits=0,smashed=false,over=false,fault=false}={}){
+  if(over)return 1
+  if(fault)return .15
+  return Math.min(1,.3+.035*Math.max(0,hits-2)+(smashed?.25:0))
+}
+// Everyone claps in their own rhythm with their own hands: a short burst of
+// air, ringing low for cupped palms and high for flat ones. They join in one
+// by one and stop the same way.
+async function clapping(people,seconds,copies){
+  const length=Math.ceil(rate*(seconds+.75)),ctx=new OfflineAudioContext(2,length,rate)
+  const dry=ctx.createBuffer(2,length,rate),ears=[dry.getChannelData(0),dry.getChannelData(1)]
+  for(let n=0;n<people;n++){
+    const every=rand(.17,.27),first=rand(0,.4)*Math.random(),last=seconds*rand(.5,1),seat=rand(0,1),loud=rand(.35,1)
+    const pitch=rand(750,2500),ring=Math.exp(-Math.PI*pitch/rand(1.3,2.6)/rate)
+    for(let t=first;t<last;t+=every*rand(.88,1.12)){
+      const fade=Math.min(1,(t-first)/.25+.5)*Math.min(1,(last-t)/.6+.25),gain=loud*fade*rand(.6,1)
+      const turn=2*Math.PI*pitch*rand(.93,1.07)/rate,a=2*ring*Math.cos(turn),b=-ring*ring,die=Math.exp(-1/(rate*rand(.002,.0045)))
+      let y1=0,y2=0,air=gain
+      for(let i=Math.floor(t*rate),end=Math.min(length,i+640);i<end;i++){
+        const x=(Math.random()*2-1)*air,y=x+a*y1+b*y2
+        air*=die
+        // Taking the last sample but one away keeps the rumble out.
+        const v=(y-y2)*(1-ring)*2+x*.25
+        y2=y1;y1=y
+        ears[0][i]+=v*Math.sqrt(1-seat);ears[1][i]+=v*Math.sqrt(seat)
+      }
+    }
+  }
+  const source=ctx.createBufferSource(),low=ctx.createBiquadFilter(),far=ctx.createBiquadFilter()
+  source.buffer=dry
+  low.type='highpass';low.frequency.value=330
+  far.type='lowpass';far.frequency.value=7200
+  // Some of it straight from the seats, the rest off the walls.
+  const near=ctx.createGain(),hall=stand(ctx,copies);near.gain.value=.55
+  source.connect(near).connect(low);source.connect(hall).connect(low)
+  low.connect(far).connect(ctx.destination)
+  source.start()
+  return level(await ctx.startRendering())
+}
+// Two takes each of a few people, a section and the whole stand.
+export async function crowdClaps(){
+  const takes=await Promise.all([[26,1.7,8],[26,1.7,8],[80,2.2,16],[80,2.2,16],[200,2.8,24],[200,2.8,24]].map(a=>clapping(...a)))
+  return [takes.slice(0,2),takes.slice(2,4),takes.slice(4)]
 }
 // Two takes each of a few fans, a section and the whole stand.
 export async function crowdShouts(){

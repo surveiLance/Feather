@@ -3,7 +3,7 @@
 import {athlete} from './opponent.js'
 import {emotes,emoteIds,standGap} from './emotes.js'
 
-export const restTime=3.7,walkTime=1.15,readyTime=1
+export const restTime=2.7,walkTime=1.15,readyTime=1
 // How bots feel about a point they won, and one they lost.
 export const glad=['pump','roar','aegyo','siu','griddy','floss','robot','guitar','dab','bow','small','nap','chicken','heart']
 export const sad=['throw','cry','slump','faint']

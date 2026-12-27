@@ -272,7 +272,7 @@ export function friends({begin,frame,end,net,rematch}){
     choice('Controls',m.beginner?'Players run by themselves and hit with one button':'Everyone moves and aims by hand',[['Beginner',true],['Advanced',false]],m.beginner,rule('beginner'),host)
     choice('Play to','Win by two points',targets.map(n=>[String(n),n]),m.target,rule('target'),host)
     if(online)choice('Spectators',m.watch?'Anyone can watch, and sees your names':'Nobody else can watch',[['On',true],['Off',false]],m.watch,rule('watch'),host)
-    choice('Crowd shout','On jump smashes and some others. Only changes what you hear',[['On',true],['Off',false]],preferences.sound.crowd>0,on=>{
+    choice('Crowd','Shouts on big smashes, claps after points. Only changes what you hear',[['On',true],['Off',false]],preferences.sound.crowd>0,on=>{
       preferences.sound.crowd=on?preferences.sound.crowd||soundDefaults.crowd:0
       save()
       setSound()

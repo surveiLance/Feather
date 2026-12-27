@@ -7,8 +7,8 @@ import {rackets} from './rackets.js'
 import {modes,levels,drills,about,drillNotes,levelNotes,feeds} from './modes.js'
 import {actionFor,keyLabel,preferences,speeds} from './controls.js'
 import {stylePicker,openSettings,settings,setupKey,savePreferences,rules,saveRules} from './setup.js'
-import {unlock,sound as courtSound,mute,shout,standSound} from './court-audio.js'
-import {smashShout} from './crowd.js'
+import {unlock,sound as courtSound,mute,shout,clap,standSound} from './court-audio.js'
+import {applause,smashShout} from './crowd.js'
 import {shots,dt,fatigueLimit,smashLimit} from './physics.js'
 import {ready,resize,draw,drawReplay,drawFinale,setVenue,drawPlace} from './arena.js'
 import {Finale,finishes} from './finale.js'
@@ -21,7 +21,7 @@ import {SoloDoubles} from './doubles.js'
 import {castGame,castPicker,me} from './cast.js'
 import {results,verdict} from './results.js'
 import {names,scoreboard,suggest,chance,leaving} from './scoreboard.js'
-import {stands} from './celebrate.js'
+import {restTime,stands} from './celebrate.js'
 import {countVisits} from './visits.js'
 import {emoteWheel} from './wheel.js'
 import {warmups,repChoices,readWarm} from './warmup.js'
@@ -678,7 +678,7 @@ function showPoll(ms){
   const note=box.querySelector('span')
   if(note.textContent!==text)note.textContent=text
   box.classList.toggle('asked',!!asked)
-  box.querySelector('s').style.width=Math.min(100,(poll?poll.left/(asked?4:2.8):(game.match?.wait??game.wait??0)/3.3)*100)+'%'
+  box.querySelector('s').style.width=Math.min(100,(poll?poll.left/(asked?4:restTime-.9):(game.match?.wait??game.wait??0)/(restTime-.4))*100)+'%'
 }
 // Start the replay the room asked for, and tell the room when we are done.
 function watchTogether(ms){
@@ -933,8 +933,8 @@ function hud(){
   if(phase==='receive'&&game.online&&timed&&left<=10&&left>0)hint+=' · '+left+'s left'
   if(phase==='incoming'&&game.netOnly){
     const direction=shot===null?'':aim.x<0?'Left':aim.x>0?'Right':'Straight'
-    hint=shot===null?cap('w')+' forward  ·  Hold '+cap('j')+' net or '+cap('i')+' clear  ·  '+cap('a')+' / '+cap('d')+' aim':
-      (shot===2?'Net':'Clear')+'  ·  '+direction+(game.locked?'  ·  Aim locked':'  ·  '+cap('a')+' / '+cap('d')+' to aim')
+    hint=shot===null&&game.pushable?'It floats  ·  '+cap('k')+' to drive it':shot===null?cap('w')+' forward  ·  Hold '+cap('j')+' net or '+cap('i')+' clear  ·  '+cap('a')+' / '+cap('d')+' aim':
+      (shot===2?'Net':shot===1?'Drive':'Clear')+'  ·  '+direction+(game.locked?'  ·  Aim locked':'  ·  '+cap('a')+' / '+cap('d')+' to aim')
   }
   if(game.fault&&['incoming','outgoing'].includes(phase))hint='Service fault  ·  '+game.fault
   if(touchEnabled())hint=touchHint(game,hint)
@@ -1035,6 +1035,14 @@ function hearStand(){
   if(heard<1&&t>=1)shout(1)
   heard=t
 }
+// People clap as a point is won, wherever it was played.
+let points=-1
+function hearPoint(){
+  const now=game.match&&!game.tutorial&&!coach.active?game.score[0]+game.score[1]:-1
+  if(points>=0&&now===points+1&&!document.hidden)
+    clap(applause({hits:rallyHits,smashed:game.smashed,over:game.phase==='over',fault:/ · Time| serve/.test(game.feedback||'')}))
+  points=now
+}
 // Everyone making a last stand right now, and how far along they are.
 const onStage=()=>game.match&&!coach.active?Object.entries({player:game.player,bot:game.bot,partner:game.partner?.player,rival:game.rival?.player})
   .filter(([,a])=>stands([a]).length).map(([who,a])=>[who,a.cheer.t]):[]
@@ -1045,6 +1053,7 @@ function show(ms){
 function frame(ms){
   showPoll(ms)
   hearStand()
+  hearPoint()
   if(room.active){
     room.tick()
     if(game.online)show(ms)

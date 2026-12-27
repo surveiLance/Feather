@@ -24,19 +24,26 @@ export function contact(player,p,shot,prep,assist=0){
   const high=!defend&&(shot===3||shot===0)
   // A late clear allows a turn and a contact behind the usual shoulder line.
   const rescue=!defend&&shot===0&&ahead<-.06
+  // A drop from the back can still be played a little behind the head.
+  const late=!defend&&shot===2&&assist>0&&p.z>3.4
   const backhand=x<-.12
   const reach=Math.hypot(x-(backhand?-.09:.17),ahead-(rescue?-.18:.12),h-1.43)
-  if(h<.28||h>(rescue?2.36:2.61)||ahead<(rescue?-1.03:-.44)||reach>(backhand?1.25:1.42)+(lunge?.115:0)+assist*.15||p.z<=0||p.vy>=0)return 0
+  if(h<.28||h>(rescue?2.36:2.61)||ahead<(rescue?-1.03:late?-.8:-.44)||reach>(backhand?1.25:1.42)+(lunge?.115:0)+assist*.15||p.z<=0||p.vy>=0)return 0
   const putaway=shot===3&&player.receiving&&p.z<1.35&&h>1.61
   const height=putaway?1.86:defend?1.02:rescue?1.98:high?2.45:shot===1?1.67:p.z>2.6?2.42:2.14
   const spacing=Math.abs(x)-(high?.44:shot===2?.5:.65)
   const error=Math.hypot(spacing*1.03,(ahead-(putaway?.7:defend?.78:rescue?-.18:.34))*1.06,(h-height)*.72)
   const penalty=(rescue?.32:backhand?(high?.23:shot===2&&p.z>2.6?.2:.14):0)
     +Math.max(0,.25-prep)*1.3+Math.hypot(player.vx,player.vz)*(lunge?.032:.059)
-    +Math.max(0,-ahead)*(rescue?.34:.9)+Math.max(0,.26-Math.abs(x))*.82
+    +Math.max(0,-ahead)*(rescue||late?.34:.9)+Math.max(0,.26-Math.abs(x))*.82
     +Math.max(0,reach-1.16)*.5
   return clamp(1-error*.77-penalty+(putaway?.29:0)+assist*.25,.04,1)
 }
+// Behind this, an overhead counts as one from the back of the court.
+const backLine=3.4
+// Nobody is in the perfect place for one of those, so being a step off costs
+// less than elsewhere. Barely touching it is still a poor shot.
+export const forgive=q=>q+(1-q)*.3*clamp(q/.3,0,1)
 export function placement(p,shot,x,z,q,doubles=false,jumped=false){
   const side=x===0?p.x:x*aimWidth(doubles)
   const near=shot===3?clamp((p.z-1)/2,0,1):1
@@ -45,7 +52,7 @@ export function placement(p,shot,x,z,q,doubles=false,jumped=false){
   const depth=clamp(base+z*(shot===2?.45:.35+.8*near),1.1,deepest)
   // Poor drops float past the tape and drift towards midcourt.
   const loss=clamp((.86-q)/.7,0,1)
-  return {x:side*(1-.64*loss),z:-depth-(shot===2?loss*2.25:0)}
+  return {x:side*(1-.64*loss),z:-depth-(shot===2?loss*(p.z>backLine?1.5:2.25):0)}
 }
 // A warm-up partner wants to keep it going, so they reach almost everything.
 const helpful={run:7,reaction:.03,reach:1.25}
@@ -77,7 +84,7 @@ export function replay([x,y,z,vx,vy,vz,rate]){return paced(trajectory({x,y,z},{v
 export const crossPace=(from,to)=>1-.32*clamp((Math.abs(to-from)-.6)/2.6,0,1)
 // Solve the outgoing angle against the tape, including crosscourt shots.
 // Poor contact floats farther into court, without turning a block into a lob.
-function touchShot(start,target,loss){
+function touchShot(start,target,loss,float=.19){
   let lo=-7,hi=14,path
   for(let i=0;i<10;i++){
     const rise=(lo+hi)/2
@@ -86,7 +93,7 @@ function touchShot(start,target,loss){
     if(j<1){lo=rise;continue}
     const a=trial[j-1],b=trial[j],u=a.z/(a.z-b.z)
     const gap=a.y+(b.y-a.y)*u-netHeight(a.x+(b.x-a.x)*u)
-    if(gap<.085+.19*loss)lo=rise
+    if(gap<.085+float*loss)lo=rise
     else{hi=rise;path=trial}
   }
   return path||plan({rise:hi},target.x,target.z,1,start)
@@ -111,6 +118,17 @@ function floater(start,x){
   while(path.at(-1).net&&rise<14)path=plan({rise:rise+=.6},x,-depth*Math.sign(start.z),1,start)
   return paced(path,1.06)
 }
+// A poor shot that still gets somewhere: a low lift into the middle of the
+// court. The other side may attack it, but from too far back for an easy kill.
+function midcourt(start,x){
+  const depth=4.05+Math.random()*.6
+  let rise=Math.sqrt(19.62*Math.max(.5,2.75+Math.random()*.35-start.y))+.6
+  let path=plan({rise},x,-depth*Math.sign(start.z),1,start)
+  while(path.at(-1).net&&rise<14)path=plan({rise:rise+=.5},x,-depth*Math.sign(start.z),1,start)
+  return paced(path,1.14)
+}
+// Only really poor contact hands over a kill every time.
+const gone=q=>q<.25||Math.random()<.35
 // A short, high shuttle that the receiving side can hit down on.
 export function attackable(path){
   const end=path.at(-1)
@@ -134,7 +152,8 @@ function mishit(path,shot,side,roll){
 }
 function returnShot(p,shot,target,q,defend,error,putaway,pace=1,jumped=false){
   // A low contact demands a lift. An overhead smash can travel downwards.
-  let rise=[8.8,1.5,2.35,-3.5][shot]+Math.max(0,2.3-p.y)*2.4
+  // Off a jump a clear is punched flatter, still well over anyone's reach.
+  let rise=[jumped&&!defend?7.8:8.8,1.5,2.35,-3.5][shot]+Math.max(0,2.3-p.y)*2.4
   // Near the net there is room to hit almost straight down.
   if(shot===3)rise+=(1-q)*6-5.5*q*clamp((3-p.z)/2.2,0,1)*clamp((p.y-1.85)/.4,0,1)
   const loss=clamp((.86-q)/.7,0,1)
@@ -150,8 +169,8 @@ function returnShot(p,shot,target,q,defend,error,putaway,pace=1,jumped=false){
       const depth=p.z<2.15?.61:.89
       target.z=-clamp(depth+(Math.abs(target.z)-1.35)*.19,.48,p.z<2.15?.94:1.28)
     }else target.z=Math.min(-.85,target.z-dropDepth(cleanness(q),jumped)+shots[2].depth)
-    path=touchShot(start,target,loss)
-    return paced(error?mishit(path,shot,error.side,error.roll):path,1.12)
+    path=touchShot(start,target,loss,!defend&&p.z>backLine?.09:.19)
+    return paced(error?mishit(path,shot,error.side,error.roll):path,defend||p.z<=backLine?1.12:jumped?1.46:1.2)
   }
   for(let i=0;i<18;i++){
     path=plan({rise},target.x,target.z,power,start)
@@ -161,7 +180,7 @@ function returnShot(p,shot,target,q,defend,error,putaway,pace=1,jumped=false){
   if(error)path=mishit(path,shot,error.side,error.roll)
   // Shorter paths need a little extra pace to keep a net kill sharp.
   const boost=putaway?1+putaway*clamp(1-p.z/3.05,0,1):1
-  return paced(path,returnPace[shot]*(1-.23*loss)*boost*pace*(shot===3?crossPace(p.x,target.x):1))
+  return paced(path,returnPace[shot]*(jumped&&shot===0&&!defend?1.13:1)*(1-.23*loss)*boost*pace*(shot===3?crossPace(p.x,target.x):1))
 }
 // A beginner's smash from the back of the court, next to a full one.
 const deepPace=.6
@@ -248,7 +267,7 @@ export class Practice{
     this.tick=0
     this.goal=null
     if(this.server){
-      this.serviceKey=(this.score[1]+this.score[0])%4===2?'j':'i'
+      this.serviceKey=[2,4].includes((this.score[1]+this.score[0])%5)?'j':'i'
       const {charge,aim}=botServe(this.serviceKey,this.steady)
       this.charge=charge
       this.serveAim=aim
@@ -363,8 +382,8 @@ export class Practice{
     if(this.phase!=='rest'&&this.phase!=='over')return false
     // During a last stand the only thing left to do is join in.
     if(this.onHold&&kind!=='laser'||kind==='laser'&&this.recharge)return false
-    // Everyone is on their way to the next serve. Before that it makes its own time.
-    if(this.restLeft-walkTime<.25||!this.onHold&&this.restLeft<Infinity&&this.restFor>lastCall)return false
+    // The next serve is about to start. Before that it makes its own time.
+    if(this.restLeft<.6||!this.onHold&&this.restLeft<Infinity&&this.restFor>lastCall)return false
     if(!cheer(this.player,kind))return false
     if(kind==='laser')this.stoodAt=this.played||0
     return true
@@ -446,6 +465,7 @@ export class Practice{
     const {steady}=this,served=this.lastShot==='Serve'
     const struggle=opening||!this.rally||this.trainer||this.warm||this.tutorial?0:
       this.lastShot==='Smash'||this.lastShot==='Net kill'?(.2+Math.max(0,this.speed-130)/160)*steady:
+      this.lastShot==='Drive'&&this.rushed?.6*steady:
       served?this.quality>=1?.16*steady:0:
       from.y<.95&&this.quality>.8&&(this.lastShot==='Drop'||this.lastShot==='Block')?(this.leapt?.3:.2)*steady:
       // Pinned behind the back line, there is not much left to hit with.
@@ -462,11 +482,13 @@ export class Practice{
     if(loose)attack=false
     // Drives come back flat more often than not, and some rallies turn flat.
     const flat=this.lastShot==='Drive'
-    const drives=!opening&&this.rally&&!this.warm&&!this.trainer&&!this.tutorial&&!loose&&!attack&&from.y>.95&&from.y<2.35&&from.z<-1.6&&
-      Math.random()<(flat?.45:served?this.serviceShort&&this.quality<.55?.5:.1:this.lastShot==='Smash'?.1:.2)*(this.beginner&&!flat?.6:1)*(this.level.kill?1:.55)*(this.level.flat||1)
+    // A short serve that floats asks for one.
+    const floated=served&&this.serviceShort&&this.quality<.6
+    const drives=!opening&&this.rally&&!this.warm&&!this.trainer&&!this.tutorial&&!loose&&!attack&&from.y>.95&&from.y<2.35&&from.z<(floated?-.3:-1.6)&&
+      Math.random()<(flat?.45:floated?.75:served?.1:this.lastShot==='Smash'?.1:.2)*(this.beginner&&!flat?.6:1)*(this.level.kill?1:.55)*(this.level.flat||1)
     if(drives){
       targetX=clamp(this.player.x*.4+(Math.random()-.5)*2.6,-1.9,1.9)
-      targetZ=5.2;rise=2.6;pace=1.22
+      targetZ=5.2;rise=2.6;pace=floated?1.32:1.22
     }
     let short=targetZ<3&&!opening&&this.rally&&!gift
     if(!drives&&!opening&&this.rally&&this.gentle){
@@ -544,7 +566,7 @@ export class Practice{
       pace=1.03
     }
     if(loose){
-      path=floater(start,clamp(targetX*.5,-1.3,1.3))
+      path=(Math.random()<.5?floater:midcourt)(start,clamp(targetX*.5,-1.3,1.3))
       short=false;rise=9
       pace=1
     }
@@ -598,6 +620,9 @@ export class Practice{
     const left=this.player.receiving&&this.spot.x<this.player.x
     this.guide={x:this.spot.x+(left?.63:-.44),z:this.spot.z+(this.player.receiving?.78:.34)}
     this.contactTime=this.path.indexOf(this.spot)*dt
+    // How far over the tape it passes.
+    const cross=this.path.findIndex(f=>f.z>0)
+    this.gap=cross>0?this.path[cross].y-netHeight(this.path[cross].x):0
     this.putaway=null
     if(!this.netOnly&&this.player.receiving&&(popup||this.bot.stroke===2)){
       const early=popup||this.path.find(f=>f.z>.16&&f.z<1.35&&f.y>1.64&&f.vy<0)
@@ -635,7 +660,7 @@ export class Practice{
     // one from the back is slower, so waiting for a short one still pays off.
     // Attacking a shuttle below the net only gets it back softly.
     if(!this.cpu&&this.phase==='incoming'&&key in keys&&!this.warm&&!this.tutorial){
-      const low=this.netOnly&&(key==='l'||key==='k')
+      const low=this.netOnly&&(key==='l'||key==='k'&&!this.pushable)
       const early=this.easy&&key==='l'&&bestShot(this)!==3&&!this.putaway
       this.weak=low||early&&this.player.receiving
       this.deep=early&&!this.weak
@@ -651,7 +676,7 @@ export class Practice{
         this.aim={x:(button>=0?button:direction)-1,z:0}
       }
     }
-    if(this.phase==='incoming'&&this.netOnly&&key!=='j'&&key!=='i')return
+    if(this.phase==='incoming'&&this.netOnly&&key!=='j'&&key!=='i'&&!(key==='k'&&this.pushable))return
     if(key===' '&&!this.player.jump&&!this.player.vy)this.jumpRequested=true
     if(this.phase!=='incoming'||!(key in keys))return
     this.locked=false
@@ -675,13 +700,17 @@ export class Practice{
       if(!this.beginner)this.aim={x:0,z:0}
     }
   }
+  // A serve or a net shot that floats over can be driven straight back.
+  get pushable(){return this.netOnly&&this.gap>.2&&!this.warm&&!this.tutorial}
+  // A clear or a drop from the back of the court.
+  get fromBack(){return (this.shot===0||this.shot===2)&&!this.player.receiving&&this.spot.y>1.9&&this.spot.z>backLine}
   // Is there time to get to the left of a high shuttle and hit it overhead?
   stepsAround(pointX){
     const a=this.player,left=this.contactTime-this.tick*dt
-    const high=this.shot===3||this.cpu&&this.shot!==1&&!a.receiving&&this.spot.y>1.9
+    const high=this.shot===3||this.fromBack||this.cpu&&this.shot!==1&&!a.receiving&&this.spot.y>1.9
     if(!high||a.x-pointX+.2>=Math.max(0,left-.1)*(this.cpu?Math.min(4.6,this.cpu.speed):3.4))return false
     // On your own feet the body only shuffles this far without being steered.
-    return !!this.cpu||this.beginner||this.moveAssist||a.x-pointX<.74
+    return !!this.cpu||this.beginner||this.moveAssist||a.x-pointX<(this.shot===3?.74:.9)
   }
   move(input){
     const a=this.player
@@ -721,7 +750,7 @@ export class Practice{
       const stance=pointX+(back?(a.receiving?.65:.50):this.shot===1?-.65:-.44)
       const distance=Math.hypot(stance-a.x,guide.z-a.z)
       // Stepping around leaves the direction keys free for aiming.
-      const around=!back&&this.shot===3&&pointX<a.x-.045
+      const around=!back&&(this.shot===3||this.fromBack)&&pointX<a.x-.045
       const running=(x||z)&&(input.has('shift')||distance>(around?1.2:.62))
       this.moving=!!running
       const held=input.has(['i','k','j','l'][this.shot])
@@ -732,8 +761,8 @@ export class Practice{
         this.moving=distance>.55
       }else if(front&&!input.has('shift')){
         // Run through the approach while A/D can already aim across court.
-        const approach=this.guide.z-a.z
-        vx=clamp((this.guide.x-a.x)*12,-5.7,5.7)
+        const goal=this.shot===1?this.driveGuide:this.guide,approach=goal.z-a.z
+        vx=clamp((goal.x-a.x)*12,-5.7,5.7)
         vz=clamp(approach*14,-7.6,3)
         this.moving=Math.abs(approach)>.5
       }else if((this.beginner||this.moveAssist&&held)&&!this.locked&&!input.has('shift')){
@@ -745,7 +774,7 @@ export class Practice{
         this.anchor.x=a.x
         this.anchor.z=a.z
         this.moving=distance>.62
-      }else if(held&&this.prep>.1&&!input.has('shift')&&distance<1.15){
+      }else if(held&&this.prep>.1&&!input.has('shift')&&distance<(this.fromBack?1.3:1.15)){
         vx=clamp((stance-a.x)*10,-4,4)
         vz=clamp((guide.z-a.z)*10,-4,4)
         this.moving=false
@@ -754,7 +783,7 @@ export class Practice{
         this.anchor.z=a.z
       }else{
         const dx=stance-this.anchor.x,dz=guide.z-this.anchor.z
-        const f=Math.min(1,(back?.18:around?1.2:.5)/Math.max(.001,Math.hypot(dx,dz)))
+        const f=Math.min(1,(back?.18:around?1.2:this.fromBack?.55:.5)/Math.max(.001,Math.hypot(dx,dz)))
         vx=clamp((this.anchor.x+dx*f+x*.105-a.x)*12,-3,3)
         vz=clamp((this.anchor.z+dz*f+z*.105-a.z)*12,-3,3)
       }
@@ -848,7 +877,9 @@ export class Practice{
       if(this.shot!==null)a.stroke=this.shot
       const reading=a.receiving&&this.phase==='incoming'
       // A smash is always struck overhead. Late to the left, it goes around the head.
-      const overhead=this.shot===3&&!(a.approach&&a.approach.point.y-a.jump<1.5)
+      // So does a clear or a drop from the back, unless it is well out of reach.
+      const high=this.shot===3||this.fromBack&&(!this.anchor.backhand||this.spot.x>a.x-.42)
+      const overhead=high&&!(a.approach&&a.approach.point.y-a.jump<1.5)
       a.back+=((overhead?0:this.shot!==null?Number(this.anchor.backhand):reading&&this.spot.x<a.x?1:0)-a.back)*.14
       a.low+=((reading||this.shot===1?1:0)-a.low)*.13
     }
@@ -941,15 +972,16 @@ export class Practice{
     }
     if(this.shot!==null){
       const a=this.player
-      let q=contact(a,this.p,this.shot,this.prep,this.defenseAssist)
+      const back=!this.cpu&&this.fromBack,help=back?.15:this.defenseAssist
+      let q=contact(a,this.p,this.shot,this.prep,help)
       const next=this.path[this.tick+1]
-      const later=next?contact(a,next,this.shot,this.prep+dt,this.defenseAssist):0
+      const later=next?contact(a,next,this.shot,this.prep+dt,help):0
       // Start the shoulder turn before the forearm and wrist accelerate.
       const lead=this.shot===1?18:26
       let peak=0,frames=0
       for(let offset=0;offset<=lead && this.path[this.tick+offset];offset++){
         const point=this.path[this.tick+offset]
-        const score=contact(a,point,this.shot,this.prep+offset*dt,this.defenseAssist)
+        const score=contact(a,point,this.shot,this.prep+offset*dt,help)
         if(score>peak){
           peak=score
           frames=offset
@@ -973,15 +1005,17 @@ export class Practice{
       }
       if(q>0 && q>=later && peak<=q){
         if(this.defenseAssist&&this.smashIncoming&&q>.16)q=Math.max(q,.58*this.defenseAssist)
+        if(back)q=forgive(q)
+        const push=this.shot===1&&this.pushable
         // A high shuttle in front of the racket needs only a short finishing stroke.
         const inFront=this.p.z<a.z+.08&&Math.abs(this.p.x-a.x)<.88
         const putaway=this.shot===3&&inFront&&q>.24&&this.p.z<=3.05&&
           this.p.y>=(this.p.z<1.35?1.8:2.05)
         if(putaway)q=Math.max(q,.9)
         else if(this.shot===3&&inFront&&q>.24&&this.p.y>2.04&&Math.abs(this.p.x)<1.05)q=Math.max(q,.84)
-        this.stroke=this.shot===0&&this.p.z>a.z+.06?'Recovery':this.p.x<a.x-.12?this.shot===3&&a.back<.5?'Around the head':'Backhand':this.p.y-a.jump>2?'Overhead':'Forehand'
+        this.stroke=this.shot===0&&this.p.z>a.z+.06?'Recovery':this.p.x<a.x-.12?(this.shot===3||this.fromBack)&&a.back<.5?'Around the head':'Backhand':this.p.y-a.jump>2?'Overhead':'Forehand'
         a.hitOffset=[this.p.x-a.x,this.p.y-a.jump,this.p.z-a.z]
-        a.duration=a.receiving?(this.shot===2?.26:.34):[.43,.31,.37,.46][this.shot]
+        a.duration=a.receiving?(this.shot===2?.26:.34):[.43,.31,this.fromBack?.44:.37,.46][this.shot]
         a.strokeGuard=a.guard
         a.jumpedAtHit=this.leapt=a.jump>.045
         // Meeting it at the top of a jump is worth it for every overhead.
@@ -1013,11 +1047,12 @@ export class Practice{
         this.quality=q
         const incoming=this.path[0]
         const force=this.smashIncoming?Math.hypot(incoming.vx,incoming.vy,incoming.vz)*3.6:0
-        const pops=!error&&!this.warm&&!this.trainer&&!this.tutorial&&(this.duel||this.rally)&&
+        const slack=!error&&!this.warm&&!this.trainer&&!this.tutorial&&(this.duel||this.rally)&&
           (this.shot===2||this.shot===0&&this.smashIncoming)&&
           Math.random()<looseRisk(q,force,this.cpu?.steady??1)
-        const soft=()=>floater({x:this.p.x,y:this.p.y,z:this.p.z},clamp(target.x*.45,-1.3,1.3))
-        this.path=pops||this.weak?soft():returnShot(this.p,this.shot,target,q,a.receiving,error,putaway&&(this.cpu?.3:.4),(this.deep?deepPace:1)*(a.jumpedAtHit&&this.shot===3?jumpPace:1)*(spot?spot.pace:1),a.jumpedAtHit)
+        const pops=slack&&gone(q),short=slack&&!pops
+        const soft=(kind=midcourt)=>kind({x:this.p.x,y:this.p.y,z:this.p.z},clamp(target.x*.45,-1.3,1.3))
+        this.path=pops?soft(floater):short||this.weak?soft():returnShot(this.p,this.shot,target,q,a.receiving,error,putaway&&(this.cpu?.3:.4),(this.deep?deepPace:1)*(push?1.12:1)*(a.jumpedAtHit&&this.shot===3?jumpPace:1)*(spot?spot.pace:1),a.jumpedAtHit)
         // Reaching it is enough. Only tired mishits still find the net or go out.
         const lost=this.path.at(-1)
         const saved=!this.cpu&&!this.weak&&!error&&!this.tutorial&&!this.warm&&(lost.net||outside(lost,this.doubles))
@@ -1056,9 +1091,12 @@ export class Practice{
             const close=putaway?.3*clamp((2.4-this.path[0].z)/1.3,0,1):0
             if(this.goal.point.y<.44+pressure*(floor+stretch-.44)+fatigue+close){this.chase={...this.goal,miss:true};this.goal=null}
           }
+          // A drive off a floating serve gives nobody time to get set.
+          this.rushed=push&&q>.4
+          if(this.rushed&&this.goal&&Math.random()<.5*this.steady){this.chase={...this.goal,miss:true};this.goal=null}
           if(this.goal?.miss){this.chase=this.goal;this.goal=null}
         }
-        this.feedback=weak?this.tooLow&&!saved?'Too low to smash':'Weak return':error?'Tired · Mishit':pops?'Loose':q>.84?'Clean':q>.61?'Good':q>.36?'Off balance':'Stretched'
+        this.feedback=weak?this.tooLow&&!saved?'Too low to smash':'Weak return':error?'Tired · Mishit':pops?'Loose':short?'Short':q>.84?'Clean':q>.61?'Good':q>.36?'Off balance':'Stretched'
         this.lastShot=this.shot===3&&this.p.z<1.35&&this.p.y>1.61?'Net kill':a.receiving&&this.shot===2?'Block':a.receiving&&this.shot===0?'Lift':shots[this.shot].name
         this.shot=null
         return

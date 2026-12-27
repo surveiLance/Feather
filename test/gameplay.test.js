@@ -1,7 +1,7 @@
 import {restTime,readyTime} from '../public/celebrate.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Practice} from '../public/practice.js'
+import {Practice,attackable} from '../public/practice.js'
 import {plan,outside} from '../public/physics.js'
 import {Duel} from '../duel.js'
 const idle=new Set()
@@ -84,8 +84,10 @@ test('a wrong attack comes back as a weak return, never a miss',()=>{
     assert.equal(g.phase,'outgoing')
     assert.equal(g.feedback,'Too low to smash')
     const end=g.path.at(-1)
-    assert.ok(!end.net&&end.z<0&&end.z> -4)
-    assert.ok(Math.max(...g.path.map(p=>p.y))>2.6)
+    // Midcourt: they can attack it, but it is no free kill at the net.
+    assert.ok(!end.net&&end.z<-3.75&&end.z>-5)
+    assert.equal(attackable(g.path.map(p=>({...p,x:-p.x,z:-p.z}))),false)
+    assert.ok(Math.max(...g.path.map(p=>p.y))>2.3)
   }
 })
 test('a beginner smash goes down from anywhere, slower from the back',()=>{
@@ -268,7 +270,7 @@ test('smashes, back clears and back drops can all be hit in the air, near the to
   }
 })
 
-test('a clean jump clear reaches the back line and a clean jump drop falls steeply',()=>{
+test('jump clears reach the back line sooner and jump drops are struck down and fast',()=>{
   const from=(key,jump,z=5.6)=>{
     const g=new Practice(true,()=>{},{mode:'match',level:'Hard'})
     g.serve();g.server=1;g.phase='incoming';g.fault='';g.hits=2;g.moveAssist=true;g.stamina=false
@@ -279,11 +281,13 @@ test('a clean jump clear reaches the back line and a clean jump drop falls steep
     assert.equal(g.player.jumpedAtHit,jump)
     const end=g.path.at(-1),was=g.path.at(-2)
     assert.ok(!end.net&&!outside(end))
-    return {past:-end.z,angle:Math.atan2(-was.vy,-was.vz)*180/Math.PI}
+    return {past:-end.z,seconds:g.path.length/120,rise:Math.max(...g.path.map(p=>p.y))-g.path[0].y,angle:Math.atan2(-was.vy,-was.vz)*180/Math.PI}
   }
   const [clear,high]=[from('i',false),from('i',true)]
   assert.ok(clear.past>6.1&&high.past>clear.past+.2&&high.past<6.7,clear.past+' '+high.past)
+  assert.ok(high.seconds<clear.seconds-.1)
   const [drop,steep]=[from('j',false),from('j',true)]
-  assert.ok(steep.past<drop.past-.2&&steep.past<1.1,drop.past+' '+steep.past)
-  assert.ok(steep.angle>60&&steep.angle>drop.angle,drop.angle+' '+steep.angle)
+  assert.ok(steep.past<=drop.past&&steep.past<1.5,drop.past+' '+steep.past)
+  assert.ok(steep.rise<.1,'never lobbed: '+steep.rise)
+  assert.ok(steep.seconds<drop.seconds-.1&&steep.angle>50)
 })

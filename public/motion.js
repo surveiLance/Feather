@@ -70,7 +70,7 @@ export function pose(a,time){
   const escape0=Math.abs(a.turn||0)
   const release=remaining?1-ease(t):ease(weight)
   const follow=Math.sin(Math.PI*t)
-  const {offset:extension,lunge,side,exchange,land,seconds}=strokePhase(a)
+  const {offset:extension,lunge,side,exchange,land,seconds,high}=strokePhase(a)
   const stretch=extension?clamp((Math.abs(extension[0])-.6)*1.28)*release:0
   // Late to a shuttle on the other side, the body bends under it and the
   // racket goes around the head instead of turning into a backhand.
@@ -118,27 +118,32 @@ export function pose(a,time){
     -.069*speed-.061*brake-.10*low-.055*stretch-.181*lunge+.044*wind-.042*follow
     +.031*hop-.073*land-(.05+.05*beat)*pump-.045*slump-.035*(1+Math.abs(rock))*aegyo-.07*slam-.20*stoop-of('low')
   const kneel=cry+of('kneel')
-  const hip=stance+(.455+.008*sob-stance)*kneel
+  // Overheads load side-on to the net: racket shoulder back, free arm at the
+  // shuttle. The legs sink, stretch tall to meet it, and stay long as the
+  // racket leg steps through.
+  const sideOn=(1-(a.low||0))*(1-back)*(1-defense)*(1-lunge)*(drive?0:1)
+  const tall=sideOn*(.062*release*Math.max(weight,remaining?1:0)+(smash?.030:.058)*follow+.03*land-.028*wind*(1-weight)*(remaining?0:1))
+  const hip=stance+tall+(.455+.008*sob-stance)*kneel
   // The pelvis initiates the stroke. The rib cage follows as the racket
   // accelerates, rolls over contact, and folds forward through the finish.
-  const power=(drop?.49:drive?.69:smash?1.12:.94)*(1-.68*defense)
+  const power=(drop?.49+.16*sideOn:drive?.69:smash?1.12:.94)*(1-.68*defense)
   const load=wind*(1-ease(clamp((weight-.1)/.88)))*(remaining?0:1)
   const prep=load*(drive?.67:1)
   const reach=release*(1-.7*low)
   const unwind=power*follow*(1-2*back)
   const hipPrep=wind*(1-ease(clamp(weight/.76)))*(remaining?0:1)
-  // Overheads load side-on to the net: racket shoulder back, free arm at the
-  // shuttle. The hips open first, so the shoulders whip through after them.
+  // The hips open first, so the shoulders whip through after them.
   // Drops load the same way, which keeps them disguised.
-  const sideOn=(1-(a.low||0))*(1-back)*(1-defense)*(1-lunge)*(drive?0:1)
   const coilShoulders=sideOn*prep*(1.26-prep),coilHips=sideOn*.56*hipPrep
   const hipYaw=(.06-.31*cross+.41*hipPrep*(1-2*back)+coilHips-.38*unwind-.51*back*reach-.38*plant+.50*open+.42*(a.cross||0)*travel-.27*push*(1-.5*open)-.18*travel-.085*driveStep-.22*kick+of('hips')+.4*of('twist'))*(1-escape)-turn*1.98
   const rotation=(.14-.38*cross+.98*prep*(1-2*back)+coilShoulders-1.40*back*reach-1.04*unwind+.74*open+.39*push*(1-.6*open)-.24*travel+.10*driveStep-.32*kick-.45*pump+.14*rock*aegyo+.72*look+of('twist')-.14*(act?show:0))*(1-escape)-2.52*turn
   const shift=.086*prep*(1-2*back)-.068*unwind+.084*side*lunge-.105*plant+.011*a.vx-.045*swayX-.05*land-.062*kick-.036*push+.05*rock*aegyo+of('sway')
   const roll=.16*around+(.204*reach-.145*prep-.178*unwind)*(1-.54*back)+.108*kick+.078*push-.085*travel
-  const flex=.146+.064*defense+.085*speed+.07*sprint*clamp(-a.vz/5)-.09*swayZ-.05*open+.048*driveStep+.045*brake+.105*split.load+(.17-.15*back)*lunge+(.08-.05*back)*low-.22*prep+.191*power*follow+.13*pump+.17*slump-.10*roar+(.19+.02*sob)*cry+.16*slam+.17*stoop+of('bend')
+  const flex=.146+.064*defense+.085*speed+.07*sprint*clamp(-a.vz/5)-.09*swayZ-.05*open+.048*driveStep+.045*brake+.105*split.load+(.17-.15*back)*lunge+(.08-.05*back)*low-(.22+.09*sideOn)*prep+(.191-(smash?0:.06*sideOn))*power*follow+.13*pump+.17*slump-.10*roar+(.19+.02*sob)*cry+.16*slam+.17*stoop+of('bend')
+  // Off the floor the body hangs long and open instead of folding.
+  const hang=sideOn*clamp((a.jump||0)/.25)*(1-.6*follow)
   const lean=shift-.17*around+.11*cross+side*lunge*.11+a.vx*.02+.085*swayX+(.16*stretch+.154*back*release*(1-.62*plant)+.07*prep)*(1-2*back)-.105*unwind-.057*reach*(1-back)-.135*kick+of('tilt')
-  const depth=-flex*Math.cos(turn*2.52)
+  const depth=-(flex-.075*hang)*Math.cos(turn*2.52)
   const shoulder=hip+Math.sqrt(Math.max(.08,.534**2-depth**2-(lean-shift)**2))+.031*reach
   const pivot=[lean,shoulder,depth]
   const arm=i=>[lean+i*.179*Math.cos(rotation),shoulder+i*roll*.39+.05*shrug-.02*cry,depth+i*.179*Math.sin(rotation)]
@@ -155,7 +160,7 @@ export function pose(a,time){
   ready[2]+=-.15*swayZ+.16*open
   const base=1-(a.low||0)
   const overhead=extension?base+(clamp((extension[1]-1.48)/.62)-base)*ease(clamp(weight*2)):base
-  const highTip=mix([.55,shoulder+.62,.35],[-.37,shoulder+.435,-.45],back)
+  const highTip=mix([.50,shoulder+.80,.30],[-.37,shoulder+.435,-.45],back)
   const sideTip=mix([.87,shoulder-.02,.10],[-.68+.19*cross,shoulder+.135-.38*cross,-.48-.36*cross],back)
   const pickup=[-.59*turn,shoulder+.04,.69]
   const takeback=mix(mix(sideTip,highTip,overhead),pickup,escape)
@@ -167,7 +172,7 @@ export function pose(a,time){
   guard[0]+=-.045*swayX+.03*push
   guard[1]+=.085*push+.3*bounce
   guard[2]+=-.05*swayZ+.10*open
-  const highWrist=mix([.395-.07*coilHips,shoulder+.152,.095+.22*coilHips],[-.29,shoulder+.045,-.445],back)
+  const highWrist=mix([.385-.07*coilHips,shoulder+.262,.095+.20*coilHips],[-.29,shoulder+.045,-.445],back)
   const sideWrist=mix([.45,shoulder-.17,-.17],[-.305+.255*cross,shoulder-.16,-.415-.31*cross],back)
   const coil=mix(mix(sideWrist,highWrist,overhead),[-.34*turn,shoulder-.135,.455],escape)
   let hand=mix(guard,coil,lifted)
@@ -180,14 +185,15 @@ export function pose(a,time){
     if(remaining){
       // A soft slice has a short checking action; a smash carries across
       // the trunk. A net pickup starts below the hand and follows upward.
-      const fore=drop?[.19,shoulder+.18,-.88]:drive?[-.25,shoulder-.07,-.92]:[-.62,shoulder-(smash?.56:.31),-.92]
+      const slice=drop?high*(1-defense)*(1-low):0
+      const fore=drop?[.19-.21*slice,shoulder+.18-.42*slice,-.88-.06*slice]:drive?[-.25,shoulder-.07,-.92]:[-.62,shoulder-(smash?.56:.31),-.92]
       const backFinish=drop?[-.55,shoulder+.14,-.72]:[-.84,shoulder+(drive?-.17:.16),-.49]
       const touch=[side*.46,shoulder+(drop?-.11:.24),-.92]
       const finish=mix(mix(mix(fore,backFinish,back),touch,low),[.63*turn,shoulder+.72,.14],escape)
-      const u=clamp(t/(drop?.38:drive?.45:.52))
+      const u=clamp(t/(drop?.38+.16*slice:drive?.45:.52))
       const sweep=u*(1.55-.55*u)
       const recover=ease(clamp((t-.46)/.54))
-      const palm=mix([lean+(drop?.19:-.10),shoulder-(smash?.245:drive?.105:.082),depth-.415],
+      const palm=mix([lean+(drop?.19:-.10),shoulder-(smash?.245:drive?.105:.082+.10*slice),depth-.415-.06*slice],
         [lean-.365,shoulder-.13,depth-.285],back)
       const check=mix(mix(palm,[side*.285,shoulder-.19,depth-.35],low),[.34*turn,shoulder+.28,.25],escape)
       const ahead=unit([.12*(1-2*back),low*.22-.04,-1+1.29*escape])
@@ -221,8 +227,8 @@ export function pose(a,time){
       hand[0]+=lag*.109*(1-2*back)
       tip=mix(tip,extension,snap)
       tip[0]-=(1-2*back)*lag*.235*overhead
-      tip[1]+=lag*(overhead*(drop?.09:.24)-.23*low)
-      tip[2]+=lag*(.24*overhead+.075)
+      tip[1]+=lag*(overhead*(drop?-.02:.09+.15*back)-.23*low)
+      tip[2]+=lag*((.24+.07*(1-back))*overhead+.075)
       tip[2]-=.1*low*lag
     }
   }

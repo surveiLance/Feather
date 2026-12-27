@@ -34,7 +34,7 @@ export function servicePath(start,dir,side,key,power,touch,doubles=false,aim=0){
   const target={x:dir*spot.x,z:-dir*spot.depth}
   const low=power<zones[key][0]
   // A short serve off the best part floats over the tape instead of skimming it.
-  const path=key==='j'&&!low?touch(start,target,.05+1.5*spot.off):
+  const path=key==='j'&&!low?touch(start,target,.05+2.1*spot.off):
     plan({rise:low?3.15:10.9-(spot.early?1.6*spot.off:0)},target.x,target.z,1,start)
   const end=path.at(-1)
   const fault=end.net?'Net':Math.abs(end.z)<1.98?'Short':Math.abs(end.x)>(doubles?3.05:2.59)?'Wide':Math.abs(end.z)>(doubles?5.94:6.7)?'Long':''
@@ -46,7 +46,9 @@ export const serveNote=(quality,early)=>quality>=1?'Perfect serve!':
 // Bots miss the best part by a little, and better ones by less. `steady` runs
 // from about .65 for a hard bot to 1.25 for an easy one.
 export function botServe(key,steady){
-  const [lo,hi]=zones[key],scatter=Math.max(.02,(steady-.6)*.2)
+  // Even the best let one float now and then.
+  const slip=Math.random()<.06+.1*steady
+  const [lo,hi]=zones[key],scatter=Math.max(slip?.12:.02,(steady-.6)*.2)
   const power=(best[key][0]+best[key][1])/2+(Math.random()*2-1)*scatter
   return {charge:Math.max(lo+.02,Math.min(hi-.02,power)),aim:Math.random()<1.35-steady*.8?Math.random()<.5?-1:1:0}
 }

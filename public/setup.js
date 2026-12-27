@@ -7,7 +7,7 @@ export function saveRules(newRules){
 import {touchEnabled} from './touch.js'
 import {actions,touchRanges,touchDefaults,aidDefaults,defaults,display,preferences,bind,speeds,fixedKeys} from './controls.js'
 import {player} from './player.js'
-import {setSound,shout,sound,unlock} from './court-audio.js'
+import {clap,setSound,shout,sound,unlock} from './court-audio.js'
 import {athlete} from './opponent.js'
 
 const $=id=>document.getElementById(id)
@@ -121,7 +121,8 @@ for(const [name,test] of Object.entries({
   Drop:()=>sound('hit',.4,false,2,0,2.4),
   Footstep:()=>sound('step',.6),
   'Hard stop':()=>sound('brake',1),
-  'Smash + crowd':()=>{sound('hit',1,false,3,0,2.4);shout(1)}
+  'Smash + crowd':()=>{sound('hit',1,false,3,0,2.4);shout(1)},
+  Clapping:()=>clap(1)
 })){
   const b=document.createElement('button')
   b.textContent=name

@@ -20,11 +20,11 @@ export function smashDepth({y,z}){
   return Math.min(4.2,Math.max(1.45,Math.min(4.2,1.15+z)-.9*(y-2.43),over))
 }
 // How clean a contact was, from 0 to 1. A clean clear carries to the back line
-// and a clean drop from the back dies just past the tape. Both go furthest off
-// a jump, where the shuttle is met higher.
+// and a clean drop from the back dies just past the tape. Landing it any closer
+// would mean lobbing it up first. Off a jump both are also hit harder.
 export const cleanness=q=>Math.max(0,Math.min(1,(q-.6)/.26))
 export const clearDepth=(clean,jumped)=>5.72+clean*(jumped?.83:.52)
-export const dropDepth=(clean,jumped)=>1.67-clean*(jumped?.72:.3)
+export const dropDepth=(clean,jumped)=>1.67-clean*(jumped?.24:.2)
 export const deepest=6.55
 export const launch={x:0,y:2.72,z:3.75}
 export function advance(p) {

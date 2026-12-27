@@ -39,7 +39,7 @@ test('a jump smash is steeper and at least as fast as a standing one',()=>{
     assert.ok(jump.past<=stand.past+.01)
   }
 })
-test('jumping only makes smashes faster, not clears',()=>{
+test('a jump clear is hit a little harder than a standing one',()=>{
   const clear=jump=>{
     const g=new Practice(true,()=>{},{mode:'match',level:'Hard'})
     g.serve();g.server=1;g.phase='incoming';g.fault='';g.hits=2;g.moveAssist=true;g.stamina=false
@@ -50,7 +50,8 @@ test('jumping only makes smashes faster, not clears',()=>{
     assert.equal(g.player.jumpedAtHit,jump)
     return g.path.launch.at(-1)
   }
-  assert.ok(Math.abs(clear(true)-clear(false))<.06)
+  const gain=clear(true)/clear(false)
+  assert.ok(gain>1.05&&gain<1.25,String(gain))
 })
 test('a Pro gets more smashes back than Hard, but nowhere near all of them',()=>{
   // A jump smash from the back into a corner, the hardest one to get back.
