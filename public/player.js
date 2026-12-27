@@ -2,9 +2,18 @@ import {kits,drawHead,chestMark} from './kits.js'
 import {preferences} from './controls.js'
 import {pose,mix} from './motion.js'
 import {drawRacket} from './rackets.js'
+import {hand,rightHanded} from './footwork.js'
 import {visor,extras} from './flair.js'
 // Posed in metres relative to the player's feet, then projected into court space.
 export function player(c,project,a,time,far=false,skinIndex=preferences.skins[far?1:0],preview=false,racketIndex=preferences.rackets[far?1:0]){
+  // A left-hander is drawn as the mirror image of a right-hander. The name on
+  // the back, the badge and the face stay the right way round.
+  const flip=hand(a)
+  if(flip<0){
+    const from=project
+    project=(x,y,z)=>from(-x,y,z)
+    a=rightHanded(a)
+  }
   const kit=kits[skinIndex]
   const dir=far?-1:1
   const body=pose(a,time)
@@ -76,7 +85,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   // Over like a plank, around the shoes.
   if(body.fall){
     const [x,y]=project(a.x,0,a.z)
-    c.translate(x,y);c.rotate(body.fall*(a.tumble||1));c.translate(-x,-y)
+    c.translate(x,y);c.rotate(body.fall*(a.tumble||flip));c.translate(-x,-y)
   }
   const feet=a.feet||[-1,1].map(i=>({i,x:a.x+i*.27*dir,z:a.z+i*.08*dir,lift:0}))
   // A planted ankle is a world-space constraint. Solve the knee from the
@@ -99,7 +108,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     for(let j=0;j<3;j++)knee[j]+=bend*axis[j]
     solid(()=>{
     const shadow=rim?0:Math.max(.24,1-(lift+a.jump)*3.5)
-    oval(ground([x,0,z]),.128,.045,'rgba(0,32,53,'+(.34*shadow)+')',yaw*.35)
+    oval(ground([x,0,z]),.128,.045,'rgba(0,32,53,'+(.34*shadow)+')',yaw*.35*flip)
     bone(knee,ankle,.054,.037,flesh)
     bone(knee,mix(knee,ankle,.34),.056,.066,flesh)
     bone(mix(knee,ankle,kit.sock?.68:kit.low?.86:.48),ankle,.055,.043,kit.sock||shoes)
@@ -110,7 +119,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     const hem=mix(thigh,knee,kit.pants?1:kit.trifecta?.40:kit.glasses?.52:.65)
     bone(thigh,hem,.112,.103,shorts,!kit.pants)
     // A lime flick near the hem of one leg.
-    if(kit.polo&&front&&i<0&&!rim){
+    if(kit.polo&&front&&i*flip<0&&!rim){
       const [x,y]=map([mix(thigh,hem,.74)[0]+i*.02,mix(thigh,hem,.74)[1],hem[2]])
       c.save();c.translate(x,y);c.scale(.001*s,.001*s);c.rotate(-.12)
       c.fillStyle='#c9f23a'
@@ -158,14 +167,15 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   }
   solid(()=>bone([shift-.075,hip,0],[shift+.075,hip,0],kit.pants?.086:.104,kit.pants?.086:.104,shorts))
   // Two stripes down each AFC sleeve, and colour bands on one Trifecta sleeve.
+  const leftSleeve=flip<0?right:left
   function sleeveMarks(start,hem,root){
     const [x,y]=map(start),[u,v]=map(hem),len=Math.hypot(u-x,v-y)
-    if(len<.02*s||!kit.afc&&!(kit.trifecta&&root===left))return
+    if(len<.02*s||!kit.afc&&!(kit.trifecta&&root===leftSleeve))return
     c.save();c.translate(x,y);c.rotate(Math.atan2(v-y,u-x))
     if(kit.afc){
       c.strokeStyle='#f4f6f8';c.lineWidth=.010*s
       // The outside of the arm, whichever way it points on screen.
-      const out=(root===left)===front?-1:1
+      const out=(root===leftSleeve)===front?-1:1
       for(const k of [.020,.045]){c.beginPath();c.moveTo(0,-out*k*s);c.lineTo(len+.008*s,-out*k*s);c.stroke()}
     }else ['#f1f3f4','#e8a83c','#d8433a','#3c62b8'].forEach((color,i)=>{
       c.fillStyle=color;c.fillRect(len*(.44+.125*i),-.064*s,len*.13,.128*s)
@@ -177,7 +187,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     const start=[root[0],root[1]-(preview?0:.032),root[2]]
     bone(start,joint,.055,.043,flesh)
     bone(joint,hand,.044,.031,flesh)
-    const sleeve=kit.glasses&&root===right?['#730819','#ec242f','#ff4b40','#991428']:fabric
+    const sleeve=kit.glasses&&root!==leftSleeve?['#730819','#ec242f','#ff4b40','#991428']:fabric
     if(!kit.sando)bone(start,mix(start,joint,.6),.067,.068,sleeve,true)
     if(kit.cuff){
       c.lineCap='butt'
@@ -267,7 +277,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     c.strokeStyle='#00091929';c.lineWidth=.008*s;c.stroke()
   }
   const badge=map(mix(pivot,rings[2].center,.33))
-  chestMark(c,kit,...badge,s,dir*cos*(Math.atan2(lean-shift,shoulder-hip)-roll*.42),Math.abs(Math.cos(rotation+around)),front)
+  chestMark(c,kit,...badge,s,flip*dir*cos*(Math.atan2(lean-shift,shoulder-hip)-roll*.42),Math.abs(Math.cos(rotation+around)),front)
   c.restore()
   const frontArms=()=>{
     if(!hideLeft)arm(left,freeElbow,freeHand)
@@ -278,8 +288,8 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   // From the front the chin must clear the collar.
   const head=map([neck[0]+.035*mood.look-.03*mood.rock*mood.aegyo+mood.slide,shoulder+(front&&!preview?.252:.212)-.035*mood.slump+.012*mood.roar-.055*mood.cry-.02*mood.shrug-mood.duck,pivot[2]-.082-.05*mood.slump-.06*mood.cry-mood.peck-.5*mood.duck])
   // Keep the gaze steadier than the pumping shoulders through a recovery.
-  const gaze=dir*cos*((lean-shift)*.46-roll*.16-.018*a.vx-.17*mood.rock*mood.aegyo+.10*mood.shrug+.05*mood.sob+mood.nod)
-  drawHead(c,kit,head,s,front,gaze,Math.sin(rotation+around)*.78,mood.look)
+  const gaze=flip*dir*cos*((lean-shift)*.46-roll*.16-.018*a.vx-.17*mood.rock*mood.aegyo+.10*mood.shrug+.05*mood.sob+mood.nod)
+  drawHead(c,kit,head,s,front,gaze,flip*Math.sin(rotation+around)*.78,flip*mood.look)
   if(act?.visor)visor(c,head,s,front,gaze,act.visor*show,act.eyes)
   if(covering)frontArms()
   if(mood.cry>.6)tears(head)

@@ -22,7 +22,7 @@ const triple=v=>Array.isArray(v)&&v.length===3&&v.every(n=>finite(n))?v.slice():
 // ---- Bodies ----
 const numbers=['x','z','vx','vz','jump','vy','back','low','wind','turn','guard','brakeLoad','raise','split']
 export function share(a){
-  const out={receiving:!!a.receiving,stroke:a.stroke,serviceSide:a.serviceSide||0}
+  const out={lefty:!!a.lefty,receiving:!!a.receiving,stroke:a.stroke,serviceSide:a.serviceSide||0}
   for(const k of numbers)out[k]=round(a[k]||0)
   if(a.approach)out.approach={point:a.approach.point,weight:a.approach.weight,window:a.approach.window}
   if(a.cheer)out.cheer={kind:a.cheer.kind,t:a.cheer.t}
@@ -31,7 +31,7 @@ export function share(a){
 // Everything from another device is checked before it can move a body here.
 function readBody(raw){
   if(!raw||!finite(raw.x,4)||!finite(raw.z,8))return null
-  const t={age:0,receiving:raw.receiving===true,stroke:[0,1,2,3].includes(raw.stroke)?raw.stroke:0,
+  const t={age:0,lefty:raw.lefty===true,receiving:raw.receiving===true,stroke:[0,1,2,3].includes(raw.stroke)?raw.stroke:0,
     serviceSide:[-1,1].includes(raw.serviceSide)?raw.serviceSide:0}
   for(const k of numbers)t[k]=finite(raw[k],['split'].includes(k)?1e6:12)?raw[k]:0
   const p=raw.approach?.point
@@ -49,6 +49,7 @@ export class Puppet{
     const t=readBody(raw)
     if(!t)return
     const {a}=this
+    a.lefty=t.lefty
     if(t.split<.12&&a.split>t.split+.15)a.split=t.split
     if(t.cheer&&(a.cheer?.kind!==t.cheer.kind||t.cheer.t<a.cheer.t-.35))a.cheer={...t.cheer}
     // Its owner is moving on, so what is left here goes by quickly.
@@ -222,7 +223,7 @@ export class GuestMatch{
       g.doubles=!!s.doubles
       g.edge=readEdge(s.edge)
       g.energy=s.energy
-      g.player=athlete(s.player.x,s.player.z)
+      g.player=Object.assign(athlete(s.player.x,s.player.z),{lefty:s.player.lefty===true})
     }
     for(const [k,raw] of [['bot',s.bot],['partner',s.partner?.player],['rival',s.rival?.player]]){
       if(!raw)continue

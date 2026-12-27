@@ -208,6 +208,8 @@
 .entrant b i{margin-left:6px;padding:1px 5px;border-radius:5px;background:#0a1020;color:#fff;font-size:.78em;font-style:normal}
 #castGear{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
 .castPicks h3+div{margin-bottom:18px}
+:is(#castHand,#lobbyHand){margin-bottom:16px}
+#castHand[hidden]{display:none}
 .castPicks>div:last-child{margin-bottom:0}
 :is(#castList,#castGear) button{display:block;height:auto;padding:0 0 8px;overflow:hidden;font-size:15px;text-align:center;background:var(--mist);border:3px solid var(--mist);border-radius:10px}
 :is(#castList,#castGear) button[hidden]{display:none}

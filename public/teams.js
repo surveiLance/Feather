@@ -60,6 +60,7 @@ export class TeamMatch{
           rivals:this.teams[1-i%2].map(j=>this.games[j].player).map(a=>({x:-a.x,z:a.z,vx:-a.vx}))})
       }
       g.player=athlete(i<2?.85:-.85,i<2?3:4.7)
+      g.player.lefty=!!seat.lefty
       return g
     })
     // Seats played on another device. Their owner decides their own contact.

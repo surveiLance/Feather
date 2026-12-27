@@ -1,7 +1,7 @@
 import {reach as racketLength} from './rackets.js'
 import {seconds as cheerSeconds} from './celebrate.js'
 import {moves} from './emotes.js'
-import {splitPose,strokePhase,turnedBack} from './footwork.js'
+import {rightHanded,splitPose,strokePhase,turnedBack} from './footwork.js'
 const clamp=(x,l=0,h=1)=>Math.max(l,Math.min(h,x))
 const ease=t=>t*t*(3-2*t)
 export const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t)
@@ -56,7 +56,7 @@ function serveGrip(wind=0){
 export function recordImpact(a,time,service=false){
   if(service){a.strikeAxis=serveGrip().axis;return}
   a.strikeAxis=null
-  const {tip,hand}=pose(a,time)
+  const {tip,hand}=pose(rightHanded(a),time)
   a.strikeAxis=unit(sub(tip,hand))
 }
 

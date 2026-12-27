@@ -15,7 +15,7 @@ const answerTime=4,watchTime=20,cheerTime=.5,serveSoon=.4
 // One roster for both transports. Seat parity determines the team.
 // Stable participant IDs keep input ownership separate from court positions.
 export class MatchRoom{
-  constructor({stamina,beginner,stats,court,skin,racket,name,coop,listed,net,watch}){
+  constructor({stamina,beginner,stats,court,skin,racket,name,lefty,coop,listed,net,watch}){
     // Internet guests run their own player. On a local network the host can.
     this.net=net===true
     // Anyone browsing can watch, unless the host says otherwise.
@@ -30,18 +30,18 @@ export class MatchRoom{
     this.seats=[null,null,null,null]
     this.listed=listed===true
     this.coop=coop===true
-    this.add(0,skin,undefined,racket,name)
+    this.add(0,skin,undefined,racket,name,lefty)
     if(this.coop){
       this.configure(0,{slot:1,choice:'Normal'})
       this.configure(0,{slot:3,choice:'Normal'})
     }
   }
-  add(id,skin,side,racket,name){
+  add(id,skin,side,racket,name,lefty){
     if(!Number.isInteger(id)||id<0||id>3)return false
     const slots=side==='partner'?[2]:side==='opponent'?[1,3]:this.coop?[2,1,3]:[0,1,2,3]
     const slot=id===0?0:slots.find(i=>!this.seats[i])
     if(this.match||slot===undefined||this.seats[slot]||this.slot(id)>=0)return false
-    this.seats[slot]={id,skin:validSkin(skin)?skin:1,racket:validRacket(racket),name:cleanName(name),ready:false}
+    this.seats[slot]={id,skin:validSkin(skin)?skin:1,racket:validRacket(racket),name:cleanName(name),lefty:lefty===true,ready:false}
     this.reset()
     return true
   }
@@ -77,13 +77,14 @@ export class MatchRoom{
     this.reset()
     return true
   }
-  // Everyone picks their own name, character and racket.
-  look(id,{skin,racket,name}){
+  // Everyone picks their own name, character, racket and racket hand.
+  look(id,{skin,racket,name,lefty}){
     const seat=this.seats[this.slot(id)]
     if(this.match||!seat)return false
     if(validSkin(skin))seat.skin=skin
     if(isRacket(racket))seat.racket=racket
     if(typeof name==='string')seat.name=cleanName(name)
+    if(typeof lefty==='boolean')seat.lefty=lefty
     return true
   }
   // One entry point for lobby messages, shared by both transports.
@@ -126,7 +127,7 @@ export class MatchRoom{
     if(!this.humans().every(s=>s.ready))return false
     const singles=this.humans().length===2&&this.seats[1]&&!this.seats[2]&&!this.seats[3]
     const away=this.net?this.humans().filter(s=>s.id).map(s=>this.slot(s.id)):[]
-    this.match=singles?new Duel(this.stamina,this.beginner,away):new TeamMatch(this.seats,this.stamina,this.beginner,away)
+    this.match=singles?new Duel(this.stamina,this.beginner,away,this.seats.map(s=>s?.lefty)):new TeamMatch(this.seats,this.stamina,this.beginner,away)
     this.match.target=this.target
     if(this.stats)this.match.give(this.seats.map(s=>s?.skin))
     this.match.shown=this.watch

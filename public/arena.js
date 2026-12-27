@@ -506,7 +506,8 @@ export function drawFinale(c,game,view,calm=false){
   camera.updateMatrixWorld()
   const lights=ceremony({view:{...view,spot:cut>=0?[look[0],.8]:[0,3]},W,H,project,calm}),heads=[]
   const person=(to,id,a)=>{const [skin,racket]=outfit(game,id);return player(to,project,a,since,true,skin,false,racket)}
-  const dressed=({x,z,jump=0,facing=0,tumble,kind,at,ends})=>({...athlete(x,z),jump,facing,tumble,cheer:{kind,t:Math.max(.001,at),ends}})
+  const lefty=id=>!!(id==='player'||id==='bot'?game[id]:game[id]?.player)?.lefty
+  const dressed=(id,{x,z,jump=0,facing=0,tumble,kind,at,ends})=>({...athlete(x,z),lefty:lefty(id),jump,facing,tumble,cheer:{kind,t:Math.max(.001,at),ends}})
   c.save()
   try{
     lights.shake(c)
@@ -514,10 +515,10 @@ export function drawFinale(c,game,view,calm=false){
     drawOfficials(c,project,game,venue.chair,o=>depth(o.x,1,o.z)>5.6)
     drawNet(c,10.8*H*distance/tall/Math.max(near,depth(0,1,0)))
     lights.behind(c)
-    for(const {id,g} of losers)lights.loser(c,dressed(g),g,(to,a)=>person(to,id,a))
+    for(const {id,g} of losers)lights.loser(c,dressed(id,g),g,(to,a)=>person(to,id,a))
     const cast=cut>=0?[]:view.winners.map((id,i)=>({id,i,p:perform(view,i)})).sort((a,b)=>a.p.z-b.p.z)
     for(const {id,i,p} of cast){
-      const {head,s}=person(c,id,dressed(p))
+      const {head,s}=person(c,id,dressed(id,p))
       heads.push([head,s,many&&i?1:-1])
     }
     lights.front(c,heads)

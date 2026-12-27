@@ -64,9 +64,11 @@ The server listens on localhost and the first available private IPv4 interface. 
 
 ## Setup
 
-Open **Settings → Gameplay** to choose the points to win (5, 7, 11, 15 or 21) and adjust stamina and visual guides without restarting a rally. Turning stamina off removes both the meter and smash fatigue. With friends, the host sets the court, stamina, control style and points to win (5, 7, 11, 15 or 21) for everyone under **Settings** in the lobby. **My player** sets your name, character and racket. Names show in the lobby, on the scoreboard and above each player. Visual settings stay personal.
+Open **Settings → Gameplay** to choose the points to win (5, 7, 11, 15 or 21) and adjust stamina and visual guides without restarting a rally. Turning stamina off removes both the meter and smash fatigue. With friends, the host sets the court, stamina, control style and points to win (5, 7, 11, 15 or 21) for everyone under **Settings** in the lobby. **My player** sets your name, character, racket and racket hand. Names show in the lobby, on the scoreboard and above each player. Visual settings stay personal.
 
 The blue cross predicts where an untouched incoming shot will land. The green ring shows where to stand and the yellow rings show your aim. You can toggle each separately, along with the dotted height guide, live height in meters and flight trail. Landing prediction and numeric height start off. The tutorial uses the original guides and stamina for its drills, then restores your settings.
+
+**Right-handed** or **Left-handed** is a switch at the top of **Your player**. A left-hander is an exact mirror image of a right-hander, so nobody has an advantage: the backhand side is on the right, and so is the run that turns you for one with Shift.
 
 Every character is good at something else (`public/stats.js`). Power, speed, defense, touch and stamina go up to 10, and the bars show under **Your player**. Izo is the best player (90) and Russell comes next (88). Lance, Toner and Diego are 85, Cima is 83 with the most speed, and Felipe is 83 with the most stamina. Everybody else is an 80, spent differently. The same numbers change how bots with that character play. In a tournament Izo and Russell are always in the draw, and the best one waits in the other half. Turn **Player stats** off in Settings, or in a room's settings, to make everyone equal.
 
@@ -96,7 +98,7 @@ In Singles, Doubles and Friends, hold **J** for a short serve or **I** for a hig
 
 Move with WASD. The green ring suggests a stance. The yellow marker shows your intended target, which can shift with contact quality. The dotted line shows the shuttle's height above the floor. Tap a shot while moving and keep chasing with WASD. You can also hold the shot, aim with WASD and release to lock direction. Contact stays automatic. In reach, WASD makes small balance steps and aims until contact.
 
-Hold **Shift** while running left to turn for a backhand, then tap Clear, Drop or Smash to hit it. Shift together with a shot does the same and runs there for you, and the direction keys only aim from then on. You turn your back to the net, hit it up high and turn back. Running right, or with the shuttle on your right, it stays a normal shot. It is always hit off the floor, and a backhand smash is a little slower than the overhead one. Without Shift a high shuttle is always hit overhead or around the head. On a phone, hold the shot and drag it down. Shift needs to be free of other bindings.
+Hold **Shift** while running left to turn for a backhand, then tap Clear, Drop or Smash to hit it. Shift together with a shot does the same and runs there for you, and the direction keys only aim from then on. You turn your back to the net, hit it up high and turn back. Running right, or with the shuttle on your right, it stays a normal shot. Left-handed it is all the other way round. It is always hit off the floor, and a backhand smash is a little slower than the overhead one. Without Shift a high shuttle is always hit overhead or around the head. On a phone, hold the shot and drag it down. Shift needs to be free of other bindings.
 
 | Default | Shot |
 | --- | --- |

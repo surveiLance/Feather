@@ -1,3 +1,4 @@
+import {hand} from './footwork.js'
 // Before an online match someone clears the shuttle straight up. It lands on
 // its side, spins, and the cork points at whoever serves first. The host picks
 // the side, and every screen replays the same toss from the time alone.
@@ -33,7 +34,7 @@ export function tossSounds(before,after){
 // Where the shuttle is, in the viewer's own court.
 export function shuttleAt(toss,tosser){
   const {t}=toss,far=toss.by==='bot'
-  const from={x:tosser.x+contact[0],y:contact[1],z:tosser.z+contact[2]}
+  const from={x:tosser.x+contact[0]*hand(tosser),y:contact[1],z:tosser.z+contact[2]}
   const k=Math.max(0,Math.min(1,(t-hitAt)/(landAt-hitAt)))
   const arc=k=>({x:from.x+(spot.x-from.x)*k,y:from.y+(ground-from.y)*k+4*4.1*k*(1-k),z:from.z+(spot.z-from.z)*k})
   const here=arc(k),next=arc(Math.min(1,k+.01)),turn=far?-1:1
@@ -45,9 +46,10 @@ export function shuttleAt(toss,tosser){
 }
 // The same body with the racket arm playing an underhand clear.
 export function tossBody(a,t){
+  const [x,y,z]=contact,at=[x*hand(a),y,z]
   const swing=.55,since=t-hitAt
-  if(since<0)return {...a,stroke:0,swing:0,receiving:true,approach:{point:{x:a.x+contact[0],y:contact[1],z:a.z+contact[2]},weight:Math.max(0,Math.min(1,1+since/.45)),window:.3}}
-  if(since<swing)return {...a,stroke:0,receiving:true,duration:swing,swing:swing-since,hitOffset:contact,strokeGuard:0,approach:null}
+  if(since<0)return {...a,stroke:0,swing:0,receiving:true,approach:{point:{x:a.x+at[0],y,z:a.z+z},weight:Math.max(0,Math.min(1,1+since/.45)),window:.3}}
+  if(since<swing)return {...a,stroke:0,receiving:true,duration:swing,swing:swing-since,hitOffset:at,strokeGuard:0,approach:null}
   return a
 }
 export function drawLying(c,project,p,scale){

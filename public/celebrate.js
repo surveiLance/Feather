@@ -74,6 +74,7 @@ export function react(a,won,partner=false,roll=Math.random(),log={}){
 // Start a serve where the player already stands, without resetting their feet.
 export function stand(previous,x,z){
   const a=athlete(x,z)
+  a.lefty=!!previous?.lefty
   if(previous?.feet&&Math.hypot(previous.x-x,previous.z-z)<.4)
     for(const k of ['feet','next','cadence','sway','guard','wasRunning'])a[k]=previous[k]
   return a

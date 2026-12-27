@@ -2,7 +2,7 @@ import {best,botServe,chargeTime,serveNote,servicePath} from './service.js'
 import {levels,scorePoint,pointWinner} from './modes.js'
 import {athlete,intercept,settle,stretched,track} from './opponent.js'
 import {restTime,walkTime,readyTime,seconds,cheer,grounded,hurry,react,stand,strollTo,lastStand,recharge,holdFor,lastCall,skipTime,wrapUp} from './celebrate.js'
-import {advanceFeet,recoveryVelocity,turnBack,turnTo} from './footwork.js'
+import {advanceFeet,hand,recoveryVelocity,turnBack,turnTo} from './footwork.js'
 import {recordImpact} from './motion.js'
 import {Routine} from './warmup.js'
 import {dt,plan,shots,netHeight,trajectory,aimWidth,outside,fatigueLimit,smashLimit,smashDepth,cleanness,clearDepth,dropDepth,deepest} from './physics.js'
@@ -21,7 +21,7 @@ const axis=(input,a,b)=>Number(input.has(a))-Number(input.has(b))
 
 // `room` is how far off the ideal spacing still counts as perfect.
 export function contact(player,p,shot,prep,assist=0,punch=false,room=0){
-  const x=p.x-player.x, ahead=player.z-p.z, h=p.y-player.jump
+  const x=(p.x-player.x)*hand(player), ahead=player.z-p.z, h=p.y-player.jump
   const defend=player.receiving&&(shot===0||shot===2)
   const putaway=shot===3&&player.receiving&&p.z<1.35&&h>(player.early?1.52:1.61)
   // A push or a kill at the net is played off the same long last step as a net shot.
@@ -286,6 +286,7 @@ export class Practice{
     this.pro=this.level.pro&&this.match?new Pro(foe):null
     this.attack=new Attack()
     this.player=athlete(0,3.78)
+    this.player.lefty=!!rules.lefty
     this.bot=athlete(-.5,5.1)
     this.bot.level=this.level
     this.bot.wind=.65
@@ -319,7 +320,7 @@ export class Practice{
     this.feedback=this.server?'Bot serves':'You serve'
     this.stroke=''
     this.speed='–'
-    const start={x:dir*(.72*side-.29),z:dir*(deep-.41),y:1.08}
+    const start={x:dir*(.72*side-.29*hand(this.server?this.bot:this.player)),z:dir*(deep-.41),y:1.08}
     this.phase='serve'
     const actor=this.server?this.bot:this.player
     actor.serviceSide=side
@@ -387,7 +388,7 @@ export class Practice{
     const short=this.serviceKey==='j'
     const actor=this.server?this.bot:this.player
     actor.serviceSide=0
-    actor.hitOffset=[-.29,1.08,-.41]
+    actor.hitOffset=[-.29*hand(actor),1.08,-.41]
     actor.stroke=short?2:0
     actor.duration=actor.swing=.33
     actor.served=true
@@ -770,18 +771,19 @@ export class Practice{
     const early=this.player.early=this.player.receiving&&!this.cpu&&!this.warm&&!this.trainer&&!this.tutorial&&
       !service&&(short||this.bot.stroke===2&&this.path.at(-1).z<3.6)
     if(this.player.receiving)this.spot=this.path.find(f=>f.z>(early?.36:.48)&&f.vy<0&&f.y<=(early?1.4:1.12))||this.spot
-    const left=this.toLeft=this.player.receiving&&this.spot.x<this.player.x
-    this.guide={x:this.spot.x+(left?.63:-.44),z:this.spot.z+(this.player.receiving?.78:.34)}
+    // Everything here is measured from the racket hand, so left-handers mirror it.
+    const side=hand(this.player),left=this.toLeft=this.player.receiving&&(this.spot.x-this.player.x)*side<0
+    this.guide={x:this.spot.x+(left?.63:-.44)*side,z:this.spot.z+(this.player.receiving?.78:.34)}
     this.contactTime=this.path.indexOf(this.spot)*dt
     this.putaway=null
     if(!this.netOnly&&this.player.receiving&&(popup||this.bot.stroke===2)){
       const high=popup||this.path.find(f=>f.z>.16&&f.z<1.35&&f.y>1.64&&f.vy<0)
-      if(high)this.putaway={x:high.x-.44,z:high.z+.69}
+      if(high)this.putaway={x:high.x-.44*side,z:high.z+.69}
     }
     // Up there it can be met early and punched. Otherwise wait for net height.
     const top=this.punch?2.05:1.67
     const drive=this.path.find(f=>f.z>.45&&f.vy<0&&f.y<top)||this.spot
-    this.driveGuide={x:drive.x-.65,z:drive.z+.34}
+    this.driveGuide={x:drive.x-.65*side,z:drive.z+.34}
   }
   // Beginners run, choose and time everything by themselves. Bots have their own plans.
   get easy(){return !!this.beginner&&!this.cpu}
@@ -838,7 +840,7 @@ export class Practice{
       this.moving=false
       if(this.shot===null){
         const {x,z}=this.player
-        this.anchor={x,z,backhand:this.spot.x-x<-.12}
+        this.anchor={x,z,backhand:(this.spot.x-x)*hand(this.player)<-.12}
       }
       this.shot=keys[key]
       if(!this.player.swing)this.player.reverse=false
@@ -865,11 +867,11 @@ export class Practice{
   get fromBack(){return (this.shot===0||this.shot===2)&&!this.player.receiving&&this.spot.y>1.9&&this.spot.z>backLine}
   // Is there time to get to the left of a high shuttle and hit it overhead?
   stepsAround(pointX){
-    const a=this.player,left=this.contactTime-this.tick*dt
+    const a=this.player,left=this.contactTime-this.tick*dt,gap=(a.x-pointX)*hand(a)
     const high=this.shot===3||this.fromBack||this.cpu&&this.shot!==1&&!a.receiving&&this.spot.y>1.9
-    if(!high||a.x-pointX+.2>=Math.max(0,left-.1)*(this.cpu?Math.min(4.6,this.cpu.speed):3.4))return false
+    if(!high||gap+.2>=Math.max(0,left-.1)*(this.cpu?Math.min(4.6,this.cpu.speed):3.4))return false
     // On your own feet the body only shuffles this far without being steered.
-    return !!this.cpu||this.beginner||this.moveAssist||a.x-pointX<(this.shot===3?.74:.9)
+    return !!this.cpu||this.beginner||this.moveAssist||gap<(this.shot===3?.74:.9)
   }
   // Meeting a drop at the tape is best, but only if you can be there in time.
   // Otherwise head for the first spot on its way down that you can reach.
@@ -880,7 +882,7 @@ export class Practice{
     for(let i=start;i<this.path.length;i+=2){
       const p=this.path[i]
       if(p.y<.5&&best)break
-      const x=p.x+(this.toLeft?.63:-.44)-a.x,z=p.z+.78-a.z
+      const x=p.x+(this.toLeft?.63:-.44)*hand(a)-a.x,z=p.z+.78-a.z
       const short=Math.max(0,Math.hypot(x,z)-.4)-(i-this.tick)*dt*(z<0?5.7:runSpeed)
       if(short<least){least=short;best=i}
       if(short<=0)break
@@ -888,7 +890,7 @@ export class Practice{
     if(best===null||best===start&&best*dt<=this.contactTime+dt)return
     this.spot=this.path[best]
     this.contactTime=best*dt
-    this.guide={x:this.spot.x+(this.toLeft?.63:-.44),z:this.spot.z+.78}
+    this.guide={x:this.spot.x+(this.toLeft?.63:-.44)*hand(a),z:this.spot.z+.78}
   }
   // The best contact still to come if you keep running to where you are headed.
   forecast(help,punch,room){
@@ -909,13 +911,13 @@ export class Practice{
   get reversible(){
     return this.phase==='incoming'&&this.shot!==1&&!this.cpu&&!this.tutorial&&!this.player.receiving&&!this.fault&&this.spot.y>1.9&&this.spot.z>2.6
   }
-  // Running left with Shift turns you for a backhand, and the shot you pick then
+  // Running left (right for a left-hander) with Shift turns you for a backhand, and the shot you pick then
   // is one. So is Shift with a shot. It is always hit off the floor, and never
   // while running right or for a shuttle on that side.
   chooseSide(input){
-    const a=this.player,run=axis(input,'d','a'),ready=a.primed
+    const a=this.player,run=axis(input,'d','a')*hand(a),ready=a.primed
     const can=this.reversible&&!a.swing&&!a.jump&&!a.vy
-    const wants=can&&input.has('shift')&&(ready||run<=0)&&this.spot.x<a.x+(ready?.35:.1)
+    const wants=can&&input.has('shift')&&(ready||run<=0)&&(this.spot.x-a.x)*hand(a)<(ready?.35:.1)
     a.primed=wants&&this.shot===null&&(run<0||run===0&&!!ready)
     // A tap is enough, and picking another shot takes it back.
     if(this.phase!=='incoming'||this.shot===null)a.reverse=a.swing>0&&a.reverse
@@ -927,14 +929,14 @@ export class Practice{
   meeting(){
     const a=this.player
     for(let i=Math.max(this.tick,Math.round(this.contactTime/dt));i<this.path.length;i+=2){
-      const p=this.path[i],away=Math.hypot(a.x-p.x-.5,a.z-p.z)-.6,left=(i-this.tick)*dt
+      const p=this.path[i],away=Math.hypot((a.x-p.x)*hand(a)-.5,a.z-p.z)-.6,left=(i-this.tick)*dt
       if(away>left*runSpeed)continue
       return left
     }
     return 9
   }
   move(input){
-    const a=this.player
+    const a=this.player,side=hand(a)
     this.chooseSide(input)
     this.catchable()
     let x=axis(input,'d','a'),z=axis(input,'s','w')
@@ -973,14 +975,14 @@ export class Practice{
       // Run to the shuttle after queueing a shot. In range, soften WASD
       // into small balance steps for aiming. Shift always keeps full speed.
       const guide=this.shot===1?this.driveGuide:this.shot===3&&this.putaway?this.putaway:this.guide
-      const pointX=this.shot===1?guide.x+.65:guide===this.putaway?guide.x+.44:this.spot.x
-      const back=a.reverse||pointX<a.x-(this.anchor.backhand?.045:.16)&&!this.stepsAround(pointX)
+      const pointX=this.shot===1?guide.x+.65*side:guide===this.putaway?guide.x+.44*side:this.spot.x
+      const back=a.reverse||(pointX-a.x)*side<-(this.anchor.backhand?.045:.16)&&!this.stepsAround(pointX)
       this.anchor.backhand=back
-      const stance=pointX+(back?(a.receiving?.65:.50):this.shot===1?-.65:-.44)
+      const stance=pointX+(back?(a.receiving?.65:.50):this.shot===1?-.65:-.44)*side
       const distance=Math.hypot(stance-a.x,guide.z-a.z)
       this.heading={x:stance,z:guide.z}
       // Stepping around leaves the direction keys free for aiming.
-      const around=!back&&(this.shot===3||this.fromBack)&&pointX<a.x-.045
+      const around=!back&&(this.shot===3||this.fromBack)&&(pointX-a.x)*side<-.045
       // Close enough for a clear or a drop from the back is good enough. Nobody
       // gets pulled across the floor to stand on the exact spot.
       const own=(this.fromBack||a.reverse)&&!this.cpu&&!this.easy,room=own?backRoom:0,ease=own?7:10
@@ -1079,7 +1081,7 @@ export class Practice{
         if(timed){
           // Straight up when you are already there. See backRoom.
           const room=a.leap&&this.fromBack?backRoom:0,past=(d,free=room)=>d-clamp(d,-free,free)
-          const dx=past(this.spot.x+(this.anchor.backhand?.48:-.44)-a.x)
+          const dx=past(this.spot.x+(this.anchor.backhand?.48:-.44)*side-a.x)
           const dz=past(this.spot.z+.19-a.z,room*.3)
           const scale=Math.min(3,1.12/Math.max(.001,Math.hypot(dx,dz)))
           a.vx=dx*scale
@@ -1132,7 +1134,7 @@ export class Practice{
     const turned=(a.reverse||a.primed)&&!a.swing
     if(turned){
       const left=this.meeting()
-      if(a.spun||a.primed||left<.85||a.vx<-1.2){a.spun=true;turnBack(a,left,dt)}
+      if(a.spun||a.primed||left<.85||a.vx*side<-1.2){a.spun=true;turnBack(a,left,dt)}
     }else if(a.spun){
       // Hold it for a moment, then turn back to the net without hurrying.
       if(!a.swing||a.duration-a.swing>.07)turnTo(a,0,12,dt)
@@ -1141,13 +1143,13 @@ export class Practice{
     if(!a.swing&&!a.spun){
       const chasing=this.phase==='incoming'&&a.split>.14&&this.spot.z>a.z+.24
       const turning=chasing&&this.shot===0&&!a.receiving
-      const angle=turning?(this.spot.x<a.x?0:-1)*Math.min(1,(this.spot.z-a.z)*1.6):chasing&&this.shot===null?(this.spot.x<a.x?.37:-.37):0
+      const angle=turning?((this.spot.x-a.x)*side<0?0:-1)*Math.min(1,(this.spot.z-a.z)*1.6):chasing&&this.shot===null?((this.spot.x-a.x)*side<0?.37:-.37):0
       a.turn+=(angle-a.turn)*.057
     }
     if(!a.swing){
       if(this.shot!==null)a.stroke=this.shot
       const reading=a.receiving&&this.phase==='incoming'
-      a.back+=((a.primed?1:overTop?0:this.shot!==null?Number(this.anchor.backhand):reading&&this.spot.x<a.x?1:0)-a.back)*.14
+      a.back+=((a.primed?1:overTop?0:this.shot!==null?Number(this.anchor.backhand):reading&&(this.spot.x-a.x)*side<0?1:0)-a.back)*.14
       a.low+=((reading||this.shot===1?1:0)-a.low)*.13
     }
     // Racket up and side-on as soon as a high shuttle is coming your way.
@@ -1223,7 +1225,7 @@ export class Practice{
     if(this.phase==='ready')return
     if(this.phase==='rest'){
       if((this.wait-=dt)<=0&&Math.hypot(this.bot.x+.5,this.bot.z-5.1)<.1){
-        if(this.trainer)this.player=athlete(0,3.46)
+        if(this.trainer)this.player=Object.assign(athlete(0,3.46),{lefty:this.player.lefty})
         this.start()
       }
       return
@@ -1308,7 +1310,7 @@ export class Practice{
           this.p.y>=(this.p.z<1.35?a.early?1.53:1.8:2.05)
         if(putaway)q=Math.max(q,.9)
         else if(this.shot===3&&inFront&&q>.24&&this.p.y>2.04&&(leap||Math.abs(this.p.x)<1.05))q=Math.max(q,.84)
-        this.stroke=a.reverse?'Backhand':this.shot===0&&this.p.z>a.z+.06?'Recovery':this.p.x<a.x-.12?(this.shot===3||this.fromBack)&&a.back<.5?'Around the head':'Backhand':this.p.y-a.jump>2?'Overhead':'Forehand'
+        this.stroke=a.reverse?'Backhand':this.shot===0&&this.p.z>a.z+.06?'Recovery':(this.p.x-a.x)*hand(a)<-.12?(this.shot===3||this.fromBack)&&a.back<.5?'Around the head':'Backhand':this.p.y-a.jump>2?'Overhead':'Forehand'
         a.hitOffset=[this.p.x-a.x,this.p.y-a.jump,this.p.z-a.z]
         a.duration=a.receiving?(this.shot===2?.26:.34):[.43,.31,this.fromBack?.44:.37,.46][this.shot]
         a.strokeGuard=a.guard

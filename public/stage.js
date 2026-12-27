@@ -30,8 +30,9 @@ export class Figure{
     })
   }
   // A skin of -1 is a surprise: a dark shape with a question mark.
-  set(skin,racket,kind){
-    const same=this.skin===skin&&this.racket===racket
+  set(skin,racket,kind,lefty=false){
+    const same=this.skin===skin&&this.racket===racket&&this.body.lefty===lefty
+    this.body.lefty=lefty
     this.skin=skin;this.racket=racket
     if(kind&&!same)this.play(kind)
     if(this.ready)this.draw()

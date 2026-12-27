@@ -200,7 +200,7 @@ export async function remoteRoom(options,receive){
     absence=null
     prepare()
   }
-  const join=()=>tell('join',{skin:options.skin,racket:options.racket,name:options.name,side:options.side,playing})
+  const join=()=>tell('join',{skin:options.skin,racket:options.racket,name:options.name,lefty:options.lefty,side:options.side,playing})
   const live=()=>!!court?.match&&!court.match.over
   // Keep the court alive for a while after the last point, for the replay, the
   // vote and the winners' finish.
@@ -368,7 +368,7 @@ export async function remoteRoom(options,receive){
     let p=peers.get(from)
     if(!p){
       const next=[1,2,3].find(i=>court.slot(i)<0)
-      if(!next||!court.add(next,m.skin,m.side,m.racket,m.name)){tell('full',{},from);return}
+      if(!next||!court.add(next,m.skin,m.side,m.racket,m.name,m.lefty)){tell('full',{},from);return}
       p={id:next}
       peers.set(from,p)
     }

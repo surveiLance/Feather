@@ -42,6 +42,8 @@ export function castPicker(changed){
     box.querySelector('.castPicks').scrollTop=0
   }
   for(const b of $('castTabs').children)b.onclick=()=>page(b.value)
+  // Left-handers play in the mirror: racket, footwork and backhand side.
+  for(const b of $('castHand').children)b.onclick=()=>{preferences.lefty=b.value==='left';save();mark('pump');changed()}
   function mark(kind){
     for(const card of list.children){
       card.setAttribute('aria-pressed',Number(card.value)===skin(slot))
@@ -52,7 +54,9 @@ export function castPicker(changed){
       if(card.value<0)card.hidden=!slot||slot===me
     }
     const i=skin(slot),r=gear(slot)
-    show.set(i,r,kind)
+    show.set(i,r,kind,slot===me&&preferences.lefty)
+    for(const b of $('castHand').children)b.setAttribute('aria-pressed',(b.value==='left')===preferences.lefty)
+    $('castHand').hidden=slot!==me
     bars(preferences.aids.stats?i:-1)
     $('castName').textContent=i<0?'Surprise':first(i)
     $('castRacket').textContent=i<0?'Someone new every match':r<0?'Any racket':rackets[r].name.split(' · ')[0]+' racket'
@@ -170,7 +174,7 @@ export function castPicker(changed){
       text.children[0].textContent=home?'Your player':role
       text.children[1].textContent=name
       b.setAttribute('aria-label',role+': '+name+'. Change')
-      figure.set(pick,gear(i),'pump')
+      figure.set(pick,gear(i),'pump',i===me&&preferences.lefty)
     }
   }
   return {lineup,open,play:kind=>people[me]?.figure.play(kind)}

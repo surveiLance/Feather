@@ -431,7 +431,7 @@ function createGame(){
     cast:[partner,second],gear:[partner,second].map((skin,i)=>preferences.gear[i]>=0?preferences.gear[i]:kits[skin].racket),
     stats:preferences.aids.stats,stamina:stamina(),beginner:preferences.beginner,moveAssist:touchEnabled()&&preferences.touch.assist
   })
-  const next=new Practice(rules.mode==='rally',sound,{...rules,target:preferences.target,...character(foe,rules.level)})
+  const next=new Practice(rules.mode==='rally',sound,{...rules,lefty:preferences.lefty,target:preferences.target,...character(foe,rules.level)})
   next.stamina=stamina()&&!next.warm
   next.beginner=preferences.beginner
   next.moveAssist=touchEnabled()&&preferences.touch.assist
@@ -443,10 +443,18 @@ function character(foe,level){
   if(!preferences.aids.stats||rules.mode!=='match')return {}
   return {edges:[edge(preferences.skins[0]),edge(foe)],tune:tuneFor(level,1,foe)}
 }
+// A new racket hand counts at once, or after the rally if one is going on.
+function takeHand(){
+  const g=game.match?.games?.[0]||game,a=g.player,{phase}=g
+  if(!!a.lefty===preferences.lefty||g.serviceKey||phase==='incoming'||phase==='outgoing'||phase==='cover')return
+  a.lefty=preferences.lefty
+  // The shuttle for the serve goes in the other hand too.
+  if(phase==='serve'&&a.serviceSide)g.path=[g.p={...g.p,x:2*a.x-g.p.x}]
+}
 function foeRacket(skin){return kits[skin].racket??skin%rackets.length}
 function cupGame(){
   const live=cup&&!cup.over,foe=live?foeOf(cup):preferences.skins[1],round=live?roundOf(cup):0,level=live?cup.level:rules.level
-  const next=new Practice(false,sound,{...rules,mode:'match',level,tune:tuneFor(level,round,foe),target:cupTarget,
+  const next=new Practice(false,sound,{...rules,lefty:preferences.lefty,mode:'match',level,tune:tuneFor(level,round,foe),target:cupTarget,
     ...(preferences.aids.stats?{edges:[edge(preferences.skins[0]),edge(foe)]}:{})})
   next.stamina=stamina()
   next.beginner=preferences.beginner
@@ -1128,6 +1136,7 @@ function frame(ms){
   }else if(!paused&&!home.open&&!settings.open&&!lobby.open&&!$('castBox').open){
     // The match waits while a replay is on.
     if(!replay.active){
+      takeHand()
       accumulator+=Math.min(.08,(ms-last)/1000)*preferences.speed*normal
       game.rate=preferences.speed*normal
       while(accumulator>=dt){game.step(input);accumulator-=dt}

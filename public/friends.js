@@ -217,6 +217,12 @@ export function friends({begin,frame,end,net,rematch}){
     showLook()
     send({type:'look',skin:preferences.skins[0],racket:preferences.rackets[0]})
   }
+  for(const b of $('lobbyHand').children)b.onclick=()=>{
+    preferences.lefty=b.value==='left'
+    save()
+    showLook()
+    send({type:'look',lefty:preferences.lefty})
+  }
   for(const [box,kind,list] of [['lobbySkins','skins',kits],['lobbyRackets','rackets',rackets]])list.forEach(({name},i)=>{
     const card=document.createElement('button'),canvas=document.createElement('canvas')
     canvas.width=420
@@ -232,6 +238,7 @@ export function friends({begin,frame,end,net,rematch}){
   const bars=document.createElement('div'),showBars=statBars(bars)
   $('lobbySkins').after(bars)
   function showLook(){
+    for(const b of $('lobbyHand').children)b.setAttribute('aria-pressed',(b.value==='left')===preferences.lefty)
     showBars(even?-1:preferences.skins[0])
     for(const [box,kind] of [['lobbySkins','skins'],['lobbyRackets','rackets']])
       Array.from($(box).children).forEach((card,i)=>card.setAttribute('aria-pressed',preferences[kind][0]===i))
@@ -315,7 +322,7 @@ export function friends({begin,frame,end,net,rematch}){
     listingOK=true
     let lastLobby
     const options={type,code,side,coop,listed:type==='host'&&$('listRoom').checked,watch:$('watchRoom').checked,
-      skin:preferences.skins[0],racket:preferences.rackets[0],name:preferences.name,stamina:preferences.aids.stamina,stats:preferences.aids.stats,beginner:preferences.beginner,court:preferences.court}
+      skin:preferences.skins[0],racket:preferences.rackets[0],lefty:preferences.lefty,name:preferences.name,stamina:preferences.aids.stamina,stats:preferences.aids.stats,beginner:preferences.beginner,court:preferences.court}
     $('listRoom').checked=false
     $('listRoom').onchange()
     if(online){

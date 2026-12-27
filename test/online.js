@@ -26,6 +26,11 @@ try{
   assert.equal(await guest.isVisible('#welcome'),false)
   await guest.waitForSelector('#readyUp')
   assert.equal(new URL(link).origin,new URL(url).origin)
+  // The guest plays with the other hand.
+  await guest.click('#lobbyTabs [value=look]')
+  await guest.click('#lobbyHand [value=left]')
+  assert.equal(await guest.getAttribute('#lobbyHand [value=left]','aria-pressed'),'true')
+  await guest.click('#lobbyTabs [value=line]')
   assert.equal(await guest.textContent('#roomStamina'),'Advanced · Stamina off · First to 21')
   await host.click('#readyUp')
   await guest.click('#readyUp')

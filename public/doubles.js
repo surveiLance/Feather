@@ -5,7 +5,7 @@ const racketCount=designs.length
 
 // Offline doubles. You and a bot partner share the near court against two bots.
 export class SoloDoubles{
-  constructor(rules,sound,{skins,rackets},options){
+  constructor(rules,sound,{skins,rackets,lefty},options){
     this.rules=rules
     this.sound=sound
     this.score=[0,0]
@@ -15,7 +15,7 @@ export class SoloDoubles{
     const others=cast||Array.from({length:skinCount},(_,i)=>i).filter(i=>!skins.includes(i))
     const [mateRacket,secondRacket]=this.gear||[]
     this.match=new TeamMatch([
-      {id:0,skin:skins[0],racket:rackets[0]},{bot:rules.level,skin:skins[1],racket:rackets[1]},
+      {id:0,skin:skins[0],racket:rackets[0],lefty},{bot:rules.level,skin:skins[1],racket:rackets[1]},
       {bot:partnerLevel(rules),skin:others[0],racket:mateRacket??(rackets[0]+1)%racketCount},
       {bot:rules.level,skin:others[1],racket:secondRacket??(rackets[1]+1)%racketCount}
     ],this.stamina,this.beginner)

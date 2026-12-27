@@ -3,6 +3,44 @@ const clamp=(x,lo=0,hi=1)=>Math.max(lo,Math.min(hi,x))
 const smooth=x=>{const t=clamp(x);return t*t*(3-2*t)}
 const lerp=(x,y,t)=>x+(y-x)*t
 
+// Everybody is posed and animated as a right-hander. A left-hander is the mirror
+// image of one: +1 or -1 for which side the racket is on.
+export const hand=a=>a.lefty?-1:1
+const turnFoot=f=>{
+  f.i=-f.i;f.x=-f.x
+  if(f.yaw!==undefined)f.yaw=-f.yaw
+}
+// A copy of a left-hander to pose as a right-hander.
+export function rightHanded(a){
+  if(!a.lefty)return a
+  const m={...a,lefty:false,x:-a.x,vx:-a.vx,facing:-(a.facing||0),mate:-(a.mate||0)}
+  if(a.sway)m.sway={...a.sway,x:-a.sway.x}
+  if(a.hitOffset)m.hitOffset=[-a.hitOffset[0],a.hitOffset[1],a.hitOffset[2]]
+  if(a.approach){
+    const {point:p,offset:o}=a.approach
+    m.approach={...a.approach,point:p&&{...p,x:-p.x}}
+    if(o)m.approach.offset=[-o[0],o[1],o[2]]
+  }
+  if(a.feet)m.feet=a.feet.map(f=>{const g={...f};turnFoot(g);return g}).reverse()
+  return m
+}
+// The same on the spot, for the footwork. Doing it twice changes nothing.
+function mirrorBody(a){
+  a.x=-a.x;a.vx=-a.vx
+  if(a.sway)for(const k of ['x','dx','vx'])a.sway[k]=-a.sway[k]
+  if(!a.feet)return
+  for(const f of a.feet){
+    turnFoot(f)
+    if(f.splitting){f.splitting.x=-f.splitting.x;f.splitting.yaw=-f.splitting.yaw}
+    const s=f.step
+    if(s){
+      for(const k of ['x','yaw','outward','x0','yaw0'])s[k]=-s[k]
+      if(s.aim)s.aim.dx=-s.aim.dx
+    }
+  }
+  a.feet.reverse()
+}
+
 // Measured relative to the other player's contact, in simulation seconds.
 export function splitPose(t){
   const air=Math.sin(Math.PI*clamp((t+.083)/.175))
@@ -85,6 +123,17 @@ function carryWeight(a,dt){
   }
 }
 export function advanceFeet(a,dt){
+  if(!a.lefty)return stepFeet(a,dt)
+  const {approach,hitOffset}=a,m=rightHanded({lefty:true,x:0,vx:0,approach,hitOffset})
+  a.approach=m.approach
+  a.hitOffset=m.hitOffset
+  mirrorBody(a)
+  stepFeet(a,dt)
+  mirrorBody(a)
+  a.approach=approach
+  a.hitOffset=hitOffset
+}
+function stepFeet(a,dt){
   carryWeight(a,dt)
   stepCheer(a,dt)
   // Into the stance for a serve, and out of it the moment the shuttle is hit.

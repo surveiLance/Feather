@@ -15,6 +15,7 @@ function height(id,t){
 // Your own player doing it. Without `t` you get the moment for the picture.
 export function still(canvas,id,t){
   const c=canvas.getContext('2d'),{width:w,height:h}=canvas,body=athlete(0,0)
+  body.lefty=preferences.lefty
   body.cheer={kind:id,t:t??emotes[id].still}
   body.jump=t===undefined?emotes[id].air||0:height(id,t)
   c.clearRect(0,0,w,h)

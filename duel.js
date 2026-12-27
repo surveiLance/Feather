@@ -13,7 +13,7 @@ const controls=new Set([...aimKeys,...Object.keys(keys),'w','a','s','d',' ','shi
 // Both athletes run in their own near-court coordinates. Only the receiver
 // advances collision physics. The hitter remains free to recover.
 export class Duel{
-  constructor(stamina=true,beginner=false,away=[]){
+  constructor(stamina=true,beginner=false,away=[],lefty=[]){
     this.score=[0,0]
     this.server=0
     this.input=[new Set(),new Set()]
@@ -26,6 +26,7 @@ export class Duel{
       g.stamina=stamina
       g.beginner=beginner
       g.duel=true
+      g.player.lefty=!!lefty[i]
       return g
     })
     // Seats played on another device. Their owner decides their own contact.

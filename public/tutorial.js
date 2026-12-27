@@ -133,6 +133,7 @@ export function tutorial({input,sound,swap,restore,unlock,hint}){
     early=false
     state='practice'
     g=new Practice(false,()=>{},lesson.feed?{mode:'trainer',shots:[lesson.feed],level:'Easy'}:!easy&&n===5?{mode:'trainer',shots:['Drop'],level:'Easy'}:{})
+    g.player.lefty=preferences.lefty
     if(!easy&&n===0)g.lessonTarget={x:1.48,z:g.player.z}
     else if(easy?lesson.serve:n===1){
       g.server=0
