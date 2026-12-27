@@ -116,7 +116,7 @@ export class Duel{
     r.tick=0
     r.goal=null
     r.shot=null
-    r.findGuide()
+    r.findGuide(service)
     r.guarded=service&&!h.serviceShort&&h.quality>=1
   }
   // Movement held through a serve or the end of a rally carries straight on.
@@ -251,7 +251,7 @@ export class Duel{
     return {target:this.target,spots:{x:.72*(this.score[this.server]%2?-1:1),z:3.53},wait:this.wait,skipping:!!this.skipping,edge:net?g.edge:undefined,turn:this.turn,flight:net?this.flight:undefined,seat:i,who:{bot:1-i},player:athlete(g.player),bot:athlete(this.games[1-i].player),clock:g.clock,
       phase:g.phase,p:this.skew.apply(g.p),trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
       stamina:g.stamina,beginner:g.beginner,landing:g.phase==='incoming'?g.path.at(-1):undefined,
-      spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,pushable:g.pushable,serviceKey:g.serviceKey,charge:g.charge,serveAim:g.serveAim,serveNote:g.serveNote,fault:g.fault,energy:g.energy,recharge:g.recharge,
+      spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,pushable:g.pushable,floats:g.floats,serviceKey:g.serviceKey,charge:g.charge,serveAim:g.serveAim,serveNote:g.serveNote,fault:g.fault,energy:g.energy,recharge:g.recharge,
       shot:g.shot,aim:g.aim,guide:g.guide,locked:g.locked,moving:g.moving,putaway:g.putaway,loose:g.loose,sits:g.sits,smashed:this.smashed,ended:this.ended,
       serveLeft:this.games[this.server].serveLeft,
       stroke:g.stroke,lastShot:g.lastShot,feedback:g.feedback,speed:g.speed,

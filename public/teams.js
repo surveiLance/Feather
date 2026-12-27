@@ -247,7 +247,7 @@ export class TeamMatch{
         g.player.split=0
         g.player.recovery=null
         g.player.receiving=defend
-        g.findGuide()
+        g.findGuide(service)
         if(service&&defend)g.netOnly=true
         g.guarded=service&&!defend&&!h.cpu&&h.quality>=1
       }
@@ -291,7 +291,7 @@ export class TeamMatch{
       Math.max(...path.map(f=>f.y))<3
     const taste=g.cpu.drive*(g.smashIncoming?0:flat?1.25:g.spot.y>1.9?.65:.2)*(g.beginner?.6:1)
     // A floating serve is there to be driven as well.
-    const driving=!aggressive&&!safe&&!g.loose&&g.energy>15&&(g.netOnly?g.pushable&&Math.random()<g.cpu.drive*1.3:end.z>3.3&&Math.random()<taste)
+    const driving=!aggressive&&!safe&&!g.loose&&g.energy>15&&(g.netOnly?g.floats&&Math.random()<g.cpu.drive*1.3:end.z>3.3&&Math.random()<taste)
     // A high one near the net gets punched past you at times instead.
     const shot=aggressive?g.loose&&g.cpu.punish&&Math.random()<.3?'k':'l':driving?'k':roll>.66||pressure>.5&&high&&roll<.24?'j':'i'
     const rivals=this.teams[1-this.claim%2].map(i=>this.games[i].player)
@@ -505,7 +505,7 @@ export class TeamMatch{
       claim:this.claim===i,partnerClaim:this.claim===(i^2),base:covering?this.cover(i):null,
       phase:g.phase,p:i?g.p:this.skew.apply(g.p),trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
       stamina:g.stamina,beginner:g.beginner,landing:g.phase==='incoming'||g.phase==='cover'?g.path.at(-1):undefined,
-      spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,pushable:g.pushable,serviceKey:g.serviceKey,charge:g.charge,serveAim:g.serveAim,serveNote:g.serveNote,fault:g.fault,energy:g.energy,recharge:g.recharge,
+      spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,pushable:g.pushable,floats:g.floats,serviceKey:g.serviceKey,charge:g.charge,serveAim:g.serveAim,serveNote:g.serveNote,fault:g.fault,energy:g.energy,recharge:g.recharge,
       shot:g.shot,aim:g.aim,guide:g.guide,locked:g.locked,moving:g.moving,putaway:g.putaway,loose:g.loose,sits:g.sits,smashed:this.smashed,ended:this.ended,
       serveLeft:this.games[server].serveLeft,
       stroke:g.stroke,lastShot:g.lastShot,feedback:g.feedback,speed:g.speed,

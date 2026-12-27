@@ -117,6 +117,34 @@ test('a clear or a drop from the back forgives being a little off, and a full st
   }
   assert.ok(fromBack('j',.95,-.9).quality<fromBack('j',.3,0).quality-.3)
 })
+test('a drop can be met early and pushed deep, and a weak one smashed',()=>{
+  const drop=(gap,key)=>{
+    const g=new Practice(false,()=>{},{mode:'match',level:'Hard'});g.moveAssist=true;g.serve();g.server=1;g.fault='';g.rally=true
+    g.phase='incoming';Object.assign(g.player,{x:0,z:3.5,receiving:true});g.bot.stroke=2
+    let lo=-3,hi=9
+    for(let i=0;i<16;i++){
+      const rise=(lo+hi)/2,t=plan({rise},1.2,1.6,1,{x:-1,y:2.35,z:-5.2}),j=t.findIndex(p=>p.z>0)
+      if(t.at(-1).net||t[j].y-1.524<gap)lo=rise
+      else{hi=rise;g.path=t}
+    }
+    g.p=g.path[0];g.tick=0;g.shot=null;g.findGuide()
+    while(g.tick<24)g.step(new Set())
+    g.press(key)
+    while(g.phase==='incoming')g.step(new Set([key]))
+    return g
+  }
+  const net=drop(.1,'j'),push=drop(.1,'k'),kill=drop(.45,'l')
+  assert.ok(net.path[0].y>1.25,'nobody waits for it to fall: '+net.path[0].y)
+  assert.equal(push.lastShot,'Drive')
+  assert.ok(push.path.at(-1).z<-4.5&&!push.path.at(-1).net,'pushed over them')
+  assert.equal(kill.lastShot,'Net kill')
+})
+test('bots answer from the back in different ways',()=>{
+  const g=new Practice(false,()=>{},{mode:'match',level:'Hard'}),seen=[]
+  for(let i=0;i<200;i++)seen.push(g.vary())
+  assert.ok(new Set(seen).size>=6)
+  assert.ok(seen.filter((s,i)=>s===seen[i-1]).length<24,'and rarely the same twice in a row')
+})
 test('a short serve that floats can be driven, a tight one cannot',()=>{
   for(const [charge,driven] of [[.42,false],[.31,true]]){
     const g=new Practice(false,()=>{},{mode:'match',level:'Hard'})

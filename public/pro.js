@@ -82,7 +82,7 @@ export class Pro{
   // it makes you run, how good the chance is, and a bit of whim.
   reply(from,you,goal,{gift,energy,taste={},serve=0}){
     const depth=-from.z,{y}=from,strain=goal?.strain??clamp((goal?.stretch||0)/.8),fresh=1-this.wear
-    const away=you.x>0?-1:1,list=[]
+    const away=you.x>0?-1:1,list=[],[last,before]=this.lately||[]
     const add=(kind,z,score,x,extra={})=>{
       // The better the serve, the less there is to attack. A perfect one never is.
       if(serve&&(kind==='smash'||kind==='drive')){
@@ -91,8 +91,10 @@ export class Pro{
       }
       for(const dir of [away,-away]){
         const tx=dir*x*(.86+.14*Math.random())
-        const run=Math.hypot(tx-you.x,(z-you.z)*.8)
-        list.push({kind,x:tx,z,...extra,score:score+(taste[kind]||0)+run*.34+.42*luck()+(dir===away?.12:0)})
+        const run=Math.hypot(tx-you.x,(z-you.z)*.8),side=Math.sign(tx-from.x)
+        // The same thing again is easy to read, above all to the same side.
+        const stale=(o,k)=>o?.kind===kind?k*(o.side===side?1.5:1):0
+        list.push({kind,x:tx,z,side,...extra,score:score+(taste[kind]||0)+run*.34+.42*luck()+(dir===away?.12:0)-(gift?0:stale(last,.34)+stale(before,.14))})
       }
     }
     if(goal?.defence){
@@ -109,6 +111,11 @@ export class Pro{
       add('smash',5,gift?2.75:.55+1.1*short+.35*fresh-.7*strain+(energy<30?.25:0),2.15)
       add('drop',1.45,.72+.3*clamp((you.z-3.8)/1.4)-.35*strain,1.85)
       add('clear',6.25,.62+.5*clamp((3.9-you.z)/1.4)+.4*strain,1.95)
+      if(depth>3.4){
+        // Quicker versions of both: a drop that lands further in, and a clear just over your reach.
+        add('fast',2.55,.80+.25*clamp((you.z-3.8)/1.4)-.45*strain,1.8)
+        add('flat',6.1,.62+.6*clamp((3.7-you.z)/1.2)-.35*strain,1.9)
+      }
     }else if(y>1.1){
       add('drive',5.5,.9-.6*strain,1.9)
       add('net',1.25,.62+.35*clamp((you.z-3.8)/1.4),1.6)
@@ -118,8 +125,9 @@ export class Pro{
       add('lift',6.1,.65+.7*clamp((3.3-you.z)/1.5)+.3*strain,1.95)
     }
     const best=list.reduce((a,b)=>b.score>a.score?b:a)
+    this.lately=[best,last]
     // Where to wait for the answer.
-    const post={block:[2.9,.35],net:[2.55,.42],drop:[3.05,.35],smash:[3.15,.3],punch:[3.1,.3],drive:[3.6,.3],lift:[4.05,.22],clear:[3.95,.22]}[best.kind]
+    const post={block:[2.9,.35],net:[2.55,.42],drop:[3.05,.35],fast:[3.2,.33],flat:[3.75,.25],smash:[3.15,.3],punch:[3.1,.3],drive:[3.6,.3],lift:[4.05,.22],clear:[3.95,.22]}[best.kind]
     best.home=post[0];best.homeX=clamp(-best.x*post[1],-.8,.8)
     // Sometimes it takes a chance and rushes a kill at the net.
     this.gamble=Math.random()<.27

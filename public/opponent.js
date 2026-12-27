@@ -15,7 +15,7 @@ export function intercept(path,bot,attack=false,hop=false){
   let best=null
   for(let i=1;i<path.length;i++){
     const p=path[i]
-    if(p.z>-.4||p.y<.44||p.y>2.42+up||p.vy>0||hop&&p.y<2.3+up)continue
+    if(p.z>(p.y<1.4?-.2:-.4)||p.y<.44||p.y>2.42+up||p.vy>0||hop&&p.y<2.3+up)continue
     for(const side of [-.49,.49]){
       const x=-p.x-side,z=-p.z+.31
       const distance=Math.hypot(x-bot.x,z-bot.z)
@@ -41,7 +41,8 @@ export function track(bot,goal,tick,ready,feed=null){
   const x=goal?.x??(ready?-.5:bot.homeX??0),z=goal?.z??(ready?5.1:bot.home??3.72)
   const dx=x-bot.x,dz=z-bot.z
   const chase=goal||ready
-  const speed=chase?(goal?bot.level.run:4.5):3.1
+  // Straight in behind its own drop, at an easy pace otherwise.
+  const speed=chase?(goal?bot.level.run:4.5):bot.follow?4.7:3.1
   const factor=bot.swing>.24||bot.split<(bot.level?.reaction||.155)*.5?0:Math.min(chase?13:5,speed/Math.max(.01,Math.hypot(dx,dz)))
   const accel=v=>Math.max(-.31,Math.min(.31,v))
   bot.vx+=accel(dx*factor-bot.vx)

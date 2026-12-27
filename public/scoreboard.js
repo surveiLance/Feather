@@ -39,7 +39,7 @@ export function reason(game){
   return game.server?'It landed on your side':'It landed on their side'
 }
 // The other side left one up, and it is yours to finish.
-export const chance=game=>!!(game.loose||game.sits)&&game.phase==='incoming'&&!game.fault&&!game.netOnly&&!game.warm&&!game.trainer&&!game.tutorial&&(game.energy??100)>8
+export const chance=game=>!!(game.loose||game.sits||game.putaway)&&game.phase==='incoming'&&!game.fault&&!game.netOnly&&!game.warm&&!game.trainer&&!game.tutorial&&(game.energy??100)>8
 // On its way out. Letting it land wins the point.
 export const leaving=game=>game.phase==='incoming'&&!game.fault&&outside(game.landing||game.path.at(-1),game.doubles)
 // Offer one sensible reply for a new player.

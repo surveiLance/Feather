@@ -546,7 +546,7 @@ lanes.forEach((button,i)=>{
     button.blur()
   }
 })
-const shotNotes={Drop:'Soft, short',Drive:'Flat, fast',Smash:'Hard, down',Clear:'High, deep',Net:'Just over',Block:'Soft, short',Lift:'High, deep',Short:'Low, short',High:'High, deep'}
+const shotNotes={Drop:'Soft, short',Drive:'Flat, fast',Smash:'Hard, down',Clear:'High, deep',Net:'Just over',Push:'Flat, past them',Block:'Soft, short',Lift:'High, deep',Short:'Low, short',High:'High, deep'}
 const moveKeys=()=>['w','a','s','d'].map(keyLabel).join('')
 function refreshBindings(){
   lanes.forEach((b,i)=>b.querySelector('kbd').textContent=keyLabel('asd'[i]))
@@ -921,7 +921,6 @@ function hud(){
   if(game.phase==='outgoing'&&game.rally)hint='Recover toward center  ·  Watch the opponent'
   label('counter',game.rally?'Returns  '+game.hits+'   ·   Best  '+game.best:'')
   if(shot!==null&&game.locked)hint='Aim locked  ·  '+caps()+' to move'
-  if(phase==='incoming'&&shot===null&&game.putaway)hint=cap('l')+' smash it down  ·  '+cap('k')+' drive it past them  ·  '+cap('j')+' block'
   if(game.match){
     label('counter','You  '+game.score[0]+'   –   '+game.score[1]+'  '+(game.names?.bot||'Bot'))
     if(ready)hint=over?'Press Enter for a rematch':rules.level+' bot  ·  First to '+(game.target||21)+'  ·  Win by two'
@@ -971,8 +970,8 @@ function hud(){
   if(phase==='receive'&&game.online&&timed&&left<=10&&left>0)hint+=' · '+left+'s left'
   if(phase==='incoming'&&game.netOnly){
     const direction=shot===null?'':aim.x<0?'Left':aim.x>0?'Right':'Straight'
-    hint=shot===null&&game.pushable?'It floats  ·  '+cap('k')+' to drive it past them':shot===null?cap('w')+' forward  ·  Hold '+cap('j')+' net or '+cap('i')+' clear  ·  '+cap('a')+' / '+cap('d')+' aim':
-      (shot===2?'Net':shot===1?'Drive':'Clear')+'  ·  '+direction+(game.locked?'  ·  Aim locked':'  ·  '+cap('a')+' / '+cap('d')+' to aim')
+    hint=shot===null&&game.floats?'It floats  ·  '+cap('k')+' to drive it past them':shot===null&&game.pushable?'Meet it early  ·  '+cap('j')+' net  ·  '+cap('k')+' push it past them  ·  '+cap('i')+' clear':shot===null?cap('w')+' forward  ·  Hold '+cap('j')+' net or '+cap('i')+' clear  ·  '+cap('a')+' / '+cap('d')+' aim':
+      (shot===2?'Net':shot===1?game.floats?'Drive':'Push':'Clear')+'  ·  '+direction+(game.locked?'  ·  Aim locked':'  ·  '+cap('a')+' / '+cap('d')+' to aim')
   }
   if(game.fault&&['incoming','outgoing'].includes(phase))hint='Service fault  ·  '+game.fault
   if(touchEnabled())hint=touchHint(game,hint)
@@ -1057,7 +1056,7 @@ function hud(){
   buttons.forEach((b,i)=>{
     const selected=serving?keys[game.serviceKey]===i:i===shot
     b.disabled=(serving&&(i===1||i===3))||phase==='receive'||phase==='cover'
-    const title=serving?(i===2?'Short':i===0?'High':shots[i].name):limited&&i===2?'Net':defending&&i===2?'Block':defending&&i===0?'Lift':shots[i].name
+    const title=serving?(i===2?'Short':i===0?'High':shots[i].name):limited&&i===2?'Net':limited&&i===1&&game.pushable&&!game.floats?'Push':defending&&i===2?'Block':defending&&i===0?'Lift':shots[i].name
     const name=b.querySelector('b'),note=b.querySelector('small')
     if(name.textContent!==title){name.textContent=title;note.textContent=shotNotes[title]}
     else if(!note.textContent)note.textContent=shotNotes[title]

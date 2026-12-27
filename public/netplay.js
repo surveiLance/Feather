@@ -295,7 +295,7 @@ export class GuestMatch{
       g.player.split=0
       g.player.recovery=null
       g.player.receiving=defend
-      g.findGuide()
+      g.findGuide(f.service)
       if(f.service&&defend)g.netOnly=true
       g.guarded=f.service&&!defend&&f.quality>=1&&!(who==='bot'?false:s[who]?.bot)
     }
@@ -415,7 +415,7 @@ export class GuestMatch{
       trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
       landing:g.phase==='incoming'||g.phase==='cover'?g.path.at(-1):undefined,
       claim:!covering&&s.claim,partnerClaim:!covering&&s.partnerClaim,
-      spot:g.spot,guide:g.guide,smashIncoming:g.smashIncoming,netOnly:g.netOnly,pushable:g.pushable,serviceKey:g.serviceKey,charge:g.charge,serveAim:g.serveAim,serveNote:g.serveNote,
+      spot:g.spot,guide:g.guide,smashIncoming:g.smashIncoming,netOnly:g.netOnly,pushable:g.pushable,floats:g.floats,serviceKey:g.serviceKey,charge:g.charge,serveAim:g.serveAim,serveNote:g.serveNote,
       serveLeft:g.phase==='serve'?g.serveLeft:s.serveLeft,
       fault:g.fault,energy:g.energy,recharge:g.recharge,shot:g.shot,aim:g.aim||{x:0,z:0},locked:g.locked,moving:g.moving,putaway:g.putaway,loose:g.loose,sits:g.sits,
       stroke:g.stroke,lastShot:g.lastShot,feedback:g.feedback,speed:g.speed,events:this.events.splice(0)}
