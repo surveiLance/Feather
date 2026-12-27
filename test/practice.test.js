@@ -115,7 +115,20 @@ test('a clear or a drop from the back forgives being a little off, and a full st
       assert.ok(clear.path.at(-1).z<-6,'clear reaches the back')
     }
   }
-  assert.ok(fromBack('j',.95,-.9).quality<fromBack('j',.3,0).quality-.3)
+  assert.ok(fromBack('j',1.2,-.9).quality<fromBack('j',.3,0).quality-.3)
+})
+test('close enough from the back is close enough, with nobody pulled onto the spot',()=>{
+  for(const jump of [false,true])for(const dx of [-.3,.3]){
+    const g=new Practice(true,()=>{},{mode:'match',level:'Hard'});g.moveAssist=true;g.serve();g.server=1;g.fault='';g.rally=true;g.hits=3
+    g.phase='incoming';g.path=plan({rise:9.5},.4,6,1,{x:0,y:1.6,z:-4});g.p=g.path[0];g.tick=0;g.shot=null;g.bot.stroke=0;g.player.receiving=false;g.findGuide()
+    const x=g.guide.x+dx
+    Object.assign(g.player,{x,z:g.guide.z,vx:0,vz:0})
+    while(g.contactTime-g.tick/120>.5)g.step(new Set())
+    g.press('i');if(jump)g.press(' ')
+    while(g.phase==='incoming')g.step(new Set('i'))
+    assert.ok(Math.abs(g.player.x-x)<.06,'it stays put: '+(g.player.x-x))
+    assert.ok(g.quality>.9)
+  }
 })
 test('a drop can be met early and pushed deep, and a weak one smashed',()=>{
   const drop=(gap,key)=>{

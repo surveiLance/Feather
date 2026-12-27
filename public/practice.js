@@ -18,7 +18,8 @@ const feeds=[[.52,4.7],[2.25,5.85],[-1.65,4.35],[1.6,2.95],[-1.9,6.25],[.4,3.6]]
 const origin={x:0,y:2.2,z:-4.8}
 const axis=(input,a,b)=>Number(input.has(a))-Number(input.has(b))
 
-export function contact(player,p,shot,prep,assist=0,punch=false){
+// `room` is how far off the ideal spacing still counts as perfect.
+export function contact(player,p,shot,prep,assist=0,punch=false,room=0){
   const x=p.x-player.x, ahead=player.z-p.z, h=p.y-player.jump
   const defend=player.receiving&&(shot===0||shot===2)
   const putaway=shot===3&&player.receiving&&p.z<1.35&&h>(player.early?1.52:1.61)
@@ -35,16 +36,19 @@ export function contact(player,p,shot,prep,assist=0,punch=false){
   const reach=Math.hypot(x-(backhand?-.09:.17),ahead-(rescue?-.18:.12),h-1.43)
   if(h<.28||h>(rescue?2.36:2.61)||ahead<(rescue?-1.03:late||leap?-.8:-.44)||reach>(backhand?1.25:1.42)+(lunge?.115:0)+(leap?.36:0)+assist*.15||p.z<=0||p.vy>=0)return 0
   const height=putaway?player.early?clamp(h,1.62,1.95):1.86:defend?player.early?clamp(h,1.02,1.46):1.02:rescue?1.98:high?2.45:shot===1?punch?clamp(h,player.early?1.2:1.67,2.1):1.67:p.z>2.6?2.42:2.14
-  const spacing=Math.abs(x)-(high?.44:shot===2?.5:.65)
+  const off=Math.abs(x)-(high?.44:shot===2?.5:.65),spacing=off-clamp(off,-room,room)
   const error=Math.hypot(spacing*1.03,(ahead-(putaway?.7:defend?.78:rescue?-.18:.34))*1.06,(h-height)*.72)
   const penalty=(rescue?.32:backhand?(high?leap?.1:.23:shot===2&&p.z>2.6?.2:.14):0)
     +Math.max(0,.25-prep)*1.3+Math.hypot(player.vx,player.vz)*(leap?.012:lunge?.032:.059)
-    +Math.max(0,-ahead)*(rescue||late||leap?.34:.9)+Math.max(0,.26-Math.abs(x))*.82
+    +Math.max(0,-ahead)*(rescue||late||leap?.34:.9)+Math.max(0,.26-room-Math.abs(x))*.82
     +Math.max(0,reach-1.16)*.5
   return clamp(1-error*.77-penalty+(putaway?.29:0)+assist*.25,.04,1)
 }
 // Behind this, an overhead counts as one from the back of the court.
 const backLine=3.4
+// Within this many metres of the best spot, a clear or a drop from there is
+// as good as it gets, so there is no need to pull anybody onto it.
+const backRoom=.34
 // Nobody is in the perfect place for one of those, so being a step off costs
 // less than elsewhere. Barely touching it is still a poor shot.
 export const forgive=q=>q+(1-q)*.3*clamp(q/.3,0,1)
@@ -896,6 +900,10 @@ export class Practice{
       const distance=Math.hypot(stance-a.x,guide.z-a.z)
       // Stepping around leaves the direction keys free for aiming.
       const around=!back&&(this.shot===3||this.fromBack)&&pointX<a.x-.045
+      // Close enough for a clear or a drop from the back is good enough. Nobody
+      // gets pulled across the floor to stand on the exact spot.
+      const own=this.fromBack&&!this.cpu&&!this.easy,room=own?backRoom:0,ease=own?7:10
+      const spare=d=>clamp(d,-room,room)
       const running=(x||z)&&(input.has('shift')||distance>(around?1.2:.62))
       this.moving=!!running
       const held=input.has(['i','k','j','l'][this.shot])
@@ -913,15 +921,15 @@ export class Practice{
       }else if((this.beginner||this.moveAssist&&held)&&!this.locked&&!input.has('shift')){
         // Give the stick to aiming while the player holds the stroke.
         // Keep the same acceleration and running speed as manual movement.
-        const speed=chase(guide.z-a.z,distance)
-        vx=(stance-a.x)*speed
-        vz=(guide.z-a.z)*speed
+        const speed=Math.min(ease,chase(guide.z-a.z,distance))
+        vx=(stance-a.x-spare(stance-a.x))*speed
+        vz=(guide.z-a.z-spare(guide.z-a.z))*speed
         this.anchor.x=a.x
         this.anchor.z=a.z
         this.moving=distance>.62
       }else if(held&&this.prep>.1&&!input.has('shift')&&distance<(this.fromBack?1.3:1.15)){
-        vx=clamp((stance-a.x)*10,-4,4)
-        vz=clamp((guide.z-a.z)*10,-4,this.cpu?4:backSpeed)
+        vx=clamp((stance-a.x-spare(stance-a.x))*ease,-4,4)
+        vz=clamp((guide.z-a.z-spare(guide.z-a.z))*ease,-4,this.cpu?4:backSpeed)
         this.moving=false
       }else if(running){
         this.anchor.x=a.x
@@ -980,8 +988,10 @@ export class Practice{
         a.vx*=limit
         a.vz*=limit
         if(timed){
-          const dx=this.spot.x+(this.anchor.backhand?.48:-.44)-a.x
-          const dz=this.spot.z+.19-a.z
+          // Straight up when you are already there. See backRoom.
+          const room=a.leap&&this.fromBack?backRoom:0,past=(d,free=room)=>d-clamp(d,-free,free)
+          const dx=past(this.spot.x+(this.anchor.backhand?.48:-.44)-a.x)
+          const dz=past(this.spot.z+.19-a.z,room*.3)
           const scale=Math.min(3,1.12/Math.max(.001,Math.hypot(dx,dz)))
           a.vx=dx*scale
           a.vz=dz*scale
@@ -1132,17 +1142,17 @@ export class Practice{
     }
     if(this.shot!==null){
       const a=this.player
-      const {edge}=this,back=!this.cpu&&this.fromBack,punch=this.shot===1&&this.punch
+      const {edge}=this,back=!this.cpu&&this.fromBack,punch=this.shot===1&&this.punch,free=back?backRoom:0
       const help=back?.15:this.defenseAssist+(a.receiving?.16*edge.defense:0)
-      let q=contact(a,this.p,this.shot,this.prep,help,punch)
+      let q=contact(a,this.p,this.shot,this.prep,help,punch,free)
       const next=this.path[this.tick+1]
-      const later=next?contact(a,next,this.shot,this.prep+dt,help,punch):0
+      const later=next?contact(a,next,this.shot,this.prep+dt,help,punch,free):0
       // Start the shoulder turn before the forearm and wrist accelerate.
       const lead=this.shot===1?18:26
       let peak=0,frames=0
       for(let offset=0;offset<=lead && this.path[this.tick+offset];offset++){
         const point=this.path[this.tick+offset]
-        const score=contact(a,point,this.shot,this.prep+offset*dt,help,punch)
+        const score=contact(a,point,this.shot,this.prep+offset*dt,help,punch,free)
         if(score>peak){
           peak=score
           frames=offset
@@ -1187,6 +1197,8 @@ export class Practice{
         if(a.jumpedAtHit&&this.shot!==1&&q>.45)q=Math.min(1,q+(this.shot===3?.1:.14))
         this.jumpRequested=false
         a.recovery=0
+        // From the back it is a gentle push off, and the rest is up to you.
+        a.push=back&&a.back<.5?1.7:2.6
         a.swing=a.duration
         recordImpact(a,this.clock)
         const target=placement(this.p,this.shot,this.aim.x,this.aim.z,q,this.doubles,a.jumpedAtHit)
