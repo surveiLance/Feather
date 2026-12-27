@@ -1,7 +1,7 @@
 // The view from the stands. Everyone on court is moved by the host's updates,
 // and the shuttle flies from the same seven numbers the players use.
 import {readFinish} from './finale.js'
-import {GuestMatch,Puppet,Flight,readStroke,mirror,ticksPerMs} from './netplay.js'
+import {GuestMatch,Puppet,Flight,readStroke,mirror,ticksPerMs,readPace} from './netplay.js'
 import {replay} from './practice.js'
 import {athlete} from './opponent.js'
 import {stand} from './celebrate.js'
@@ -22,7 +22,7 @@ export function readShow(raw){
   const mate=o=>known(o?.player)?{...look(o,'skin','racket'),bot:o.bot===true,player:o.player}:null
   const partner=mate(raw.partner),rival=mate(raw.rival),foe=look(raw,'friendSkin','friendRacket')
   const {toss,poll}=raw
-  return {watching:true,seat:0,who:{bot:1,partner:2,rival:3},phase:raw.phase,turn:raw.turn,p,flight:raw.flight,
+  return {watching:true,pace:readPace(raw.pace),seat:0,who:{bot:1,partner:2,rival:3},phase:raw.phase,turn:raw.turn,p,flight:raw.flight,
     player:raw.player,bot:raw.bot,partner,rival,...look(raw,'skin','racket'),friendSkin:foe.skin,friendRacket:foe.racket,
     teamGame:raw.teamGame===true,doubles:raw.doubles===true,stamina:false,beginner:false,energy:100,
     target:whole(raw.target,21)||21,score:[0,1].map(i=>whole(raw.score?.[i],40)),server:whole(raw.server,1),
@@ -82,7 +82,7 @@ export class Spectator extends GuestMatch{
     g.lastShot=f.shot
     g.speed=f.speed
     g.phase='outgoing'
-    this.flight=new Flight(g.path,s.lag*ticksPerMs)
+    this.flight=new Flight(g.path,s.lag*ticksPerMs*this.pace)
   }
   step(){
     const {g}=this

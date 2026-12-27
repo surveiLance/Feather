@@ -10,6 +10,11 @@ import {level0} from './stats.js'
 import {poses,cheerTime,walkTime,restTime,stand,holdFor} from './celebrate.js'
 
 export const ticksPerMs=.102
+// Both devices have to speak the same way. Raise this when the messages change.
+export const edition=4
+// How fast an online match runs. The host picks one for everybody.
+export const paces=[.85,1]
+export const readPace=v=>paces.includes(v)?v:1
 export const moves=['w','a','s','d','shift']
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const mix=(a,b,t)=>a+(b-a)*t
@@ -179,6 +184,8 @@ export class Delay{
     this.list.push(ms)
     if(this.list.length>24)this.list.shift()
   }
+  // A new route has its own timing.
+  clear(){this.list.length=0}
   get ms(){
     if(!this.list.length)return 120
     const s=[...this.list].sort((a,b)=>a-b)
@@ -197,6 +204,7 @@ export class GuestMatch{
     this.skew=new Skew()
     this.delay=new Delay()
     this.frozen=false
+    this.pace=1
     this.tossTime=null
     this.g=new Practice(false,(kind,power,far,shot,x,y,jump)=>this.events.push([kind,power,false,shot,x,y,jump]))
     this.g.duel=true
@@ -213,6 +221,7 @@ export class GuestMatch{
     const {g}=this
     const first=!this.state
     this.state=s
+    this.pace=readPace(s.pace)
     // Keep the opening toss smooth between updates.
     if(!s.toss)this.tossTime=null
     else if(this.tossTime===null||Math.abs(s.toss.t-this.tossTime)>.4)this.tossTime=s.toss.t
@@ -302,7 +311,7 @@ export class GuestMatch{
     }
     this.flight=g.phase==='incoming'?null:new Flight(g.path,ours?this.wait(s):0)
   }
-  wait(s=this.state){return (this.delay.ms+(s.lag||0))*ticksPerMs}
+  wait(s=this.state){return (this.delay.ms+(s.lag||0))*ticksPerMs*this.pace}
   press(key,down){
     if(!controls.has(key)||this.frozen)return
     const {g,held}=this

@@ -1,6 +1,6 @@
 import {Duel} from './duel.js'
 import {TeamMatch,difficulties} from './public/teams.js'
-import {readStroke,share} from './public/netplay.js'
+import {readStroke,share,ticksPerMs,paces} from './public/netplay.js'
 import {cleanName,skinCount,targets,validSkin} from './public/modes.js'
 import {flip} from './public/toss.js'
 import {venueIds} from './public/venues.js'
@@ -27,6 +27,7 @@ export class MatchRoom{
     this.court=venueIds.includes(court)?court:'arena'
     this.flip=flip
     this.target=21
+    this.pace=1
     this.seats=[null,null,null,null]
     this.listed=listed===true
     this.coop=coop===true
@@ -54,7 +55,7 @@ export class MatchRoom{
   }
   listing(code){
     if(!this.listed||this.match||!this.seats.includes(null))return null
-    return {code,partner:!this.seats[2],opponent:!this.seats[1]||!this.seats[3],
+    return {code,name:this.seats[0].name,partner:!this.seats[2],opponent:!this.seats[1]||!this.seats[3],
       bots:this.seats.filter(s=>s?.bot).length,players:this.humans().length,beginner:this.beginner}
   }
   slot(id){return this.seats.findIndex(s=>s&&!s.bot&&s.id===id)}
@@ -62,17 +63,18 @@ export class MatchRoom{
   reset(){for(const p of this.humans())p.ready=false;this.poll=this.ending=null}
   get canStart(){return (!this.coop||!!this.seats[2])&&!!(this.seats[1]||this.seats[3])}
   status(id){
-    return {type:'lobby',coop:this.coop,listed:this.listed,watch:this.watch,stamina:this.stamina,beginner:this.beginner,stats:this.stats,target:this.target,court:this.court,seats:this.seats,
+    return {type:'lobby',coop:this.coop,listed:this.listed,watch:this.watch,stamina:this.stamina,beginner:this.beginner,stats:this.stats,pace:this.pace,target:this.target,court:this.court,seats:this.seats,
       me:id,canStart:this.canStart,count:this.humans().length,ready:this.seats[this.slot(id)]?.ready}
   }
   // The host sets the match up. Any change asks everyone to ready up again.
-  rules(id,{stamina,beginner,stats,target,court,watch}){
+  rules(id,{stamina,beginner,stats,target,court,watch,pace}){
     if(this.match||id!==0)return false
     if(typeof stamina==='boolean')this.stamina=stamina
     if(typeof beginner==='boolean')this.beginner=beginner
     if(typeof stats==='boolean')this.stats=stats
     if(typeof watch==='boolean')this.watch=this.net&&watch
     if(targets.includes(target))this.target=target
+    if(paces.includes(pace))this.pace=pace
     if(venueIds.includes(court))this.court=court
     this.reset()
     return true
@@ -129,6 +131,7 @@ export class MatchRoom{
     const away=this.net?this.humans().filter(s=>s.id).map(s=>this.slot(s.id)):[]
     this.match=singles?new Duel(this.stamina,this.beginner,away,this.seats.map(s=>s?.lefty)):new TeamMatch(this.seats,this.stamina,this.beginner,away)
     this.match.target=this.target
+    this.match.pace=this.pace
     if(this.stats)this.match.give(this.seats.map(s=>s?.skin))
     this.match.shown=this.watch
     this.match.toss(this.flip())
@@ -143,6 +146,13 @@ export class MatchRoom{
   // change teams, players or rules without a new invite.
   regroup(){
     if(!this.match?.over)return false
+    this.match=null
+    this.reset()
+    return true
+  }
+  // Somebody left. Everyone else goes back to the lobby and keeps the room.
+  abandon(){
+    if(!this.match)return false
     this.match=null
     this.reset()
     return true
@@ -194,7 +204,7 @@ export class MatchRoom{
   }
   step(now){
     if(!this.match)return false
-    this.pending+=Math.min(100,now-this.last)*.102
+    this.pending+=Math.min(100,now-this.last)*ticksPerMs*this.pace
     this.last=now
     while(this.pending>=1){
       if(this.match.over)this.finale()
@@ -213,7 +223,7 @@ export class MatchRoom{
       const team=this.seats.map((s,i)=>s&&i%2===side?i:-1).filter(i=>i>=0)
       this.ending=new FinishVote(team.filter(i=>!this.seats[i].bot),team.length)
     }
-    this.ending.step(1/102)
+    this.ending.step(1/102/this.pace)
   }
   choose(id,kind){return !!this.ending?.vote(this.slot(id),kind)}
   // Whoever won the point decides when to play on. The others can ask them to.
@@ -248,7 +258,7 @@ export class MatchRoom{
   count(){
     const {poll}=this,people=this.humans()
     // The room runs 102 steps in a second.
-    poll.left-=1/102
+    poll.left-=1/102/this.pace
     if(poll.stage==='vote'){
       if(poll.left>0&&poll.votes.size<people.length)return
       const yes=[...poll.votes.values()].filter(Boolean).length
@@ -279,7 +289,7 @@ export class MatchRoom{
     return {id:poll.id,stage:poll.stage,left:Math.max(0,poll.left),yes:votes.filter(Boolean).length,voted:votes.length,
       count:this.humans().length,mine:poll.votes.get(id),done:poll.done.has(id)}
   }
-  frame(id){return {type:'frame',state:{...this.match.state(this.slot(id)),poll:this.ballot(id),skip:this.skipView(id),finish:this.ending?.view()}}}
+  frame(id){return {type:'frame',state:{...this.match.state(this.slot(id)),pace:this.pace,poll:this.ballot(id),skip:this.skipView(id),finish:this.ending?.view()}}}
   // This match's line in the list of ongoing ones, the host's team first.
   row(code){
     const {match}=this
@@ -297,7 +307,7 @@ export class MatchRoom{
     match.events[0]=kept
     const seen=o=>o&&{bot:o.bot,skin:o.skin,racket:o.racket,player:share(o.player)}
     const {phase,p,turn,score,server,wait,toss,countdown,feedback,stroke,lastShot,smashed,ended,target,teamGame,doubles}=s
-    return {phase,p:{x:p.x,y:p.y,z:p.z},turn,score,server,wait,toss,countdown,feedback,stroke,lastShot,smashed,ended,target,teamGame,doubles,
+    return {pace:this.pace,phase,p:{x:p.x,y:p.y,z:p.z},turn,score,server,wait,toss,countdown,feedback,stroke,lastShot,smashed,ended,target,teamGame,doubles,
       flight:match.flight,player:share(s.player),bot:share(s.bot),partner:seen(s.partner),rival:seen(s.rival),
       skin:me.skin,racket:me.racket,friendSkin:s.friendSkin??foe?.skin,friendRacket:s.friendRacket??foe?.racket,
       lag:Math.round(match.remote.get(match.claim??match.receiver)?.delay.ms||0),poll:this.ballot(-1),finish:this.ending?.view()}

@@ -36,7 +36,7 @@ try{
   await host.click('.matchRow:nth-of-type(3) button:last-child')
   await host.click('.matchRow:nth-of-type(4) button:last-child')
   await friend.waitForFunction(()=>/Everyone is equal/.test(document.querySelector('#lobbyMatch').textContent))
-  await host.locator('.matchRow:nth-of-type(6)').getByText('11',{exact:true}).click()
+  await host.locator('.matchRow:nth-of-type(7)').getByText('11',{exact:true}).click()
   await host.click('#lobbyCourts [value=qcsc]')
   await friend.waitForSelector('#lobbyCourts [value=qcsc][aria-pressed=true]')
   await friend.waitForFunction(()=>/Stamina off · First to 11/.test(document.querySelector('#roomStamina').textContent))

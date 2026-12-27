@@ -49,6 +49,23 @@ footer{gap:4px;padding-bottom:8px}#hint{font-size:12px}
 .inviteLine input{min-width:0;flex:1;background:var(--paper);border:2px solid var(--line);border-radius:8px;color:var(--text);font:500 15px Text;padding:10px;user-select:text;-webkit-user-select:text}
 .inviteLine button{background:var(--lift)}
 .inviteLine button:hover{background:var(--line)}
+/* The one thing to press next is red. */
+:is(.inviteLine.first button,#joinRoom){color:#fff;background:var(--go);font-weight:700}
+:is(.inviteLine.first button,#joinRoom):hover{background:var(--go-up)}
+#connect h3{margin:14px 0 7px;font:700 14px Text}
+#roomFacts{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;color:var(--soft);font-size:13px}
+#roomFacts>*{margin:0!important;font-size:13px!important}
+.seat small{display:block;margin:-3px 0 7px;font-size:13px;color:var(--soft)}
+.seat .isReady{color:var(--good,#7fd88f);font-weight:700}
+.emptySeat span{color:var(--soft)}
+/* Connection bars, in the room and next to the other side's score. */
+.signal:before,#score[data-signal]>div:nth-child(2) span:after{content:"";display:inline-block;width:15px;height:11px;margin-right:6px;
+  background:linear-gradient(currentColor 0 0) 0 100%/3px 4px,linear-gradient(var(--b2,currentColor) 0 0) 6px 100%/3px 7px,linear-gradient(var(--b3,currentColor) 0 0) 12px 100%/3px 11px;background-repeat:no-repeat}
+#score[data-signal]>div:nth-child(2) span:after{margin:0 0 0 8px;color:var(--soft)}
+#score[data-signal="0"]>div:nth-child(2) span:after{content:none}
+:is(.signal[data-q="2"],#score[data-signal="2"]){--b3:var(--line)}
+:is(.signal[data-q="1"],.signal[data-q="0"],#score[data-signal="1"]){--b2:var(--line);--b3:var(--line)}
+.seat .signal[data-q="1"],#score[data-signal="1"]>div:nth-child(2) span:after{color:#ff7a70}
 #roomCode{text-transform:uppercase;letter-spacing:2px}
 #codeLabel{font:700 40px Keys;letter-spacing:5px;margin:8px 0 18px}
 button:disabled{opacity:.55;cursor:default}
@@ -206,13 +223,13 @@ button[hidden]{display:none}
 #lobby{width:min(506px,94vw);max-height:94dvh;overflow:auto;padding:20px}
 #lobby h1{font-size:24px}
 #roomStatus{margin:7px 0 15px;font-size:14px}
-#waiting>.eyebrow,#codeLabel,#roomStamina{display:inline-block;vertical-align:middle;margin:0 9px 0 0}
+#roomCodeBox>*{display:inline-block;vertical-align:middle;margin:0 9px 0 0}
 #codeLabel{font-size:24px;letter-spacing:2px}
 #roomStamina{font-size:12px}
 #courtFormat{margin:15px 0 8px;color:var(--soft);font-size:13px;white-space:pre}
 #teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #teams strong{display:block;font:17px Title;color:var(--text);margin-bottom:6px}
-#teams>div+div strong{color:var(--soft)}
+#teams strong:not(.mine){color:var(--soft)}
 .seat{background:var(--mist);border:2px solid var(--mist);border-radius:10px;padding:9px 10px;min-height:80px;margin-bottom:6px}
 .seat.yourSeat{border-color:var(--live)}
 .seat span{display:block;font-size:14px;margin-bottom:6px}
@@ -276,7 +293,7 @@ button[hidden]{display:none}
 @media(max-height:510px) and (orientation:landscape){
   #lobby:has(#createOptions:not([hidden])):has(#connect:not([hidden])){padding:14px}
   #connect:has(#createOptions:not([hidden])) #directory{padding:12px;gap:12px}
-  #waiting #visibility,#modeNote{display:none}
+  #waiting #visibility{display:none}
   #createOptions .roomOption{display:inline-flex;gap:7px;margin:8px 12px 0 0;font-size:14px}
   #createOptions .roomOption[hidden]{display:none}
   #privacyNote{margin:4px 0 8px;font-size:13px}
@@ -288,7 +305,7 @@ button[hidden]{display:none}
 #watchBar i{width:9px;height:9px;border-radius:50%;background:var(--go-up)}
 #watchBar button{height:40px;margin-left:8px;padding:0 14px;font-size:15px;font-weight:700;background:var(--mist);border-radius:8px}
 #watchBar button:hover{background:var(--lift)}
-@media(max-width:440px){#roomMode button{padding:0 3px;font-size:13px}.openCourt{padding:9px}}
+@media(max-width:440px){.openCourt{padding:9px}#connect .pick button{padding:7px 9px 8px}}
 
 /* Match status */
 #shots button{height:48px}

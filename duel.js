@@ -104,7 +104,7 @@ export class Duel{
     if(this.remote.size){
       this.flight={...describe(h,service),by:from}
       const away=this.remote.get(this.receiver)
-      if(away)this.flow=new Flight(h.path,away.delay.ms*ticksPerMs)
+      if(away)this.flow=new Flight(h.path,away.delay.ms*ticksPerMs*(this.pace||1))
     }
     this.silent=0
     if(service)this.keepRunning()

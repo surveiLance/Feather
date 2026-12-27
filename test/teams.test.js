@@ -118,7 +118,7 @@ test('co-op reserves the partner slot and only lists an open waiting room',()=>{
   const room=new MatchRoom({listed:true,coop:true})
   room.flip=()=>0
   const listing=()=>room.listing('test')
-  assert.deepEqual(listing(),{code:'test',partner:true,opponent:false,bots:2,players:1,beginner:false})
+  assert.deepEqual(listing(),{code:'test',name:'',partner:true,opponent:false,bots:2,players:1,beginner:false})
   assert.equal(room.ready(0),false)
   assert.equal(room.add(1,1,'opponent'),false)
   assert.ok(room.add(1,1))

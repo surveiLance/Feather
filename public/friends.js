@@ -8,6 +8,7 @@ import {cleanName,nameLimit,levels,targets} from './modes.js'
 import {side} from './scoreboard.js'
 import {courtCards} from './courts.js'
 import {venueOf} from './venues.js'
+import {paces} from './netplay.js'
 import {statBars} from './statbars.js'
 
 const $=id=>document.getElementById(id)
@@ -17,18 +18,24 @@ const online=document.documentElement.hasAttribute('data-static')
 const params=new URLSearchParams(online?location.hash.slice(1):location.search)
 const invited=params.get('join')
 let socket,active=false,watching=false,skin,racket,place,seatNames=[]
-export function friends({begin,frame,end,net,rematch}){
+// Three bars for a quick connection, one for a slow one. `ms` is a round trip.
+export const quality=ms=>ms===null||ms===undefined?0:ms<=110?3:ms<=280?2:1
+const grades=['Checking…','Slow connection','Good connection','Great connection']
+export function friends({begin,frame,end,net,rematch,slow}){
+  let signals=[],told=false,awake=null
   let even=false,wanted=null,remote,latest,attempt=0,coop=false,stopBrowsing,listingOK=true
   const modes=[...$('roomMode').children]
   modes.forEach((b,i)=>b.onclick=()=>{
     coop=i===1
     modes.forEach(el=>el.setAttribute('aria-pressed',el===b))
-    $('modeNote').textContent=coop?'Reserve your partner’s seat and face two bots. Adjust each bot in the lobby.':'Play head-to-head or build your own teams.'
   })
+  const reach=[...$('roomReach').children]
+  reach.forEach((b,i)=>b.onclick=()=>{$('listRoom').checked=i===1;$('listRoom').onchange()})
   $('watchRoom').onchange=$('listRoom').onchange=()=>{
     const open=$('listRoom').checked,seen=online&&$('watchRoom').checked
-    $('privacyNote').textContent=(open?'Anyone can join from the open matches.':'Only people with your link can join.')+
-      (online?seen?' Anyone can watch, and sees the players’ names.':' Nobody else can watch.':'')
+    reach.forEach((b,i)=>b.setAttribute('aria-pressed',open===(i===1)))
+    $('privacyNote').textContent=(online?open?'':'Friends connect straight to your device, so shots arrive faster. Only send the link to people you know.':'')+
+      (online?(open?'':' ')+(seen?'Anyone can watch, and sees the players’ names.':'Nobody else can watch.'):'')
   }
   $('watchOption').hidden=$('liveBox').hidden=!online
   // Matches being played right now. Watching never needs an invite.
@@ -37,7 +44,7 @@ export function friends({begin,frame,end,net,rematch}){
     list.replaceChildren()
     $('liveCount').textContent=rows?.length?rows.length+' live':''
     if(!rows){list.textContent='Match list unavailable right now.';return}
-    if(!rows.length){list.textContent='Nobody is playing right now. Matches show up here as soon as they start.';return}
+    if(!rows.length){list.textContent='Nobody is playing right now. Matches show up here when they start.';return}
     for(const row of rows){
       const card=document.createElement('div'),info=document.createElement('small'),b=document.createElement('button')
       card.className='liveCourt'
@@ -59,20 +66,22 @@ export function friends({begin,frame,end,net,rematch}){
     const list=$('openRooms')
     list.replaceChildren()
     $('openCount').textContent=rows?.length?rows.length+' open':''
-    if(!rows){list.textContent='Room list unavailable. You can still use an invite.';return}
-    if(!rows.length){list.textContent='No open rooms yet. Create one and tick “Let anyone join”.';return}
+    if(!rows){list.textContent='The list is unavailable right now. You can still play with a link.';return}
+    if(!rows.length){list.textContent='No open rooms right now. Create one and pick “Anyone”.';return}
     for(const row of rows){
       const card=document.createElement('div')
       card.className='openCourt'
       const title=document.createElement('b')
-      title.textContent='Court '+row.code.slice(0,8)
+      const by=cleanName(row.name||'')
+      card.dataset.code=row.code
+      title.textContent=by?by+'’s room':'Open room'
       const info=document.createElement('small')
-      info.textContent=(row.beginner?'Beginner':'Advanced')+' · '+row.players+' player'+(row.players===1?'':'s')+(row.bots?' · '+row.bots+' bot'+(row.bots===1?'':'s'):'')
+      info.textContent=(row.beginner?'Beginner controls':'Advanced controls')+' · '+row.players+' player'+(row.players===1?'':'s')+(row.bots?' · '+row.bots+' bot'+(row.bots===1?'':'s'):'')
       card.append(title,info)
       for(const side of ['partner','opponent']){
         if(row[side]!==true)continue
         const b=document.createElement('button')
-        b.textContent=side==='partner'?'Join host’s team':'Play against host'
+        b.textContent=side==='partner'?'Join their team':'Play against them'
         b.dataset.side=side
         b.onclick=()=>enter('join',row.code,side)
         card.append(b)
@@ -100,16 +109,18 @@ export function friends({begin,frame,end,net,rematch}){
     }
   }
   function visibility(m){
-    $('visibility').textContent=!m.listed?'Invite only':!listingOK?'Listing unavailable · Share the link':m.seats.includes(null)?'Open match · Listed':'Open match · Full'
+    $('visibility').textContent=!m.listed?'Friends only':!listingOK?'Not in the list right now. Send the link':m.seats.includes(null)?'Anyone can join':'Room is full'
   }
-  const welcome=online?'Create a room, join an open match, or watch one.':'Up to four players on the same Wi-Fi. Add bots after creating a room.'
+  const welcome=online?'Create a room for a friend, or pick a match from the list.':'Up to four players on the same Wi-Fi. Add bots after creating a room.'
   if(online){
     $('roomCode').maxLength=32
     $('roomCode').placeholder='Invite code'
     $('roomCode').parentElement.hidden=!invited
     $('roomCode').hidden=true
+    $('roomCodeBox').hidden=true
   }
   function show(id,message=''){
+    if(id==='connect'&&!invited)$('roomTitle').textContent='Play online'
     for(const group of ['connect','waiting'])$(group).hidden=group!==id
     $('roomStatus').textContent=message
     $('watchRoom').onchange()
@@ -130,7 +141,8 @@ export function friends({begin,frame,end,net,rematch}){
     for(const team of [0,1]){
       const col=document.createElement('div')
       const title=document.createElement('strong')
-      title.textContent='Team '+(team?'B':'A')
+      title.textContent=team===yourSide?'Your team':'Other team'
+      title.classList.toggle('mine',team===yourSide)
       col.append(title)
       let size=0
       for(const slot of [team,team+2]){
@@ -149,9 +161,10 @@ export function friends({begin,frame,end,net,rematch}){
         box.append(name)
         if(seat)size++
         if(!seat){
-          name.textContent='Open seat'
+          name.textContent='Empty seat'
+          box.classList.add('emptySeat')
           if(host)action('+ Add bot','Normal')
-          else if(slot%2!==yourSide)action('Switch here','move')
+          else if(slot%2!==yourSide)action('Move here','move')
         }else if(seat.bot){
           name.textContent='Bot'+(host?'':' · '+seat.bot)
           if(host){
@@ -166,23 +179,55 @@ export function friends({begin,frame,end,net,rematch}){
           }
         }else{
           const role=seat.id===m.me?'You':seat.id===0?'Host':'Player '+(seat.id+1)
-          name.textContent=(seat.name?seat.name+(seat.id===m.me?' (you)':seat.id===0?' (host)':''):role)+(seat.ready?' ✓':'')
+          name.textContent=seat.name?seat.name+(seat.id===m.me?' (you)':seat.id===0?' (host)':''):role
+          const state=document.createElement('small')
+          state.className=seat.ready?'isReady':''
+          state.textContent=seat.ready?'Ready ✓':'Not ready yet'
+          box.append(state)
           if(seat.id===m.me)box.classList.add('yourSeat')
-          if(host&&slot)action(slot===2?'Move to B':'Pair with me',slot===2?'opponent':'partner')
+          else if(online&&(host||seat.id===0)){
+            const link=document.createElement('small')
+            link.className='signal'
+            link.dataset.id=seat.id
+            box.append(link)
+          }
+          if(host&&slot)action(slot===2?'Make opponent':'Make my partner',slot===2?'opponent':'partner')
         }
         col.append(box)
       }
       teams.append(col)
       sizes.push(size)
     }
-    $('courtFormat').textContent=sizes.join(' v ')+'   ·   '+(sizes[0]+sizes[1])+' / 4 on court'
+    $('courtFormat').textContent=sizes.join(' v ')+'   ·   '+(sizes[0]+sizes[1])+' of 4 seats taken'
     visibility(m)
     const canSwitch=m.seats.some((s,i)=>!s&&i%2!==yourSide)
-    $('teamNote').textContent=host?'Fill open seats with friends or bots. Changes reset readiness.':
-      (yourSide===0?'You’re on the host’s team. ':'You’re playing against the host. ')+
-      (canSwitch?'Use Switch here to change teams.':'The cyan marker follows you.')
+    $('teamNote').textContent=host?'Fill empty seats with friends or bots. If you change something, everyone presses Ready again.':
+      (yourSide===0?'You play with the host. ':'You play against the host. ')+
+      (canSwitch?'Press “Move here” to change teams.':'')
+    paint()
     $('readyUp').disabled=m.ready||!m.canStart
   }
+  // How well each friend is connected, next to their name.
+  function paint(){
+    for(const el of $('teams').querySelectorAll('.signal')){
+      const ms=signals.find(s=>s.id===Number(el.dataset.id))?.ms,q=quality(ms)
+      el.dataset.q=q
+      el.textContent=grades[q]
+    }
+  }
+  // During a match the bars sit next to the other side's name.
+  function meter(list){
+    signals=Array.isArray(list)?list:[]
+    paint()
+    const known=signals.map(s=>s.ms).filter(ms=>ms!==null),q=known.length&&!watching?quality(Math.max(...known)):0
+    $('score').dataset.signal=q
+    if(active&&q===1&&!told){told=true;slow?.()}
+  }
+  // A phone that falls asleep would drop out of the room.
+  async function stayAwake(){
+    try{if(remote&&!document.hidden&&(!awake||awake.released))awake=await navigator.wakeLock?.request('screen')}catch{}
+  }
+  document.addEventListener('visibilitychange',stayAwake)
   const save=()=>{try{localStorage.setItem('feather.prefs',JSON.stringify(preferences))}catch{}}
   // The same emote locker as in "Your player".
   const chest=locker($('lobbyEmotes').querySelector('.locker'),{changed(){save()},preview(){}})
@@ -247,7 +292,7 @@ export function friends({begin,frame,end,net,rematch}){
     const host=m.me===0,box=$('lobbyMatch')
     box.replaceChildren()
     const note=document.createElement('p')
-    note.textContent=host?'You choose the rules for everyone. Changing one resets readiness.':'The host chooses the rules. The crowd is up to you.'
+    note.textContent=host?'You pick the rules for everyone. If you change one, everyone presses Ready again.':'The host picks the rules. The crowd is up to you.'
     box.append(note)
     function choice(name,detail,options,value,pick,open=true){
       const row=document.createElement('div'),label=document.createElement('span'),small=document.createElement('small'),group=document.createElement('div')
@@ -282,6 +327,7 @@ export function friends({begin,frame,end,net,rematch}){
     choice('Stamina',m.stamina?'Running and smashing tire you out':'Nobody gets tired',[['On',true],['Off',false]],m.stamina,rule('stamina'),host)
     choice('Player stats',m.stats!==false?'Every character is good at something else':'Everyone is equal',[['On',true],['Off',false]],m.stats!==false,rule('stats'),host)
     choice('Controls',m.beginner?'Players run by themselves and hit with one button':'Everyone moves and aims by hand',[['Beginner',true],['Advanced',false]],m.beginner,rule('beginner'),host)
+    choice('Speed',m.pace<1?'More time to react when a rally gets fast':'The usual match speed',[['Relaxed',paces[0]],['Normal',paces[1]]],m.pace??1,rule('pace'),host)
     choice('Play to','Win by two points',targets.map(n=>[String(n),n]),m.target,rule('target'),host)
     if(online)choice('Spectators',m.watch?'Anyone can watch, and sees your names':'Nobody else can watch',[['On',true],['Off',false]],m.watch,rule('watch'),host)
     choice('Crowd','Claps and shouts that fit the point. Only changes what you hear',[['On',true],['Off',false]],preferences.sound.crowd>0,on=>{
@@ -297,6 +343,9 @@ export function friends({begin,frame,end,net,rematch}){
     stopBrowsing=null
     remote?.close()
     remote=null
+    meter([])
+    awake?.release?.().catch(()=>{})
+    awake=null
     const old=socket
     socket=null
     old?.close()
@@ -306,7 +355,7 @@ export function friends({begin,frame,end,net,rematch}){
     active=watching=false
     lobby.close()
   }
-  async function enter(type,code=$('roomCode').value.trim().toUpperCase(),side=$('joinSide').value){
+  async function enter(type,code=$('roomCode').value.trim().toUpperCase(),side=$('joinSide').value,linked=false){
     if(type!=='host'&&!(online?/^[A-F0-9]{32}$/:/^[A-Z0-9]{8}$/).test(code)){
       $('roomStatus').textContent=online?'Open a valid invite link.':'Enter the eight-character room code.'
       return
@@ -322,6 +371,7 @@ export function friends({begin,frame,end,net,rematch}){
     listingOK=true
     let lastLobby
     const options={type,code,side,coop,listed:type==='host'&&$('listRoom').checked,watch:$('watchRoom').checked,
+      direct:type==='host'?!$('listRoom').checked:linked,
       skin:preferences.skins[0],racket:preferences.rackets[0],lefty:preferences.lefty,name:preferences.name,stamina:preferences.aids.stamina,stats:preferences.aids.stats,beginner:preferences.beginner,court:preferences.court}
     $('listRoom').checked=false
     $('listRoom').onchange()
@@ -333,10 +383,11 @@ export function friends({begin,frame,end,net,rematch}){
         const room=type==='watch'?await watchRoom(code,hear):await remoteRoom(options,hear)
         if(ticket!==attempt){room.close();return}
         remote=room
+        stayAwake()
       }catch{
         if(ticket!==attempt)return
         leave()
-        show('connect','Unable to load online play. Refresh and try again.')
+        show('connect','Online play did not load. Check your internet and refresh the page.')
       }
       return
     }
@@ -360,6 +411,7 @@ export function friends({begin,frame,end,net,rematch}){
         else if(m.text)$('roomStatus').textContent=m.text
         return
       }
+      if(m.type==='signal'){meter(m.list);return}
       if(m.type==='listing'){listingOK=m.ok;if(lastLobby)visibility(lastLobby);return}
       if(m.type==='lobby'){
         place=m.court
@@ -367,12 +419,16 @@ export function friends({begin,frame,end,net,rematch}){
         const back=active
         if(back){active=false;latest=null;net('');end()}
         $('codeLabel').textContent=online?m.code.slice(0,8):m.code
-        if(online)$('codeLabel').previousElementSibling.textContent='Court ID'
-        $('roomStamina').textContent=(m.beginner?'Beginner':'Advanced')+' · Stamina '+(m.stamina===false?'off':'on')+' · First to '+m.target
-        $('invite').value=(m.link||location.origin+'/?join='+m.code)+(m.coop&&!m.seats[2]?'&team=partner':'')
+        $('roomStamina').textContent=(m.beginner?'Beginner':'Advanced')+' · Stamina '+(m.stamina===false?'off':'on')+' · '+(m.pace<1?'Relaxed · ':'')+'First to '+m.target
+        $('invite').value=(m.link||location.origin+'/?join='+m.code)+(m.coop&&!m.seats[2]?'&team=partner':'')+(preferences.name?'&from='+encodeURIComponent(preferences.name):'')
         $('readyUp').disabled=m.ready
-        $('readyUp').textContent=m.ready?'Ready ✓':'Ready to play'
+        const others=m.seats.filter(s=>s&&!s.bot&&s.id!==m.me),called=s=>s.name||(s.id===0?'the host':'your friend')
+        const missing=others.filter(s=>!s.ready).map(called),first=type==='host'&&!m.canStart
+        const owner=m.seats[0]?.name
+        $('roomTitle').textContent=m.me===0?'Your room':owner?owner+'’s room':'Your friend’s room'
+        $('readyUp').textContent=m.ready?'You are ready ✓':m.canStart?'Ready':type==='host'?'Waiting for your friend':'Waiting for the host'
         $('inviteRow').hidden=type!=='host'
+        $('inviteRow').classList.toggle('first',first)
         if(!lastLobby||back)tab(wanted||'line')
         wanted=null
         lineup(m)
@@ -381,15 +437,18 @@ export function friends({begin,frame,end,net,rematch}){
         matchSettings(m)
         lastLobby=m
         $('copyLink').textContent=copyText
-        let note='Choose Ready when the teams look good.'
-        if(m.coop&&!m.seats[2])note='Waiting for a teammate to join Team A.'
-        else if(!m.canStart)note=m.me===0?'Invite an opponent or add a bot to Team B.':'Waiting for the host to fill Team B.'
-        else if(m.ready)note='Waiting for the other players.'
-        else if(m.count===1)note='Ready to practice. Invite a friend before starting to play together.'
+        let note=m.note
+        if(note);
+        else if(first)note='Send this link to your friend. They show up here when they open it.'
+        else if(!m.canStart)note='The host is still picking the teams.'
+        else if(m.ready)note='Waiting for '+(missing.length===1?missing[0]:'the others')+' to press Ready.'
+        else if(!others.length)note='Send the link to a friend, or press Ready to play with the bots.'
+        else note=missing.length?'Everyone is here. Press Ready to play.':'Everyone else is ready. Press Ready to start.'
         show('waiting',note)
       }
       if(m.type==='begin'){
         active=true
+        told=false
         watching=m.watching===true
         latest=null
         skin=m.skin
@@ -418,8 +477,8 @@ export function friends({begin,frame,end,net,rematch}){
   $('joinOptions').hidden=online&&!invited
   $('directory').hidden=!!invited
   $('hostRoom').onclick=()=>enter('host')
-  $('joinRoom').onclick=()=>enter('join')
-  $('roomCode').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();enter('join')}}
+  $('joinRoom').onclick=()=>enter('join',undefined,undefined,!!invited)
+  $('roomCode').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('joinRoom').click()}}
   $('leaveRoom').onclick=leave
   lobby.oncancel=e=>{e.preventDefault();leave()}
   $('readyUp').onclick=()=>send({type:'ready'})
@@ -433,13 +492,17 @@ export function friends({begin,frame,end,net,rematch}){
       catch(e){if(e.name==='AbortError')return}
     }
     $('invite').select()
-    try{await navigator.clipboard.writeText($('invite').value);$('copyLink').textContent='Copied'}
-    catch{$('copyLink').textContent='Select & copy'}
+    try{await navigator.clipboard.writeText($('invite').value);$('copyLink').textContent='Copied ✓'}
+    catch{$('copyLink').textContent='Press Ctrl+C'}
   }
   if(invited){
     $('roomCode').value=invited.slice(0,online?32:8)
     if(params.get('team')==='partner')$('joinSide').value='partner'
-    show('connect','Choose your side or take any open seat.')
+    const from=cleanName(params.get('from')||'')
+    $('roomTitle').textContent=from?from+' invited you':'You are invited'
+    show('connect',preferences.name?'Press Join to play.':'Add your name, then press Join.')
+    // Have everything ready, so joining takes a moment.
+    if(online)import('/remote.js').catch(()=>{})
   }
   return {
     get active(){return active},
@@ -447,7 +510,7 @@ export function friends({begin,frame,end,net,rematch}){
     // Back to the list, to pick another match.
     browse(){leave();show('connect',welcome)},
     get court(){return place},
-    open(){show('connect',invited?'Choose how to join this court.':welcome)},
+    open(){show('connect',invited?'Press Join to play.':welcome)},
     leave,
     tick(){remote?.tick()},
     press(key,down){

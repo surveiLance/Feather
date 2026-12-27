@@ -162,33 +162,35 @@
 </aside>
 <button id="lessonExit">Exit tutorial <kbd>Esc</kbd></button>
 <dialog id="lobby" aria-labelledby="roomTitle">
-<div class="row"><h1 id="roomTitle">Play with friends</h1><button id="leaveRoom" aria-label="Leave room">×</button></div>
+<div class="row"><h1 id="roomTitle">Play online</h1><button id="leaveRoom" aria-label="Leave room">×</button></div>
 <p id="roomStatus" aria-live="polite"></p>
 <div id="connect">
 <label class="nameBox">Your name<input autocomplete="nickname" placeholder="What should friends see?" spellcheck="false" enterkeyhint="done"></label>
 <div id="createOptions">
-  <div class="roomChoice playStyle" id="roomMode"><button aria-pressed="true">Custom teams</button><button aria-pressed="false">Team up vs bots</button></div>
-  <p id="modeNote">Play head-to-head or build your own teams.</p>
-  <label class="roomOption" id="listOption"><input id="listRoom" type="checkbox"> Let anyone join</label>
+  <h3>Who can join?</h3>
+  <div class="pick two" id="roomReach" role="group" aria-label="Who can join"><button aria-pressed="true"><b>Friends only</b><small>You send them a link</small></button><button aria-pressed="false"><b>Anyone</b><small>Your room is in the list</small></button></div>
+  <h3>How do you play?</h3>
+  <div class="pick two" id="roomMode" role="group" aria-label="How you play"><button aria-pressed="true"><b>Against each other</b><small>Two to four players</small></button><button aria-pressed="false"><b>On one team</b><small>You and a friend against bots</small></button></div>
+  <input id="listRoom" type="checkbox" hidden>
   <label class="roomOption" id="watchOption"><input id="watchRoom" type="checkbox" checked> Let people watch</label>
   <p id="privacyNote"></p>
   <button id="hostRoom">Create room</button>
 </div>
-<label id="joinOptions" hidden>Join as
-<select id="joinSide"><option value="auto">Any open seat</option><option value="partner">Host’s teammate</option><option value="opponent">Host’s opponent</option></select>
+<label id="joinOptions" hidden>Your side
+<select id="joinSide"><option value="auto">Any open seat</option><option value="partner">With the host</option><option value="opponent">Against the host</option></select>
 </label>
-<div class="inviteLine"><input id="roomCode" maxlength="8" autocomplete="off" aria-label="Room code" placeholder="Room code"><button id="joinRoom">Join room</button></div>
+<div class="inviteLine"><input id="roomCode" maxlength="8" autocomplete="off" aria-label="Room code" placeholder="Room code"><button id="joinRoom">Join</button></div>
 <div id="directory">
-  <section><div class="row"><h2>Open matches</h2><span id="openCount"></span></div>
+  <section><div class="row"><h2>Join a match</h2><span id="openCount"></span></div>
   <div id="openRooms" aria-live="polite"></div></section>
-  <section id="liveBox"><div class="row"><h2>Ongoing matches</h2><span id="liveCount"></span></div>
+  <section id="liveBox"><div class="row"><h2>Watch a match</h2><span id="liveCount"></span></div>
   <div id="liveRooms"></div></section>
 </div>
 </div>
 <div id="waiting" hidden>
-<div id="visibility"></div>
-<div class="eyebrow">Room code</div><div id="codeLabel"></div><div id="roomStamina"></div>
+<div id="roomCodeBox"><div class="eyebrow">Room code</div><div id="codeLabel"></div></div>
 <div id="inviteRow" class="inviteLine" hidden><input readonly id="invite" aria-label="Invite link"><button id="copyLink">Copy link</button></div>
+<div id="roomFacts"><span id="visibility"></span><span id="roomStamina"></span></div>
 <div id="lobbyTabs" class="playStyle" role="group" aria-label="Lobby"><button value="line" aria-pressed="true">Teams</button><button value="look" aria-pressed="false">My player</button><button value="emotes" aria-pressed="false">Emotes</button><button value="match" aria-pressed="false">Settings</button></div>
 <div id="lobbyLine"><div id="courtFormat"></div>
 <div id="teams"></div>

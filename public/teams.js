@@ -268,7 +268,7 @@ export class TeamMatch{
     this.gap=distance(first.player,first.guide)
     this.planBot()
     const away=this.remote.get(this.claim)
-    this.flow=away?new Flight(h.path,away.delay.ms*ticksPerMs):null
+    this.flow=away?new Flight(h.path,away.delay.ms*ticksPerMs*(this.pace||1)):null
     if(service)this.keepRunning()
   }
   planBot(){

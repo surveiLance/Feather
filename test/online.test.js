@@ -259,3 +259,36 @@ test('a slow serve costs the point on both screens, whoever is serving',()=>{
   assert.deepEqual(w.match.score,[1,1])
   assert.ok(guard>0)
 })
+
+test('a relaxed match runs slower for everybody, and only the host picks it',()=>{
+  const room=new MatchRoom({skin:0,net:true})
+  room.flip=()=>0
+  room.add(1,1)
+  assert.equal(room.rules(1,{pace:.85}),false)
+  room.rules(0,{pace:.2})
+  assert.equal(room.status(0).pace,1,'only the two speeds on offer')
+  room.rules(0,{pace:.85})
+  room.ready(0);room.ready(1)
+  const steps=pace=>{let n=0;room.pace=pace;room.pending=0;const {step}=room.match;room.match.step=()=>{n++};for(let t=1;t<=100;t++)room.step(room.last+20);room.match.step=step;return n}
+  const usual=steps(1),relaxed=steps(.85)
+  assert.ok(Math.abs(relaxed/usual-.85)<.02,relaxed+' of '+usual)
+  const guest=new GuestMatch(),s=JSON.parse(JSON.stringify(room.frame(1).state))
+  guest.receive(s)
+  assert.equal(guest.pace,.85)
+  guest.receive({...s,pace:9})
+  assert.equal(guest.pace,1,'nonsense from another device is ignored')
+})
+test('when a player leaves, the others keep the room',()=>{
+  const room=new MatchRoom({skin:0,net:true})
+  room.flip=()=>0
+  room.add(1,1)
+  assert.equal(room.abandon(),false,'nothing to end in the lobby')
+  room.ready(0);room.ready(1)
+  assert.equal(room.remove(1),false)
+  assert.ok(room.abandon())
+  assert.ok(room.remove(1))
+  assert.equal(room.status(0).canStart,false)
+  assert.ok(room.add(1,2),'they can come back')
+  room.ready(0)
+  assert.ok(room.ready(1),'and play again')
+})

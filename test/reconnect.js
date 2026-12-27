@@ -6,10 +6,23 @@ import {server} from './static-server.js'
 const browser=returning(await chromium.launch({channel:'chrome',args:['--no-proxy-server']}))
 const url='http://127.0.0.1:'+server.address().port
 const errors=[]
-async function player(){
+// Without a direct line everything goes through the relay, as it does for two
+// networks that refuse to connect.
+async function player(straight=false){
   const page=await browser.newPage({viewport:{width:1000,height:700}})
   page.setDefaultTimeout(25000)
   page.on('pageerror',e=>errors.push(e.message))
+  await page.addInitScript(straight=>{
+    const Real=window.RTCPeerConnection
+    window.lines=[]
+    if(straight)window.RTCPeerConnection=function(...a){
+      if(window.noLines)throw Error('blocked')
+      const line=new Real(...a)
+      window.lines.push(line)
+      return line
+    }
+    else delete window.RTCPeerConnection
+  },straight)
   const sockets=new Set()
   let offline=false
   await page.routeWebSocket(/supabase/,ws=>{
@@ -29,8 +42,8 @@ const net=(page,text)=>page.waitForFunction(t=>{
   const el=document.querySelector('#net')
   return t?!el.hidden&&el.textContent.includes(t):el.hidden
 },text)
-async function lobby(){
-  const host=await player(),guest=await player()
+async function lobby(straight){
+  const host=await player(straight),guest=await player(straight)
   await host.goto(url)
   await host.click('#multi')
   await host.click('#hostRoom')
@@ -59,7 +72,7 @@ async function drops(){
   const r=await lobby(),{host,guest}=r
   await start(r)
   await guest.cut()
-  await Promise.all([net(guest,'Reconnecting'),net(host,'Waiting for a player')])
+  await Promise.all([net(guest,'Reconnecting'),net(host,'Waiting for your friend')])
   await guest.restore()
   await Promise.all([net(host,''),net(guest,'')])
   console.log('Guest dropped and returned')
@@ -76,7 +89,7 @@ async function reload(){
   const r=await lobby(),{host,guest}=r
   await start(r)
   await guest.reload()
-  await net(host,'Waiting for a player')
+  await net(host,'Waiting for your friend')
   await guest.click('#joinRoom')
   await net(host,'')
   await serve(host,guest)
@@ -84,7 +97,13 @@ async function reload(){
   await guest.click('#pause')
   await guest.click('#friends')
   await host.waitForFunction(()=>document.querySelector('#roomStatus').textContent.includes('left'))
-  console.log('Leaving still closes the room at once')
+  // The room stays open, so a friend can come back with the same link.
+  assert.ok(await host.isVisible('#invite'))
+  await guest.goto(r.link)
+  await guest.reload()
+  await guest.click('#joinRoom')
+  await ready(host,guest)
+  console.log('Left, and came back to the same room')
 }
 async function invite(){
   // The host switches to a messaging app and the phone drops the connection.
@@ -97,7 +116,30 @@ async function invite(){
   await ready(host,guest)
   console.log('Invite survived the host dropping out of the lobby')
 }
+// Two friends on a direct line. Losing either route changes nothing on court.
+async function straight(){
+  const r=await lobby(true),{host,guest}=r
+  await start(r)
+  const bars=(page,n)=>page.waitForFunction(n=>document.querySelector('#score').dataset.signal===n,n)
+  await Promise.all([bars(host,'3'),bars(guest,'3')])
+  await Promise.all([host.cut(),guest.cut()])
+  await host.waitForTimeout(3500)
+  for(const page of [host,guest])assert.ok(await page.isHidden('#net'),'the match goes on without the relay')
+  await serve(host,guest)
+  console.log('A point was played with the relay gone')
+  await Promise.all([host.restore(),guest.restore()])
+  await host.waitForTimeout(4500)
+  for(const page of [host,guest])await page.evaluate(()=>{window.noLines=true;for(const l of lines)l.close()})
+  await host.waitForSelector('#service:visible')
+  await host.keyboard.down('i')
+  await host.waitForFunction(()=>document.querySelector('#timing').textContent==='Release now')
+  await host.keyboard.up('i')
+  await guest.waitForFunction(()=>document.querySelector('#counter').textContent.includes('2  Friend'))
+  for(const page of [host,guest])assert.ok(await page.isHidden('#net'))
+  console.log('The next point was played through the relay')
+}
 try{
   await Promise.all([drops(),reload(),invite()])
+  await straight()
   assert.deepEqual(errors,[])
 }finally{await browser.close();server.close()}

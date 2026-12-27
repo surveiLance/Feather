@@ -401,6 +401,7 @@ const room=friends({
     onlineControls(true)
   },
   rematch(m){end.waiting(m)},
+  slow(){toast('Slow connection. Shots may look a little late.',3200)},
   frame(state){
     game=state
     for(const args of state.events)sound(...args)
@@ -649,11 +650,11 @@ function changeSpeed(){
   toast('Speed '+(preferences.speed===1?'normal':preferences.speed+'×'))
 }
 let toasting
-function toast(text){
+function toast(text,ms=1100){
   label('net',text)
   $('net').hidden=false
   clearTimeout(toasting)
-  toasting=setTimeout(()=>{$('net').hidden=true},1100)
+  toasting=setTimeout(()=>{$('net').hidden=true},ms)
 }
 function focusMode(on){
   document.body.classList.toggle('focusPlay',on)

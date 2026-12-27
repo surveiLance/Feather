@@ -22,7 +22,7 @@ try{
   const [host,guest,visitor]=await Promise.all([open(),open(),open()])
   await host.goto(url)
   await host.click('#multi')
-  await host.check('#listRoom')
+  await host.click('#roomReach button:last-child')
   await host.click('#hostRoom')
   await host.waitForFunction(()=>document.querySelector('#invite').value)
   const link=await host.inputValue('#invite'),code=link.split('join=')[1],scope='feather:v3:'+code
@@ -65,7 +65,7 @@ try{
   await visitor.click('#multi')
   await visitor.waitForFunction(()=>document.querySelector('#openRooms button'))
   await pause(800)
-  const card=await visitor.evaluate(id=>[...document.querySelectorAll('#openRooms > *')].map(e=>e.textContent).filter(t=>t.includes(id.slice(0,4))),code)
+  const card=await visitor.evaluate(id=>[...document.querySelectorAll('#openRooms > *')].filter(e=>e.dataset.code===id).map(e=>e.textContent),code)
   assert.equal(card.length,1)
   assert.doesNotMatch(card[0],/3 players|3 \/ 4|3 of 4/)
   console.log('Open matches ignored a false listing')
