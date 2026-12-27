@@ -1,6 +1,6 @@
 // What every character is good at, from 1 to 10. Six is average and changes
-// nothing. Everyone shares out the same thirty points, except the two best
-// players: Russell has a few more and Izo has the most.
+// nothing. Thirty points is an ordinary player. Izo has the most, Russell comes
+// next, and a few others have two or three extra.
 export const statNames=[
   ['power','Power','Harder smashes and drives'],
   ['speed','Speed','Gets to the shuttle sooner'],
@@ -12,17 +12,17 @@ const keys=statNames.map(([key])=>key)
 export const average=6
 // In the order of public/kits.js.
 const sheet=[
-  [9,7,7,6,5], // Russell
-  [6,6,6,6,6], // Lance
-  [4,6,9,5,6], // Felipe
+  [9,8,7,6,5], // Russell
+  [7,7,6,7,6], // Lance
+  [4,6,8,5,9], // Felipe
   [4,6,5,9,6], // Bianca
   [4,9,6,5,6], // Angie
   [8,6,5,5,6], // Kenji
   [8,8,7,7,6], // Izo
-  [6,6,6,8,4], // Cima
-  [7,8,6,5,4], // Toner
+  [6,9,6,7,4], // Cima
+  [8,8,6,6,5], // Toner
   [5,5,8,5,7], // Pao
-  [9,5,4,5,7]  // Diego
+  [9,6,5,6,7]  // Diego
 ]
 export const statsOf=skin=>Object.fromEntries(keys.map((key,i)=>[key,(sheet[skin]||sheet[1])[i]]))
 const total=skin=>(sheet[skin]||sheet[1]).reduce((a,b)=>a+b,0)

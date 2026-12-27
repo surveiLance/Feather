@@ -46,7 +46,7 @@ export function newCup(level,skin,random=Math.random){
   const draw=[you],put=(who,at)=>{draw[at]=who;free.splice(free.indexOf(who),1)}
   // The two best are always in, and kept apart like in a real draw. The very
   // best waits in the other half, for the final. The next one could be your semifinal.
-  const [first,second]=free.toSorted((a,b)=>rating(b)-rating(a)).filter(i=>rating(i)>80)
+  const [first,second]=free.toSorted((a,b)=>rating(b)-rating(a)).filter(i=>rating(i)>85)
   if(first!==undefined)put(first,4+Math.floor(random()*4))
   if(second!==undefined)put(second,2+Math.floor(random()*2))
   for(let i=1;i<8;i++)draw[i]??=free.splice(Math.floor(random()*free.length),1)[0]

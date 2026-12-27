@@ -33,7 +33,7 @@ function seat(who,you,score,lost,label){
     row.append(face(who<0?you:who))
     name.textContent=who<0?'You':nameOf(who)
     // Marks the players to look out for.
-    if(preferences.aids.stats&&rating(who<0?you:who)>80){
+    if(preferences.aids.stats&&rating(who<0?you:who)>85){
       const star=document.createElement('i')
       star.textContent=rating(who<0?you:who)
       name.append(star)

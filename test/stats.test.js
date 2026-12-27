@@ -10,17 +10,19 @@ import {foeOf,newCup,field} from '../public/cup.js'
 import {MatchRoom} from '../match-room.js'
 
 const izo=6,russell=0,lance=1
-test('Izo is the best, Russell comes next, and everybody else shares out the same points',()=>{
+test('Izo is the best, Russell comes next, and everyone has the rating they were given',()=>{
   const all=Array.from({length:skinCount},(_,i)=>i)
   for(const i of all){
     const s=Object.values(statsOf(i))
     assert.equal(s.length,statNames.length)
     assert.ok(s.every(v=>Number.isInteger(v)&&v>=4&&v<=9),'nobody is hopeless at anything')
-    if(i!==izo&&i!==russell)assert.equal(rating(i),80)
   }
+  assert.deepEqual(all.map(rating),[88,85,83,80,80,80,90,83,85,80,85])
+  assert.ok(Object.values(statsOf(7)).every(v=>v<=statsOf(7).speed)&&statsOf(7).speed===9,'Cima is quick')
+  assert.equal(statsOf(2).stamina,9)
   assert.ok(rating(izo)>rating(russell)&&rating(russell)>80)
   assert.equal(new Set(all.map(i=>Object.values(statsOf(i)).join())).size,skinCount,'no two are alike')
-  assert.ok(odds(izo,lance)>.65&&odds(izo,lance)<.85&&odds(lance,lance)===.5)
+  assert.ok(odds(izo,lance)>.6&&odds(izo,lance)<.85&&odds(lance,lance)===.5)
 })
 test('without a character nothing changes, and stats never teach a bot to kill',()=>{
   for(const l of Object.values(levels)){
