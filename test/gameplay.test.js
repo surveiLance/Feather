@@ -2,6 +2,7 @@ import {restTime,readyTime} from '../public/celebrate.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Practice} from '../public/practice.js'
+import {plan,outside} from '../public/physics.js'
 import {Duel} from '../duel.js'
 const idle=new Set()
 function advance(g,n,keys=idle){
@@ -265,4 +266,24 @@ test('smashes, back clears and back drops can all be hit in the air, near the to
     assert.ok(g.player.jumpedAtHit,shot+' in the air')
     assert.ok(!g.path.at(-1).net,shot+' clears the net')
   }
+})
+
+test('a clean jump clear reaches the back line and a clean jump drop falls steeply',()=>{
+  const from=(key,jump,z=5.6)=>{
+    const g=new Practice(true,()=>{},{mode:'match',level:'Hard'})
+    g.serve();g.server=1;g.phase='incoming';g.fault='';g.hits=2;g.moveAssist=true;g.stamina=false
+    Object.assign(g.player,{x:.3,z:z+.2,receiving:false})
+    g.path=plan({rise:9.5},.5,z,1,{x:0,y:1.2,z:-4});g.p=g.path[0];g.tick=0;g.shot=null;g.findGuide()
+    g.press(key);if(jump)g.press(' ')
+    for(let i=0;i<400&&g.phase==='incoming';i++)g.step(new Set([key]))
+    assert.equal(g.player.jumpedAtHit,jump)
+    const end=g.path.at(-1),was=g.path.at(-2)
+    assert.ok(!end.net&&!outside(end))
+    return {past:-end.z,angle:Math.atan2(-was.vy,-was.vz)*180/Math.PI}
+  }
+  const [clear,high]=[from('i',false),from('i',true)]
+  assert.ok(clear.past>6.1&&high.past>clear.past+.2&&high.past<6.7,clear.past+' '+high.past)
+  const [drop,steep]=[from('j',false),from('j',true)]
+  assert.ok(steep.past<drop.past-.2&&steep.past<1.1,drop.past+' '+steep.past)
+  assert.ok(steep.angle>60&&steep.angle>drop.angle,drop.angle+' '+steep.angle)
 })

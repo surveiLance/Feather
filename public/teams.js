@@ -14,10 +14,10 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const full=a=>({...a,level:undefined,sway:a.sway&&{x:a.sway.x,z:a.sway.z,stride:a.sway.stride},feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
 export const difficulties={
-  Easy:{delay:.29,speed:3.8,attack:.05,drive:.3,spread:.6,punish:0,steady:1.25,skill:.45,hop:0},
-  Normal:{delay:.18,speed:4.9,attack:.13,drive:.32,spread:.82,punish:0,steady:1,skill:.75,hop:0},
-  Hard:{delay:.095,speed:5.6,attack:.56,drive:.55,spread:1,punish:.8,steady:.75,skill:.95,hop:.3},
-  Pro:{delay:.045,speed:6.3,attack:.62,drive:.6,spread:1,punish:.92,steady:.5,skill:1,hop:.45}
+  Easy:{delay:.29,speed:3.5,attack:.05,drive:.3,spread:.6,punish:0,steady:1.25,skill:.45,hop:0},
+  Normal:{delay:.18,speed:4.5,attack:.13,drive:.32,spread:.82,punish:0,steady:1,skill:.75,hop:0},
+  Hard:{delay:.095,speed:5.15,attack:.56,drive:.55,spread:1,punish:.8,steady:.75,skill:.95,hop:.3},
+  Pro:{delay:.045,speed:5.8,attack:.62,drive:.6,spread:1,punish:.92,steady:.5,skill:1,hop:.45}
 }
 
 // Seats 0 and 2 play together, as do 1 and 3. Each seat simulates movement

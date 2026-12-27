@@ -14,6 +14,7 @@ export class Pro{
   constructor(){
     this.wear=0
     this.sides=[]
+    this.wide=0
     this.gamble=false
     this.focus=0
   }
@@ -26,12 +27,15 @@ export class Pro{
   // Can it get a racket on this smash? Every point of the flight is compared
   // with how far the arm and then the feet can travel in the time there is.
   defend(path,bot,{speed,quality}){
-    const end=path.at(-1),side=Math.sign(-end.x-bot.x),wide=Math.abs(end.x)>1.1
+    const end=path.at(-1),wide=Math.abs(end.x)>1.1
+    // Keep going for the lines, whichever one, and it starts to wait for that.
+    // Then it is late for one straight at it.
+    const ready=wide?this.wide:-this.wide
     // Now and then it picks a side early. That is good or bad news.
     const lean=this.habit,guess=Math.random()<.16+.34*Math.abs(lean)?(Math.random()<.5+.5*Math.abs(lean)?Math.sign(lean):-Math.sign(lean))||pick([-1,1]):0
     const read=guess?guess===Math.sign(-end.x)&&wide?-.075:.07:0
     const close=bot.z<near
-    const react=(.144+.012*luck()+.045*this.wear+read-.022*this.focus)*(close?.55:1)-.035*(1-quality)
+    const react=(.144+.012*luck()+.045*this.wear+read-.022*this.focus-.03*ready)*(close?.55:1)-.035*(1-quality)
     let best=null
     for(let i=2;i<path.length;i++){
       const p=path[i],x=-p.x,z=-p.z
@@ -39,14 +43,16 @@ export class Pro{
       const ahead=bot.z-z
       if(ahead<-.4)continue
       const time=i*dt-react,step=Math.max(0,time-.045)
-      const cover=(close?.60:.64)+.12*this.focus+Math.min(1.10,Math.max(0,time)*8.2)+Math.min(1.25,17*(1-.3*this.wear)*step*step)
+      // The arm first, then a lunge, which carries it further than running.
+      const cover=(close?.60:.70+.2*ready)+.12*this.focus+Math.min(1.12,Math.max(0,time)*8.4)+Math.min(1.3,18*(1-.3*this.wear)*step*step)
       const dx=x-bot.x,gap=Math.hypot(dx,Math.max(0,ahead-.35),(p.y-1.05)*.5)
       // Straight at the body there is no room to swing.
-      const jam=Math.abs(dx)<.24&&p.y>.6&&p.y<1.7?.42:0
+      const tight=clamp((.28+.3*this.wide-Math.abs(dx))/.2),jam=p.y>.6-.4*this.wide&&p.y<1.7?tight*(.42+this.wide):0
       const slack=cover-gap-jam
       if(!best||slack-i*dt*.5>best.rank)best={rank:slack-i*dt*.5,slack,i,p,dx}
     }
     if(Math.abs(end.x)>.7){this.sides.push(Math.sign(-end.x));if(this.sides.length>8)this.sides.shift()}
+    this.wide+=((wide?1:0)-this.wide)*.22
     this.wear=clamp(this.wear+.035)
     if(!best)return null
     const slack=best.slack+.20*luck(),{p}=best

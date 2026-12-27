@@ -6,7 +6,7 @@ import {player} from './player.js'
 import {drawOfficials} from './officials.js'
 import {shuttleAt,tossBody,tosserOf,drawLying,drawPointer} from './toss.js'
 import {PerspectiveCamera,Vector3} from '/three.js'
-import {netHeight,aimWidth} from './physics.js'
+import {netHeight,aimWidth,clearDepth,dropDepth,deepest} from './physics.js'
 import {best,perfect,serveSpot} from './service.js'
 import {drawVenue,venueOf} from './venues.js'
 import {lastStandScene} from './laststand.js'
@@ -605,7 +605,7 @@ export function draw(c,game){
     }
     if(game.aimDrill){
       const side=game.aimDrill===-1?-1:1
-      const z=side<0?-1.67:-5.9
+      const z=side<0?-dropDepth(1,false):-clearDepth(1,false)
       const start=project(0,.05,z+1),end=project(side*2.28,.05,z)
       const r=scale*.014
       line(c,[start,end],'#ffda6d',scale*.004)
@@ -614,8 +614,8 @@ export function draw(c,game){
     }
     if(aids.aim&&(game.shot!==null||game.beginner&&!game.aimDrill)){
       const targetX=game.aim.x?game.aim.x*aimWidth(game.doubles):game.beginner?0:(game.spot?.x??game.guide.x)
-      const targetZ=game.netOnly&&game.shot===2?.78:game.shot===null?3.4:[5.9,5.2,1.65,4.2][game.shot]
-      const depth=Math.max(.58,Math.min(6.48,targetZ+game.aim.z*(game.shot===2?.45:1.15)))
+      const targetZ=game.netOnly&&game.shot===2?.78:game.shot===null?3.4:[clearDepth(1,false),5.2,dropDepth(1,false),4.2][game.shot]
+      const depth=Math.max(.58,Math.min(deepest,targetZ+game.aim.z*(game.shot===2?.45:1.15)))
       ring(c,targetX,-depth,'#ffda6d',.31)
       ring(c,targetX,-depth,'#ffda6d',.09)
     }

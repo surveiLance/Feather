@@ -4,12 +4,13 @@ import {Practice} from '../public/practice.js'
 import {plan,smashDepth} from '../public/physics.js'
 
 // One smash off a high feed that would land `depth` metres past the net.
-function smash(level,{depth,side='a',jump=false,bot=[0,3.9]}){
+function smash(level,{depth,side='a',jump=false,bot=[0,3.9],wide=0}){
   const g=new Practice(true,()=>{},{mode:'match',level})
   g.serve();g.server=1;g.phase='incoming';g.fault='';g.hits=2;g.moveAssist=true;g.stamina=false
   Object.assign(g.player,{x:.3,z:Math.min(5.6,depth+.2),receiving:false})
   Object.assign(g.bot,{x:bot[0],z:bot[1],homeX:bot[0],home:bot[1],stroke:0})
   if(g.pro)g.pro.position=()=>{} // stay where the test put it
+  if(g.pro)g.pro.wide=wide
   g.path=plan({rise:9.5},.5,depth,1,{x:0,y:1.2,z:-4})
   g.p=g.path[0];g.tick=0;g.shot=null;g.findGuide()
   g.press('l');if(jump)g.press(' ')
@@ -87,6 +88,17 @@ test('a Pro learns the side you keep smashing to, and tires over a rally',()=>{
   assert.ok(g.pro.wear<tired)
   assert.equal(pro.habit,0)
   assert.equal(new Practice(true,()=>{},{mode:'match',level:'Hard'}).pro,null)
+})
+test('a Pro starts to wait for the lines if that is all you hit, and is then open at the body',()=>{
+  const far={depth:4.2,jump:true}
+  const after=(wide,shot,n=200)=>{let back=0;for(let i=0;i<n;i++)back+=smash('Pro',{...shot,side:i%2?'a':'d',wide}).back;return back/n}
+  const fresh=after(0,far),warned=after(.9,far)
+  assert.ok(warned>fresh+.2,fresh+' '+warned)
+  assert.ok(warned<.95,'there is still a way through: '+warned)
+  assert.ok(after(.9,{depth:1.8})<.2,'a kill at the net stays a kill')
+  const {pro,path,bot,speed}=smash('Pro',{depth:6}).game
+  for(let i=0;i<8;i++)pro.defend(path,bot,{speed,quality:1})
+  assert.ok(pro.wide>.7)
 })
 test('a whole match against a Pro finishes',()=>{
   const g=new Practice(true,()=>{},{mode:'match',level:'Pro',target:11});g.beginner=true;g.start()

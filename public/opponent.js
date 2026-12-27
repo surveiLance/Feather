@@ -41,7 +41,7 @@ export function track(bot,goal,tick,ready,feed=null){
   const x=goal?.x??(ready?-.5:bot.homeX??0),z=goal?.z??(ready?5.1:bot.home??3.72)
   const dx=x-bot.x,dz=z-bot.z
   const chase=goal||ready
-  const speed=chase?(goal?bot.level.run:4.8):3.3
+  const speed=chase?(goal?bot.level.run:4.5):3.1
   const factor=bot.swing>.24||bot.split<(bot.level?.reaction||.155)*.5?0:Math.min(chase?13:5,speed/Math.max(.01,Math.hypot(dx,dz)))
   const accel=v=>Math.max(-.31,Math.min(.31,v))
   bot.vx+=accel(dx*factor-bot.vx)
