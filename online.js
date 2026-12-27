@@ -2,7 +2,7 @@
 import {RealtimeClient} from '@supabase/realtime-js'
 import {project,publishable} from './public/online-config.js'
 import {MatchRoom} from './match-room.js'
-import {GuestMatch,Delay,ticksPerMs,moves,edition} from './public/netplay.js'
+import {GuestMatch,Delay,ticksPerMs,moves,edition,slim} from './public/netplay.js'
 import {Line,canDial} from './direct.js'
 import {identity,seal,unseal,validId as valid,Once} from './signed.js'
 import {Spectator,readNames} from './public/spectator.js'
@@ -88,7 +88,7 @@ const beat=2000,quiet=5000,grace=60000
 // Milliseconds between updates: straight to a friend, through the relay during a
 // rally, through the relay between points, and while the match is on hold. The
 // relay carries every match being played, so it is used sparingly.
-const gaps={direct:45,rally:90,calm:170,hold:400}
+const gaps={direct:55,rally:90,calm:170,hold:400}
 // Silence for this long during a match pauses it before anyone loses a point.
 const hush=1400,settle=5000
 // A reload keeps the same seat. Closing the room forgets it.
@@ -203,10 +203,10 @@ export async function remoteRoom(options,receive){
   // Everything but the steady stream goes both ways round when it can. Each
   // message is numbered, so the second copy is ignored.
   const lines=to=>host?(to?[peers.get(to)]:[...peers.values()]).map(p=>p?.line).filter(Boolean):line?[line]:[]
-  const tell=(type,data={},to=host?undefined:code,relay=true)=>{
+  const tell=(type,data={},to=host?undefined:code,relay=true,straight=true)=>{
     if(closed)return
     const text=JSON.stringify({...data,type,to,sid:key.sid,n:++count},compact)
-    if(type!=='frame'&&type!=='play')for(const l of lines(to))l.certain(text)
+    if(straight&&type!=='frame'&&type!=='play')for(const l of lines(to))l.certain(text)
     if(!connected||!relay)return
     outbox=outbox.then(()=>seal(key,scope,text)).then(post).catch(()=>{})
   }
@@ -241,12 +241,17 @@ export async function remoteRoom(options,receive){
     if(host){
       stands.say(held?notice:'')
       if(!peers.size)return
-      const echo={}
+      const echo={},word={away:document.hidden,net:held?notice:live()&&document.hidden?'Waiting for the host…':'',rev:court.match?undefined:rev}
       for(const p of peers.values())if(p.beat)echo[p.id]=[p.beat.t,now-p.beat.at]
-      tell('ping',{away:document.hidden,net:held?notice:live()&&document.hidden?'Waiting for the host…':'',t:Math.round(now),echo,rev:court.match?undefined:rev},undefined,relay)
+      tell('ping',word,undefined,false)
+      // Only the copy on the relay carries the time, so that it times the relay.
+      if(relay)tell('ping',{...word,t:Math.round(now),echo},undefined,true,false)
     }
     else if(joined&&document.hidden)away()
-    else if(joined)tell('ping',{away:false,t:Math.round(now),echo:heard?.beat&&[heard.beat.t,now-heard.beat.at]},code,relay)
+    else if(joined){
+      tell('ping',{away:false},code,false)
+      if(relay)tell('ping',{away:false,t:Math.round(now),echo:heard?.beat&&[heard.beat.t,now-heard.beat.at]},code,true,false)
+    }
   }
   // Closing or refreshing the host's page ends it for everyone. Ask first.
   function stay(e){if(host&&peers.size)e.preventDefault()}
@@ -340,9 +345,20 @@ export async function remoteRoom(options,receive){
     for(const event of list)p.sounds.push({event,at:now,i:p.made++})
     return {events:p.sounds.map(s=>s.event),first:p.sounds[0]?.i}
   }
+  // The direct line is only worth using while it is the quicker way. Some
+  // networks take the long way round to each other.
+  const timing=p=>p?court.match?.remote.get(court.slot(p.id))?.delay:guest?.delay
+  function swift(p){
+    const o=p||way,line=o.line,relay=p?p.trip:trip
+    const better=!!line?.fresh&&(!connected||relay.list.length<3||line.trip<relay.ms+(o.swift?50:0))
+    if(better!==!!o.swift){o.swift=better;timing(p)?.clear()}
+    return better
+  }
+  const way={get line(){return line}}
   const calm=()=>held||!['incoming','outgoing','cover'].includes(court.match.games[0].phase)
   // Friends on a direct line get their own picture, more often. The others share
   // one message, so their number costs the relay nothing.
+  // A stroke takes both ways at once, and the first copy to arrive counts.
   function sendFrames(now,all=true){
     const views={},t=Math.round(now),net=held?notice:''
     const due=(last,gap)=>all||now-last>=gap-4
@@ -350,13 +366,16 @@ export async function remoteRoom(options,receive){
     let shared=false
     lastTurn=court.match.turn
     for(const p of peers.values()){
-      const straight=!!p.line?.fresh
+      const straight=swift(p)
       if(straight?!due(p.sent||0,held?gaps.hold:gaps.direct):!batch)continue
       const {events,...state}=court.frame(p.id).state
       // Return each guest's clock so they can measure the round trip.
-      const view={...state,...noises(p,events,t),crowd:stands.size,echo:p.heard&&[p.heard.t,now-p.heard.at]}
-      if(straight&&p.line.fast(JSON.stringify({type:'frame',t,net,views:{[p.id]:view}},compact)))p.sent=now
-      else{views[p.id]=view;shared=true}
+      const view={...slim(state,p.turn),...noises(p,events,t),crowd:stands.size||undefined,echo:p.heard&&[p.heard.t,now-p.heard.at]}
+      const sent=p.line?.fresh&&(straight||all)&&p.line.fast(JSON.stringify({type:'frame',t,net,views:{[p.id]:view}},compact))
+      // A stroke is repeated soon after, in case that packet was lost.
+      if(straight)p.sent=all?now-gaps.direct+25:now
+      if(all||!straight){views[p.id]=view;shared=true}
+      else if(!sent)p.sent=now-gaps.direct+15
     }
     if(shared)tell('frame',{t,net,views})
     if(batch)lastFrame=now
@@ -368,13 +387,15 @@ export async function remoteRoom(options,receive){
     lastStep=now
     while(pending>=1){guest.step();pending--}
     say(hitch(now))
-    const straight=!!line?.fresh,busy=['incoming','outgoing','cover','serve'].includes(guest.g.phase)
+    const straight=swift(),busy=['incoming','outgoing','cover','serve'].includes(guest.g.phase)
     const gap=notice?gaps.hold:straight?gaps.direct:busy?gaps.rally:gaps.calm
     if(joined&&guest.state&&(guest.urgent||now-lastFrame>=gap-4)){
+      const {urgent}=guest
       guest.urgent=false
-      lastFrame=now
+      lastFrame=urgent&&straight?now-gaps.direct+25:now
       const packet={t:Math.round(now),echo:heard?.t!==undefined?[heard.t,now-heard.at]:undefined,...guest.packet()}
-      if(!line?.fast(JSON.stringify({...packet,type:'play'},compact)))tell('play',packet)
+      if(line?.fresh&&(straight||urgent))line.fast(JSON.stringify({...packet,type:'play'},compact))
+      if(urgent||!straight)tell('play',packet)
     }
     const state=guest.view()
     if(state)receive({type:'frame',state})
@@ -466,16 +487,13 @@ export async function remoteRoom(options,receive){
       if(fast?m.type===(host?'play':'frame'):once.accept(from,m)&&(!m.to||m.to===self))hear(from,m)
     },
     change(){
-      const p=peers.get(from)
-      ;(p?.trip||trip).clear()
-      ;(p?court.match?.remote.get(court.slot(p.id))?.delay:guest?.delay)?.clear()
       signal()
     }})
   // How good each connection is, as a round trip in milliseconds.
   function signal(){
     if(closed)return
-    const row=(id,delay,line)=>({id,ms:line?.fresh&&line.trip!==null?Math.round(line.trip):delay.list.length?Math.round(delay.ms):null})
-    receive({type:'signal',list:host?[...peers.values()].map(p=>row(p.id,p.trip,p.line)):joined?[row(0,trip,line)]:[]})
+    const row=(id,delay,line)=>({id,ms:line?Math.round(line.trip):delay.list.length?Math.round(delay.ms):null})
+    receive({type:'signal',list:host?[...peers.values()].map(p=>row(p.id,p.trip,swift(p)&&p.line)):joined?[row(0,trip,swift()&&line)]:[]})
   }
   function arrive(from,m){
     let p=peers.get(from)
@@ -537,8 +555,9 @@ export async function remoteRoom(options,receive){
         if(remote&&Array.isArray(m.echo)){
           p.echoed=m.echo[0]
           remote.delay.add(p.seen-m.echo[0]-m.echo[1])
-          p.trip.add(p.seen-m.echo[0]-m.echo[1])
+          if(!p.line)p.trip.add(p.seen-m.echo[0]-m.echo[1])
         }
+        p.turn=m.turn
         if(!held&&court.play(p.id,m)&&running())sendFrames(p.seen)
       }
       if(m.type==='command'&&m.command){
@@ -599,13 +618,13 @@ export async function remoteRoom(options,receive){
       const state=m.views?.[me]
       // The start of the match got lost on the way. Ask for it again.
       if(!playing&&state&&lastSeen-lastJoin>1000){join();return}
-      if(playing&&state?.player&&state.bot&&Array.isArray(state.trail)&&guest){
+      if(playing&&state?.player&&state.bot&&guest){
         // Broadcasts can arrive out of order. An older picture is no use.
         if(m.t<=heard?.t)return
         heard={...heard,t:m.t,at:lastSeen}
         if(Array.isArray(state.echo)){
           guest.delay.add(lastSeen-state.echo[0]-state.echo[1])
-          trip.add(lastSeen-state.echo[0]-state.echo[1])
+          if(!line)trip.add(lastSeen-state.echo[0]-state.echo[1])
         }
         if(Array.isArray(state.events)&&Number.isInteger(state.first)){
           const old=Math.max(0,sounds-state.first)
@@ -650,7 +669,7 @@ export async function remoteRoom(options,receive){
     }
     lost=0
     // With a direct line up, the relay only needs an occasional word.
-    const relay=!(straight.length&&straight.every(l=>l.fresh))||++beats%3===0
+    const relay=!(straight.length&&straight.every(l=>l.fresh))||++beats%2===0
     if(host){
       for(const [token,p] of [...peers])if(now-(p.away&&court.match?Math.min(p.awaySince,p.seen):p.seen)>grace)drop(token)
       ping(relay)

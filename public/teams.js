@@ -5,7 +5,7 @@ import {athlete} from './opponent.js'
 import {Attack} from './attack.js'
 import {scorePoint} from './modes.js'
 import {restTime,skipTime,walkTime,readyTime,react,stand,holdFor} from './celebrate.js'
-import {Remote,Flight,Skew,share,describe,strokeSound,ticksPerMs,moves} from './netplay.js'
+import {Remote,Flight,Skew,headStart,share,describe,strokeSound,ticksPerMs,moves} from './netplay.js'
 import {beginToss,counting,tossFor,tossSounds,elapsed} from './toss.js'
 import {edge} from './stats.js'
 import {advanceFeet} from './footwork.js'
@@ -264,11 +264,15 @@ export class TeamMatch{
     if(h.cpu&&mate&&!mate.cpu&&mate.player.z<3.1)this.front=from^2
     this.elapsed=0
     const first=this.games[this.claim]
+    // Half of each trip is taken off the flight, wherever the players are.
+    const away=this.remote.get(this.claim),ms=((this.remote.get(from)?.delay.ms||0)+(away?.delay.ms||0))/2
+    const skip=headStart(h.path,ms,this.pace)
+    if(this.flight)this.flight.skip=skip
+    if(skip&&!away)for(const i of this.ids){const g=this.games[i];g.tick=skip;g.p=g.path[skip]}
     this.offered=false
     this.gap=distance(first.player,first.guide)
     this.planBot()
-    const away=this.remote.get(this.claim)
-    this.flow=away?new Flight(h.path,away.delay.ms*ticksPerMs*(this.pace||1)):null
+    this.flow=away?new Flight(h.path,Math.max(0,away.delay.ms*ticksPerMs*(this.pace||1)-skip)):null
     if(service)this.keepRunning()
   }
   planBot(){

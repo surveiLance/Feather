@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {Line} from '../direct.js'
+import {replay} from '../public/practice.js'
 import {MatchRoom} from '../match-room.js'
-import {GuestMatch,Flight,readStroke} from '../public/netplay.js'
+import {GuestMatch,Flight,readStroke,headStart,slim} from '../public/netplay.js'
 
 function playing(){
   const room=new MatchRoom({skin:0})
@@ -291,4 +293,43 @@ test('when a player leaves, the others keep the room',()=>{
   assert.ok(room.add(1,2),'they can come back')
   room.ready(0)
   assert.ok(room.ready(1),'and play again')
+})
+
+test('an arriving stroke starts a little way along its path, and never far',()=>{
+  const smash=replay([0,2.6,5,0,-6,-50,1]),clear=replay([0,2.6,5.5,0,11,-17,1])
+  assert.equal(headStart(clear,0),0)
+  for(const path of [smash,clear]){
+    const near=headStart(path,30),far=headStart(path,400)
+    assert.ok(near<=far&&far<=12,'capped')
+    assert.ok(Math.hypot(...['x','y','z'].map(k=>path[far][k]-path[0][k]))<2.2,'close enough to slide onto the path')
+  }
+})
+
+test('a guest gets a flight once, and hears it again if it was missed',()=>{
+  const room=new MatchRoom({net:true})
+  assert.ok(room.add(1,1))
+  room.ready(1);room.ready(0)
+  const s=JSON.parse(JSON.stringify(room.frame(1).state))
+  const flight={launch:[0,2.4,5,0,10,-16,1],stroke:0,duration:.4,hitOffset:[0,2,0],by:0,skip:2,label:'Clear',shot:'Clear'}
+  const rally={...s,phase:'incoming',turn:3,flight,who:{bot:0}}
+  const full=slim(rally,2),light=slim(rally,3)
+  assert.ok(full.flight&&!full.kept&&!('trail' in full)&&!light.flight&&light.kept)
+  const guest=new GuestMatch()
+  guest.receive(light)
+  assert.equal(guest.packet().turn,-1,'it does not pretend to know the turn')
+  guest.receive(full)
+  assert.equal(guest.packet().turn,3)
+  assert.equal(guest.g.tick,2)
+  guest.receive(light)
+  assert.ok(guest.view().p&&guest.g.phase==='incoming')
+})
+
+test('the direct line never lets an update wait behind an older one',()=>{
+  const line=new Line({caller:false,signal(){},hear(){}}),sent=[]
+  line.quick={bufferedAmount:0,readyState:'open',send:m=>sent.push(m)}
+  assert.equal(line.post('new'),true)
+  line.quick.bufferedAmount=5000
+  assert.equal(line.post('stuck'),false)
+  assert.deepEqual(sent,['new'])
+  line.close()
 })

@@ -11,7 +11,7 @@ import {poses,cheerTime,walkTime,restTime,stand,holdFor} from './celebrate.js'
 
 export const ticksPerMs=.102
 // Both devices have to speak the same way. Raise this when the messages change.
-export const edition=4
+export const edition=5
 // How fast an online match runs. The host picks one for everybody.
 export const paces=[.85,1]
 export const readPace=v=>paces.includes(v)?v:1
@@ -126,14 +126,36 @@ export function readStroke(raw){
   if(![0,1,2,3].includes(stroke)||!offset||!finite(raw.duration,1)||raw.duration<=0)return null
   return {launch:launch.slice(),service:raw.service===true,short:raw.short===true,fault:text(raw.fault),
     stroke,duration:raw.duration,hitOffset:offset,axis:triple(raw.axis),guard:finite(raw.guard,1)?raw.guard:0,
-    jumped:raw.jumped===true,quality:raw.service===true&&finite(raw.quality,1)?raw.quality:0,label:text(raw.label),shot:text(raw.shot),
+    jumped:raw.jumped===true,quality:raw.service===true&&finite(raw.quality,1)?raw.quality:0,
+    skip:Number.isInteger(raw.skip)?clamp(raw.skip,0,12):0,label:text(raw.label),shot:text(raw.shot),
     speed:finite(raw.speed,900)?raw.speed:'–',feedback:text(raw.feedback)}
 }
 // What the host says your character is good at. Never more than the game allows.
 export const readEdge=raw=>Object.fromEntries(Object.keys(level0).map(k=>[k,finite(raw?.[k],1.4)?raw[k]:0]))
 export const strokeSound=s=>['hit',s.service?(s.short?.32:.62):Math.min(1,.16+(Number(s.speed)||0)/170)]
 
+// What a guest works out alone is left out, so that an update fits in a single
+// packet. `known` is the turn the guest has already seen the flight of.
+const own=['trail','landing','spot','guide','smashIncoming','netOnly','pushable','floats','serviceKey','charge','serveAim','serveNote','fault',
+  'shot','aim','locked','moving','putaway','loose','sits','stroke','lastShot','speed','clock']
+export function slim(state,known){
+  const out={...state}
+  for(const k of own)delete out[k]
+  for(const k in out)if(out[k]===null||out[k]===undefined||out[k]===false&&k!=='beginner'&&k!=='stamina')delete out[k]
+  out.p={x:state.p.x,y:state.p.y,z:state.p.z}
+  if(out.flight&&known===state.turn){delete out.flight;out.kept=true}
+  return out
+}
+
 // ---- Shuttle on its way to another device ----
+// A stroke is already old when it gets here. The shuttle starts a little way
+// along its path and slides onto it, so that the one who hit it waits less.
+export function headStart(path,ms,pace=1){
+  const most=Math.min(12,path.length>>3,Math.floor(Math.max(0,ms)*ticksPerMs*pace)),a=path[0]
+  let k=0
+  while(k<most&&Math.hypot(path[k+1].x-a.x,path[k+1].y-a.y,path[k+1].z-a.z)<2.2)k++
+  return k
+}
 const meeting=path=>{
   const i=path.findIndex(p=>p.z<-.7&&p.vy<0&&p.y<1.9)
   return i<0?path.length-1:i
@@ -169,7 +191,7 @@ export class Skew{
   constructor(){this.x=this.y=this.z=0}
   set(from,to){
     const d=[from.x-to.x,from.y-to.y,from.z-to.z]
-    const ok=Math.hypot(...d)<2.4
+    const ok=Math.hypot(...d)<3.4
     ;[this.x,this.y,this.z]=ok?d:[0,0,0]
   }
   step(){for(const k of ['x','y','z'])this[k]*=.9}
@@ -240,7 +262,9 @@ export class GuestMatch{
       this.others[k].aim(raw)
     }
     if(Array.isArray(s.events))this.events.push(...s.events)
-    if(s.turn!==this.turn)this.adopt(s)
+    // A flight that was left out belongs to a turn this court should know. If it
+    // does not, the host hears so from the next packet and sends it again.
+    if(s.turn!==this.turn&&!s.kept)this.adopt(s)
     this.ending=s.phase==='rest'||s.phase==='over'?s.phase:null
   }
   adopt(s){
@@ -281,9 +305,10 @@ export class GuestMatch{
     const by=s.flight.by,ours=by%2===s.seat%2
     const path=replay(f.launch)
     const shown=this.flight||g.phase==='incoming'?this.skew.apply(this.flight?.p||g.p):null
+    const skip=ours||s.phase==='cover'?0:Math.min(f.skip,path.length-2)
     g.path=ours?path:path.map(mirror)
-    g.p=g.path[0]
-    g.tick=0
+    g.p=g.path[skip]
+    g.tick=skip
     if(shown)this.skew.set(shown,g.p)
     const who=Object.keys(s.who||{}).find(k=>s.who[k]===by)
     this.others[who]?.strike(f,path[0])
@@ -309,9 +334,10 @@ export class GuestMatch{
       if(f.service&&defend)g.netOnly=true
       g.guarded=f.service&&!defend&&f.quality>=1&&!(who==='bot'?false:s[who]?.bot)
     }
-    this.flight=g.phase==='incoming'?null:new Flight(g.path,ours?this.wait(s):0)
+    this.flight=g.phase==='incoming'?null:new Flight(g.path,ours?this.wait(s,f.skip):0)
   }
-  wait(s=this.state){return (this.delay.ms+(s.lag||0))*ticksPerMs*this.pace}
+  // Ticks until the reply to a shuttle that leaves here now.
+  wait(s=this.state,skip=0){return Math.max(0,(this.delay.ms+(s.lag||0))*ticksPerMs*this.pace-skip)}
   press(key,down){
     if(!controls.has(key)||this.frozen)return
     const {g,held}=this
@@ -332,7 +358,7 @@ export class GuestMatch{
   answer(service=false){
     const {g}=this
     this.act={turn:this.turn,kind:'hit',...describe(g,service)}
-    this.flight=new Flight(g.path,this.wait())
+    this.flight=new Flight(g.path,this.wait(this.state,headStart(g.path,(this.delay.ms+(this.state.lag||0))/2,this.pace)))
     this.urgent=true
   }
   step(){

@@ -82,7 +82,7 @@ export class Spectator extends GuestMatch{
     g.lastShot=f.shot
     g.speed=f.speed
     g.phase='outgoing'
-    this.flight=new Flight(g.path,s.lag*ticksPerMs*this.pace)
+    this.flight=new Flight(g.path,Math.max(0,s.lag*ticksPerMs*this.pace-f.skip))
   }
   step(){
     const {g}=this

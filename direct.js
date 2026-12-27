@@ -95,18 +95,19 @@ export class Line{
     this.waiting=true
     this.again=setTimeout(()=>{this.waiting=false;this.dial()},retries[this.tries++])
   }
+  // Nothing ever waits in a queue here. While one message is still on its way
+  // out the next is left behind, because a newer one follows in a moment.
   post(text){
     try{
-      // A clogged line drops old pictures instead of queueing them.
-      if(this.quick.bufferedAmount<60000)this.quick.send(text)
+      if(this.quick.bufferedAmount>1200)return false
+      this.quick.send(text)
       this.sent=performance.now()
-    }catch{}
+      return true
+    }catch{return false}
   }
   // Returns whether it went out this way.
   fast(text){
-    if(!this.fresh)return false
-    this.post(text)
-    return true
+    return this.fresh&&this.post(text)
   }
   certain(text){
     if(!this.ready)return false

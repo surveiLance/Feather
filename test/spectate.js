@@ -59,7 +59,7 @@ try{
   await fan.click('#watchBar button')
   await card.waitFor()
   // The list keeps up with the score. Ben's serve may have landed by now.
-  await fan.waitForFunction(name=>[...document.querySelectorAll('.liveCourt')].some(c=>c.textContent.includes(name)&&c.querySelectorAll('strong')[1].textContent==='1'),one)
+  await fan.waitForFunction(name=>[...document.querySelectorAll('.liveCourt')].some(c=>c.textContent.includes(name)&&Number(c.querySelectorAll('strong')[1].textContent)>=1),one)
   await host.waitForFunction(()=>!/watching/.test(document.querySelector('#mode').textContent))
   // Someone watching hears when the players leave.
   await card.locator('button').click()

@@ -2,7 +2,7 @@ import {Practice,keys,aimKeys} from './public/practice.js'
 import {scorePoint,pointWinner} from './public/modes.js'
 import {dt,outside} from './public/physics.js'
 import {restTime,skipTime,stand,holdFor} from './public/celebrate.js'
-import {Remote,Flight,Skew,share,describe,strokeSound,ticksPerMs,moves} from './public/netplay.js'
+import {Remote,Flight,Skew,headStart,share,describe,strokeSound,ticksPerMs,moves} from './public/netplay.js'
 import {beginToss,counting,tossFor,tossSounds,elapsed} from './public/toss.js'
 import {edge} from './public/stats.js'
 import {advanceFeet} from './public/footwork.js'
@@ -101,10 +101,13 @@ export class Duel{
     this.turn++
     this.missed=false
     this.flow=null
+    let start=0
     if(this.remote.size){
-      this.flight={...describe(h,service),by:from}
-      const away=this.remote.get(this.receiver)
-      if(away)this.flow=new Flight(h.path,away.delay.ms*ticksPerMs*(this.pace||1))
+      const flight=describe(h,service),away=this.remote.get(this.receiver)
+      const skip=headStart(h.path,((away||this.remote.get(from))?.delay.ms||0)/2,this.pace)
+      this.flight={...flight,by:from,skip}
+      if(away)this.flow=new Flight(h.path,Math.max(0,away.delay.ms*ticksPerMs*(this.pace||1)-skip))
+      else start=skip
     }
     this.silent=0
     if(service)this.keepRunning()
@@ -116,8 +119,8 @@ export class Duel{
     r.player.recovery=null
     r.phase='incoming'
     r.path=h.path.map(mirror)
-    r.p=r.path[0]
-    r.tick=0
+    r.p=r.path[start]
+    r.tick=start
     r.goal=null
     r.shot=null
     r.findGuide(service)
