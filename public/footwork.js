@@ -14,10 +14,11 @@ export function splitPose(t){
 // A backhand from the back is hit with the back to the net. This is how far into
 // that turn somebody is.
 export const turnedBack=a=>Math.max(0,a.turn||0)*(a.back||0)
-// Start gently and settle in time for the hit, `left` seconds from now.
+// On the run the chest points where they are going. The rest of the turn comes
+// with the last step and settles in time for the hit, `left` seconds from now.
 export function turnBack(a,left,dt){
   a.due=left
-  turnTo(a,1,clamp(4/Math.max(.05,left),7.5,22),dt)
+  turnTo(a,left<.5?1:.72,clamp(4/Math.max(.05,left),8,22),dt)
 }
 // A spring without any bounce, so a turn neither starts nor stops suddenly.
 export function turnTo(a,goal,w,dt){
@@ -216,9 +217,9 @@ export function advanceFeet(a,dt){
     if(rear>.45&&(a.swing?seconds<.13:(a.due??(rear>.9?.2:1))<.24)&&speed<5.6){
       if(!f.crossing){
         f.crossing=f.free=true
-        const until=a.swing?.07:clamp((a.due??.2)-.04,.10,.18),cx=-.79,cz=.61
+        const until=a.swing?.07:clamp((a.due??.2)-.04,.10,.18),cx=-.86,cz=.51
         // The body runs past the back foot, so that one lands well on the way.
-        const long=i===1?.43:-.21,carry=until*(i===1?.6:.72)
+        const long=i===1?.50:-.33,carry=until*(i===1?.48:.66)
         swingFoot(f,a.x+a.vx*carry+cx*long+(i===1?0:.05),a.z+a.vz*carry+cz*long,
           i===1?-2.25:-1.62,i===1?until:Math.min(until,.11),i===1?.15:.04)
       }

@@ -23,11 +23,51 @@ test('a queued shot allows a chase, and Shift runs to the other side for a backh
   advance(close,26,new Set('a'))
   assert.ok(close.player.reverse!==true&&close.player.x<close.spot.x+.2,'overhead without Shift')
   const other=new Practice()
+  other.player.x=1.2
   other.press('l')
   hit(other,new Set(['l','a','shift']))
   assert.equal(other.stroke,'Backhand')
   assert.ok(other.player.x>other.path[0].x+.3,'to the right of the shuttle')
   assert.equal(other.aim.x,-1,'the direction keys only aim')
+})
+test('Shift turns you for a backhand while running left, and never while running right',()=>{
+  const g=new Practice();g.start()
+  g.player.x=2.2
+  advance(g,45,new Set(['a','shift']))
+  assert.ok(g.player.primed&&g.player.turn>.5&&g.player.back>.9,'turned on the run '+g.player.turn)
+  g.press('i')
+  hit(g,new Set(['i','a','shift']))
+  assert.equal(g.stroke,'Backhand','the shot picked then is one')
+  for(const [x,key] of [[-.8,'d'],[2.2,'d'],[2.2,'']]){
+    const other=new Practice();other.start()
+    other.player.x=x
+    advance(other,45,new Set([key,'shift']))
+    assert.ok(!other.player.primed&&Math.abs(other.player.turn)<.4,x+key)
+  }
+  // Let go, and it is an ordinary overhead again.
+  const back=new Practice();back.start()
+  back.player.x=2.2
+  advance(back,30,new Set(['a','shift']))
+  advance(back,40,new Set('a'))
+  assert.ok(!back.player.primed&&back.player.turn<.45,back.player.turn)
+})
+test('a net shot pressed on the run waits for a clean contact',async()=>{
+  const {plan}=await import('../public/physics.js')
+  for(const z of [3.6,2.8])for(const at of [.3,.45]){
+    const g=new Practice(true,()=>{},{mode:'match',level:'Hard'})
+    g.serve();g.server=1;g.fault='';g.rally=true;g.hits=3;g.phase='incoming'
+    let rise=2.5
+    do g.path=plan({rise:rise+=.15},-1.8,1.2,1,{x:-.2,y:.95,z:-1.3});while(g.path.at(-1).net)
+    g.p=g.path[0];g.tick=0;g.shot=null;g.bot.stroke=2
+    Object.assign(g.player,{x:.4,z,vx:0,vz:0,receiving:true,serviceSide:0});g.findGuide()
+    while(g.phase==='incoming'){
+      const on=g.tick/120>=at
+      if(on&&g.shot===null)g.press('j')
+      g.step(new Set([...(on?['j']:[]),'a','w']))
+    }
+    assert.equal(g.phase,'outgoing')
+    assert.ok(g.quality>.75,z+' '+at+' '+g.quality)
+  }
 })
 test('a running jump carries at most 60 cm and a queued smash meets the shuttle near the apex',()=>{
   const g=new Practice()

@@ -3,9 +3,10 @@
 import {athlete} from './opponent.js'
 import {emotes,emoteIds,standGap} from './emotes.js'
 
-// Long enough for an emote. Anyone in a hurry can go straight to the next serve,
-// which leaves `skipTime` to walk over.
-export const restTime=5,walkTime=1.15,skipTime=walkTime+.3,readyTime=1
+// Short, so the next point is never far away. An emote somebody picks makes its
+// own time. Anyone in a hurry can go straight to the next serve, which leaves
+// `skipTime` to walk over.
+export const restTime=3,walkTime=1.15,skipTime=walkTime+.3,readyTime=1
 // How bots feel about a point they won, and one they lost.
 export const glad=['pump','roar','aegyo','siu','griddy','floss','robot','guitar','dab','bow','sixseven','small','nap','chicken','heart']
 export const sad=['throw','cry','slump','faint']
@@ -32,7 +33,7 @@ export function holdFor(hero,wait,people=[]){
   return left?Math.max(wait,left+walkTime):wait
 }
 // The latest anyone can start one, counted from the end of the point.
-export const lastCall=5
+export const lastCall=restTime
 
 export function cheer(a,kind,delay=0){
   if(!poses.includes(kind)||a.cheer&&!delay&&(a.cheer.t<.45||a.cheer.kind==='laser'))return false
@@ -49,13 +50,16 @@ export function stepCheer(a,dt){
   const c=a.cheer
   if(!c)return
   const before=c.t
-  c.t+=c.rush==='skip'?dt*8:c.rush?dt*3:dt
+  c.t+=dt*(c.rush==='skip'?8:c.rush||1)
   leap(a,c.kind,before,c.t)
   if(c.t>=seconds[c.kind])a.cheer=null
 }
-// Finish sooner when the walk to the next serve is about to start.
+// Go just fast enough to be done when the walk to the next serve starts.
 export function hurry(a,left){
-  if(a.cheer&&a.cheer.rush!=='skip')a.cheer.rush=seconds[a.cheer.kind]-a.cheer.t>left-walkTime
+  if(a.cheer&&a.cheer.rush!=='skip'){
+    const need=(seconds[a.cheer.kind]-a.cheer.t)/Math.max(.05,left-walkTime)
+    a.cheer.rush=need>1?Math.min(3,need):0
+  }
 }
 // Somebody wants to play on: run the rest of it off quickly.
 export function wrapUp(a){if(a.cheer&&a.cheer.kind!=='laser')a.cheer.rush='skip'}

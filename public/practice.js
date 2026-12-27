@@ -43,7 +43,7 @@ export function contact(player,p,shot,prep,assist=0,punch=false,room=0){
   const off=Math.abs(x)-(high?.44:shot===2?.5:.65),spacing=off-clamp(off,-room,room)
   const error=Math.hypot(spacing*1.03,(ahead-(putaway?.7:defend?.78:rescue?-.18:.34))*1.06,(h-height)*.72)
   const penalty=(rescue?chosen?.16:.32:chosen?.06:backhand?(high?leap?.1:.23:shot===2&&p.z>2.6?.2:.14):0)
-    +Math.max(0,.25-prep)*1.3+Math.hypot(player.vx,player.vz)*(leap?.012:dash?.016:lunge?.032:.059)
+    +Math.max(0,(dash?.12:.25)-prep)*1.3+Math.hypot(player.vx,player.vz)*(leap?.012:dash?.016:lunge?.032:.059)
     +Math.max(0,-ahead)*(rescue||late||leap?.34:.9)+Math.max(0,.26-room-Math.abs(x))*.82
     +Math.max(0,reach-1.16)*.5
   return clamp(1-error*.77-penalty+(putaway?.29:0)+assist*.25,.04,1)
@@ -879,9 +879,37 @@ export class Practice{
     this.contactTime=best*dt
     this.guide={x:this.spot.x+(this.toLeft?.63:-.44),z:this.spot.z+.78}
   }
+  // The best contact still to come if you keep running to where you are headed.
+  forecast(help,punch,room){
+    const a=this.player,to=this.heading,best={score:0,frames:0}
+    if(!to)return best
+    let {x,z}=a
+    const there=Object.create(a)
+    for(let i=2;i<=48&&this.path[this.tick+i];i+=2){
+      const dx=to.x-x,dz=to.z-z,speed=Math.min(5.6,Math.hypot(dx,dz)*(a.reverse?4.4:12)),d=Math.max(.001,Math.hypot(dx,dz))
+      x+=dx/d*speed*dt*2;z+=dz/d*speed*dt*2
+      Object.assign(there,{x,z,vx:dx/d*speed,vz:dz/d*speed})
+      const score=contact(there,this.path[this.tick+i],this.shot,this.prep+i*dt,help,punch,room)
+      if(score>best.score){best.score=score;best.frames=i}
+    }
+    return best
+  }
   // Something high enough, and far enough back, to hit with a backhand on purpose.
   get reversible(){
-    return !this.cpu&&!this.tutorial&&!this.player.receiving&&!this.fault&&[0,2,3].includes(this.shot)&&this.spot.y>1.9&&this.spot.z>2.6
+    return this.phase==='incoming'&&this.shot!==1&&!this.cpu&&!this.tutorial&&!this.player.receiving&&!this.fault&&this.spot.y>1.9&&this.spot.z>2.6
+  }
+  // Running left with Shift turns you for a backhand, and the shot you pick then
+  // is one. So is Shift with a shot. It is always hit off the floor, and never
+  // while running right or for a shuttle on that side.
+  chooseSide(input){
+    const a=this.player,run=axis(input,'d','a'),ready=a.primed
+    const can=this.reversible&&!a.swing&&!a.jump&&!a.vy
+    const wants=can&&input.has('shift')&&(ready||run<=0)&&this.spot.x<a.x+(ready?.35:.1)
+    a.primed=wants&&this.shot===null&&(run<0||run===0&&!!ready)
+    // A tap is enough, and picking another shot takes it back.
+    if(this.phase!=='incoming'||this.shot===null)a.reverse=a.swing>0&&a.reverse
+    else if(!a.swing&&!a.jump&&!a.vy)a.reverse=can&&(a.reverse||wants)
+    if(a.reverse)this.jumpRequested=false
   }
   // Seconds until a shuttle on the backhand side is met. That is later than
   // planned for somebody who is late.
@@ -896,12 +924,7 @@ export class Practice{
   }
   move(input){
     const a=this.player
-    // Shift with a shot runs to the other side of the shuttle for a backhand,
-    // always off the floor. One far out on the racket side stays a forehand.
-    // A tap is enough, and picking another shot takes it back.
-    if(this.phase!=='incoming'||this.shot===null)a.reverse=a.swing>0&&a.reverse
-    else if(!a.swing&&!a.jump&&!a.vy)a.reverse=this.reversible&&(a.reverse||input.has('shift')&&this.spot.x<a.x+.6)
-    if(a.reverse)this.jumpRequested=false
+    this.chooseSide(input)
     this.catchable()
     let x=axis(input,'d','a'),z=axis(input,'s','w')
     const norm=Math.max(1,Math.hypot(x,z))
@@ -944,6 +967,7 @@ export class Practice{
       this.anchor.backhand=back
       const stance=pointX+(back?(a.receiving?.65:.50):this.shot===1?-.65:-.44)
       const distance=Math.hypot(stance-a.x,guide.z-a.z)
+      this.heading={x:stance,z:guide.z}
       // Stepping around leaves the direction keys free for aiming.
       const around=!back&&(this.shot===3||this.fromBack)&&pointX<a.x-.045
       // Close enough for a clear or a drop from the back is good enough. Nobody
@@ -956,7 +980,7 @@ export class Practice{
       if(a.reverse){
         // The run is taken care of, so the direction keys only aim.
         const speed=Math.min(6,chase(guide.z-a.z,distance))
-        vx=(stance-a.x-spare(stance-a.x)*.6)*speed
+        vx=(stance-a.x-spare(stance-a.x)*.25)*speed
         vz=(guide.z-a.z-spare(guide.z-a.z)*.6)*speed
         this.anchor.x=a.x
         this.anchor.z=a.z
@@ -1094,13 +1118,13 @@ export class Practice{
     // A smash is always struck overhead. Late to the left, it goes around the head.
     // So does a clear or a drop from the back. A backhand there is a choice.
     const overTop=(this.shot===3||this.fromBack)&&!a.reverse&&!(a.approach&&a.approach.point.y-a.jump<1.5)
-    if(a.reverse&&!a.swing){
-      a.spun=true
+    const turned=(a.reverse||a.primed)&&!a.swing
+    if(turned){
       const left=this.meeting()
-      if(left<.85)turnBack(a,left,dt)
+      if(a.spun||a.primed||left<.85||a.vx<-1.2){a.spun=true;turnBack(a,left,dt)}
     }else if(a.spun){
       // Hold it for a moment, then turn back to the net without hurrying.
-      if(!a.swing||a.duration-a.swing>.09)turnTo(a,0,10,dt)
+      if(!a.swing||a.duration-a.swing>.07)turnTo(a,0,12,dt)
       if(Math.abs(a.turn)<.015)a.spun=false
     }else a.turning=0
     if(!a.swing&&!a.spun){
@@ -1112,7 +1136,7 @@ export class Practice{
     if(!a.swing){
       if(this.shot!==null)a.stroke=this.shot
       const reading=a.receiving&&this.phase==='incoming'
-      a.back+=((overTop?0:this.shot!==null?Number(this.anchor.backhand):reading&&this.spot.x<a.x?1:0)-a.back)*.14
+      a.back+=((a.primed?1:overTop?0:this.shot!==null?Number(this.anchor.backhand):reading&&this.spot.x<a.x?1:0)-a.back)*.14
       a.low+=((reading||this.shot===1?1:0)-a.low)*.13
     }
     // Racket up and side-on as soon as a high shuttle is coming your way.
@@ -1126,7 +1150,7 @@ export class Practice{
     // the shuttle enters striking distance, keeping the arm free in transit.
     const until=this.contactTime-this.tick*dt
     const load=a.swing?0:this.shot===null?(a.receiving&&this.phase==='incoming'?.44:0):clamp((.49-until)*4.4,.13,1)
-    a.wind+=(load-a.wind)*.14
+    a.wind+=((turned&&a.spun?Math.max(.9,load):load)-a.wind)*.14
     a.swing=Math.max(0,a.swing-dt)
   }
   step(input){
@@ -1221,6 +1245,18 @@ export class Practice{
           frames=offset
         }
       }
+      // Running round to a backhand, or in to a net shot, is there a cleaner one a
+      // few steps on? Then keep running instead of poking at the first one in reach.
+      const ahead=a.reverse||a.early&&a.receiving?this.forecast(help,punch,free):null
+      let wait=ahead?.score>q+.04
+      if(a.reverse){
+        // The arm swings up on the way there, and gets the last few frames it needs
+        // to come through, but never so long that the shuttle drops past it.
+        if(q<=0)a.held=0
+        wait=q>0&&later>.05&&(previous?.weight||0)<.86&&(a.held=(a.held||0)+1)<=8
+        if(wait){peak=q;frames=Math.max(1,9-a.held)}
+        else if(!peak&&ahead.score>0&&ahead.frames<=lead){peak=ahead.score;frames=ahead.frames}
+      }
       // Late and still on the run, look at where the run is taking you, so the arm
       // is on its way up before you get there.
       if(!peak&&(back||a.reverse)&&!a.jump)for(let offset=1;offset<=lead&&this.path[this.tick+offset];offset++){
@@ -1247,7 +1283,7 @@ export class Practice{
         a.approach={point,weight,window:lead*dt}
         if(frames>0&&frames<=10&&this.bot.split>.36)this.bot.split=-frames*dt
       }
-      if(q>0 && q>=later && peak<=q){
+      if(q>0 && q>=later && peak<=q && !wait){
         if(this.defenseAssist&&this.smashIncoming&&q>.16)q=Math.max(q,.58*this.defenseAssist)
         const leap=!!a.leap&&a.jump>0
         if(back||leap||a.reverse)q=forgive(q)

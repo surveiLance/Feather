@@ -917,6 +917,7 @@ function hud(){
     (game.cup||modes[rules.mode])+(game.match?' · '+rules.level+' · First to '+(game.target||21):''))
   let hint=caps()+' move  ·  Tap a shot to prepare  ·  '+cap(' ')+' jump'
   if(phase==='incoming')hint=(preferences.aids.stance?'Move to the ring':'Move into position')+'  ·  Tap a shot  ·  '+cap(' ')+' jump'
+  if(phase==='incoming'&&game.player.primed)hint='Backhand ready  ·  Tap '+cap('i')+' clear, '+cap('j')+' drop or '+cap('l')+' smash'
   if(phase==='incoming'&&game.player.receiving)hint=cap('j')+' block at net  ·  '+cap('i')+' lift deep'
   if(shot!==null){
     const x=['Left','Straight','Right'][aim.x+1]

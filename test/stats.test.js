@@ -88,7 +88,7 @@ test('the winner of a point can play on at once, and the loser can ask',()=>{
   assert.deepEqual(r.frame(0).state.skip,{ours:true,asked:false,mine:false,by:''})
   assert.equal(r.frame(1).state.skip.ours,false)
   assert.ok(r.next(1))
-  assert.ok(r.match.wait>4,'asking alone changes nothing')
+  assert.ok(r.match.wait>2,'asking alone changes nothing')
   assert.equal(r.frame(0).state.skip.by,'Mia')
   assert.equal(r.frame(1).state.skip.mine,true)
   assert.ok(r.next(0))

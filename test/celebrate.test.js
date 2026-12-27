@@ -123,7 +123,7 @@ test('an emote picked late still plays to the end, and looking at the wheel hold
   const g=new Practice(false,()=>{},{mode:'match'})
   g.serve();g.award(0,'');g.bot.cheer=null
   const run=n=>{for(let i=0;i<n;i++)g.step(new Set())}
-  run(500)
+  run(250)
   assert.equal(g.cheer('faint'),true)
   let steps=0
   while(g.player.cheer&&g.phase==='rest'){run(1);steps++}
