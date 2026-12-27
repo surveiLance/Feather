@@ -23,10 +23,14 @@ export class Figure{
     this.time=Math.random()*3
     kitReady.then(()=>{
       this.ready=true
+      this.wake()
       this.draw()
-      if(!live.size)requestAnimationFrame(tick)
-      live.add(this)
     })
+  }
+  // Figures that left the page stop moving. They start again when they are back.
+  wake(){
+    if(!live.size)requestAnimationFrame(tick)
+    live.add(this)
   }
   // A skin of -1 is a surprise: a dark shape with a question mark.
   set(skin,racket,kind,lefty=false){
@@ -34,7 +38,7 @@ export class Figure{
     this.body.lefty=lefty
     this.skin=skin;this.racket=racket
     if(kind&&!same)this.play(kind)
-    if(this.ready)this.draw()
+    if(this.ready){this.wake();this.draw()}
   }
   play(kind){
     if(calm.matches)return

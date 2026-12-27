@@ -16,7 +16,8 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const full=a=>({...a,level:undefined,sway:a.sway&&{x:a.sway.x,z:a.sway.z,stride:a.sway.stride},feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
 export const difficulties={
-  Easy:{delay:.29,speed:3.5,attack:.05,drive:.3,spread:.6,punish:0,steady:1.25,skill:.45,hop:0},
+  // `lob` is how much of a singles clear's height is left in doubles.
+  Easy:{lob:.5,delay:.29,speed:3.5,attack:.05,drive:.3,spread:.6,punish:0,steady:1.25,skill:.45,hop:0},
   Normal:{delay:.18,speed:4.5,attack:.13,drive:.32,spread:.82,punish:0,steady:1,skill:.75,hop:0},
   Hard:{delay:.095,speed:5.15,attack:.56,drive:.55,spread:1,punish:.8,steady:.75,skill:.95,hop:.3},
   Pro:{delay:.045,speed:5.8,attack:.62,drive:.6,spread:1,punish:.92,steady:.5,skill:1,hop:.45}
@@ -51,7 +52,7 @@ export class TeamMatch{
       g.beginner=beginner
       g.duel=true
       g.doubles=this.doubles
-      g.cpu=difficulties[seat.bot]
+      g.cpu=seat.tune||difficulties[seat.bot]
       g.moveAssist=!!g.cpu
       if(g.cpu){
         const attack=new Attack()
@@ -290,11 +291,16 @@ export class TeamMatch{
     const path=g.path,end=path.at(-1)
     const flat=!g.loose&&end.z>3.3&&g.driveGuide&&path.some(f=>f.z>1.2&&f.z<5.2&&f.y>1.15&&f.y<1.75&&f.vy<0)&&
       Math.max(...path.map(f=>f.y))<3
-    const taste=g.cpu.drive*(g.smashIncoming?0:flat?1.25:g.spot.y>1.9?.65:.2)*(g.beginner?.6:1)
+    // Doubles is played flat and downwards: a drop, a block or a fast one through
+    // the middle, and a clear or a lift only when there is nothing better.
+    const [soft,fast,lift]=g.smashIncoming?[.5,.06+.12*g.cpu.skill,.3]:g.netOnly?[.6,0,.4]:high?[.36,.4,.24]:flat?[.18,.66,.16]:[.4,.3,.3]
+    const quick=fast*(.6+.9*g.cpu.drive)*(g.beginner?.6:1),touch=soft*(g.cpu.soft?1.35:1)
+    const taste=!this.doubles?g.cpu.drive*(g.smashIncoming?0:flat?1.25:g.spot.y>1.9?.65:.2)*(g.beginner?.6:1):quick/(quick+touch+lift)
     // A floating serve is there to be driven as well.
-    const driving=!aggressive&&!safe&&!g.loose&&g.energy>15&&(g.netOnly?g.floats&&Math.random()<g.cpu.drive*1.3:end.z>3.3&&Math.random()<taste)
+    const driving=!aggressive&&!safe&&!g.loose&&g.energy>15&&(g.netOnly?(g.floats||this.doubles&&g.pushable)&&Math.random()<g.cpu.drive*1.3:end.z>3.3&&Math.random()<taste)
+    const gentle=this.doubles?Math.random()*(touch+lift)<touch:roll>.66||pressure>.5&&high&&roll<.24
     // A high one near the net gets punched past you at times instead.
-    const shot=aggressive?g.loose&&g.cpu.punish&&Math.random()<.3?'k':'l':driving?'k':roll>.66||pressure>.5&&high&&roll<.24?'j':'i'
+    const shot=aggressive?g.loose&&g.cpu.punish&&Math.random()<.3?'k':'l':driving?'k':gentle?'j':'i'
     const rivals=this.teams[1-this.claim%2].map(i=>this.games[i].player)
     const space=side=>Math.min(...rivals.map(a=>Math.hypot(a.x+side*2.3,a.z-(shot==='j'?1.5:5.6))))
     const side=space(1)>space(-1)?1:-1

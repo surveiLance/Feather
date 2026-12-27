@@ -6,6 +6,7 @@ export const about={
   match:'Land the shuttle on their side to score.',
   doubles:'Hit the shuttles near you. Your partner covers the rest.',
   cup:'Eight players, three matches to win, and you play each one to 11. The players get better every round. You can lose once and try again.',
+  pairs:'You and a partner against four other pairs. Win three matches to take the cup, each one to 11. You can lose once and try again.',
   warmup:'Hit back and forth with a partner, one shot at a time.',
   rally:'Keep the shuttle going as long as you can. Nobody loses points.',
   trainer:'The same shots come again and again, so you can practice your returns.',
@@ -37,6 +38,7 @@ export function readRules(){
     level,
     partner:partnerLevel({level,partner:saved?.partner}),
     shots:Array.isArray(saved?.shots)&&saved.shots.some(s=>feeds.includes(s))?feeds.filter(s=>saved.shots.includes(s)):['Drop','Midcourt lift'],
+    pairs:saved?.pairs===true,
     warm:readWarm(saved?.warm)
   }
 }

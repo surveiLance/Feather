@@ -49,5 +49,6 @@ export function tuneBot(level,e){
     hunt:level.kill?level.hunt*(1+.3*e.power):Math.min(.24,level.hunt*(1+.3*e.power)),
     hop:level.hop*(1+.3*e.power)}
 }
-// The odds that one player beats another, for matches you do not play.
-export const odds=(a,b)=>1/(1+Math.exp((total(b)-total(a))/5))
+// The odds that one player or pair beats another, for matches you do not play.
+const strength=who=>Array.isArray(who)?who.reduce((n,skin)=>n+total(skin),0)/who.length:total(who)
+export const odds=(a,b)=>1/(1+Math.exp((strength(b)-strength(a))/5))

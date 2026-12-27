@@ -13,7 +13,7 @@ export function names(game){
   if(game.watching)return [[n.player,game.partner&&n.partner],[n.bot,game.rival&&n.rival]].map(([a,b],i)=>side((i?game.rival:game.partner)?[a,b]:[a]))
   if(!game.teamGame)return ['You',n.bot||(game.online?'Friend':'Bot')]
   const us=game.partner?(n.partner&&n.partner!=='Bot'?'You & '+n.partner:'Your team'):'You'
-  if(!game.online)return [us,'Bots']
+  if(!game.online&&!n.bot)return [us,'Bots']
   const them=game.rival?[n.bot,n.rival]:[n.bot]
   return [us,them.some(Boolean)?side(them):'Other team']
 }

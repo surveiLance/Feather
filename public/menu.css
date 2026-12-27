@@ -73,12 +73,17 @@
 #lineup em{align-self:center;margin:0 -3%;font:clamp(30px,7dvh,64px)/1 Title;color:#fff;z-index:1;padding-bottom:22dvh;pointer-events:none}
 #lineup:not([data-count="1"]) canvas{height:74dvh;aspect-ratio:.6}
 #lineup[data-count="4"]{left:13%}
-#lineup[data-count="4"] canvas{height:52dvh;aspect-ratio:.52}
+#lineup[data-count="4"] canvas{height:52dvh;aspect-ratio:.7;margin-inline:-20%}
 #lineup[data-count="4"] .athlete{flex:1 1 0}
 #lineup[data-count="4"] .athlete+.athlete{margin-left:-6px}
 #lineup[data-count="4"] .athlete>span{grid-template-columns:auto;min-width:96px;padding:8px 11px 9px;gap:3px}
 #lineup[data-count="4"] .athlete b{grid-area:auto;font-size:16px}
 #lineup[data-count="4"] .athlete i{grid-area:auto;padding:4px 0;text-align:center;font-size:13px;margin-top:3px}
+/* In the draw only you have a button. It stays on the first line, so everyone stands level. */
+[data-view=cup] #lineup[data-count="4"] .athlete:not(.drawn)>span{grid-template-columns:auto auto;gap:3px 8px}
+[data-view=cup] #lineup[data-count="4"] .athlete:not(.drawn) b{grid-area:2/1/3/3}
+[data-view=cup] #lineup[data-count="4"] .athlete i{grid-area:1/2;margin:-3px -4px -3px 0;padding:2px 7px;font-size:12px}
+[data-view=cup] #lineup[data-count="4"] .more{display:none}
 
 /* Match setup. A few plain questions, then Start. */
 .setupHead{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
@@ -128,6 +133,14 @@
 .round:not(:last-child) .tie:after{content:"";position:absolute;left:100%;top:50%;width:clamp(8px,1.2vw,18px);border-top:2px solid var(--line)}
 .entrant{display:flex;align-items:center;gap:7px;height:clamp(24px,4dvh,33px);padding:0 7px 0 3px;border-radius:7px;font-size:clamp(13px,1.8dvh,16px)}
 .entrant canvas{flex:none;width:auto;height:88%;aspect-ratio:1;border-radius:50%;background:#4b5d8c}
+/* A pair shares one row: two names, one score. */
+.entrant.pair{position:relative;flex-direction:column;align-items:stretch;justify-content:center;gap:0;height:auto;padding:2px 30px 2px 3px}
+.entrant.pair>div{display:flex;align-items:center;gap:6px;min-width:0;height:clamp(17px,2.9dvh,24px)}
+.entrant.pair>span{position:absolute;right:7px;top:50%;translate:0 -50%}
+.tie.rests .pair{padding-right:42px}
+.tie.rests span{font-size:12px;font-weight:400;color:var(--soft)}
+.entrant.pair.empty{height:clamp(38px,6.2dvh,52px)}
+.entrant.pair.empty b{flex:none}
 .entrant b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .entrant span{font-weight:700}
 .entrant.empty b{padding-left:6px;color:var(--line)}
@@ -145,6 +158,9 @@
 .champion[data-view=cup] :is(#trophy,#confetti){display:block;position:absolute;z-index:2;pointer-events:none}
 .champion[data-view=cup] #trophy{right:9%;bottom:7dvh;height:43dvh;width:auto;filter:drop-shadow(0 12px 22px #05080f99)}
 .champion[data-view=cup] #lineup{right:22%}
+.champion[data-view=cup] #lineup[data-count="2"]{right:27%;left:6%}
+.champion[data-view=cup] #lineup[data-count="2"] canvas{height:58dvh}
+.champion[data-view=cup]:has(#lineup[data-count="2"]) #trophy{right:3%}
 #confetti{inset:0;overflow:hidden}
 #confetti i{position:absolute;top:-20px;width:9px;height:15px;border-radius:2px;animation:paper 3.4s linear both}
 @keyframes paper{to{transform:translate(var(--drift),112dvh) rotate(var(--spin))}}
@@ -319,7 +335,7 @@ h3+.setting{border-top:0}
   [data-view=setup] .stage{height:33dvh}
   [data-view=setup] #setupView{top:33dvh}
   #soloMode{grid-template-columns:1fr 1fr}
-  #lineup[data-count="4"] canvas{height:22.5dvh!important;margin:0 -10% -30px}
+  #lineup[data-count="4"] canvas{height:22.5dvh!important;margin:0 -24% -30px}
   #lineup[data-count="4"] .athlete{flex:1 1 0}
   #lineup[data-count="4"]{left:7%;right:2px}
   #lineup[data-count="4"] .athlete+.athlete{margin-left:0}
@@ -339,6 +355,14 @@ h3+.setting{border-top:0}
   #cupNote{margin-top:4px;font-size:14px}
   .round>small{margin-bottom:4px;font-size:12px}
   .entrant{height:clamp(21px,3.3dvh,29px);gap:5px;padding-right:5px;font-size:13px}
+  .entrant.pair{padding:1px 24px 1px 2px}
+  .entrant.pair>div{height:clamp(15px,2.45dvh,24px);gap:4px}
+  .entrant.pair>span{right:5px}
+  .entrant.pair b i{display:none}
+  .tie.rests .pair{padding-right:33px}
+  .tie.rests span{font-size:11px}
+  .champion[data-view=cup] #lineup[data-count="2"]{right:36%;left:0}
+  .champion[data-view=cup] #lineup[data-count="2"] canvas{height:22dvh}
   #cupView .go{display:flex;gap:6px;padding-top:6px}
   #playCup{border-radius:10px;clip-path:none}
   #newCup{order:-1;margin:0;height:auto;white-space:nowrap}
@@ -412,7 +436,7 @@ h3+.setting{border-top:0}
   .courts:not(#lobbyCourts){grid-template-columns:repeat(4,1fr);gap:8px}
   .courts span{font-size:15px}
   #lineup:not([data-count="1"]) canvas{height:80dvh}
-  #lineup[data-count="4"] canvas{height:62dvh;margin:0 -12% -18px}
+  #lineup[data-count="4"] canvas{height:62dvh;margin:0 -26% -18px}
   #lineup[data-count="4"] .athlete>span{min-width:0}
   #lineup[data-count="4"] .athlete i{padding:4px 5px;font-size:12px}
   .athlete>span{position:relative;padding:5px 8px 6px 11px;gap:0 10px}
@@ -431,6 +455,13 @@ h3+.setting{border-top:0}
   .round>div{gap:3px}
   .tie{padding:1px 2px}
   .entrant{height:19px;gap:5px;padding-right:5px;font-size:12px}
+  .entrant.pair{padding:1px 24px 1px 2px}
+  .entrant.pair>div{height:15px;gap:4px}
+  .entrant.pair>span{right:5px}
+  .entrant.pair b i{display:none}
+  .tie.rests .pair{padding-right:33px}
+  .tie.rests span{font-size:11px}
+  .entrant.pair.empty{height:32px}
   #cupView .go{display:flex;gap:6px}
   #playCup{height:44px;font-size:19px}
   #newCup{order:-1;margin:0;height:44px;padding:0 8px;font-size:14px;white-space:nowrap}

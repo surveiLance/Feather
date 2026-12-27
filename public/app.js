@@ -27,7 +27,7 @@ import {edge} from './stats.js'
 import {countVisits} from './visits.js'
 import {emoteWheel} from './wheel.js'
 import {warmups,repChoices,readWarm} from './warmup.js'
-import {addWin,cupTarget,foeOf,harder,newCup,readCup,readWins,record,reseat,roundOf,rounds,saveCup,styleOf,tuneFor} from './cup.js'
+import {addWin,cupTarget,duoFor,foeOf,harder,mateOf,newCup,newPairs,readCup,readWins,record,reseat,roundOf,rounds,saveCup,styleOf,tuneFor} from './cup.js'
 import {confetti,nameOf,showStory} from './cupview.js'
 const $=id=>document.getElementById(id)
 const court=$('arena'),ctx=court.getContext('2d')
@@ -56,7 +56,7 @@ const input=new Set()
 let paused=false,last=0,accumulator=0,game=createGame()
 const buttons=[]
 const home=$('welcome')
-const pick={mode:rules.mode,level:rules.level,partner:rules.partner,shots:[...rules.shots],warm:readWarm(rules.warm)}
+const pick={mode:rules.mode,level:rules.level,partner:rules.partner,pairs:rules.pairs,shots:[...rules.shots],warm:readWarm(rules.warm)}
 let drill=drills.includes(rules.mode)?rules.mode:'warmup'
 const gameButtons=[...$('gamePick').querySelectorAll('[value]')]
 // A choice with a name and one short line that explains it.
@@ -70,6 +70,8 @@ function option(box,value,name,note,choose){
   $(box).append(b)
 }
 for(const value of drills)option('soloMode',value,modes[value],drillNotes[value],v=>{pick.mode=drill=v})
+option('cupSort','one','Singles','You against the others',()=>{pick.pairs=false})
+option('cupSort','two','Doubles','You and a partner',()=>{pick.pairs=true})
 for(const level of Object.keys(levels)){
   option('soloLevel',level,level,levelNotes[level],v=>{pick.level=v})
   option('partnerLevel',level,level,levelNotes[level],v=>{pick.partner=v})
@@ -207,10 +209,11 @@ const inProgress=()=>!['ready','over'].includes(game.phase)
 const standing=()=>modes[rules.mode]+(game.match?'  '+game.score.join(' – '):'')
 function showPick(){
   const {view}=home.dataset,setup=view==='setup',{mode}=pick
-  const practice=drills.includes(mode),pair=mode==='doubles',wins=readWins(),won=Object.keys(wins).filter(l=>wins[l])
+  const practice=drills.includes(mode),teams=mode==='cup'&&pick.pairs,pair=mode==='doubles'||teams
+  const wins=readWins(teams),[won,shared]=[false,true].map(pairs=>{const all=readWins(pairs);return Object.keys(all).filter(l=>all[l])})
   if(view==='cup'){showCup();return}
-  cast.lineup(mode,!setup)
-  $('cupRow').lastChild.textContent=cup&&!cup.over?rounds[roundOf(cup)]+' next, against '+nameOf(foeOf(cup)):won.length?'Cups won: '+won.join(', '):'Win three matches to take the cup'
+  cast.lineup(teams?'pairs':mode,!setup)
+  $('cupRow').lastChild.textContent=cup&&!cup.over?rounds[roundOf(cup)]+' next, against '+nameOf(foeOf(cup)):shared.length?'Cups won: '+(won.length?won.length+' singles, ':'')+shared.length+' doubles':won.length?'Cups won: '+won.join(', '):'Singles or doubles, three wins for the cup'
   for(const b of gameButtons)b.setAttribute('aria-current',b.value===(practice?'practice':mode))
   $('resumeSolo').hidden=!inProgress()
   $('resumeSolo').lastChild.textContent=standing()
@@ -219,13 +222,15 @@ function showPick(){
   showStyle()
   home.classList.toggle('practice',practice)
   $('setupTitle').textContent=practice?'Warm-up':modes[mode]
-  $('gameInfo').textContent=about[mode]+(mode==='match'||mode==='doubles'?' First to '+preferences.target+' wins.':'')
+  $('cupPick').hidden=mode!=='cup'
+  mark('cupSort',v=>(v==='two')===pick.pairs)
+  $('gameInfo').textContent=about[teams?'pairs':mode]+(mode==='match'||mode==='doubles'?' First to '+preferences.target+' wins.':'')
   $('drillPick').hidden=!practice
   $('feedPick').hidden=mode!=='trainer'
   $('warmPick').hidden=mode!=='warmup'
   $('partnerPick').hidden=!pair
   $('levelPick').hidden=mode==='footwork'
-  $('levelNote').textContent=mode==='cup'?'How good are the players?':pair?'How good are your opponents?':mode==='warmup'?'How fast does your partner hit?':'How good is your opponent?'
+  $('levelNote').textContent=teams?'How good are the other pairs?':mode==='cup'?'How good are the players?':pair?'How good are your opponents?':mode==='warmup'?'How fast does your partner hit?':'How good is your opponent?'
   mark('soloMode',v=>v===mode)
   mark('soloLevel',v=>v===pick.level)
   for(const b of $('soloLevel').children)b.lastChild.textContent=mode==='cup'&&wins[b.value]?'Cup won':levelNotes[b.value]
@@ -253,15 +258,18 @@ function showView(view){
 }
 // The draw, and who you play next.
 function showCup(){
-  const live=!cup.over,foe=foeOf(cup),me=preferences.skins[0]
+  const me=preferences.skins[0],mate=mateOf(cup)
   showStory(cup,me,cupMatch())
   $('trophy').lastElementChild.textContent=cup.level
-  cast.lineup('cup',false,live?{skin:foe,racket:foeRacket(foe),style:styleOf(foe).name}:null)
+  cast.lineup('cup',false,{mate:cup.pairs&&{skin:mate,racket:mateRacket(mate),lefty:preferences.lefties[1],note:'Partner'},
+    foes:cup.over?[]:[foeOf(cup)].flat().map(skin=>({skin,racket:foeRacket(skin),note:styleOf(skin).name}))})
 }
 $('cupHome').onclick=()=>showView('home')
 $('newCup').onclick=()=>newTournament()
 function newTournament(){
   pick.mode='cup'
+  pick.pairs=!!cup.pairs
+  if(cup.pairs)pick.partner=cup.help
   pick.level=cup.over==='won'?harder(cup.level)||cup.level:cup.level
   showView('setup')
 }
@@ -269,7 +277,7 @@ $('playCup').onclick=()=>{
   if(cup.over){newTournament();return}
   unlock()
   if(!cupMatch()){
-    saveRules({...rules,mode:'cup',level:cup.level})
+    saveRules({...rules,mode:'cup',level:cup.level,pairs:!!cup.pairs,partner:cup.help||rules.partner})
     game=createGame()
     home.close()
     start()
@@ -282,7 +290,7 @@ function cupOver(show){
     game.counted=true
     cup=record(cup,game.score)
     saveCup(cup)
-    if(cup.over==='won')addWin(cup.level)
+    if(cup.over==='won')addWin(cup.level,cup.pairs)
   }
   if(!show||home.open)return
   input.clear()
@@ -296,7 +304,7 @@ function showMenu(){
   if(paused)pause()
   input.clear()
   touch.reset()
-  Object.assign(pick,{mode:rules.mode,level:rules.level,partner:rules.partner,shots:[...rules.shots],warm:readWarm(rules.warm)})
+  Object.assign(pick,{mode:rules.mode,level:rules.level,partner:rules.partner,pairs:rules.pairs,shots:[...rules.shots],warm:readWarm(rules.warm)})
   if(!home.open)home.showModal()
   showView('home')
 }
@@ -333,7 +341,7 @@ $('playSolo').onclick=()=>{
   unlock()
   saveRules({...rules,...structuredClone(pick)})
   if(pick.mode==='cup'){
-    cup=newCup(pick.level,preferences.skins[0])
+    cup=pick.pairs?newPairs(pick.level,preferences.skins[0],{mate:preferences.cast[1],help:pick.partner}):newCup(pick.level,preferences.skins[0])
     saveCup(cup)
     game=createGame()
     showView('cup')
@@ -447,7 +455,8 @@ function character(foe,level){
 function takeHands(){
   const games=game.match?.games,{lefty,lefties}=preferences
   takeHand(games?.[0]||game,lefty)
-  if(games)lefties.forEach((left,i)=>takeHand(games[i+1],left))
+  // In a tournament only your partner is yours to change.
+  if(games)lefties.forEach((left,i)=>takeHand(games[i+1],left&&(!game.cup||i===1)))
   else if(rules.mode==='match'&&!game.cup)takeHand(game,lefties[0],game.bot)
 }
 function takeHand(g,left,a=g.player){
@@ -461,7 +470,17 @@ function takeHand(g,left,a=g.player){
   a.lefty=left
 }
 function foeRacket(skin){return kits[skin].racket??skin%rackets.length}
+function mateRacket(skin){return preferences.gear[0]>=0?preferences.gear[0]:foeRacket(skin)}
+function pairGame(){
+  const [a,b]=foeOf(cup),mate=mateOf(cup),round=roundOf(cup),{skins,rackets,lefty,lefties}=preferences
+  const next=new SoloDoubles({level:cup.level,partner:cup.help},sound,{skins:[skins[0],a],rackets:[rackets[0],foeRacket(a)],lefty,lefties:[false,lefties[1]]},{
+    target:cupTarget,cast:[mate,b],gear:[mateRacket(mate),foeRacket(b)],tunes:[a,b].map(skin=>duoFor(cup.level,round,skin)),
+    stats:preferences.aids.stats,stamina:stamina(),beginner:preferences.beginner,moveAssist:touchEnabled()&&preferences.touch.assist
+  })
+  return Object.assign(next,{cup:rounds[round],names:{bot:nameOf(a),partner:nameOf(mate),rival:nameOf(b)}})
+}
 function cupGame(){
+  if(cup?.pairs&&!cup.over)return pairGame()
   const live=cup&&!cup.over,foe=live?foeOf(cup):preferences.skins[1],round=live?roundOf(cup):0,level=live?cup.level:rules.level
   const next=new Practice(false,sound,{...rules,lefty:preferences.lefty,mode:'match',level,tune:tuneFor(level,round,foe),target:cupTarget,
     ...(preferences.aids.stats?{edges:[edge(preferences.skins[0]),edge(foe)]}:{})})

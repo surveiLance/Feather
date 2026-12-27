@@ -6,7 +6,8 @@ import {preferences} from './controls.js'
 import {rating} from './stats.js'
 const $=id=>document.getElementById(id)
 const set=(el,text)=>{if(el.textContent!==text)el.textContent=text}
-export const nameOf=skin=>kits[skin].name.split(' · ')[0]
+// One name, or both of a pair.
+export const nameOf=who=>[who].flat().map(skin=>kits[skin].name.split(' · ')[0]).join(' and ')
 const faces=new Map()
 // One small picture per player, drawn once.
 function face(skin){
@@ -25,24 +26,36 @@ function face(skin){
   })
   return c
 }
-function seat(who,you,score,lost,label){
-  const row=document.createElement('div'),name=document.createElement('b'),points=document.createElement('span')
-  row.className='entrant'
-  if(who===undefined){row.classList.add('empty');name.textContent=label}
-  else{
-    row.append(face(who<0?you:who))
-    name.textContent=who<0?'You':nameOf(who)
-    // Marks the players to look out for.
-    if(preferences.aids.stats&&rating(who<0?you:who)>85){
-      const star=document.createElement('i')
-      star.textContent=rating(who<0?you:who)
-      name.append(star)
-    }
-    row.classList.toggle('me',who<0)
+function line(who,you){
+  const name=document.createElement('b'),skin=who<0?you:who
+  name.textContent=who<0?'You':nameOf(who)
+  // Marks the players to look out for.
+  if(preferences.aids.stats&&rating(skin)>85){
+    const star=document.createElement('i')
+    star.textContent=rating(skin)
+    name.append(star)
   }
+  return [face(skin),name]
+}
+function seat(who,you,score,lost,pairs){
+  const row=document.createElement('div'),points=document.createElement('span')
+  row.className='entrant'
+  row.classList.toggle('pair',!!pairs)
+  if(who===undefined){
+    const name=document.createElement('b')
+    name.textContent='–'
+    row.classList.add('empty')
+    row.append(name)
+  }else if(pairs)row.append(...who.map(one=>{
+    const half=document.createElement('div')
+    half.append(...line(one,you))
+    return half
+  }))
+  else row.append(...line(who,you))
+  row.classList.toggle('me',[who].flat()[0]<0)
   points.textContent=score??''
   row.classList.toggle('lost',lost)
-  row.append(name,points)
+  row.append(points)
   return row
 }
 export function bracket(box,cup,you){
@@ -51,18 +64,29 @@ export function bracket(box,cup,you){
     const column=document.createElement('div'),head=document.createElement('small'),who=field(cup,r)
     column.className='round'
     column.classList.toggle('now',r===now)
-    head.textContent=r<2?title+'s':title
+    head.textContent=r<2&&(r||!cup.pairs)?title+'s':title
     const ties=document.createElement('div')
     for(let i=0;i<4>>r;i++){
       const tie=document.createElement('div'),s=cup.scores[r][i]
       tie.className='tie'
       if(r===now&&!i)tie.classList.add('next')
-      tie.append(...[0,1].map(k=>seat(who[i*2+k],you,s?.[k],!!s&&s[k]<s[1-k],'–')))
+      // Three of the five pairs have no quarterfinal to play.
+      const rests=who[i*2+1]===null
+      tie.classList.toggle('rests',rests)
+      tie.append(...(rests?[seat(who[i*2],you,'rests',false,true)]:[0,1].map(k=>seat(who[i*2+k],you,s?.[k],!!s&&s[k]<s[1-k],cup.pairs))))
       ties.append(tie)
     }
     column.append(head,ties)
     return column
   }))
+}
+// How the next ones play, and what to do about it.
+const kind=skin=>styleOf(skin).name.toLowerCase()
+const a=word=>(/^[aeiou]/.test(word)?'an ':'a ')+word
+function scouting(who){
+  if(!Array.isArray(who))return nameOf(who)+' '+styleOf(who).are+'. '+styleOf(who).tip
+  const [x,y]=who,best=rating(y)>rating(x)?y:x
+  return (kind(x)===kind(y)?'Both are '+kind(x)+'s':nameOf(x)+' is '+a(kind(x))+', '+nameOf(y)+' is '+a(kind(y)))+'. '+styleOf(best).tip
 }
 // What just happened, who is next and what the button does.
 export function story(cup,playing){
@@ -70,13 +94,13 @@ export function story(cup,playing){
   const result=last&&last.score.join(' – ')
   if(over==='won'){
     const next=harder(cup.level)
-    return {title:'Champion!',lead:'You beat '+foe+' '+result+' and won the '+cup.level+' cup.',text:next?'Ready for the '+next+' cup?':'There is no harder cup than this one.',button:'New tournament'}
+    return {title:'Champion!',lead:'You beat '+foe+' '+result+' and won the '+cup.level+(cup.pairs?' doubles':'')+' cup.',text:next?'Ready for the '+next+' cup?':'There is no harder cup than this one.',button:'New tournament'}
   }
   if(over==='out')return {title:'Knocked out',lead:foe+' beat you '+last.score[1]+' – '+last.score[0]+'.',text:'You made it to the '+round.toLowerCase()+'. Every tournament has new opponents.',button:'New tournament'}
-  const next=foeOf(cup),style=styleOf(next),name=nameOf(next)
-  if(playing)return {title:round,lead:'You are playing '+name+'.',text:style.tip,button:'Continue '+round.toLowerCase()}
-  if(last&&last.score[0]<last.score[1])return {title:round,lead:foe+' beat you '+last.score[1]+' – '+last.score[0]+', but you get one second chance.',text:foe+' '+style.are+'. '+style.tip,button:'Try again'}
-  return {title:round,lead:(last?'You beat '+foe+' '+result+'. ':'')+'Next you play '+name+'.',text:name+' '+style.are+'. '+style.tip,button:'Play '+round.toLowerCase()}
+  const next=foeOf(cup),name=nameOf(next)
+  if(playing)return {title:round,lead:'You are playing '+name+'.',text:scouting(next),button:'Continue '+round.toLowerCase()}
+  if(last&&last.score[0]<last.score[1])return {title:round,lead:foe+' beat you '+last.score[1]+' – '+last.score[0]+', but you get one second chance.',text:scouting(next),button:'Try again'}
+  return {title:round,lead:(last?'You beat '+foe+' '+result+'. ':'')+'Next you play '+name+'.',text:scouting(next),button:'Play '+round.toLowerCase()}
 }
 export function showStory(cup,you,playing){
   const {title,lead,text,button}=story(cup,playing)

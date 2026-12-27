@@ -13,11 +13,12 @@ export class SoloDoubles{
     Object.assign(this,{stamina:true,beginner:false,moveAssist:false},options)
     const {cast}=this
     const others=cast||Array.from({length:skinCount},(_,i)=>i).filter(i=>!skins.includes(i))
-    const [mateRacket,secondRacket]=this.gear||[]
+    // A tournament gives each opponent a way of playing.
+    const [mateRacket,secondRacket]=this.gear||[],[tune,secondTune]=this.tunes||[]
     this.match=new TeamMatch([
-      {id:0,skin:skins[0],racket:rackets[0],lefty},{bot:rules.level,skin:skins[1],racket:rackets[1],lefty:lefties[0]},
+      {id:0,skin:skins[0],racket:rackets[0],lefty},{bot:rules.level,skin:skins[1],racket:rackets[1],lefty:lefties[0],tune},
       {bot:partnerLevel(rules),skin:others[0],racket:mateRacket??(rackets[0]+1)%racketCount,lefty:lefties[1]},
-      {bot:rules.level,skin:others[1],racket:secondRacket??(rackets[1]+1)%racketCount,lefty:lefties[2]}
+      {bot:rules.level,skin:others[1],racket:secondRacket??(rackets[1]+1)%racketCount,lefty:lefties[2],tune:secondTune}
     ],this.stamina,this.beginner)
     this.match.target=this.target||21
     if(this.stats)this.match.give(this.match.seats.map(s=>s.skin))

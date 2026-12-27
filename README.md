@@ -22,7 +22,11 @@ Choose the tutorial on your first visit or select **Learn to play** on the home 
 
 ## Tournament
 
-Eight players, three rounds, each match first to 11. Pick a level, then beat a quarterfinalist, a semifinalist and a finalist. The quarterfinal is a little easier than the level you picked and the final a little harder. Every character has a style on top of the level (Smasher, Defender, Net player, Fast hitter, Runner or All-rounder), shown with a tip before you play them. You can lose once and play that match again. The draw and the cups you have won are saved in the browser. The rules and styles are in `public/cup.js`, the page in `public/cupview.js`.
+Singles or doubles, three rounds, each match first to 11. In singles eight players enter. Pick a level, then beat a quarterfinalist, a semifinalist and a finalist. The quarterfinal is a little easier than the level you picked and the final a little harder. Every character has a style on top of the level (Smasher, Defender, Net player, Fast hitter, Runner or All-rounder), shown with a tip before you play them. You can lose once and play that match again.
+
+In **Doubles** you pick a partner and how good they are, and four other pairs enter. Nobody is in the draw twice, so with eleven characters that makes five pairs: you and one other pair play a quarterfinal, and the other three start in the semifinals. Your partner stays with you to the end. Doubles cups are counted separately.
+
+The draw and the cups you have won are saved in the browser. The rules and styles are in `public/cup.js`, the page in `public/cupview.js`.
 
 ## Deploy on Vercel
 
@@ -81,6 +85,7 @@ Bots mix up their smashes (`public/attack.js`): left, right, at the body, straig
 - There are three seconds between points, and an emote you pick still plays to the end. Press **Enter** or tap **Next point** to play on at once. Online the winners of the point decide, and the losers can ask them to.
 - Between points hold **V** for the emote wheel, point at one of the eight and let go. The mouse, the direction keys and the shot keys all point, and 1 to 8 pick at once. On a phone press **Emotes** and drag onto one. A quick tap leaves the wheel open until you pick. Choose what goes on it under **Emotes** on the home screen, under **Your player**, or in the **Emotes** tab of an online room. There are 19, from the Griddy to a chicken dance. Bots wait while you look, and every emote gets to finish before the serve. `public/emotes.js` holds the list, lengths and poses, `public/wheel.js` the wheel and `public/locker.js` the picker.
 - You have 25 seconds to serve, the limit the BWF has been trialling between points. When it runs out the other side gets the point. Lessons have no limit.
+- **Doubles** is played lower and faster than singles. Clears and lifts stay about 3.5 meters high at most levels, a bit higher on Easy and with Beginner controls, and bots pick drives, drops and blocks before they clear.
 - In **Doubles**, whoever is at the net stays there and the partner covers deep shuttles behind them. Bots drive flat shuttles back.
 - In **Doubles**, set your partner's level and the opponents' level separately before the match. Tap a bot there to choose its character, racket and racket hand, in Singles too.
 - **Warm-up** is a knock-up with a partner who plays your shot back: clear to clear, drive to drive, net to net, high lifts for you to smash, and smashes for you to defend. Pick the shots, their order and the number of each before you start, or choose Mixed. Tap any drill at the side during play to switch. `public/warmup.js` holds the drills.

@@ -182,15 +182,18 @@ function mishit(path,shot,side,roll){
   // Lower launch angle. Run this after the normal net-clearance solver.
   return trajectory({x,y,z},{vx,vy:vy-[0,2.7,1.05,2.6][shot]*strength,vz})
 }
-function returnShot(p,shot,target,q,defend,error,putaway,pace=1,jumped=false,{punch=false,loft=0}={}){
+function returnShot(p,shot,target,q,defend,error,putaway,pace=1,jumped=false,{punch=false,loft=0,flat=0}={}){
   // A low contact demands a lift. An overhead smash can travel downwards.
   // Off a jump a clear is punched flatter, still well over anyone's reach.
   let rise=[jumped&&!defend?7.8:8.8,1.5,2.35,-3.5][shot]+Math.max(0,2.3-p.y)*2.4
+  // In doubles nobody hangs one up in the air. It goes over the player at the net
+  // and no higher than that takes.
+  if(shot===0)rise-=flat*(2+Math.max(0,2.3-p.y)*.7)
   // Near the net there is room to hit almost straight down.
   if(shot===3)rise+=(1-q)*6-5.5*q*clamp((3-p.z)/2.2,0,1)*clamp((p.y-1.85)/.4,0,1)
   const loss=clamp((.86-q)/.7,0,1)
   if(defend&&shot===0){
-    rise=11.1
+    rise=11.1-2.4*flat
     target.z=Math.min(-5.3,target.z)
   }
   const power=defend?1-.09*loss:1-.29*loss
@@ -1349,7 +1352,7 @@ export class Practice{
         const soft=(kind=midcourt)=>kind({x:this.p.x,y:this.p.y,z:this.p.z},clamp(target.x*.45,-1.3,1.3))
         this.path=pops?soft(floater):short||this.weak?soft():returnShot(this.p,this.shot,target,q,a.receiving,error,putaway&&(this.cpu?.3:.4),(this.deep?deepPace:1)*(a.jumpedAtHit&&this.shot===3?jumpPace:1)*(spot?spot.pace:1)*
           (this.guarded?guardedPace:1)*(a.reverse&&this.shot===3?.86:1)*(sat?a.jumpedAtHit?1.15:sitPace:1)*(push?.82*(.8+.2*clamp((this.p.y-1.05)/.45,0,1)):1)*(1+[.04,.09,0,.13][this.shot]*edge.power),a.jumpedAtHit,
-          {punch,loft:this.cpu&&this.shot===2&&Math.random()<.22*this.cpu.steady?.6+Math.random()*1.8:0})
+          {punch,loft:this.cpu&&this.shot===2&&Math.random()<.22*this.cpu.steady?.6+Math.random()*1.8:0,flat:!this.doubles?0:this.beginner?.5:1-(this.cpu?.lob||0)})
         // Reaching it is enough. Only tired mishits still find the net or go out.
         const lost=this.path.at(-1)
         const saved=!this.cpu&&!this.weak&&!error&&!this.tutorial&&!this.warm&&(lost.net||outside(lost,this.doubles))

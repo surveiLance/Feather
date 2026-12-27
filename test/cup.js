@@ -3,13 +3,13 @@ import {readFile} from 'node:fs/promises'
 import {chromium} from 'playwright-core'
 import {server} from './static-server.js'
 
-// Plays a whole tournament. Scores are set just before match point.
+// Plays whole tournaments, singles and doubles. Scores are set just before match point.
 const browser=await chromium.launch({channel:'chrome'})
 const app=await readFile(new URL('../dist/app.js',import.meta.url),'utf8')
 try{
   const url=process.env.FEATHER_URL||'http://127.0.0.1:'+server.address().port
   const errors=[]
-  const all=await Promise.allSettled([[1366,768],[375,667],[844,390]].map(async([width,height])=>{
+  const play=async(width,height,pairs)=>{
     const mobile=width<900
     const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile})
     page.setDefaultTimeout(12000)
@@ -17,7 +17,7 @@ try{
     await page.route('**/app.js',r=>r.fulfill({contentType:'text/javascript',body:app+'\nwindow.court={get game(){return game}}'}))
     await page.addInitScript(()=>localStorage.setItem('feather.seen','1'))
     const click=id=>mobile?page.tap('#'+id):page.click('#'+id)
-    const shot=name=>page.screenshot({path:'/private/tmp/cup-'+name+'-'+width+'.jpg',quality:88})
+    const shot=name=>page.screenshot({path:'/private/tmp/cup-'+(pairs?'pairs-':'')+name+'-'+width+'.jpg',quality:88})
     const text=id=>page.textContent('#'+id)
     // Everything on the page is on screen, with the button in reach.
     const fits=async name=>{
@@ -36,7 +36,11 @@ try{
     }
     const finish=async(us,them,winner)=>{
       await page.waitForFunction(()=>court.game.cup&&court.game.phase!=='ready')
-      await page.evaluate(([a,b,w])=>{court.game.score=[a,b];court.game.award(w,'')},[us,them,winner])
+      await page.evaluate(([a,b,w])=>{
+        const g=court.game,m=g.match
+        if(m.point){m.score=[a,b];m.wait=0;m.serving=false;m.hitter=w;m.point(w,'')}
+        else{g.score=[a,b];g.award(w,'')}
+      },[us,them,winner])
       // The draw waits until the winners have had their moment.
       await page.waitForSelector('#skipFinale:visible')
       assert.equal(await page.isVisible('#cupView'),false)
@@ -55,21 +59,32 @@ try{
     assert.deepEqual(rows,[true,true,true],'home fits '+width)
     await page.click('#cupRow')
     assert.equal(await text('setupTitle'),'Tournament')
+    if(pairs){
+      await page.click('#cupSort [value=two]')
+      assert.equal(await page.locator('#lineup .athlete').count(),2,'you and your partner')
+      await page.click('#partnerLevel [value=Hard]')
+    }
     await page.click('#soloLevel [value=Normal]')
     await page.waitForTimeout(250)
     await shot('setup')
     await click('playSolo')
     assert.equal(await text('cupTitle'),'Quarterfinal')
-    assert.equal(await page.locator('#bracket .entrant').count(),14)
-    assert.equal(await page.locator('#lineup .athlete').count(),2)
+    assert.equal(await page.locator('#bracket .entrant').count(),pairs?11:14)
+    assert.equal(await page.locator('#lineup .athlete').count(),pairs?4:2)
     await page.waitForTimeout(500)
     await shot('draw')
     await fits('draw')
-    const foe=await page.textContent('#lineup .drawn b')
+    const drawn=await page.locator('#lineup .drawn b').allTextContents()
+    const foe=drawn.slice(pairs?1:0).join(' and ')
+    assert.equal(new Set(drawn).size,pairs?3:1)
     await click('playCup')
     await page.waitForFunction(()=>court.game.phase!=='ready')
     assert.match(await text('mode'),/Quarterfinal · Normal · First to 11/)
-    assert.equal(await page.textContent('#score div:nth-child(2) span'),foe)
+    assert.equal(await page.textContent('#score div:nth-child(2) span'),foe.replace(' and ',' & '))
+    if(pairs){
+      await page.waitForFunction(()=>court.game.phase==='serve'||court.game.phase==='receive')
+      await shot('play')
+    }
     // Leaving halfway keeps the match. It can be picked up from either row.
     await click('pause')
     assert.equal(await page.isVisible('#restart'),false)
@@ -102,20 +117,22 @@ try{
     await shot('champion')
     await fits('champion')
     assert.ok(await page.isVisible('#trophy'))
-    assert.ok(await page.evaluate(()=>document.querySelector('#trophy [fill="#d92d26"]').getBoundingClientRect().left>=document.querySelector('#lineup .athlete i').getBoundingClientRect().right),'the cup covers Change '+width)
+    if(!pairs)assert.ok(await page.evaluate(()=>document.querySelector('#trophy [fill="#d92d26"]').getBoundingClientRect().left>=document.querySelector('#lineup .athlete i').getBoundingClientRect().right),'the cup covers Change '+width)
     // The next cup up is ready to go.
     await click('playCup')
     assert.equal(await page.getAttribute('#soloLevel [value=Hard]','aria-pressed'),'true')
     await click('backHome')
-    assert.match(await text('cupRow'),/Cups won: Normal/)
+    assert.match(await text('cupRow'),pairs?/Cups won: 1 doubles/:/Cups won: Normal/)
     // Singles goes back to a normal match.
     await page.click('#gamePick [value=match]')
     await click('playSolo')
     await page.waitForFunction(()=>!court.game.cup&&court.game.phase!=='ready')
     assert.match(await text('mode'),/Singles · .* · First to 21/)
     await page.close()
-    console.log(width,height,'passed')
-  }))
+    console.log(width,height,pairs?'doubles':'singles','passed')
+  }
+  const sizes=[[1366,768],[375,667],[844,390]],all=[]
+  for(const pairs of process.env.ONLY?[process.env.ONLY==='pairs']:[false,true])all.push(...await Promise.allSettled(sizes.map(([w,h])=>play(w,h,pairs))))
   for(const r of all)if(r.reason)console.log(String(r.reason.stack).split('\n    at')[0])
   assert.ok(all.every(r=>r.status==='fulfilled'))
   assert.deepEqual(errors,[])
