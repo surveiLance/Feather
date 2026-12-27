@@ -103,7 +103,9 @@ async function clapping(people,seconds,copies){
   const length=Math.ceil(rate*(seconds+.75)),ctx=new OfflineAudioContext(2,length,rate)
   const dry=ctx.createBuffer(2,length,rate),ears=[dry.getChannelData(0),dry.getChannelData(1)]
   for(let n=0;n<people;n++){
-    const every=rand(.17,.27),first=rand(0,.4)*Math.random(),last=seconds*rand(.5,1),seat=rand(0,1),loud=rand(.35,1)
+    const every=rand(.17,.27),first=rand(0,.4)*Math.random(),last=seconds*rand(.5,1),seat=rand(0,1)
+    // A few sit close by and stand out from the rest.
+    const loud=.16+.84*Math.random()**3
     const pitch=rand(750,2500),ring=Math.exp(-Math.PI*pitch/rand(1.3,2.6)/rate)
     for(let t=first;t<last;t+=every*rand(.88,1.12)){
       const fade=Math.min(1,(t-first)/.25+.5)*Math.min(1,(last-t)/.6+.25),gain=loud*fade*rand(.6,1)
@@ -124,15 +126,19 @@ async function clapping(people,seconds,copies){
   low.type='highpass';low.frequency.value=330
   far.type='lowpass';far.frequency.value=7200
   // Some of it straight from the seats, the rest off the walls.
-  const near=ctx.createGain(),hall=stand(ctx,copies);near.gain.value=.55
-  source.connect(near).connect(low);source.connect(hall).connect(low)
+  const near=ctx.createGain(),hall=stand(ctx,copies),walls=ctx.createGain()
+  near.gain.value=1;walls.gain.value=.4
+  source.connect(near).connect(low);source.connect(hall).connect(walls).connect(low)
   low.connect(far).connect(ctx.destination)
   source.start()
-  return level(await ctx.startRendering())
+  // Single claps are all peak. Round those off so the crowd can be heard.
+  const out=level(await ctx.startRendering())
+  for(const side of [0,1]){const d=out.getChannelData(side);for(let i=0;i<d.length;i++)d[i]=.9*Math.tanh(d[i]*2.6)}
+  return out
 }
 // Two takes each of a few people, a section and the whole stand.
 export async function crowdClaps(){
-  const takes=await Promise.all([[26,1.7,8],[26,1.7,8],[80,2.2,16],[80,2.2,16],[200,2.8,24],[200,2.8,24]].map(a=>clapping(...a)))
+  const takes=await Promise.all([[12,1.7,6],[12,1.7,6],[30,2.2,8],[30,2.2,8],[64,2.8,12],[64,2.8,12]].map(a=>clapping(...a)))
   return [takes.slice(0,2),takes.slice(2,4),takes.slice(4)]
 }
 // Two takes each of a few fans, a section and the whole stand.
