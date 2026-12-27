@@ -983,7 +983,9 @@ function hud(){
   }else if(game.beginner&&ready&&!over)hint='Tap a shot · Aim defaults to center'
   if(phase==='outgoing'&&game.feedback==='Too low to smash')hint='Too low to smash  ·  Wait for one above your head'
   else if(phase==='outgoing'&&game.feedback==='Weak return')hint='Weak return  ·  That one was too low to attack'
-  if(chance(game)&&shot===null)hint=game.beginner?touchEnabled()?'Easy one · Tap Smash':'Easy one  ·  '+cap('l')+' to smash it':
+  if(chance(game)&&shot===null&&game.sits)hint=game.beginner?touchEnabled()?'Short clear · Tap Smash':'Short clear  ·  '+cap('l')+' to smash it':
+    touchEnabled()?'Short clear · Get under it and smash · Swipe up to jump':'Short clear  ·  Get under it  ·  '+cap('l')+' to smash it  ·  '+cap(' ')+' as well to jump'
+  else if(chance(game)&&shot===null)hint=game.beginner?touchEnabled()?'Easy one · Tap Smash':'Easy one  ·  '+cap('l')+' to smash it':
     touchEnabled()?'Easy one · Smash it, or drive it past them':'Easy one  ·  '+cap('l')+' smash it down  ·  '+cap('k')+' drive it past them'
   if(game.teamGame){
     label('counter','Us  '+game.score[0]+'   –   '+game.score[1]+'  Them')
@@ -1022,7 +1024,7 @@ function hud(){
     if(!coach.active){
       if(phase==='ready')hint=hit+' to start'
       else if(serving)hint=hit+(touchEnabled()?'  ·  Left or Right to aim':' to serve'+'  ·  '+cap('a')+' or '+cap('d')+' to aim')
-      else if(wait)hint=out?'It is going out. Let it land!':game.loose?'Easy one! '+hit+' to smash it':hit+(touchEnabled()?'  ·  Left or Right to aim':'  ·  '+cap('a')+' or '+cap('d')+' to aim')
+      else if(wait)hint=out?'It is going out. Let it land!':chance(game)?(game.sits?'Short clear! ':'Easy one! ')+hit+' to smash it':hit+(touchEnabled()?'  ·  Left or Right to aim':'  ·  '+cap('a')+' or '+cap('d')+' to aim')
       else if(live)hint=['Going left','Going straight','Going right'][aim.x+1]
       else if(phase==='outgoing')hint=game.feedback==='Too low to smash'?'Too low to smash. Smash when it is glowing':game.feedback==='Weak return'?'Weak return, but it stayed in play':'You run back by yourself'
     }

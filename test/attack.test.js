@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Attack} from '../public/attack.js'
-import {court} from '../public/physics.js'
+import {court,plan} from '../public/physics.js'
+import {Practice} from '../public/practice.js'
 
 const from={x:.4,y:2.5,z:4.2}
 function many(o,n=600){
@@ -26,4 +27,54 @@ test('it hits behind a running player, and weaker bots stay nearer to you',()=>{
   assert.ok(run.part(s=>s.x<-1)>still.part(s=>s.x<-1)+.05)
   const gap=skill=>{const {shots}=many({skill,rivals:[{x:0,z:3.9}]});return shots.reduce((a,s)=>a+Math.abs(s.x),0)/shots.length}
   assert.ok(gap(.1)<gap(.4)&&gap(.4)<gap(1))
+})
+
+// A high clear from the back that comes down `depth` metres past the net.
+function clear(level,depth,{off=0,first='l',lead=.35,jump=true,side,run=false}={}){
+  const g=new Practice(true,()=>{},{mode:'match',level})
+  g.serve();g.server=1;g.phase='incoming';g.fault='';g.hits=4;g.stamina=false
+  g.player.receiving=false
+  Object.assign(g.bot,{x:0,z:3.9,homeX:0,home:3.9,stroke:0})
+  g.path=plan({rise:9.5},off<0?-1:1,depth,1,{x:0,y:2.3,z:-5})
+  g.p=g.path[0];g.tick=0;g.shot=null;g.findGuide()
+  const {sits}=g,toward=off<0?'a':'d'
+  let pressed=0
+  for(let i=0;i<500&&g.phase==='incoming';i++){
+    const left=g.contactTime-g.tick/120
+    if(left>lead)Object.assign(g.player,{x:g.guide.x-off,z:g.guide.z,vx:run?Math.sign(off)*5:0,vz:0})
+    else if(!pressed){g.press(first);pressed=1}
+    else if(jump&&pressed===1&&left<lead-.05){g.press(first==='l'?' ':'l');pressed=2}
+    g.step(new Set(pressed?[side||toward,...(pressed>1||!jump?['l']:[])]:run?[toward]:[]))
+  }
+  return {g,sits}
+}
+test('a jump smash carries you to a shuttle a metre to either side, whichever key comes first',()=>{
+  for(const off of [-1.2,-.7,.7,1.2])for(const first of ['l',' '])for(const run of [false,true]){
+    const {g}=clear('Hard',5.6,{off,first,run}),name=[off,first,run].join()
+    assert.equal(g.phase,'outgoing',name)
+    assert.ok(g.leapt,'in the air '+name)
+    assert.ok(g.quality>.85,name+' '+g.quality)
+  }
+})
+test('a slow clear that falls short is marked, and worth far more than one from the back line',()=>{
+  const rate=(level,depth)=>{let won=0;for(let i=0;i<160;i++)won+=!clear(level,depth,{side:i%2?'a':'d',jump:i%4<2}).g.goal;return won/160}
+  assert.ok(clear('Hard',4.5).sits&&!clear('Hard',6).sits)
+  assert.ok(rate('Hard',4.6)>.7)
+  assert.ok(rate('Pro',4.6)>rate('Pro',6)+.2)
+})
+test('bots leave a clear short now and then, the better ones less often',()=>{
+  const short=level=>{
+    let clears=0,sits=0
+    for(let i=0;i<1200;i++){
+      const g=new Practice(true,()=>{},{mode:'match',level})
+      g.serve();g.server=1;g.hits=3+i%8;g.lastShot='Clear';g.quality=.9
+      Object.assign(g.player,{x:.5,z:3.8})
+      g.start({x:.3,y:2.4,z:-5})
+      if(g.bot.stroke)continue
+      clears++;sits+=g.sits
+    }
+    return sits/clears
+  }
+  const [normal,pro]=['Normal','Pro'].map(short)
+  assert.ok(normal>pro&&pro>.1&&normal<.65,normal+' '+pro)
 })

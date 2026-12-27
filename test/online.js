@@ -39,7 +39,8 @@ try{
   await guest.waitForFunction(()=>document.querySelector('#hint').textContent.includes('Move to the ring'))
   await guest.keyboard.press('i')
   await guest.waitForFunction(()=>document.querySelector('#stroke').textContent.includes('Clear'))
-  await host.waitForFunction(()=>document.querySelector('#hint').textContent.includes('Move to the ring'))
+  // Hit without running back, so it may well fall short.
+  await host.waitForFunction(()=>/Move to the ring|Short clear/.test(document.querySelector('#hint').textContent))
   // The receiver's clear goes into the host's backhand corner.
   console.log('Guest returned serve')
   await host.keyboard.down('a')

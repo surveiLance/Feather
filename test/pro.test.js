@@ -92,7 +92,7 @@ test('a Pro learns the side you keep smashing to, and tires over a rally',()=>{
 })
 test('a Pro starts to wait for the lines if that is all you hit, and is then open at the body',()=>{
   const far={depth:4.2,jump:true}
-  const after=(wide,shot,n=200)=>{let back=0;for(let i=0;i<n;i++)back+=smash('Pro',{...shot,side:i%2?'a':'d',wide}).back;return back/n}
+  const after=(wide,shot,n=400)=>{let back=0;for(let i=0;i<n;i++)back+=smash('Pro',{...shot,side:i%2?'a':'d',wide}).back;return back/n}
   const fresh=after(0,far),warned=after(.9,far)
   assert.ok(warned>fresh+.2,fresh+' '+warned)
   assert.ok(warned<.95,'there is still a way through: '+warned)

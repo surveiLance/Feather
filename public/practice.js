@@ -28,15 +28,17 @@ export function contact(player,p,shot,prep,assist=0,punch=false){
   // A drop from the back can still be played a little behind the head.
   const late=!defend&&shot===2&&assist>0&&p.z>3.4
   const backhand=x<-.12
+  // Leaping at it stretches you out, and nobody is square to it in the air.
+  const leap=!!player.leap&&player.jump>0&&!defend
   const reach=Math.hypot(x-(backhand?-.09:.17),ahead-(rescue?-.18:.12),h-1.43)
-  if(h<.28||h>(rescue?2.36:2.61)||ahead<(rescue?-1.03:late?-.8:-.44)||reach>(backhand?1.25:1.42)+(lunge?.115:0)+assist*.15||p.z<=0||p.vy>=0)return 0
+  if(h<.28||h>(rescue?2.36:2.61)||ahead<(rescue?-1.03:late||leap?-.8:-.44)||reach>(backhand?1.25:1.42)+(lunge?.115:0)+(leap?.36:0)+assist*.15||p.z<=0||p.vy>=0)return 0
   const putaway=shot===3&&player.receiving&&p.z<1.35&&h>1.61
   const height=putaway?1.86:defend?1.02:rescue?1.98:high?2.45:shot===1?punch?clamp(h,1.67,2.1):1.67:p.z>2.6?2.42:2.14
   const spacing=Math.abs(x)-(high?.44:shot===2?.5:.65)
   const error=Math.hypot(spacing*1.03,(ahead-(putaway?.7:defend?.78:rescue?-.18:.34))*1.06,(h-height)*.72)
-  const penalty=(rescue?.32:backhand?(high?.23:shot===2&&p.z>2.6?.2:.14):0)
-    +Math.max(0,.25-prep)*1.3+Math.hypot(player.vx,player.vz)*(lunge?.032:.059)
-    +Math.max(0,-ahead)*(rescue||late?.34:.9)+Math.max(0,.26-Math.abs(x))*.82
+  const penalty=(rescue?.32:backhand?(high?leap?.1:.23:shot===2&&p.z>2.6?.2:.14):0)
+    +Math.max(0,.25-prep)*1.3+Math.hypot(player.vx,player.vz)*(leap?.012:lunge?.032:.059)
+    +Math.max(0,-ahead)*(rescue||late||leap?.34:.9)+Math.max(0,.26-Math.abs(x))*.82
     +Math.max(0,reach-1.16)*.5
   return clamp(1-error*.77-penalty+(putaway?.29:0)+assist*.25,.04,1)
 }
@@ -143,6 +145,17 @@ export function attackable(path){
   const end=path.at(-1)
   return !end.net&&end.z>.6&&end.z<=3.75&&path.some(f=>f.z>.4&&f.z<3.4&&f.y>=2.15&&f.vy<0)
 }
+// A slow, high one that comes down in midcourt instead of at the back. There is
+// time to step in, and a smash from there is worth far more than one from deep.
+export function sitting(path){
+  const end=path.at(-1)
+  return !end.net&&end.z>3.75&&end.z<=5.15&&path.some(f=>f.z>.4&&f.y>=3.1)&&path.some(f=>f.z<4.75&&f.y>=2.3&&f.vy<0)
+}
+// Clears from the back do not always get there. Better hands and fresh legs do it less.
+const fallsShort=(steady,strain=0,deep=false)=>Math.random()<.46*steady+.25*strain+(deep?.12:0)
+const shortClear=()=>4.15+Math.random()*.8
+// How much more a smash carries from up there. A jump adds its own.
+const sitPace=1.22
 function mishit(path,shot,side,roll){
   const {x,y,z,vx,vy,vz}=path[0]
   const strength=.8+.4*roll
@@ -201,9 +214,13 @@ const deepPace=.6
 const guardedPace=.8
 // Leaving the floor puts the whole body behind a smash.
 const jumpPace=1.1
+// How fast a leap can carry you sideways, in metres a second.
+const leapSpeed=4
 const still=new Set()
 // Metres a second at a full run.
 const runSpeed=5.15
+// Going back is quicker, so a clear over your head after a drive can be reached.
+const backSpeed=6.1
 // Real matches allow 25 seconds between points to be ready to serve.
 export const serveLimit=25
 // The shot that suits this shuttle. Beginners get it from one button.
@@ -471,6 +488,9 @@ export class Practice{
       }else if(this.lastShot==='Serve'){
         targetX=(this.player.x>0?-1:1)*1.35
         targetZ=pattern===2?1.8:5.65
+      }else if(this.hits===1&&this.match&&!this.gentle&&targetZ>3){
+        // The first clear of a rally goes deep as well.
+        targetZ=5.9
       }else if(this.hits>1){
         const openSide=this.player.x>0?-1:1
         if(this.player.z>4.35&&this.hits%2===0){
@@ -596,6 +616,11 @@ export class Practice{
     // Now and then a net shot sits up. Better hands and calmer feet do it less.
     const real=this.rally&&!opening&&!this.warm&&!this.trainer&&!this.tutorial
     const high=short&&real&&Math.random()<.3*steady+.2*(arrival?.strain||0)?.8+Math.random()*2:0
+    if(real&&!attack&&!short&&!loose&&!punch&&!wild&&rise>6&&from.z<-backLine&&from.y>1.5&&
+      // Off a serve only a perfect one earns it.
+      (!served||this.quality>=1&&Math.random()<.5)&&fallsShort(steady,arrival?.strain,from.z<-5.4)){
+      targetX*=.7;targetZ=shortClear();rise=9.6+Math.random();pace=1.02
+    }
     let path=punch?punchOver(start,targetX,targetZ):short?touchShot(start,{x:targetX,z:targetZ},Math.max(high,this.gentle?1.12:.2)):plan({rise},targetX,targetZ,1,start)
     while(path.at(-1).net&&rise<15)path=plan({rise:++rise},targetX,targetZ,1,start)
     // A late pickup close to the tape cannot always be lifted to the baseline.
@@ -649,10 +674,12 @@ export class Practice{
     bot.approach=null
   }
   findGuide(){
+    this.hopped=false
     // Stand up to a loose one like any overhead, whatever stroke sent it.
     this.guarded=false
     this.loose=!this.fault&&!this.warm&&attackable(this.path)
-    if(this.loose)this.player.receiving=false
+    this.sits=!this.loose&&!this.fault&&!this.warm&&sitting(this.path)
+    if(this.loose||this.sits)this.player.receiving=false
     this.aim={x:0,z:0}
     this.smashIncoming=this.player.receiving&&this.bot.stroke===3
     this.defenseAssist=0
@@ -727,6 +754,8 @@ export class Practice{
     }
     if(this.phase==='incoming'&&this.netOnly&&key!=='j'&&key!=='i'&&!(key==='k'&&this.pushable))return
     if(key===' '&&!this.player.jump&&!this.player.vy)this.jumpRequested=true
+    // Jumped before choosing the shot? The jump still counts for it.
+    if(this.hopped&&(key==='l'||key==='i')&&this.phase==='incoming'){this.hopped=false;this.jumpRequested=true}
     if(this.phase!=='incoming'||!(key in keys))return
     this.locked=false
     if(this.shot!==keys[key]){
@@ -768,7 +797,9 @@ export class Practice{
     let x=axis(input,'d','a'),z=axis(input,'s','w')
     const norm=Math.max(1,Math.hypot(x,z))
     const front=this.phase==='incoming'&&this.netOnly
-    let vx=x*runSpeed/norm,vz=z*(z<0?(front?7:5.75):runSpeed)/norm
+    const rear=this.cpu?runSpeed:backSpeed
+    const chase=(dz,distance)=>Math.min(10,(runSpeed+(rear-runSpeed)*clamp(dz/Math.max(.01,distance),0,1))/Math.max(.01,distance))
+    let vx=x*runSpeed/norm,vz=z*(z<0?(front?7:5.75):rear)/norm
     if(front&&z<0&&!input.has('shift')){
       vz=clamp((this.guide.z-a.z)*12,-7,0)
       if(!x)vx=clamp((this.guide.x-a.x)*7,-4.3,4.3)
@@ -819,7 +850,7 @@ export class Practice{
       }else if((this.beginner||this.moveAssist&&held)&&!this.locked&&!input.has('shift')){
         // Give the stick to aiming while the player holds the stroke.
         // Keep the same acceleration and running speed as manual movement.
-        const speed=Math.min(10,runSpeed/Math.max(.01,distance))
+        const speed=chase(guide.z-a.z,distance)
         vx=(stance-a.x)*speed
         vz=(guide.z-a.z)*speed
         this.anchor.x=a.x
@@ -827,7 +858,7 @@ export class Practice{
         this.moving=distance>.62
       }else if(held&&this.prep>.1&&!input.has('shift')&&distance<(this.fromBack?1.3:1.15)){
         vx=clamp((stance-a.x)*10,-4,4)
-        vz=clamp((guide.z-a.z)*10,-4,4)
+        vz=clamp((guide.z-a.z)*10,-4,this.cpu?4:backSpeed)
         this.moving=false
       }else if(running){
         this.anchor.x=a.x
@@ -845,7 +876,7 @@ export class Practice{
       const mine=this.phase==='incoming'&&this.yours!==false
       if(mine&&this.shot===null){
         const guide=this.putaway&&bestShot(this)===3?this.putaway:this.guide
-        const dx=guide.x-a.x,dz=guide.z-a.z,speed=Math.min(10,runSpeed/Math.max(.01,Math.hypot(dx,dz)))
+        const dx=guide.x-a.x,dz=guide.z-a.z,speed=chase(dz,Math.hypot(dx,dz))
         vx=dx*speed;vz=dz*speed
         this.moving=Math.hypot(dx,dz)>.62
       }else if(!mine&&!x&&!z&&a.recovery==null&&(this.cover||this.phase==='outgoing'&&(this.match||this.duel))){
@@ -872,11 +903,16 @@ export class Practice{
     // Space by itself remains an immediate jump. Carry a small amount of
     // momentum through takeoff and allow very little steering in the air.
     const overhead=this.shot===3||this.shot===0||this.shot===2&&this.spot.y>1.9
-    if(this.jumpRequested){
-      const timed=overhead&&this.phase==='incoming'&&!a.receiving
-      if(!timed||this.contactTime-this.tick*dt<=.295){
+    if(this.jumpRequested&&!a.jump&&!a.vy){
+      const left=this.contactTime-this.tick*dt
+      // Close to the hit the jump waits for the shuttle, whatever is pressed first.
+      const early=this.shot===null&&!this.cpu&&this.spot.y>1.9
+      const timed=(early?left<.8:overhead)&&this.phase==='incoming'&&!a.receiving
+      if(!timed||left<=.295){
         this.jumpRequested=false
+        this.hopped=early&&!timed&&this.phase==='incoming'&&!a.receiving
         a.vy=2.48
+        a.leap=timed&&!this.cpu
         const limit=Math.min(1,1.12/Math.max(.001,Math.hypot(a.vx,a.vz)))
         a.vx*=limit
         a.vz*=limit
@@ -886,6 +922,11 @@ export class Practice{
           const scale=Math.min(3,1.12/Math.max(.001,Math.hypot(dx,dz)))
           a.vx=dx*scale
           a.vz=dz*scale
+          if(a.leap){
+            // Push off hard enough to be there when it is, left or right.
+            const pace=Math.min(1/clamp(left,.12,.295),leapSpeed/Math.max(.001,Math.hypot(dx,dz)))
+            a.vx=dx*pace;a.vz=dz*pace
+          }
         }
       }
     }
@@ -897,7 +938,7 @@ export class Practice{
     a.vx+=clamp(vx-a.vx,-accel,accel)
     a.vz+=clamp(vz-a.vz,-accel,accel)
     if(flying){
-      const limit=Math.min(1,1.14/Math.max(.001,Math.hypot(a.vx,a.vz)))
+      const limit=Math.min(1,(a.leap?leapSpeed:1.14)/Math.max(.001,Math.hypot(a.vx,a.vz)))
       a.vx*=limit
       a.vz*=limit
     }
@@ -913,7 +954,7 @@ export class Practice{
     if(a.split>=.092&&a.split<.092+dt&&!airborne)this.sound('step',.76,false,0,a.x)
     a.jump=Math.max(0,a.jump+a.vy*dt)
     a.vy=a.jump?a.vy-9.81*dt:0
-    if(airborne&&!a.jump)this.sound('brake',1,false,0,a.x)
+    if(airborne&&!a.jump){a.leap=false;this.sound('brake',1,false,0,a.x)}
     advanceFeet(a,dt)
     if(a.feet.some(f=>f.planted)){
       // Louder when running, heaviest when stopping or changing direction.
@@ -1062,16 +1103,17 @@ export class Practice{
       }
       if(q>0 && q>=later && peak<=q){
         if(this.defenseAssist&&this.smashIncoming&&q>.16)q=Math.max(q,.58*this.defenseAssist)
-        if(back)q=forgive(q)
+        const leap=!!a.leap&&a.jump>0
+        if(back||leap)q=forgive(q)
         // Good hands tidy up a contact that was a little off.
         q=clamp(q+(edge.touch>0?(1-q)*.32:q*.08)*edge.touch,0,1)
         const push=punch&&this.netOnly
         // A high shuttle in front of the racket needs only a short finishing stroke.
-        const inFront=this.p.z<a.z+.08&&Math.abs(this.p.x-a.x)<.88
+        const inFront=this.p.z<a.z+(leap?.4:.08)&&Math.abs(this.p.x-a.x)<(leap?1.3:.88)
         const putaway=this.shot===3&&inFront&&q>.24&&this.p.z<=3.05&&
           this.p.y>=(this.p.z<1.35?1.8:2.05)
         if(putaway)q=Math.max(q,.9)
-        else if(this.shot===3&&inFront&&q>.24&&this.p.y>2.04&&Math.abs(this.p.x)<1.05)q=Math.max(q,.84)
+        else if(this.shot===3&&inFront&&q>.24&&this.p.y>2.04&&(leap||Math.abs(this.p.x)<1.05))q=Math.max(q,.84)
         this.stroke=this.shot===0&&this.p.z>a.z+.06?'Recovery':this.p.x<a.x-.12?(this.shot===3||this.fromBack)&&a.back<.5?'Around the head':'Backhand':this.p.y-a.jump>2?'Overhead':'Forehand'
         a.hitOffset=[this.p.x-a.x,this.p.y-a.jump,this.p.z-a.z]
         a.duration=a.receiving?(this.shot===2?.26:.34):[.43,.31,this.fromBack?.44:.37,.46][this.shot]
@@ -1084,6 +1126,9 @@ export class Practice{
         a.swing=a.duration
         recordImpact(a,this.clock)
         const target=placement(this.p,this.shot,this.aim.x,this.aim.z,q,this.doubles,a.jumpedAtHit)
+        // One that sat up in midcourt gets the full weight of the body behind it.
+        const sat=!this.cpu&&this.sits&&this.shot===3&&inFront&&this.p.y>2.04
+        if(this.cpu&&this.shot===0&&!a.receiving&&!this.warm&&this.p.z>backLine&&fallsShort(this.cpu.steady??1))target.z=-shortClear()
         const risk=this.stamina&&!putaway?mishitRisk(this.energy,this.shot,q,this.aim.x!==0,a.jumpedAtHit):0
         const error=risk>0&&Math.random()<risk?{side:this.aim.x,roll:Math.random()}:null
         if(this.beginner&&this.aim.x===0)target.x=0
@@ -1112,7 +1157,7 @@ export class Practice{
         const pops=slack&&gone(q),short=slack&&!pops
         const soft=(kind=midcourt)=>kind({x:this.p.x,y:this.p.y,z:this.p.z},clamp(target.x*.45,-1.3,1.3))
         this.path=pops?soft(floater):short||this.weak?soft():returnShot(this.p,this.shot,target,q,a.receiving,error,putaway&&(this.cpu?.3:.4),(this.deep?deepPace:1)*(a.jumpedAtHit&&this.shot===3?jumpPace:1)*(spot?spot.pace:1)*
-          (this.guarded?guardedPace:1)*(push?.82:1)*(1+[.04,.09,0,.13][this.shot]*edge.power),a.jumpedAtHit,
+          (this.guarded?guardedPace:1)*(sat?a.jumpedAtHit?1.15:sitPace:1)*(push?.82:1)*(1+[.04,.09,0,.13][this.shot]*edge.power),a.jumpedAtHit,
           {punch,loft:this.cpu&&this.shot===2&&Math.random()<.22*this.cpu.steady?.6+Math.random()*1.8:0})
         // Reaching it is enough. Only tired mishits still find the net or go out.
         const lost=this.path.at(-1)
@@ -1151,7 +1196,9 @@ export class Practice{
             const fatigue=Math.min(.26,Math.max(0,this.hits-5)*.017)
             // The closer the finish, the less time anyone has to react.
             const close=putaway?.3*clamp((2.4-this.path[0].z)/1.3,0,1):0
-            if(this.goal.point.y<.44+pressure*(floor+stretch-.44)+fatigue+close){this.chase={...this.goal,miss:true};this.goal=null}
+            // A short clear hit well is nearly always the point. Now and then one gets dug out.
+            const beaten=sat&&q>.45?Math.random()<(.72+.2*this.level.steady)*Math.min(1,q+.1):this.goal.point.y<.44+pressure*(floor+stretch-.44)+fatigue+close
+            if(beaten){this.chase={...this.goal,miss:true};this.goal=null}
           }
           // A drive off a floating serve gives nobody time to get set.
           // Punched off a high one it goes by even faster, most of all into the gap.

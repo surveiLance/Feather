@@ -159,6 +159,7 @@ export function touchHint(game,hint){
   if(phase==='incoming'&&!game.fault){
     if(shot!==null)return (game.locked?'Locked':'Aim')+' · '+['Left','Straight','Right'][aim.x+1]+' · '+['Short','Normal','Deep'][aim.z+1]
     if(game.putaway||game.loose&&!game.netOnly&&!game.player.receiving)return 'Easy one · Smash it or drive it past them'
+    if(game.sits)return 'Short clear · Get under it and smash · Swipe up to jump'
     if(game.pushable)return 'It floats · Tap Drive'
     if(game.netOnly)return 'Tap Net or Clear to chase'
     if(game.player.receiving&&game.smashIncoming)return 'Tap Block or Lift as the smash approaches'

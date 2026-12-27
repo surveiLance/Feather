@@ -26,6 +26,10 @@ test('queued shot allows a chase and Shift keeps full movement in range',()=>{
 test('a running jump carries at most 60 cm and a queued smash meets the shuttle near the apex',()=>{
   const g=new Practice()
   const left=new Set('a')
+  // Nothing to hit, so it is only a hop.
+  g.press('i')
+  hit(g)
+  g.player.recovery=null
   advance(g,24,left)
   const start=g.player.x
   g.press(' ')
