@@ -1,6 +1,7 @@
 import {stand} from './emotes.js'
 import {preferences} from './controls.js'
 import {crowdShouts} from './crowd.js'
+import {wire} from './music.js'
 
 // Real racket hits and court shoes, cut from two match videos. The hall is
 // already in the recordings. Power only adds a little weight on top.
@@ -39,7 +40,7 @@ export function mixer(ctx){
   const wet=ctx.createGain()
   wet.gain.value=.55
   const bus={ctx,master,hall}
-  for(const name of ['shots','steps','crowd'])(bus[name]=ctx.createGain()).connect(master)
+  for(const name of ['shots','steps','crowd','music'])(bus[name]=ctx.createGain()).connect(master)
   hall.connect(wet).connect(bus.shots)
   return bus
 }
@@ -47,7 +48,7 @@ export function setSound(options=preferences.sound){
   ring=options.ring
   if(!mix)return
   const now=context.currentTime
-  for(const name of ['shots','steps','crowd'])mix[name].gain.setTargetAtTime(options[name]/80,now,.02)
+  for(const name of ['shots','steps','crowd','music'])mix[name].gain.setTargetAtTime(options[name]/(name==='music'?90:80),now,.02)
 }
 
 export function unlock(){
@@ -56,6 +57,7 @@ export function unlock(){
     context=new AudioContext({latencyHint:'interactive'})
     mix=mixer(context)
     setSound()
+    wire(context,mix.music)
     crowdShouts().then(v=>{voices=v;document.documentElement.dataset.crowd='ready'}).catch(()=>console.warn('Crowd sound unavailable'))
     applause.then(b=>b&&context.decodeAudioData(b)).then(b=>{hands=b;if(b)document.documentElement.dataset.claps='ready'}).catch(()=>console.warn('Clapping unavailable'))
     data.forEach(async (request,i)=>{

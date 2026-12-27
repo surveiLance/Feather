@@ -8,6 +8,7 @@ import {modes,levels,drills,about,drillNotes,levelNotes,feeds} from './modes.js'
 import {actionFor,keyLabel,preferences,speeds} from './controls.js'
 import {stylePicker,openSettings,settings,setupKey,savePreferences,rules,saveRules} from './setup.js'
 import {unlock,sound as courtSound,mute,shout,clap,hush,standSound} from './court-audio.js'
+import {play as playMusic,wanted} from './music.js'
 import {applause,roaring,smashShout} from './crowd.js'
 import {shots,dt,fatigueLimit,smashLimit} from './physics.js'
 import {ready,resize,draw,drawReplay,drawFinale,setVenue,drawPlace} from './arena.js'
@@ -418,7 +419,8 @@ const room=friends({
 })
 $('friends').onclick=()=>room.watching?room.browse():room.leave()
 $('watchBar').lastChild.onclick=()=>room.browse()
-window.addEventListener('pointerdown',unlock)
+// Browsers only allow sound once someone has touched the page.
+for(const kind of ['pointerdown','click','keydown'])window.addEventListener(kind,unlock,true)
 // One less thing to watch while learning. Online the host decides.
 function stamina(){return preferences.aids.stamina&&!preferences.beginner}
 function createGame(){
@@ -742,7 +744,7 @@ function replaying(ms){
 // ---- The end of a match ----
 // Match point first, then the winners and the finish they chose, then the score.
 const finale=new Finale(),picker=finishPicker($('finishPick'),chooseFinish)
-let cheered=null
+let cheered=null,scene=null
 function chooseFinish(id){
   if(finale.pick(id)&&room.active)room.finish(id)
 }
@@ -767,6 +769,7 @@ function ending(ms){
   $('skipFinale').hidden=!view||done
   end.update(game,names(game),done&&!alone)
   if(game.cup&&game.phase==='over'&&!coach.active)cupOver(done)
+  scene=view
   if(!view){cheered=null;return false}
   // The crowd goes with the big moments, and the floor shakes with a landing.
   const show=finishes[view.id]
@@ -1090,6 +1093,12 @@ function hearPoint(){
   if(!replay.active&&['serve','receive','rest'].includes(game.phase))rallyHits=0
   points=now
 }
+// Music belongs to the menu and to the winners. During play it is quiet.
+function hearMusic(){
+  const on=preferences.sound.music>0&&!document.hidden
+  playMusic(on?wanted({menu:home.open||lobby.open,view:game.phase==='over'?scene:null,done:finale.done}):null)
+}
+document.addEventListener('visibilitychange',hearMusic)
 // Everyone making a last stand right now, and how far along they are.
 const onStage=()=>game.match&&!coach.active?Object.entries({player:game.player,bot:game.bot,partner:game.partner?.player,rival:game.rival?.player})
   .filter(([,a])=>stands([a]).length).map(([who,a])=>[who,a.cheer.t]):[]
@@ -1101,6 +1110,7 @@ function frame(ms){
   showPoll(ms)
   hearStand()
   hearPoint()
+  hearMusic()
   if(room.active){
     room.tick()
     if(game.online)show(ms)

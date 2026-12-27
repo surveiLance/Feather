@@ -74,7 +74,7 @@
     <div id="confetti" aria-hidden="true"></div>
   </div>
   <div class="view" id="homeView">
-    <h1 id="welcomeTitle">Feather</h1>
+    <div class="homeTop"><h1 id="welcomeTitle">Feather</h1><button class="musicSwitch" role="switch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="slash" d="M3 3l18 18"/></svg><b></b></button></div>
     <div class="rows" id="gamePick">
       <button class="row" id="resumeSolo" hidden><b>Continue</b><small></small></button>
       <button class="row" value="match"><b>Singles</b><small>You against one opponent</small></button>
@@ -125,6 +125,7 @@
   <p>Learn it in one minute. You only need one button to start.</p>
   <button id="firstYes" autofocus>Yes, show me how</button>
   <button id="firstNo">No, take me to the menu</button>
+  <button class="musicSwitch" role="switch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="slash" d="M3 3l18 18"/></svg><b></b></button>
 </dialog>
 <dialog id="castBox" aria-labelledby="castTitle">
   <div class="boxHead"><h2 id="castTitle"></h2><button class="done" id="castClose">Done</button></div>
@@ -218,6 +219,7 @@
 </div>
 <div class="panel" id="aids" hidden><div id="switches"></div><button class="quiet" id="resetAids">Reset these settings</button></div>
 <div class="panel" id="soundPanel" hidden>
+  <button class="setting musicSwitch" role="switch" aria-label="Music"><span>Music<small>In the menu and at the end of a match.</small></span><i aria-hidden="true"></i></button>
   <h3>Volume</h3>
   <div id="mixer"></div>
   <h3>Listen</h3>

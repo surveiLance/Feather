@@ -137,6 +137,8 @@ The sounds in `public/` are short cuts from two videos. The smash, jump smash, c
 
 The metallic ring on each hit is added while playing, and the crowd shout on every jump smash and some standing ones is made in the browser by `public/crowd.js`. The stand also answers how a point went: nothing for a missed serve or a quick mistake, a few hands for a normal point, and everybody clapping and shouting for long rallies, a kill at the end of one, and match point. The clapping is cut from [Applause from 40 People #2](https://bigsoundbank.com/applause-from-40-people-2-s3518.html) by Joseph Sardin (CC0). The ring and the crowd each have a slider in Settings → Sound.
 
+The music in the menu and at the end of a match is original. `tools/music.mjs` makes `public/menu.mp3` and `public/ending.mp3` from scratch (it needs Chrome and ffmpeg), and `public/music.js` plays them. The Music button on the menu turns it off, and Settings → Sound has a slider.
+
 To cut the sounds again with Python 3 and FFmpeg, run `python3 tools/trim_court.py "/path/to/the/court-video.MOV" public`. Add `--rally` to cut the hits from the rally clip. The script contains the timestamps and fades.
 
 ### Checks

@@ -5,7 +5,7 @@ export function saveRules(newRules){
   try{localStorage.setItem('feather.rules',JSON.stringify(rules))}catch{}
 }
 import {touchEnabled} from './touch.js'
-import {actions,touchRanges,touchDefaults,aidDefaults,defaults,display,preferences,bind,speeds,fixedKeys} from './controls.js'
+import {actions,touchRanges,touchDefaults,aidDefaults,soundDefaults,defaults,display,preferences,bind,speeds,fixedKeys} from './controls.js'
 import {player} from './player.js'
 import {clap,setSound,shout,sound,unlock} from './court-audio.js'
 import {athlete} from './opponent.js'
@@ -107,7 +107,26 @@ $('resetAids').onclick=()=>{
   commit();showAids()
 }
 
-for(const [key,name] of Object.entries({shots:'Racket hits',ring:'Racket ring',steps:'Footsteps',crowd:'Crowd'})){
+// One switch for the music, wherever it is shown. Off is simply a volume of zero.
+let musicWas=preferences.sound.music||soundDefaults.music
+const musicButtons=document.querySelectorAll('.musicSwitch')
+function showMusic(){
+  const on=preferences.sound.music>0
+  if(on)musicWas=preferences.sound.music
+  for(const b of musicButtons){
+    b.setAttribute('aria-checked',on)
+    const text=b.querySelector('b')
+    if(text)text.textContent=on?'Music on':'Music off'
+  }
+}
+for(const b of musicButtons)b.onclick=()=>{
+  preferences.sound.music=preferences.sound.music?0:musicWas
+  unlock()
+  setSound()
+  showSound()
+  commit()
+}
+for(const [key,name] of Object.entries({music:'Music',shots:'Racket hits',ring:'Racket ring',steps:'Footsteps',crowd:'Crowd'})){
   const row=document.createElement('label')
   row.innerHTML=name+'<input type="range" id="sound-'+key+'" min="0" max="100"><output></output>'
   const range=row.querySelector('input')
@@ -135,9 +154,11 @@ function showSound(){
     $('sound-'+key).value=value
     $('sound-'+key).nextSibling.textContent=value?value+'%':'Off'
   }
+  showMusic()
   setSound(preferences.sound)
 }
 
+showMusic()
 const tabs={controls:['controlsTab','controls'],aids:['aidsTab','aids'],sound:['soundTab','soundPanel']}
 function panel(name){
   for(const [key,[tab,body]] of Object.entries(tabs)){

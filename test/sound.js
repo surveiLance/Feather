@@ -68,7 +68,7 @@ try{
   assert.ok(smash.some(ms=>ms===310||ms===320)&&smash.some(ms=>ms>1000),'the crowd shouts on a smash')
   await page.reload()
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('feather.prefs')).sound)
-  assert.deepEqual(saved,{shots:80,ring:60,steps:0,crowd:60})
+  assert.deepEqual(saved,{shots:80,ring:60,steps:0,crowd:60,music:50})
   await page.setViewportSize({width:390,height:844})
   await page.click('#homeSettings')
   await page.click('#soundTab')

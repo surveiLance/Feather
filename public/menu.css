@@ -490,3 +490,16 @@ h3+.setting{border-top:0}
 
 /* No room for the longer button on a phone */
 @media(max-width:760px),(max-height:500px){#lineup .more{display:none}}
+/* Music on or off, in the menu and in the first question. */
+.musicSwitch:not(.setting){display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.musicSwitch .slash{display:none}
+.musicSwitch[aria-checked=false]:not(.setting){color:var(--soft)}
+.musicSwitch[aria-checked=false] .slash{display:inline}
+.musicSwitch b{font:inherit;white-space:nowrap}
+/* Beside the name. On a phone held upright it sits over the court. */
+.homeTop{display:flex;align-items:center;justify-content:space-between}
+.homeTop .musicSwitch{height:44px;margin-right:clamp(12px,2vw,34px);padding:0 16px;font-size:15px;font-weight:700;background:var(--mist);border-radius:10px}
+.homeTop .musicSwitch:hover{background:var(--lift)}
+@media(max-height:500px){.homeTop .musicSwitch{margin-right:22px;padding:0 12px;font-size:14px}}
+@media(max-width:760px) and (min-height:501px){.homeTop .musicSwitch{position:fixed;top:calc(8px + env(safe-area-inset-top));right:10px;margin:0;padding:0 12px;font-size:14px}}
+#first .musicSwitch{width:auto;height:40px;margin-top:14px;padding:0 16px;font-size:15px;background:var(--mist)}
