@@ -42,7 +42,7 @@
 <button aria-label="Aim left"><kbd></kbd>Left</button><button aria-label="Aim center"><kbd></kbd>Center</button><button aria-label="Aim right"><kbd></kbd>Right</button>
 </div><button id="hit">Start <kbd>Enter</kbd></button></section>
 </footer>
-<div id="cheers" hidden><button id="emote" aria-haspopup="true"><kbd>V</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 14q4 4.5 8 0M8.8 9.2v.6m6.4-.6v.6"/></svg><span>Emotes</span></button></div>
+<div id="cheers" hidden><button id="emote" aria-haspopup="true"><kbd>V</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 14q4 4.5 8 0M8.8 9.2v.6m6.4-.6v.6"/></svg><span>Emotes</span></button><button id="next"><span>Next point</span><kbd>Enter</kbd></button></div>
 <div id="wheel" role="dialog" aria-label="Emotes" hidden><div class="emoteWheel"></div></div>
 <section id="results" hidden aria-labelledby="resultTitle">
   <h2 id="resultTitle"></h2>
@@ -129,7 +129,7 @@
 <dialog id="castBox" aria-labelledby="castTitle">
   <div class="boxHead"><h2 id="castTitle"></h2><button class="done" id="castClose">Done</button></div>
   <div class="castBody">
-    <div class="castShow"><canvas id="castFigure" aria-hidden="true"></canvas><b id="castName"></b><span id="castRacket"></span></div>
+    <div class="castShow"><canvas id="castFigure" aria-hidden="true"></canvas><b id="castName"></b><span id="castRacket"></span><div id="castStats"></div></div>
     <div class="castPicks">
       <div id="castTabs" class="playStyle" role="group" aria-label="Your player"><button value="look">Player and racket</button><button value="emotes">Emotes</button></div>
       <div id="castLook">

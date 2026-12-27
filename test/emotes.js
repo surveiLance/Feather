@@ -42,7 +42,7 @@ try{
   await host.keyboard.press('i')
   await guest.waitForSelector('#cheers:visible')
   const label=page=>page.innerText('#cheers').then(t=>t.replace(/\s+/g,' ').trim())
-  assert.deepEqual(await Promise.all([host,guest].map(label)),['V Emotes','V Emotes'])
+  assert.deepEqual(await Promise.all([host,guest].map(label)),['V Emotes Ask to play on Enter','V Emotes Next point Enter'])
   await guest.waitForTimeout(600)
   const red=page=>page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>{
     const c=document.createElement('canvas');c.width=64;c.height=38
@@ -92,6 +92,16 @@ try{
   assert.equal(await guest.textContent('.emoteWheel p b'),'Griddy')
   await guest.keyboard.press('Enter')
   assert.equal(await guest.isVisible('#wheel'),false)
+  // The one who lost the point can only ask. The winner starts the next one.
+  await guest.waitForFunction(()=>!document.querySelector('#next').hidden&&!document.querySelector('#next').disabled)
+  await guest.keyboard.press('Enter')
+  await guest.waitForFunction(()=>/Asked/.test(document.querySelector('#next').innerText))
+  await host.waitForFunction(()=>/Mia is ready/.test(document.querySelector('#next').innerText))
+  if(shots)await host.screenshot({path:shots+'/asked.png'})
+  const asked=Date.now()
+  await host.keyboard.press('Enter')
+  await host.waitForSelector('#service:visible')
+  assert.ok(Date.now()-asked<3000,'the next serve comes at once')
   assert.deepEqual(errors,[])
   console.log('Locker at home and in a room, last stands from both sides, the 4-point wait, next serve after '+took.toFixed(1)+' s')
 }finally{await browser.close();server.close()}

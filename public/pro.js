@@ -3,6 +3,7 @@
 // learns where you like to smash, plays to the open court, gets tired, and
 // digs in when it falls behind.
 import {dt} from './physics.js'
+import {level0} from './stats.js'
 
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 const pick=list=>list[Math.floor(Math.random()*list.length)]
@@ -11,7 +12,9 @@ const luck=()=>(Math.random()+Math.random()+Math.random()-1.5)/.5
 const near=2.75
 
 export class Pro{
-  constructor(){
+  // `edge` is what this character is good at (stats.js).
+  constructor(edge=level0){
+    this.edge=edge
     this.wear=0
     this.sides=[]
     this.wide=0
@@ -23,7 +26,7 @@ export class Pro{
   // Where it expects the next smash, from -1 to 1, by where the last ones went.
   get habit(){return this.sides.length<3?0:this.sides.reduce((a,b)=>a+b,0)/this.sides.length}
   rest(){this.wear*=.55;this.gamble=false}
-  run(distance){this.wear=clamp(this.wear+distance*.011)}
+  run(distance){this.wear=clamp(this.wear+distance*.011*(1-.3*this.edge.stamina))}
   // Can it get a racket on this smash? Every point of the flight is compared
   // with how far the arm and then the feet can travel in the time there is.
   defend(path,bot,{speed,quality}){
@@ -35,7 +38,8 @@ export class Pro{
     const lean=this.habit,guess=Math.random()<.16+.34*Math.abs(lean)?(Math.random()<.5+.5*Math.abs(lean)?Math.sign(lean):-Math.sign(lean))||pick([-1,1]):0
     const read=guess?guess===Math.sign(-end.x)&&wide?-.075:.07:0
     const close=bot.z<near
-    const react=(.144+.012*luck()+.045*this.wear+read-.022*this.focus-.03*ready)*(close?.55:1)-.035*(1-quality)
+    const {speed:feet,defense:guard}=this.edge
+    const react=(.144+.012*luck()+.045*this.wear+read-.022*this.focus-.03*ready-.007*guard)*(close?.55:1)-.035*(1-quality)
     let best=null
     for(let i=2;i<path.length;i++){
       const p=path[i],x=-p.x,z=-p.z
@@ -44,7 +48,7 @@ export class Pro{
       if(ahead<-.4)continue
       const time=i*dt-react,step=Math.max(0,time-.045)
       // The arm first, then a lunge, which carries it further than running.
-      const cover=(close?.60:.70+.2*ready)+.12*this.focus+Math.min(1.12,Math.max(0,time)*8.4)+Math.min(1.3,18*(1-.3*this.wear)*step*step)
+      const cover=(close?.60:.70+.2*ready)+.12*this.focus+.06*guard+Math.min(1.12,Math.max(0,time)*8.4)+Math.min(1.3,18*(1+.1*feet)*(1-.3*this.wear)*step*step)
       const dx=x-bot.x,gap=Math.hypot(dx,Math.max(0,ahead-.35),(p.y-1.05)*.5)
       // Straight at the body there is no room to swing.
       const tight=clamp((.28+.3*this.wide-Math.abs(dx))/.2),jam=p.y>.6-.4*this.wide&&p.y<1.7?tight*(.42+this.wide):0
@@ -63,7 +67,7 @@ export class Pro{
     // Barely there means a weak one back, or none at all.
     const strain=clamp(1-slack/.75)
     return {...goal,defence:true,strain,
-      loose:Math.random()<clamp(.05+.46*strain**1.5+(speed-150)/480-.05*this.focus,.04,.75),
+      loose:Math.random()<clamp(.05+.46*strain**1.5+(speed-150)/480-.05*this.focus-.05*guard,.04,.75),
       error:Math.random()<(.014+.10*strain)*(1-.4*this.focus)}
   }
   // Between shots: cover the likeliest replies, shading towards the straight smash.
@@ -76,10 +80,15 @@ export class Pro{
   }
   // Which shot, and where. Everything that is possible gets a score: how far
   // it makes you run, how good the chance is, and a bit of whim.
-  reply(from,you,goal,{gift,energy,taste={}}){
+  reply(from,you,goal,{gift,energy,taste={},serve=0}){
     const depth=-from.z,{y}=from,strain=goal?.strain??clamp((goal?.stretch||0)/.8),fresh=1-this.wear
     const away=you.x>0?-1:1,list=[]
     const add=(kind,z,score,x,extra={})=>{
+      // The better the serve, the less there is to attack. A perfect one never is.
+      if(serve&&(kind==='smash'||kind==='drive')){
+        if(serve>=1)return
+        score-=1.1*serve
+      }
       for(const dir of [away,-away]){
         const tx=dir*x*(.86+.14*Math.random())
         const run=Math.hypot(tx-you.x,(z-you.z)*.8)
@@ -92,7 +101,12 @@ export class Pro{
       if(y>.7)add('drive',5.4,.95-1.1*strain,1.7)
     }else if(y>1.98){
       const short=clamp((4.4-depth)/2.4,0,1)
-      add('smash',5,gift?5:.55+1.1*short+.35*fresh-.7*strain+(energy<30?.25:0),2.15)
+      if(gift){
+        // Finish it whichever way is open: down, flat past you, or just over.
+        if(depth<3.4)add('punch',5.9,2.35,2.1)
+        if(you.z>4.3)add('drop',1.35,2.1,1.8)
+      }
+      add('smash',5,gift?2.75:.55+1.1*short+.35*fresh-.7*strain+(energy<30?.25:0),2.15)
       add('drop',1.45,.72+.3*clamp((you.z-3.8)/1.4)-.35*strain,1.85)
       add('clear',6.25,.62+.5*clamp((3.9-you.z)/1.4)+.4*strain,1.95)
     }else if(y>1.1){
@@ -105,7 +119,7 @@ export class Pro{
     }
     const best=list.reduce((a,b)=>b.score>a.score?b:a)
     // Where to wait for the answer.
-    const post={block:[2.9,.35],net:[2.55,.42],drop:[3.05,.35],smash:[3.15,.3],drive:[3.6,.3],lift:[4.05,.22],clear:[3.95,.22]}[best.kind]
+    const post={block:[2.9,.35],net:[2.55,.42],drop:[3.05,.35],smash:[3.15,.3],punch:[3.1,.3],drive:[3.6,.3],lift:[4.05,.22],clear:[3.95,.22]}[best.kind]
     best.home=post[0];best.homeX=clamp(-best.x*post[1],-.8,.8)
     // Sometimes it takes a chance and rushes a kill at the net.
     this.gamble=Math.random()<.27

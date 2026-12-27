@@ -20,6 +20,7 @@ export class SoloDoubles{
       {bot:rules.level,skin:others[1],racket:secondRacket??(rackets[1]+1)%racketCount}
     ],this.stamina,this.beginner)
     this.match.target=this.target||21
+    if(this.stats)this.match.give(this.match.seats.map(s=>s.skin))
     this.started=false
     this.sync()
   }
@@ -29,6 +30,7 @@ export class SoloDoubles{
     this.match.press(0,key,true)
   }
   cheer(kind){return this.match.games[0].cheer(kind)}
+  next(){return this.match.next()}
   // The serve waits while you look at the emote wheel.
   set choosing(on){this.match.games[0].choosing=on}
   release(key){this.match.press(0,key,false)}

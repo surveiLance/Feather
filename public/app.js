@@ -7,8 +7,8 @@ import {rackets} from './rackets.js'
 import {modes,levels,drills,about,drillNotes,levelNotes,feeds} from './modes.js'
 import {actionFor,keyLabel,preferences,speeds} from './controls.js'
 import {stylePicker,openSettings,settings,setupKey,savePreferences,rules,saveRules} from './setup.js'
-import {unlock,sound as courtSound,mute,shout,clap,standSound} from './court-audio.js'
-import {applause,smashShout} from './crowd.js'
+import {unlock,sound as courtSound,mute,shout,standSound} from './court-audio.js'
+import {applause,roaring,smashShout} from './crowd.js'
 import {shots,dt,fatigueLimit,smashLimit} from './physics.js'
 import {ready,resize,draw,drawReplay,drawFinale,setVenue,drawPlace} from './arena.js'
 import {Finale,finishes} from './finale.js'
@@ -21,7 +21,8 @@ import {SoloDoubles} from './doubles.js'
 import {castGame,castPicker,me} from './cast.js'
 import {results,verdict} from './results.js'
 import {names,scoreboard,suggest,chance,leaving} from './scoreboard.js'
-import {restTime,stands} from './celebrate.js'
+import {restTime,skipTime,stands} from './celebrate.js'
+import {edge} from './stats.js'
 import {countVisits} from './visits.js'
 import {emoteWheel} from './wheel.js'
 import {warmups,repChoices,readWarm} from './warmup.js'
@@ -31,7 +32,7 @@ const $=id=>document.getElementById(id)
 const court=$('arena'),ctx=court.getContext('2d')
 applyTouch()
 // The stand shouts on smashes in real rallies. Lessons and warm-ups stay quiet.
-let rallyHits=0,lastHit=0
+let rallyHits=0,lastHit=0,lastShout=0
 function sound(...args){
   courtSound(...args)
   const [kind,power=1,,stroke=0,,,jumped]=args
@@ -40,7 +41,10 @@ function sound(...args){
   if(now-lastHit>3000)rallyHits=0
   lastHit=now
   rallyHits++
-  if(!coach.active&&!game?.warm&&!game?.trainer)shout(smashShout(stroke,power,rallyHits,jumped))
+  if(coach.active||game?.warm||game?.trainer)return
+  const loud=smashShout(stroke,power,rallyHits,jumped)
+  if(loud)lastShout=now
+  shout(loud)
 }
 $('full').hidden=false
 // Normal speed is the pace of online matches. The simulation itself runs a little faster.
@@ -423,18 +427,25 @@ function createGame(){
   preferences.skins[1]=foe
   if(rules.mode==='doubles')return new SoloDoubles(rules,sound,preferences,{target:preferences.target,
     cast:[partner,second],gear:[partner,second].map((skin,i)=>preferences.gear[i]>=0?preferences.gear[i]:kits[skin].racket),
-    stamina:stamina(),beginner:preferences.beginner,moveAssist:touchEnabled()&&preferences.touch.assist
+    stats:preferences.aids.stats,stamina:stamina(),beginner:preferences.beginner,moveAssist:touchEnabled()&&preferences.touch.assist
   })
-  const next=new Practice(rules.mode==='rally',sound,{...rules,target:preferences.target})
+  const next=new Practice(rules.mode==='rally',sound,{...rules,target:preferences.target,...character(foe,rules.level)})
   next.stamina=stamina()&&!next.warm
   next.beginner=preferences.beginner
   next.moveAssist=touchEnabled()&&preferences.touch.assist
   return next
 }
+// You and your opponent play like the characters you picked. Lessons and
+// warm-ups stay the same for everyone.
+function character(foe,level){
+  if(!preferences.aids.stats||rules.mode!=='match')return {}
+  return {edges:[edge(preferences.skins[0]),edge(foe)],tune:tuneFor(level,1,foe)}
+}
 function foeRacket(skin){return kits[skin].racket??skin%rackets.length}
 function cupGame(){
   const live=cup&&!cup.over,foe=live?foeOf(cup):preferences.skins[1],round=live?roundOf(cup):0,level=live?cup.level:rules.level
-  const next=new Practice(false,sound,{...rules,mode:'match',level,tune:tuneFor(level,round,foe),target:cupTarget})
+  const next=new Practice(false,sound,{...rules,mode:'match',level,tune:tuneFor(level,round,foe),target:cupTarget,
+    ...(preferences.aids.stats?{edges:[edge(preferences.skins[0]),edge(foe)]}:{})})
   next.stamina=stamina()
   next.beginner=preferences.beginner
   next.moveAssist=touchEnabled()&&preferences.touch.assist
@@ -458,10 +469,32 @@ const wheel=emoteWheel({
   // Bots wait while you look. Friends do not.
   choosing(on){if(!room.active)game.choosing=on}
 })
+// Straight on to the next serve. Online the winners of the point decide, and
+// the others can only ask them.
+function skippable(){
+  if(!game.match||game.tutorial||coach.active||replay.active||paused||room.watching||game.phase!=='rest'||onStage().length)return null
+  return room.active?game.skip:game.wait>skipTime&&!game.skipping?{ours:true}:null
+}
+function nextPoint(){
+  const on=skippable()
+  if(!on||on.mine)return
+  if(room.active)room.next()
+  else if(game.next())replay.ready=null
+}
+$('next').onclick=e=>{e.currentTarget.blur();nextPoint()}
 function offerEmotes(){
   const free=cheerable(),joining=free&&onStage().length>0
   wheel.update()
-  $('cheers').hidden=!free
+  const on=skippable()
+  if($('cheers').hidden!==(!free&&!on))$('cheers').hidden=!free&&!on
+  if($('emote').hidden===free)$('emote').hidden=!free
+  if($('next').hidden===!!on)$('next').hidden=!on
+  if(on){
+    const asked=on.ours&&on.asked
+    write($('next').firstChild,asked?(on.by||'They')+' is ready · Next point':on.ours?'Next point':on.mine?'Asked. Up to them':'Ask to play on')
+    $('next').disabled=!!on.mine
+    $('next').classList.toggle('join',!!asked)
+  }
   if(!free)return
   write($('emote').firstChild,emoteKey().toUpperCase())
   write($('emote').lastChild,joining?'Last stand · Join in':'Emotes')
@@ -795,6 +828,11 @@ window.onkeydown=e=>{
     if(!e.repeat)finale.skip()
     return
   }
+  if(key==='enter'&&skippable()){
+    e.preventDefault()
+    if(!e.repeat)nextPoint()
+    return
+  }
   if(room.active){
     const action=actionFor(key)||(key==='shift'?'shift':null)
     if(action||key==='enter')e.preventDefault()
@@ -883,7 +921,7 @@ function hud(){
   if(game.phase==='outgoing'&&game.rally)hint='Recover toward center  ·  Watch the opponent'
   label('counter',game.rally?'Returns  '+game.hits+'   ·   Best  '+game.best:'')
   if(shot!==null&&game.locked)hint='Aim locked  ·  '+caps()+' to move'
-  if(phase==='incoming'&&shot===null&&game.putaway)hint=cap('l')+' attack early  ·  '+cap('j')+' block  ·  '+cap('i')+' lift'
+  if(phase==='incoming'&&shot===null&&game.putaway)hint=cap('l')+' smash it down  ·  '+cap('k')+' drive it past them  ·  '+cap('j')+' block'
   if(game.match){
     label('counter','You  '+game.score[0]+'   –   '+game.score[1]+'  '+(game.names?.bot||'Bot'))
     if(ready)hint=over?'Press Enter for a rematch':rules.level+' bot  ·  First to '+(game.target||21)+'  ·  Win by two'
@@ -933,7 +971,7 @@ function hud(){
   if(phase==='receive'&&game.online&&timed&&left<=10&&left>0)hint+=' · '+left+'s left'
   if(phase==='incoming'&&game.netOnly){
     const direction=shot===null?'':aim.x<0?'Left':aim.x>0?'Right':'Straight'
-    hint=shot===null&&game.pushable?'It floats  ·  '+cap('k')+' to drive it':shot===null?cap('w')+' forward  ·  Hold '+cap('j')+' net or '+cap('i')+' clear  ·  '+cap('a')+' / '+cap('d')+' aim':
+    hint=shot===null&&game.pushable?'It floats  ·  '+cap('k')+' to drive it past them':shot===null?cap('w')+' forward  ·  Hold '+cap('j')+' net or '+cap('i')+' clear  ·  '+cap('a')+' / '+cap('d')+' aim':
       (shot===2?'Net':shot===1?'Drive':'Clear')+'  ·  '+direction+(game.locked?'  ·  Aim locked':'  ·  '+cap('a')+' / '+cap('d')+' to aim')
   }
   if(game.fault&&['incoming','outgoing'].includes(phase))hint='Service fault  ·  '+game.fault
@@ -945,8 +983,8 @@ function hud(){
   }else if(game.beginner&&ready&&!over)hint='Tap a shot · Aim defaults to center'
   if(phase==='outgoing'&&game.feedback==='Too low to smash')hint='Too low to smash  ·  Wait for one above your head'
   else if(phase==='outgoing'&&game.feedback==='Weak return')hint='Weak return  ·  That one was too low to attack'
-  if(chance(game)&&shot===null)hint=touchEnabled()?'Tap Smash, or swipe it up for a jump smash':
-    cap('l')+' to smash it  ·  '+cap(' ')+' as well for a jump smash'
+  if(chance(game)&&shot===null)hint=game.beginner?touchEnabled()?'Easy one · Tap Smash':'Easy one  ·  '+cap('l')+' to smash it':
+    touchEnabled()?'Easy one · Smash it, or drive it past them':'Easy one  ·  '+cap('l')+' smash it down  ·  '+cap('k')+' drive it past them'
   if(game.teamGame){
     label('counter','Us  '+game.score[0]+'   –   '+game.score[1]+'  Them')
     // Say who it is when they have a name.
@@ -1035,12 +1073,18 @@ function hearStand(){
   if(heard<1&&t>=1)shout(1)
   heard=t
 }
-// People clap as a point is won, wherever it was played.
+// The stand answers the big points, wherever they were played. A smash that
+// ended one already had its shout.
 let points=-1
 function hearPoint(){
   const now=game.match&&!game.tutorial&&!coach.active?game.score[0]+game.score[1]:-1
-  if(points>=0&&now===points+1&&!document.hidden)
-    clap(applause({hits:rallyHits,smashed:game.smashed,over:game.phase==='over',fault:/ · Time| serve/.test(game.feedback||'')}))
+  if(points>=0&&now===points+1){
+    const said=game.feedback||'',loud=applause({hits:rallyHits,smashed:game.smashed||game.ended===1,over:game.phase==='over',fault:/ · Time| serve/.test(said),error:/ · (Net|Out)/.test(said)})
+    // Not on top of the shout for the smash that won it, unless it won the match.
+    if(loud>=roaring&&!document.hidden&&(loud===1||performance.now()-lastShout>1500))shout(loud)
+  }
+  // Every rally is counted from its own serve. A replay counts up again.
+  if(!replay.active&&['serve','receive','rest'].includes(game.phase))rallyHits=0
   points=now
 }
 // Everyone making a last stand right now, and how far along they are.

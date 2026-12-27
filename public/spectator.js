@@ -26,7 +26,7 @@ export function readShow(raw){
     player:raw.player,bot:raw.bot,partner,rival,...look(raw,'skin','racket'),friendSkin:foe.skin,friendRacket:foe.racket,
     teamGame:raw.teamGame===true,doubles:raw.doubles===true,stamina:false,beginner:false,energy:100,
     target:whole(raw.target,21)||21,score:[0,1].map(i=>whole(raw.score?.[i],40)),server:whole(raw.server,1),
-    wait:finite(raw.wait)?raw.wait:0,lag:finite(raw.lag,1000)?Math.max(0,raw.lag):0,smashed:raw.smashed===true,
+    wait:finite(raw.wait)?raw.wait:0,lag:finite(raw.lag,1000)?Math.max(0,raw.lag):0,smashed:raw.smashed===true,ended:Number.isInteger(raw.ended)?whole(raw.ended,4):null,
     toss:toss&&finite(toss.t)?{t:toss.t,first:whole(toss.first,1),by:['player','partner'].includes(toss.by)?toss.by:'bot'}:undefined,
     countdown:whole(raw.countdown,9),feedback:text(raw.feedback),stroke:text(raw.stroke),lastShot:text(raw.lastShot),
     crowd:whole(raw.crowd,99),

@@ -5,6 +5,8 @@ import {drawPortrait} from './setup.js'
 import {rackets,drawRacket} from './rackets.js'
 import {Figure} from './stage.js'
 import {locker} from './locker.js'
+import {statBars} from './statbars.js'
+import {rating} from './stats.js'
 const $=id=>document.getElementById(id)
 const order={match:[0],doubles:[1,0,2]}
 const first=i=>kits[i].name.split(' · ')[0]
@@ -29,7 +31,7 @@ export function castPicker(changed){
   const skin=i=>i===me?preferences.skins[0]:preferences.cast[i]
   const gear=i=>i===me?preferences.rackets[0]:i?preferences.gear[i-1]:preferences.rackets[1]
   const save=()=>{try{localStorage.setItem('feather.prefs',JSON.stringify(preferences))}catch{}}
-  const show=new Figure($('castFigure'))
+  const show=new Figure($('castFigure')),bars=statBars($('castStats'))
   // Your own player has a second page: the emotes.
   const chest=locker($('castEmotes'),{changed(){save();changed()},preview:id=>show.play(id)})
   function page(name){
@@ -51,6 +53,7 @@ export function castPicker(changed){
     }
     const i=skin(slot),r=gear(slot)
     show.set(i,r,kind)
+    bars(preferences.aids.stats?i:-1)
     $('castName').textContent=i<0?'Surprise':first(i)
     $('castRacket').textContent=i<0?'Someone new every match':r<0?'Any racket':rackets[r].name.split(' · ')[0]+' racket'
   }
@@ -75,6 +78,11 @@ export function castPicker(changed){
     if(i>=0)kitReady.then(()=>drawPortrait(canvas,i,-1))
     else question(canvas,92)
     b.append(canvas,i<0?'Surprise':first(i))
+    if(i>=0){
+      const number=document.createElement('em')
+      number.textContent=rating(i)
+      b.append(number)
+    }
     b.onclick=()=>{pickSkin(i);save();mark('roar');changed()}
     list.append(b)
   }
@@ -102,6 +110,7 @@ export function castPicker(changed){
   $('castClose').onclick=()=>box.close()
   function open(i,name='look'){
     slot=i
+    box.classList.toggle('even',!preferences.aids.stats)
     $('castTabs').hidden=i!==me
     $('castTitle').textContent={[me]:'Your player',0:mode==='doubles'?'Opponent 1':'Your opponent',1:'Your partner',2:'Opponent 2'}[i]
     box.showModal()

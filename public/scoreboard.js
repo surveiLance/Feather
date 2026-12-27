@@ -21,7 +21,9 @@ export function servesFirst(game){
   const who=names(game)[game.toss.first]
   return who+(/^You$| & |^Bots$/.test(who)?' serve first':' serves first')
 }
-// Name the mistake that ended the rally, so the point makes sense.
+// What the winning shot did to the other side.
+const endings=['The clear went over ','The drive got past ','It dropped in front of ',,'The serve got past ']
+// Name the shot or the mistake that ended the rally, so the point makes sense.
 export function reason(game){
   const [us,them]=names(game)
   const loser=game.server?us:them
@@ -31,6 +33,8 @@ export function reason(game){
   if(feedback.includes(' serve'))return loser+' missed the serve'
   if(feedback.includes('Net'))return loser+' hit the net'
   if(feedback.includes('Out'))return loser+' hit it out'
+  const past=endings[game.ended]
+  if(past)return past+(game.watching?loser:game.server?game.partner?'your team':'you':'them')
   if(game.watching)return 'It landed on '+loser+(loser.endsWith('s')?'’':'’s')+' side'
   return game.server?'It landed on your side':'It landed on their side'
 }

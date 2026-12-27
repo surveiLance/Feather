@@ -5,7 +5,7 @@ import {cleanName,skinCount,targets,validSkin} from './public/modes.js'
 import {flip} from './public/toss.js'
 import {venueIds} from './public/venues.js'
 import {isRacket,validRacket} from './public/rackets.js'
-import {restTime,lastStand} from './public/celebrate.js'
+import {restTime,skipTime,lastStand} from './public/celebrate.js'
 import {FinishVote} from './public/finale.js'
 
 // Anyone can ask to watch a point again, in seconds. The next serve is only
@@ -15,13 +15,15 @@ const answerTime=4,watchTime=16,cheerTime=.5,serveSoon=.4
 // One roster for both transports. Seat parity determines the team.
 // Stable participant IDs keep input ownership separate from court positions.
 export class MatchRoom{
-  constructor({stamina,beginner,court,skin,racket,name,coop,listed,net,watch}){
+  constructor({stamina,beginner,stats,court,skin,racket,name,coop,listed,net,watch}){
     // Internet guests run their own player. On a local network the host can.
     this.net=net===true
     // Anyone browsing can watch, unless the host says otherwise.
     this.watch=this.net&&watch!==false
     this.stamina=stamina!==false
     this.beginner=beginner===true
+    // Every character is good at something else, unless the host wants it even.
+    this.stats=stats!==false
     this.court=venueIds.includes(court)?court:'arena'
     this.flip=flip
     this.target=21
@@ -60,14 +62,15 @@ export class MatchRoom{
   reset(){for(const p of this.humans())p.ready=false;this.poll=this.ending=null}
   get canStart(){return (!this.coop||!!this.seats[2])&&!!(this.seats[1]||this.seats[3])}
   status(id){
-    return {type:'lobby',coop:this.coop,listed:this.listed,watch:this.watch,stamina:this.stamina,beginner:this.beginner,target:this.target,court:this.court,seats:this.seats,
+    return {type:'lobby',coop:this.coop,listed:this.listed,watch:this.watch,stamina:this.stamina,beginner:this.beginner,stats:this.stats,target:this.target,court:this.court,seats:this.seats,
       me:id,canStart:this.canStart,count:this.humans().length,ready:this.seats[this.slot(id)]?.ready}
   }
   // The host sets the match up. Any change asks everyone to ready up again.
-  rules(id,{stamina,beginner,target,court,watch}){
+  rules(id,{stamina,beginner,stats,target,court,watch}){
     if(this.match||id!==0)return false
     if(typeof stamina==='boolean')this.stamina=stamina
     if(typeof beginner==='boolean')this.beginner=beginner
+    if(typeof stats==='boolean')this.stats=stats
     if(typeof watch==='boolean')this.watch=this.net&&watch
     if(targets.includes(target))this.target=target
     if(venueIds.includes(court))this.court=court
@@ -125,10 +128,12 @@ export class MatchRoom{
     const away=this.net?this.humans().filter(s=>s.id).map(s=>this.slot(s.id)):[]
     this.match=singles?new Duel(this.stamina,this.beginner,away):new TeamMatch(this.seats,this.stamina,this.beginner,away)
     this.match.target=this.target
+    if(this.stats)this.match.give(this.seats.map(s=>s?.skin))
     this.match.shown=this.watch
     this.match.toss(this.flip())
     this.reset()
     this.rally=this.polls=0
+    this.asked=null
     this.last=performance.now()
     this.pending=0
     return true
@@ -210,6 +215,27 @@ export class MatchRoom{
     this.ending.step(1/102)
   }
   choose(id,kind){return !!this.ending?.vote(this.slot(id),kind)}
+  // Whoever won the point decides when to play on. The others can ask them to.
+  next(id){
+    const m=this.match,slot=this.slot(id)
+    if(slot<0||!this.canSkip())return false
+    const ours=slot%2===m.server%2,people=this.seats.some((s,i)=>s&&!s.bot&&i%2===m.server%2)
+    if(!ours&&people){this.asked??={slot,rally:m.rally};return true}
+    this.poll=null
+    return m.next()
+  }
+  // Not while somebody wants to see that again.
+  canSkip(){
+    const m=this.match
+    return !!m&&!m.over&&!!m.rally&&m.wait>skipTime&&!m.skipping&&!(this.poll&&(this.poll.stage==='play'||[...this.poll.votes.values()].includes(true)))&&
+      !lastStand(m.games.filter(Boolean).map(g=>g.player))
+  }
+  skipView(id){
+    if(!this.canSkip())return null
+    const m=this.match,slot=this.slot(id),asked=this.asked?.rally===m.rally?this.asked.slot:-1
+    const people=this.seats.some((s,i)=>s&&!s.bot&&i%2===m.server%2)
+    return {ours:!people||slot%2===m.server%2,asked:asked>=0,mine:asked===slot,by:asked>=0?this.seats[asked].name:''}
+  }
   // Offer a replay after every point.
   review(){
     const m=this.match
@@ -255,7 +281,7 @@ export class MatchRoom{
     return {id:poll.id,stage:poll.stage,left:Math.max(0,poll.left),yes:votes.filter(Boolean).length,voted:votes.length,
       count:this.humans().length,mine:poll.votes.get(id),done:poll.done.has(id)}
   }
-  frame(id){return {type:'frame',state:{...this.match.state(this.slot(id)),poll:this.ballot(id),finish:this.ending?.view()}}}
+  frame(id){return {type:'frame',state:{...this.match.state(this.slot(id)),poll:this.ballot(id),skip:this.skipView(id),finish:this.ending?.view()}}}
   // This match's line in the list of ongoing ones, the host's team first.
   row(code){
     const {match}=this
@@ -272,8 +298,8 @@ export class MatchRoom{
     const s=match.state(0)
     match.events[0]=kept
     const seen=o=>o&&{bot:o.bot,skin:o.skin,racket:o.racket,player:share(o.player)}
-    const {phase,p,turn,score,server,wait,toss,countdown,feedback,stroke,lastShot,smashed,target,teamGame,doubles}=s
-    return {phase,p:{x:p.x,y:p.y,z:p.z},turn,score,server,wait,toss,countdown,feedback,stroke,lastShot,smashed,target,teamGame,doubles,
+    const {phase,p,turn,score,server,wait,toss,countdown,feedback,stroke,lastShot,smashed,ended,target,teamGame,doubles}=s
+    return {phase,p:{x:p.x,y:p.y,z:p.z},turn,score,server,wait,toss,countdown,feedback,stroke,lastShot,smashed,ended,target,teamGame,doubles,
       flight:match.flight,player:share(s.player),bot:share(s.bot),partner:seen(s.partner),rival:seen(s.rival),
       skin:me.skin,racket:me.racket,friendSkin:s.friendSkin??foe?.skin,friendRacket:s.friendRacket??foe?.racket,
       lag:Math.round(match.remote.get(match.claim??match.receiver)?.delay.ms||0),poll:this.ballot(-1),finish:this.ending?.view()}

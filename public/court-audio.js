@@ -1,6 +1,6 @@
 import {stand} from './emotes.js'
 import {preferences} from './controls.js'
-import {crowdClaps,crowdShouts} from './crowd.js'
+import {crowdShouts} from './crowd.js'
 
 // Real racket hits and court shoes, cut from two match videos. The hall is
 // already in the recordings. Power only adds a little weight on top.
@@ -8,7 +8,7 @@ const files=['jumpSmash','smash','drop','lift','clear','medium1','medium2','net1
   'step1','step2','step3','step4','chirp1','chirp2','chirp3','squeak1','squeak2','squeak3','squeak4','squeak5']
 const data=files.map(name=>fetch('/'+name+'.wav').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null))
 const samples=new Map(), last=new Map()
-let context,pending,muted=false,mix,voices,ring=preferences.sound.ring,claps
+let context,pending,muted=false,mix,voices,ring=preferences.sound.ring
 const vary=amount=>1+(Math.random()*2-1)*amount
 
 // Two faders into one output, plus a short hall echo.
@@ -54,7 +54,7 @@ export function unlock(){
     context=new AudioContext({latencyHint:'interactive'})
     mix=mixer(context)
     setSound()
-    crowdShouts().then(async v=>{voices=v;claps=await crowdClaps();document.documentElement.dataset.crowd='ready'}).catch(()=>console.warn('Crowd sound unavailable'))
+    crowdShouts().then(v=>{voices=v;document.documentElement.dataset.crowd='ready'}).catch(()=>console.warn('Crowd sound unavailable'))
     data.forEach(async (request,i)=>{
       const bytes=await request
       if(!bytes)return
@@ -267,8 +267,6 @@ export function sound(kind,power=1,far=false,stroke=0,x=0,height=2,jumped=false)
 
 // The stand answers a smash. `level` runs from a few fans to everyone.
 export const shout=level=>crowd(voices,level,.2+.36*level,.05)
-// And claps for the point, just after the shuttle lands.
-export const clap=level=>crowd(claps,level,.2+.34*level,.22)
 function crowd(from,level,volume,wait){
   if(muted||!from||!level)return
   const takes=from[level<.5?0:level<.8?1:2],source=context.createBufferSource(),gain=context.createGain()

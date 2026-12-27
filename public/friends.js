@@ -8,6 +8,7 @@ import {cleanName,nameLimit,levels,targets} from './modes.js'
 import {side} from './scoreboard.js'
 import {courtCards} from './courts.js'
 import {venueOf} from './venues.js'
+import {statBars} from './statbars.js'
 
 const $=id=>document.getElementById(id)
 export const lobby=$('lobby')
@@ -17,7 +18,7 @@ const params=new URLSearchParams(online?location.hash.slice(1):location.search)
 const invited=params.get('join')
 let socket,active=false,watching=false,skin,racket,place,seatNames=[]
 export function friends({begin,frame,end,net,rematch}){
-  let wanted=null,remote,latest,attempt=0,coop=false,stopBrowsing,listingOK=true
+  let even=false,wanted=null,remote,latest,attempt=0,coop=false,stopBrowsing,listingOK=true
   const modes=[...$('roomMode').children]
   modes.forEach((b,i)=>b.onclick=()=>{
     coop=i===1
@@ -228,7 +229,10 @@ export function friends({begin,frame,end,net,rematch}){
     if(kind==='skins')kitReady.then(()=>drawPortrait(canvas,i))
     else drawRacket(canvas.getContext('2d'),[82,112],[306,68],480,i)
   })
+  const bars=document.createElement('div'),showBars=statBars(bars)
+  $('lobbySkins').after(bars)
   function showLook(){
+    showBars(even?-1:preferences.skins[0])
     for(const [box,kind] of [['lobbySkins','skins'],['lobbyRackets','rackets']])
       Array.from($(box).children).forEach((card,i)=>card.setAttribute('aria-pressed',preferences[kind][0]===i))
   }
@@ -269,10 +273,11 @@ export function friends({begin,frame,end,net,rematch}){
     courtCards(cards,venueOf(m.court).id,rule('court'),host,true)
     box.append(label,cards)
     choice('Stamina',m.stamina?'Running and smashing tire you out':'Nobody gets tired',[['On',true],['Off',false]],m.stamina,rule('stamina'),host)
+    choice('Player stats',m.stats!==false?'Every character is good at something else':'Everyone is equal',[['On',true],['Off',false]],m.stats!==false,rule('stats'),host)
     choice('Controls',m.beginner?'Players run by themselves and hit with one button':'Everyone moves and aims by hand',[['Beginner',true],['Advanced',false]],m.beginner,rule('beginner'),host)
     choice('Play to','Win by two points',targets.map(n=>[String(n),n]),m.target,rule('target'),host)
     if(online)choice('Spectators',m.watch?'Anyone can watch, and sees your names':'Nobody else can watch',[['On',true],['Off',false]],m.watch,rule('watch'),host)
-    choice('Crowd','Shouts on big smashes, claps after points. Only changes what you hear',[['On',true],['Off',false]],preferences.sound.crowd>0,on=>{
+    choice('Crowd','Shouts for big smashes and long rallies. Only changes what you hear',[['On',true],['Off',false]],preferences.sound.crowd>0,on=>{
       preferences.sound.crowd=on?preferences.sound.crowd||soundDefaults.crowd:0
       save()
       setSound()
@@ -310,7 +315,7 @@ export function friends({begin,frame,end,net,rematch}){
     listingOK=true
     let lastLobby
     const options={type,code,side,coop,listed:type==='host'&&$('listRoom').checked,watch:$('watchRoom').checked,
-      skin:preferences.skins[0],racket:preferences.rackets[0],name:preferences.name,stamina:preferences.aids.stamina,beginner:preferences.beginner,court:preferences.court}
+      skin:preferences.skins[0],racket:preferences.rackets[0],name:preferences.name,stamina:preferences.aids.stamina,stats:preferences.aids.stats,beginner:preferences.beginner,court:preferences.court}
     $('listRoom').checked=false
     $('listRoom').onchange()
     if(online){
@@ -364,6 +369,7 @@ export function friends({begin,frame,end,net,rematch}){
         if(!lastLobby||back)tab(wanted||'line')
         wanted=null
         lineup(m)
+        even=m.stats===false
         showLook()
         matchSettings(m)
         lastLobby=m
@@ -442,6 +448,7 @@ export function friends({begin,frame,end,net,rematch}){
       send({type:'key',key,down,charge})
     },
     cheer(kind){send({type:'cheer',kind})},
+    next(){send({type:'next'})},
     rematch(){send({type:'ready'})},
     vote(say){send({type:'replay',say})},
     finish(kind){send({type:'finish',kind})},

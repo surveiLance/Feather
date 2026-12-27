@@ -1,0 +1,53 @@
+// What every character is good at, from 1 to 10. Six is average and changes
+// nothing. Everyone shares out the same thirty points, except the two best
+// players: Russell has a few more and Izo has the most.
+export const statNames=[
+  ['power','Power','Harder smashes and drives'],
+  ['speed','Speed','Gets to the shuttle sooner'],
+  ['defense','Defense','Reaches and returns smashes'],
+  ['touch','Touch','Cleaner drops and net shots'],
+  ['stamina','Stamina','Tires out more slowly']
+]
+const keys=statNames.map(([key])=>key)
+export const average=6
+// In the order of public/kits.js.
+const sheet=[
+  [9,7,7,6,5], // Russell
+  [6,6,6,6,6], // Lance
+  [4,6,9,5,6], // Felipe
+  [4,6,5,9,6], // Bianca
+  [4,9,6,5,6], // Angie
+  [8,6,5,5,6], // Kenji
+  [8,8,7,7,6], // Izo
+  [6,6,6,8,4], // Cima
+  [7,8,6,5,4], // Toner
+  [5,5,8,5,7], // Pao
+  [9,5,4,5,7]  // Diego
+]
+export const statsOf=skin=>Object.fromEntries(keys.map((key,i)=>[key,(sheet[skin]||sheet[1])[i]]))
+const total=skin=>(sheet[skin]||sheet[1]).reduce((a,b)=>a+b,0)
+// One number for the whole player. Thirty points make an 80.
+export const rating=skin=>Math.round(80+(total(skin)-30)*5/3)
+// How far from average, where 1 is three points better. Without a character
+// everything is zero, and the game plays as if nobody had stats.
+export const level0=Object.freeze(Object.fromEntries(keys.map(key=>[key,0])))
+export function edge(skin){
+  if(!sheet[skin])return level0
+  const s=statsOf(skin)
+  return Object.fromEntries(keys.map(key=>[key,(s[key]-average)/3]))
+}
+// The same character as a bot. It moves, reads and hits by its level, and the
+// stats nudge that. Nothing here turns an easy bot into one that kills.
+export function tuneBot(level,e){
+  return {...level,
+    run:level.run*(1+.06*e.speed),
+    reaction:level.reaction*(1-.09*e.speed-.05*e.defense),
+    reach:level.reach+.06*e.defense,
+    floor:level.floor-.05*e.defense,
+    steady:level.steady*(1-.16*e.touch-.08*e.defense),
+    pace:level.pace*(1+.035*e.power),
+    hunt:level.kill?level.hunt*(1+.3*e.power):Math.min(.24,level.hunt*(1+.3*e.power)),
+    hop:level.hop*(1+.3*e.power)}
+}
+// The odds that one player beats another, for matches you do not play.
+export const odds=(a,b)=>1/(1+Math.exp((total(b)-total(a))/5))

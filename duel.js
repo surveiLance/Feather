@@ -1,9 +1,10 @@
 import {Practice,keys,aimKeys} from './public/practice.js'
 import {scorePoint,pointWinner} from './public/modes.js'
 import {dt,outside} from './public/physics.js'
-import {restTime,stand,lastStand,holdFor} from './public/celebrate.js'
+import {restTime,skipTime,stand,lastStand,holdFor} from './public/celebrate.js'
 import {Remote,Flight,Skew,share,describe,strokeSound,ticksPerMs,moves} from './public/netplay.js'
 import {beginToss,counting,tossFor,tossSounds,elapsed} from './public/toss.js'
+import {edge} from './public/stats.js'
 
 const mirror=p=>({...p,x:-p.x,z:-p.z,vx:-p.vx,vz:-p.vz})
 const controls=new Set([...aimKeys,...Object.keys(keys),'w','a','s','d',' ','shift'])
@@ -37,6 +38,16 @@ export class Duel{
     this.rally=0
   }
   toss(first){beginToss(this,first)}
+  // Give everyone what their character is good at.
+  give(skins){this.games.forEach((g,i)=>{g.edge=edge(skins[i])})}
+  // Straight on to the next serve.
+  next(){
+    if(this.over||!this.rally||this.wait<=skipTime||this.skipping||lastStand(this.games.map(g=>g.player)))return false
+    this.skipping=true
+    this.wait=skipTime
+    for(const g of this.games)g.hasten()
+    return true
+  }
   press(i,key,down){
     if(!controls.has(key))return
     if(down)this.held[i].add(key)
@@ -49,6 +60,7 @@ export class Duel{
   }
   serve(){
     this.wait=0
+    this.skipping=false
     this.rally++
     this.serving=true
     this.turn++
@@ -105,6 +117,7 @@ export class Duel{
     r.goal=null
     r.shot=null
     r.findGuide()
+    r.guarded=service&&!h.serviceShort&&h.quality>=1
   }
   // Movement held through a serve or the end of a rally carries straight on.
   keepRunning(){
@@ -124,7 +137,7 @@ export class Duel{
   step(){
     if(this.over){this.rest(0);return}
     if(this.wait>0){
-      if(this.rally)this.rest(this.wait=holdFor(lastStand(this.games.map(g=>g.player)),this.wait,this.games.map(g=>g.player)))
+      if(this.rally)this.rest(this.skipping?this.wait:this.wait=holdFor(lastStand(this.games.map(g=>g.player)),this.wait,this.games.map(g=>g.player)))
       const before=elapsed(this.wait)
       this.wait-=dt
       const cue=!this.rally&&this.first!==undefined&&tossSounds(before,elapsed(this.wait))
@@ -175,12 +188,14 @@ export class Duel{
     if(r.phase==='rest')this.point(i,r)
   }
   point(i,r){
-    this.smashed=!r.fault&&!r.p.net&&!outside(r.p)&&this.games[1-i].player.stroke===3
+    const by=this.games[1-i]
+    this.ended=r.fault||r.p.net||outside(r.p)?null:by.lastShot==='Serve'?4:by.player.stroke
+    this.smashed=this.ended===3
     this.award(r.fault||pointWinner(true,r.p)===0?i:1-i,
       r.fault?' · '+r.fault+' serve':r.p.net?' · Net':outside(r.p)?' · Out':'')
   }
   award(winner,reason){
-    if(reason)this.smashed=false
+    if(reason){this.smashed=false;this.ended=null}
     this.server=winner
     this.over=scorePoint(this.score,this.server,this.target)
     for(const g of this.games)g.played=this.score[0]+this.score[1]
@@ -233,11 +248,11 @@ export class Duel{
     const g=this.games[i]
     const net=this.remote.has(i)
     const athlete=a=>net?share(a):({...a,level:undefined,sway:a.sway&&{x:a.sway.x,z:a.sway.z,stride:a.sway.stride},feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
-    return {target:this.target,spots:{x:.72*(this.score[this.server]%2?-1:1),z:3.53},wait:this.wait,turn:this.turn,flight:net?this.flight:undefined,seat:i,who:{bot:1-i},player:athlete(g.player),bot:athlete(this.games[1-i].player),clock:g.clock,
+    return {target:this.target,spots:{x:.72*(this.score[this.server]%2?-1:1),z:3.53},wait:this.wait,skipping:!!this.skipping,edge:net?g.edge:undefined,turn:this.turn,flight:net?this.flight:undefined,seat:i,who:{bot:1-i},player:athlete(g.player),bot:athlete(this.games[1-i].player),clock:g.clock,
       phase:g.phase,p:this.skew.apply(g.p),trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
       stamina:g.stamina,beginner:g.beginner,landing:g.phase==='incoming'?g.path.at(-1):undefined,
       spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,pushable:g.pushable,serviceKey:g.serviceKey,charge:g.charge,serveAim:g.serveAim,serveNote:g.serveNote,fault:g.fault,energy:g.energy,recharge:g.recharge,
-      shot:g.shot,aim:g.aim,guide:g.guide,locked:g.locked,moving:g.moving,putaway:g.putaway,loose:g.loose,smashed:this.smashed,
+      shot:g.shot,aim:g.aim,guide:g.guide,locked:g.locked,moving:g.moving,putaway:g.putaway,loose:g.loose,smashed:this.smashed,ended:this.ended,
       serveLeft:this.games[this.server].serveLeft,
       stroke:g.stroke,lastShot:g.lastShot,feedback:g.feedback,speed:g.speed,
       score:[this.score[i],this.score[1-i]],server:Number(this.server!==i),

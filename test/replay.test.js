@@ -90,7 +90,7 @@ test('every point offers a replay without holding up the next serve',()=>{
   for(let i=0;i<3;i++){
     point()
     assert.equal(r.frame(0).state.poll.stage,'vote')
-    run(3.6)
+    run(6)
     assert.equal(r.poll,null)
     assert.ok(r.match.wait<=0,'served on time')
   }
@@ -113,7 +113,7 @@ test('a refused, tied or abandoned replay never freezes the match',()=>{
     const {r,run,point}=room()
     point()
     votes.forEach((v,i)=>r.vote(i,v))
-    run(3.6)
+    run(6)
     assert.equal(r.poll,null);assert.ok(r.match.wait<=0)
   }
   // One player asks, nobody answers, and nobody reports back.

@@ -40,7 +40,7 @@ export function servicePath(start,dir,side,key,power,touch,doubles=false,aim=0){
   const fault=end.net?'Net':Math.abs(end.z)<1.98?'Short':Math.abs(end.x)>(doubles?3.05:2.59)?'Wide':Math.abs(end.z)>(doubles?5.94:6.7)?'Long':''
   return {path,fault,quality:fault?0:1-spot.off,early:spot.early}
 }
-export const serveNote=(quality,early)=>quality>=1?'Perfect serve!':
+export const serveNote=(quality,early)=>quality>=1?'Perfect serve!  ·  Too good to attack':
   (quality>.45?'Good serve':'Weak serve')+'  ·  '+(early?'Let go a little later':'Let go a little sooner')
 
 // Bots miss the best part by a little, and better ones by less. `steady` runs

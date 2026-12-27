@@ -6,6 +6,7 @@ import {Practice,keys,aimKeys,replay} from './practice.js'
 import {dt} from './physics.js'
 import {advanceFeet} from './footwork.js'
 import {athlete} from './opponent.js'
+import {level0} from './stats.js'
 import {poses,cheerTime,walkTime,restTime,stand,lastStand,holdFor} from './celebrate.js'
 
 export const ticksPerMs=.102
@@ -50,6 +51,8 @@ export class Puppet{
     const {a}=this
     if(t.split<.12&&a.split>t.split+.15)a.split=t.split
     if(t.cheer&&(a.cheer?.kind!==t.cheer.kind||t.cheer.t<a.cheer.t-.35))a.cheer={...t.cheer}
+    // Its owner is moving on, so what is left here goes by quickly.
+    else if(a.cheer&&(!t.cheer&&a.cheer.t>.7||t.cheer?.t>a.cheer.t+.35))a.cheer.rush='skip'
     if(!this.target||Math.hypot(t.x-a.x,t.z-a.z)>1.9){
       if(Math.hypot(t.x-a.x,t.z-a.z)>.8)Object.assign(a,{x:t.x,z:t.z,feet:undefined})
     }
@@ -104,7 +107,7 @@ export function describe(g,service=false){
   g.p=g.path[0]
   return {launch:g.path.launch,service,short:!!g.serviceShort&&service,fault:service?g.fault:'',
     stroke:a.stroke,duration:a.duration,hitOffset:a.hitOffset.map(round),axis:a.strikeAxis?.map(round),
-    guard:round(a.strokeGuard||0),jumped:!!a.jumpedAtHit&&!service,
+    guard:round(a.strokeGuard||0),jumped:!!a.jumpedAtHit&&!service,quality:service?round(g.quality||0):undefined,
     label:g.stroke,shot:g.lastShot,speed:g.speed,feedback:g.feedback}
 }
 const text=v=>typeof v==='string'?v.slice(0,40):''
@@ -117,9 +120,11 @@ export function readStroke(raw){
   if(![0,1,2,3].includes(stroke)||!offset||!finite(raw.duration,1)||raw.duration<=0)return null
   return {launch:launch.slice(),service:raw.service===true,short:raw.short===true,fault:text(raw.fault),
     stroke,duration:raw.duration,hitOffset:offset,axis:triple(raw.axis),guard:finite(raw.guard,1)?raw.guard:0,
-    jumped:raw.jumped===true,label:text(raw.label),shot:text(raw.shot),
+    jumped:raw.jumped===true,quality:raw.service===true&&finite(raw.quality,1)?raw.quality:0,label:text(raw.label),shot:text(raw.shot),
     speed:finite(raw.speed,900)?raw.speed:'–',feedback:text(raw.feedback)}
 }
+// What the host says your character is good at. Never more than the game allows.
+export const readEdge=raw=>Object.fromEntries(Object.keys(level0).map(k=>[k,finite(raw?.[k],1.4)?raw[k]:0]))
 export const strokeSound=s=>['hit',s.service?(s.short?.32:.62):Math.min(1,.16+(Number(s.speed)||0)/170)]
 
 // ---- Shuttle on its way to another device ----
@@ -215,6 +220,7 @@ export class GuestMatch{
       g.stamina=s.stamina
       g.beginner=s.beginner
       g.doubles=!!s.doubles
+      g.edge=readEdge(s.edge)
       g.energy=s.energy
       g.player=athlete(s.player.x,s.player.z)
     }
@@ -291,6 +297,7 @@ export class GuestMatch{
       g.player.receiving=defend
       g.findGuide()
       if(f.service&&defend)g.netOnly=true
+      g.guarded=f.service&&!defend&&f.quality>=1&&!(who==='bot'?false:s[who]?.bot)
     }
     this.flight=g.phase==='incoming'?null:new Flight(g.path,ours?this.wait(s):0)
   }
@@ -334,7 +341,8 @@ export class GuestMatch{
         this.left-=dt
         if(this.state.poll)this.left=Math.max(this.left,this.state.wait)
         const people=[g.player,...Object.entries(this.others).filter(([who])=>!this.state[who]?.bot).map(([,o])=>o.a)]
-        this.left=holdFor(hero,this.left,people)
+        if(!this.state.skipping)this.left=holdFor(hero,this.left,people)
+        else if(!g.skipping){g.skipping=true;g.hasten();this.left=Math.min(this.left,Math.max(.4,this.state.wait))}
         g.afterPoint(held,this.state.spots,Math.max(.12,this.left))
       }else g.afterPoint(held)
       return
@@ -381,6 +389,7 @@ export class GuestMatch{
   }
   settle(){
     const {g}=this
+    g.skipping=false
     g.phase=this.ending
     this.left=Number.isFinite(this.state.wait)?Math.min(restTime,this.state.wait):restTime
     g.feedback=this.state.feedback
@@ -428,6 +437,7 @@ export class Remote{
     g.tick=0
     g.fault=s.fault
     g.serviceShort=s.short
+    if(s.service)g.quality=s.quality
     g.stroke=s.label
     g.lastShot=s.shot
     g.speed=s.speed

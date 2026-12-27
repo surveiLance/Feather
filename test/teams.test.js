@@ -10,7 +10,7 @@ function until(d,predicate,limit=800){
   assert.ok(predicate())
 }
 test('a host can pair with a friend, fill both remaining seats and change each bot independently',()=>{
-  const r=new MatchRoom({skin:1,beginner:true})
+  const r=new MatchRoom({skin:1,beginner:true,stats:false})
   r.flip=()=>0
   assert.equal(r.canStart,false)
   assert.ok(r.add(1,2))

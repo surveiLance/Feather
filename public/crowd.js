@@ -89,58 +89,16 @@ function level(out){
   for(const side of [0,1]){const x=out.getChannelData(side);for(let i=0;i<x.length;i++)x[i]*=.9/(max||1)}
   return out
 }
-// How warmly to clap for a point, 0 to 1. Long rallies and kills earn more, and
-// a serve that misses gets a polite few.
-export function applause({hits=0,smashed=false,over=false,fault=false}={}){
+// How the stand takes a point, from 0 to 1. Nobody cheers a missed serve or a
+// quick mistake. A normal point gets a little. The big ones are long rallies,
+// a kill at the end of one, and match point.
+export function applause({hits=0,smashed=false,over=false,fault=false,error=false}={}){
   if(over)return 1
-  if(fault)return .15
-  return Math.min(1,.3+.035*Math.max(0,hits-2)+(smashed?.25:0))
+  if(fault||error&&hits<6)return 0
+  const rally=Math.min(1,Math.max(0,hits-3)/14)
+  return Math.min(1,.15+.6*rally+(smashed?.2+.15*rally:0)-(error?.1:0))
 }
-// Everyone claps in their own rhythm with their own hands: a short burst of
-// air, ringing low for cupped palms and high for flat ones. They join in one
-// by one and stop the same way.
-async function clapping(people,seconds,copies){
-  const length=Math.ceil(rate*(seconds+.75)),ctx=new OfflineAudioContext(2,length,rate)
-  const dry=ctx.createBuffer(2,length,rate),ears=[dry.getChannelData(0),dry.getChannelData(1)]
-  for(let n=0;n<people;n++){
-    const every=rand(.17,.27),first=rand(0,.4)*Math.random(),last=seconds*rand(.5,1),seat=rand(0,1)
-    // A few sit close by and stand out from the rest.
-    const loud=.16+.84*Math.random()**3
-    const pitch=rand(750,2500),ring=Math.exp(-Math.PI*pitch/rand(1.3,2.6)/rate)
-    for(let t=first;t<last;t+=every*rand(.88,1.12)){
-      const fade=Math.min(1,(t-first)/.25+.5)*Math.min(1,(last-t)/.6+.25),gain=loud*fade*rand(.6,1)
-      const turn=2*Math.PI*pitch*rand(.93,1.07)/rate,a=2*ring*Math.cos(turn),b=-ring*ring,die=Math.exp(-1/(rate*rand(.002,.0045)))
-      let y1=0,y2=0,air=gain
-      for(let i=Math.floor(t*rate),end=Math.min(length,i+640);i<end;i++){
-        const x=(Math.random()*2-1)*air,y=x+a*y1+b*y2
-        air*=die
-        // Taking the last sample but one away keeps the rumble out.
-        const v=(y-y2)*(1-ring)*2+x*.25
-        y2=y1;y1=y
-        ears[0][i]+=v*Math.sqrt(1-seat);ears[1][i]+=v*Math.sqrt(seat)
-      }
-    }
-  }
-  const source=ctx.createBufferSource(),low=ctx.createBiquadFilter(),far=ctx.createBiquadFilter()
-  source.buffer=dry
-  low.type='highpass';low.frequency.value=330
-  far.type='lowpass';far.frequency.value=7200
-  // Some of it straight from the seats, the rest off the walls.
-  const near=ctx.createGain(),hall=stand(ctx,copies),walls=ctx.createGain()
-  near.gain.value=1;walls.gain.value=.4
-  source.connect(near).connect(low);source.connect(hall).connect(walls).connect(low)
-  low.connect(far).connect(ctx.destination)
-  source.start()
-  // Single claps are all peak. Round those off so the crowd can be heard.
-  const out=level(await ctx.startRendering())
-  for(const side of [0,1]){const d=out.getChannelData(side);for(let i=0;i<d.length;i++)d[i]=.9*Math.tanh(d[i]*2.6)}
-  return out
-}
-// Two takes each of a few people, a section and the whole stand.
-export async function crowdClaps(){
-  const takes=await Promise.all([[12,1.7,6],[12,1.7,6],[30,2.2,8],[30,2.2,8],[64,2.8,12],[64,2.8,12]].map(a=>clapping(...a)))
-  return [takes.slice(0,2),takes.slice(2,4),takes.slice(4)]
-}
+export const roaring=.62
 // Two takes each of a few fans, a section and the whole stand.
 export async function crowdShouts(){
   const takes=await Promise.all([[18,.34,12],[18,.34,12],[40,.42,40],[40,.42,40],[64,.5,90],[64,.5,90]].map(a=>render(...a)))

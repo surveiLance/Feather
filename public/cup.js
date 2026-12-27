@@ -1,6 +1,7 @@
 // The tournament: eight players, three rounds, one cup. You sit at the top of
 // the draw. The other matches are played for you when yours ends.
 import {levels,skinCount,validSkin} from './modes.js'
+import {odds,rating} from './stats.js'
 export const rounds=['Quarterfinal','Semifinal','Final']
 export const cupTarget=11
 const you=-1
@@ -20,10 +21,12 @@ export const styles={
     tune:l=>({pace:l.pace*1.03,flat:2.2,steady:l.steady*1.05}),taste:{drive:.4}},
   runner:{name:'Runner',are:'is very quick on court',tip:'Hit to the side they just left.',
     tune:l=>({run:l.run*1.08,reaction:l.reaction*.94,reach:l.reach-.03}),taste:{}},
+  star:{name:'Champion',are:'is the best player here',tip:'Nothing is weak, so make them run and wait for your chance.',
+    tune:l=>({hunt:l.hunt*1.1}),taste:{smash:.12,drive:.12,net:.1}},
   all:{name:'All-rounder',are:'is good at everything',tip:'Mix up your shots.',tune:()=>({}),taste:{}}
 }
 // In the order of public/kits.js.
-const ways=['smasher','all','wall','net','runner','smasher','flat','net','flat','wall','smasher']
+const ways=['smasher','all','wall','net','runner','smasher','star','net','flat','wall','smasher']
 export const styleOf=skin=>styles[ways[skin]]||styles.all
 
 // The quarterfinal is a bit easier than the level you picked, the final a bit harder.
@@ -40,8 +43,13 @@ export function tuneFor(level,round,skin){
 
 export function newCup(level,skin,random=Math.random){
   const free=Array.from({length:skinCount},(_,i)=>i).filter(i=>i!==skin)
-  const draw=[you]
-  while(draw.length<8)draw.push(...free.splice(Math.floor(random()*free.length),1))
+  const draw=[you],put=(who,at)=>{draw[at]=who;free.splice(free.indexOf(who),1)}
+  // The two best are always in, and kept apart like in a real draw. The very
+  // best waits in the other half, for the final. The next one could be your semifinal.
+  const [first,second]=free.toSorted((a,b)=>rating(b)-rating(a)).filter(i=>rating(i)>80)
+  if(first!==undefined)put(first,4+Math.floor(random()*4))
+  if(second!==undefined)put(second,2+Math.floor(random()*2))
+  for(let i=1;i<8;i++)draw[i]??=free.splice(Math.floor(random()*free.length),1)[0]
   return {level,draw,scores:[[],[],[]],chance:1,over:''}
 }
 // Who plays in a round, from the top of the draw to the bottom.
@@ -56,9 +64,10 @@ export function field(cup,round){
 export const roundOf=cup=>Math.min(2,cup.scores.filter(s=>s[0]&&s[0][0]>s[0][1]).length)
 export const foeOf=cup=>field(cup,roundOf(cup))[1]
 function decide(cup,round,from,random){
+  const who=field(cup,round)
   for(let i=from;i<4>>round;i++){
     const low=2+Math.floor(random()*8)
-    cup.scores[round][i]=random()<.5?[cupTarget,low]:[low,cupTarget]
+    cup.scores[round][i]=random()<odds(who[i*2],who[i*2+1])?[cupTarget,low]:[low,cupTarget]
   }
 }
 // Write down your score. Losing once is forgiven.

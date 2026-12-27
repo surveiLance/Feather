@@ -5,7 +5,7 @@ import {cleanName,targets,validSkin} from './modes.js'
 // The simulation consumes default action keys. Map physical keys only at the UI boundary.
 export const actions={j:'Drop',k:'Drive',l:'Smash',i:'Clear',w:'Forward / deep',a:'Left',s:'Back / short',d:'Right',' ':'Jump'}
 // Shown in Settings. These keep their keys.
-export const fixedKeys=[['Esc','Pause'],['R','Restart'],['M','Mute sound'],['F','Fullscreen'],['T','Change speed'],['V','Emote wheel'],['Y X','Watch or skip a replay']]
+export const fixedKeys=[['Esc','Pause'],['R','Restart'],['M','Mute sound'],['F','Fullscreen'],['T','Change speed'],['V','Emote wheel'],['Y X','Watch or skip a replay'],['Enter','Next point']]
 export const defaults=()=>Object.fromEntries(Object.keys(actions).map(k=>[k,k]))
 const reserved=new Set(['p','t','m','f','r'])
 const aliases={' ':'Space',arrowup:'↑',arrowdown:'↓',arrowleft:'←',arrowright:'→',shift:'Shift'}
@@ -25,7 +25,7 @@ export function readSound(saved){
   return Object.fromEntries(Object.entries(soundDefaults).map(([key,value])=>
     [key,Number.isFinite(saved?.[key])?Math.max(0,Math.min(100,Math.round(saved[key]))):value]))
 }
-export const aidDefaults={stamina:true,landing:false,stance:true,aim:true,height:true,meters:false,trail:true,camera:true,replay:true}
+export const aidDefaults={stamina:true,landing:false,stance:true,aim:true,height:true,meters:false,trail:true,camera:true,replay:true,stats:true}
 // 1 is the pace of online matches.
 export const speeds=[.6,.8,1,1.2]
 export const touchDefaults={mode:'auto',assist:false,size:100,opacity:92,inset:18,lift:14}

@@ -182,10 +182,30 @@
 #castBox{width:min(960px,96vw);max-width:none;max-height:96dvh}
 .castBody{display:grid;grid-template-columns:270px 1fr;gap:24px}
 .castShow{position:sticky;top:0;z-index:2;align-self:start;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-height:min(520px,72dvh);padding-bottom:16px;border-radius:12px;background:linear-gradient(#4b5d8c 66%,#26314e 66%)}
-.castShow canvas{width:auto;height:min(400px,56dvh);aspect-ratio:.66}
+.castShow canvas{width:auto;height:min(330px,46dvh);aspect-ratio:.66}
 .castShow b{font:24px/1.2 Title;color:#fff}
 .castShow span{margin-top:3px;font-size:15px;color:var(--soft)}
-#castList{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+#castList{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+/* What a character is good at. The strong ones stand out. */
+.statBars{width:100%;color:var(--text)}
+.statBars[hidden]{display:none}
+.statBars p{margin:0 0 6px;font-size:14px;color:var(--soft)}
+.statBars p b{font:22px/1 Title;color:#fff}
+.statBars dl{display:grid;gap:5px;margin:0}
+.statBars dl div{display:grid;grid-template-columns:66px 1fr;align-items:center;gap:8px;font-size:13px}
+.statBars dt{color:var(--soft)}
+.statBars dd{display:flex;align-items:center;gap:8px;margin:0}
+.statBars i{flex:1;height:7px;border-radius:4px;background:linear-gradient(90deg,var(--soft) var(--v),#0a1020 0)}
+.statBars .best dt{color:#fff;font-weight:700}
+.statBars .best i{background:linear-gradient(90deg,var(--live) var(--v),#0a1020 0)}
+.statBars dd span{width:1.4em;margin:0;font-size:13px;text-align:right;color:inherit}
+#castStats{padding:10px 18px 0}
+#castStats p{text-align:center}
+#lobbySkins+.statBars{max-width:420px;margin:10px 0 14px}
+#castList button{position:relative}
+#castList em{position:absolute;top:5px;right:5px;padding:2px 6px;border-radius:6px;background:#0a1020cc;color:#fff;font:700 12px/1.3 inherit;font-family:inherit;font-style:normal}
+.even #castList em{display:none}
+.entrant b i{margin-left:6px;padding:1px 5px;border-radius:5px;background:#0a1020;color:#fff;font-size:.78em;font-style:normal}
 #castGear{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
 .castPicks h3+div{margin-bottom:18px}
 .castPicks>div:last-child{margin-bottom:0}
@@ -335,8 +355,13 @@ h3+.setting{border-top:0}
   #pauseMenu:before{inset:auto 0 0 0;top:0;width:100vw;height:12px;clip-path:none}
   #castBox,#courtBox,#settings{width:100vw;height:100dvh;max-height:none;margin:0;padding:calc(14px + env(safe-area-inset-top)) 16px 20px;border-radius:0}
   .castBody{grid-template-columns:1fr;gap:14px}
-  .castShow{display:grid;grid-template:auto auto/auto 1fr;align-content:center;justify-content:start;justify-items:start;gap:0 14px;padding:0 0 0 14px;background:linear-gradient(#4b5d8c 72%,#26314e 72%)}
-  .castShow canvas{grid-row:1/3;height:21dvh}
+  .castShow{display:grid;grid-template:1fr auto 1fr/auto 1fr;justify-items:start;gap:0 14px;padding:8px 14px;background:linear-gradient(#4b5d8c 72%,#26314e 72%)}
+  .castShow canvas{grid-row:1/4;height:22dvh}
+  .castShow:not(:has(#castStats[hidden])) span[id]{display:none}
+  #castStats{padding:4px 0 0}
+  #castStats p{margin-bottom:3px;text-align:left}
+  #castStats dl{gap:1px}
+  #castList em{top:auto;bottom:29px;right:4px;padding:1px 4px;font-size:11px}
   .castShow{min-height:0}
   /* The wheel shows your player as well, so it can have the room. */
   .castBody:has(#castEmotes:not([hidden])) .castShow{display:none}
@@ -433,6 +458,13 @@ h3+.setting{border-top:0}
   .castBody{grid-template-columns:160px 1fr;gap:14px}
   .castShow{min-height:0;padding-bottom:8px}
   .castShow canvas{height:58dvh}
+  .castShow:has(#castStats:not([hidden])) canvas{height:30dvh}
+  #castStats{padding:2px 12px 0}
+  #castStats p{margin-bottom:2px;font-size:12px}
+  #castStats p b{font-size:17px}
+  #castStats dl{gap:0}
+  #castStats dl div{grid-template-columns:52px 1fr;font-size:12px;line-height:1.25}
+  #castList em{top:auto;bottom:26px;right:4px;padding:1px 4px;font-size:10px}
   .castShow b{font-size:19px}
   .castShow span{font-size:12px}
   #castList{grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:5px}

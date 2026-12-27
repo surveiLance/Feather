@@ -32,12 +32,15 @@ test('every jump smash and some standing smashes bring a shout, bigger in long r
   assert.ok(smashShout(3,1,1,true,.99)>smashShout(3,1,1,false,0))
 })
 
-test('the crowd claps for every point, warmest for long rallies, kills and the last one',async()=>{
+test('the crowd stays quiet for a missed serve and gets loud for long rallies, late kills and the last point',async()=>{
   const {applause}=await import('../public/crowd.js')
-  assert.ok(applause({fault:true})>0)
-  assert.ok(applause({hits:3})>applause({fault:true}))
-  assert.ok(applause({hits:14})>applause({hits:3}))
-  assert.ok(applause({hits:3,smashed:true})>applause({hits:3}))
+  const {roaring}=await import('../public/crowd.js')
+  assert.equal(applause({fault:true}),0,'nobody cheers a missed serve')
+  assert.equal(applause({hits:2,error:true}),0,'or a quick mistake')
+  assert.ok(applause({hits:3})>0&&applause({hits:3})<roaring)
+  assert.ok(applause({hits:3,smashed:true})<roaring,'a quick kill already had its shout')
+  assert.ok(applause({hits:9})>applause({hits:4})&&applause({hits:16})>roaring)
+  assert.ok(applause({hits:10,smashed:true})>roaring)
   assert.equal(applause({over:true}),1)
   assert.ok(applause({hits:90,smashed:true})<=1)
 })

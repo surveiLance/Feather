@@ -2,6 +2,8 @@
 import {kits,kitReady} from './kits.js'
 import {drawPortrait} from './setup.js'
 import {field,foeOf,harder,roundOf,rounds,styleOf} from './cup.js'
+import {preferences} from './controls.js'
+import {rating} from './stats.js'
 const $=id=>document.getElementById(id)
 const set=(el,text)=>{if(el.textContent!==text)el.textContent=text}
 export const nameOf=skin=>kits[skin].name.split(' · ')[0]
@@ -30,6 +32,12 @@ function seat(who,you,score,lost,label){
   else{
     row.append(face(who<0?you:who))
     name.textContent=who<0?'You':nameOf(who)
+    // Marks the players to look out for.
+    if(preferences.aids.stats&&rating(who<0?you:who)>80){
+      const star=document.createElement('i')
+      star.textContent=rating(who<0?you:who)
+      name.append(star)
+    }
     row.classList.toggle('me',who<0)
   }
   points.textContent=score??''

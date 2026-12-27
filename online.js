@@ -337,6 +337,7 @@ export async function remoteRoom(options,receive){
     }
     if(m.type==='key'&&i===0&&!held)court.press(i,m.key,m.down)
     if(m.type==='cheer'&&i===0)court.cheer(0,m.kind)
+    if(m.type==='next'&&!held)court.next(i)
     if(m.type==='replay')court.vote(i,m.say)
     if(m.type==='finish')court.choose(i,m.kind)
     if(m.type!=='ready'||live())return

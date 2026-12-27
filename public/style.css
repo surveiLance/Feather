@@ -363,12 +363,17 @@ button[hidden]{display:none}
 #cheers[hidden]{display:none}
 #emote{height:38px;padding:0 13px 0 10px;gap:9px;font-size:14px;font-weight:700;white-space:nowrap}
 #emote svg{width:21px;height:21px;stroke-linecap:round}
-#emote.join{background:var(--go);color:#fff}
+#cheers{display:flex;gap:4px}
+#next{height:38px;padding:0 10px 0 13px;gap:9px;font-size:14px;font-weight:700;white-space:nowrap}
+:is(#emote,#next)[hidden]{display:none}
+:is(#emote,#next).join{background:var(--go);color:#fff}
+#next:disabled{opacity:.7}
 #emote.join svg{display:none}
 /* On phones it sits by the right thumb, so the wheel can open around it. */
 .touch #cheers{left:auto;right:calc(max(var(--edge),env(safe-area-inset-right)) + var(--cluster)*1.15 + 16px);bottom:calc(50% - 46px);transform:none}
-.touch #emote{height:44px;font-size:13px}
-.touch #emote kbd{display:none}
+.touch #cheers{flex-direction:column}
+.touch :is(#emote,#next){height:44px;padding:0 13px;font-size:13px}
+.touch :is(#emote,#next) kbd{display:none}
 /* The emote wheel. --d is how wide it is. */
 #wheel{position:fixed;inset:0;z-index:7;background:#05080f73;animation:fade .1s}
 #wheel[hidden]{display:none}
@@ -515,7 +520,7 @@ button[hidden]{display:none}
 .finished>#poll{display:none}
 /* Upright phones: reactions sit above the controls, the replay offer below the score. */
 @media(orientation:portrait){
-  .touch:not(.sideways) #cheers{z-index:3;left:50%;right:auto;transform:translate(-50%);bottom:calc(max(var(--stick),var(--cluster)) + var(--base) + 42px)}
+  .touch:not(.sideways) #cheers{flex-direction:row;z-index:3;left:50%;right:auto;transform:translate(-50%);bottom:calc(max(var(--stick),var(--cluster)) + var(--base) + 42px)}
   .touch:not(.sideways) #poll{top:calc(122px + env(safe-area-inset-top));width:146px}
   .touch:not(.sideways):has(#poll:not([hidden])) #rotateTip{visibility:hidden}
 }
