@@ -11,9 +11,9 @@ function still(canvas,{card:[kind,t],team},game){
   const c=canvas.getContext('2d'),{width:w,height:h}=canvas,top=kind==='laser'||kind==='bow'?1.62:kind==='bump'?2.2:1.92,s=h/1.36
   c.clearRect(0,0,w,h)
   for(const i of team>1?[1,0]:[0]){
-    const a=athlete(0,0),x=team>1?i?.40:-.40:0
+    const a=athlete(0,0),gap=kind==='bump'?.17:.40,x=team>1?i?gap:-gap:0
     a.cheer={kind,t:i&&kind==='bow'?.05:t,ends:9}
-    if(kind==='bump')a.facing=i?-1.1:1.1
+    if(kind==='bump')a.facing=i?1.38:-1.38
     const mate=i?game.partner:null
     player(c,(u,v,z)=>[w/2+(u+x)*s,(top-v)*s+z*s*.03],a,1,true,mate?.skin??preferences.skins[0],false,mate?.racket??preferences.rackets[0])
   }

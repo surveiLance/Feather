@@ -167,7 +167,7 @@ export function ceremony({view,W,H,project,calm}){
     loser(c,a,g,paint){
       const at=project(a.x,0,a.z),s=metre(a.x,a.z)
       if(g.burnt>=0){charred(c,a,paint,{at,s,age:g.burnt,clock,side:g.tumble,fall:g.tumble*topple(g.topple)});return}
-      const [x,y]=project(a.x,.86+a.jump,a.z),behind=Math.sign(a.facing||0)
+      const [x,y]=project(a.x,.86+a.jump,a.z),behind=-Math.sign(a.facing||0)
       const burn=ease((g.fire||0)/.3)
       if(burn>0)smoke(c,x-behind*s*.35,y-s*.1,s*.35,s*1.3,s*.16,clock,.9*burn,1)
       paint(c,a)
@@ -181,15 +181,6 @@ export function ceremony({view,W,H,project,calm}){
           c.beginPath();c.moveTo(u-w,y);c.quadraticCurveTo(u-w*1.3,y-h*.5,u+lean,y-h);c.quadraticCurveTo(u+w*1.3,y-h*.5,u+w,y);c.closePath();c.fill()
         }
       })
-      // Enough is enough.
-      if(g.flag>0){
-        const up=ease(g.flag/.35),px=a.x+g.tumble*.75,[u,v]=project(px,0,a.z+.05),[p,q]=project(px+(calm?0:.10*Math.sin(clock*5)),1.25*up,a.z+.05)
-        c.strokeStyle='#0a1422';c.lineCap='round';c.lineWidth=s*.060;c.beginPath();c.moveTo(u,v);c.lineTo(p,q);c.stroke()
-        c.strokeStyle='#b98a5a';c.lineWidth=s*.034;c.beginPath();c.moveTo(u,v);c.lineTo(p,q);c.stroke()
-        const w=s*.56*up,h=s*.36*up,wave=calm?0:s*.05*Math.sin(clock*9)
-        c.beginPath();c.moveTo(p,q);c.quadraticCurveTo(p+w*.5,q-wave,p+w,q+wave);c.lineTo(p+w,q+h+wave);c.quadraticCurveTo(p+w*.5,q+h-wave,p,q+h);c.closePath()
-        c.fillStyle='#eef2fa';c.fill();c.lineJoin='round';c.lineWidth=s*.02;c.strokeStyle='#0a1422';c.stroke()
-      }
     },
     // `heads` is where the winners' eyes are: [[head, size, side], …].
     front(c,heads){

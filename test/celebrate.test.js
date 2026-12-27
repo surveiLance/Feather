@@ -100,15 +100,20 @@ test('the wheel always holds eight different emotes, and every emote has a place
   assert.deepEqual(collections.flatMap(c=>c[1]).sort(),[...emoteIds].sort())
   assert.ok(validEmotes(emoteDefaults))
   const seven=emoteDefaults.slice(1)
-  for(const bad of [null,['roar'],seven,[...seven,'roar'],[...seven,'nope'],[...seven,'constructor']])assert.equal(validEmotes(bad),false)
+  for(const bad of [null,['small'],seven,[...seven,'small'],[...seven,'nope'],[...seven,'constructor']])assert.equal(validEmotes(bad),false)
   assert.deepEqual(equip(emoteDefaults,0,'dab'),['dab',...seven])
-  assert.equal(equip(emoteDefaults,0,'roar').join(),['roar',...seven.slice(0,-1),'laser'].join(),'they swap')
+  assert.equal(equip(emoteDefaults,0,'small').join(),['small',...seven.slice(0,-1),'laser'].join(),'they swap')
 })
 test('three emotes saved before the wheel keep their place on it',()=>{
   const old=fillWheel(['dab','cry','laser'])
   assert.deepEqual(old.slice(0,3),['dab','cry','laser'])
   for(const saved of [old,null,'x',['nope',4,'roar','roar'],emoteIds])assert.ok(validEmotes(fillWheel(saved)),String(saved))
   assert.deepEqual(fillWheel(old),old)
+  // The wheel from before 6 7 is replaced only when nobody touched it.
+  const before=['laser','siu','griddy','guitar','cry','chicken','small','roar']
+  assert.deepEqual(fillWheel(before),emoteDefaults)
+  assert.ok(emoteDefaults.includes('sixseven'))
+  assert.deepEqual(fillWheel(equip(before,1,'dab')),equip(before,1,'dab'))
 })
 test('directions point at the places clockwise from the top',()=>{
   assert.deepEqual([[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]].map(d=>placeAt(...d)),[0,1,2,3,4,5,6,7])

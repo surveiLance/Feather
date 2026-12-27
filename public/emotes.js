@@ -18,7 +18,7 @@ export const collections=[
   ['Legendary',['laser']],
   ['Dances',['griddy','floss','robot','guitar']],
   ['Hype',['pump','roar','siu','dab','bow']],
-  ['Trash talk',['small','nap','chicken','shrug']],
+  ['Trash talk',['sixseven','small','nap','chicken','shrug']],
   ['Drama',['aegyo','heart','cry','throw','faint']]
 ]
 export const emotes={
@@ -32,6 +32,7 @@ export const emotes={
   siu:{name:'Siuuu',seconds:2.3,still:1.3,tall:2.35,leap:[.3,3.35]},
   dab:{name:'Dab',seconds:1.7,still:.8,tall:2.2},
   bow:{name:'Take a bow',seconds:2.4,still:1.2},
+  sixseven:{name:'6 7',seconds:2.6,still:.17,tall:2.3},
   small:{name:'Too small',seconds:2.3,still:.9,tall:2.1},
   nap:{name:'Nap time',seconds:2.7,still:1.2,tall:2.25},
   chicken:{name:'Chicken',seconds:2.5,still:.5,tall:2.2},
@@ -47,13 +48,15 @@ export const emoteIds=Object.keys(emotes)
 // The wheel has eight places, clockwise from the top. This is what is on it
 // until you change it in the locker.
 export const wheelSize=8
-export const emoteDefaults=['laser','siu','griddy','guitar','cry','chicken','small','roar']
+export const emoteDefaults=['laser','siu','griddy','guitar','sixseven','cry','chicken','small']
+const oldDefaults='laser,siu,griddy,guitar,cry,chicken,small,roar'
 const known=id=>typeof id==='string'&&Object.hasOwn(emotes,id)
 export const validEmotes=list=>Array.isArray(list)&&list.length===wheelSize&&new Set(list).size===wheelSize&&list.every(known)
 // Keeps whatever was saved, such as the three emotes from before the wheel,
 // and fills the other places.
 export function fillWheel(saved){
-  const mine=(Array.isArray(saved)?saved:[]).filter(known)
+  // Somebody who never changed the wheel gets the new one.
+  const mine=(Array.isArray(saved)&&saved.join()!==oldDefaults?saved:[]).filter(known)
   return [...new Set([...mine,...emoteDefaults])].slice(0,wheelSize)
 }
 // Which place a direction points at: 0 is straight up, then clockwise.
@@ -137,6 +140,13 @@ export const moves={
       hand:mix([.54,.10,-.16],[-.06,-.25,-.26],k),aim:mix([.85,.5,0],[-.92,-.2,-.2],k),
       free:mix([-.30,-.44,-.05],[-.54,.02+.10*k,.16],out),feet:[[-.13,0,.16],[.15,0,-.12]]}
   },
+  sixseven(t){
+    // Palms up, weighing one against the other.
+    const s=wave(t,1.5),k=rise(t,0,.2)
+    return {lay:true,low:.04+.02*Math.abs(s),tilt:-.05*s,twist:.10*s,nod:.05*s,say:t>.15?(s>0?'6':'7'):'',
+      hand:mix([.28,-.40,-.10],[.39,-.13+.25*s,-.36],k),free:mix([-.28,-.40,-.10],[-.39,-.13-.25*s,-.36],k),
+      feet:[[-.20,0,0],[.20,0,0]]}
+  },
   small(t){
     const pat=Math.abs(wave(t,1.5)),k=rise(t,.1,.35)
     return {low:.21*k,bend:.21*k,tilt:-.07*k,nod:-.10*k,say:t>.45?'Too small':'',
@@ -186,10 +196,12 @@ export const moves={
       feet:[[-.13,.24*Math.max(0,s),-.12*s],[.13,.24*Math.max(0,-s),.12*s]]}
   },
   bump(t){
-    const up=rise(t,.03,.2),land=rise(t,.72,.2)
-    return {low:.10*(1-up)+.10*land*(1-rise(t,.95,.2)),bend:-.13*up*(1-land),
-      hand:mix([.30,-.32,.02],[.42,.44,.06],up),aim:mix([.4,.8,-.2],[.35,.93,.05],up),free:mix([-.30,-.32,.02],[-.42,.44,.06],up),
-      feet:[[-.17-.05*land,.13*up*(1-land),.12*up*(1-land)],[.17+.05*land,0,-.05*up*(1-land)]]}
+    // Arms thrown back and chest out until the two of them meet, then up in the air.
+    const up=rise(t,.03,.2),hit=rise(t,.38,.2),land=rise(t,.72,.2)
+    return {low:.10*(1-up)+.10*land*(1-rise(t,.95,.2)),bend:-.24*up*(1-hit)-.06*hit,nod:-.08*up*(1-hit),
+      hand:mix(mix([.30,-.32,.02],[.40,-.16,.30],up),[.42,.40,.06],hit),aim:mix(mix([.4,.8,-.2],[.35,-.35,.85],up),[.35,.93,.05],hit),
+      free:mix(mix([-.30,-.32,.02],[-.40,-.16,.30],up),[-.42,.40,.06],hit),
+      feet:[[-.15,.20*up*(1-land),.22*up*(1-land)],[.15,.10*up*(1-land),.12*up*(1-land)]]}
   },
   raise(t){
     const s=wave(t,.42),pump=.5+.5*wave(t,.84)
@@ -206,6 +218,12 @@ export const moves={
     const drop=clamp(t/.15),hit=clamp((t-.15)/.22),twitch=t>1&&t%1.3<.16?.09:0
     return {fall:1.5*drop*drop-.16*Math.sin(Math.PI*hit),stars:t>.2,
       hand:[.34,.36,-.02],aim:[.35,.9,.05],free:[-.36,.30,-.04],feet:[[-.20,0,0],[.20,twitch,-.04]]}
+  },
+  // Up from the floor onto the knees, with a white flag held high.
+  surrender(t){
+    const up=rise(t,.3,.5),s=wave(t,1.3)
+    return {lay:true,fall:1.5*(1-up),kneel:up,stars:t<.7,tilt:.04*s*up,nod:.10*s*up,flag:rise(t,.65,.3),
+      hand:mix([.34,.36,-.02],[.26+.09*s,.50,-.10],up),free:mix([-.36,.30,-.04],[-.27,-.40,-.12],up),feet:[[-.18,0,0],[.18,0,0]]}
   },
   panic(t){
     const s=wave(t,3.4),u=wave(t,5.2)

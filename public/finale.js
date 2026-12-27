@@ -46,11 +46,11 @@ export const finishes={
     act:t=>({x:0,z:front,...routine(t,['bow',2.4],['heart'])})},
   double:{name:'Double last stand',team:2,card:['laser',1.7],seconds:5,fx:'laser',shout:[1,3.9],
     act:(t,side)=>({x:side*.72,z:front,...routine(t,['laser',3.8],['raise'])})},
-  bump:{name:'Chest bump',team:2,card:['bump',.62],seconds:4.6,fx:'slam',hit:1.22,shout:[.1,1.25],
+  bump:{name:'Chest bump',team:2,card:['bump',.36],seconds:4.6,fx:'slam',hit:1.22,shout:[.1,1.25],
     act:(t,side)=>{
-      const x=t<1.22?mix(2.3,.21,clamp(t/1.22)):mix(.21,apart,ease((t-1.22)/.36))
+      const x=t<1.22?mix(2.3,.17,clamp(t/1.22)):mix(.17,apart,ease((t-1.22)/.36))
       // Face to face for the bump, then both of them turn to the crowd.
-      return {x:side*x,z:front,facing:-side*1.15*(1-ease((t-1.5)/.35)),jump:leap(t,.92,2.9),
+      return {x:side*x,z:front,facing:side*1.38*(1-ease((t-1.5)/.35)),jump:leap(t,.92,2.9),
         ...routine(t,['jog',.85],['bump',2],['roar',3.55],['raise'])}
     },
     shot:t=>({near:1.2-.24*ease((t-.4)/.8),low:.65*(1-ease((t-1.8)/1.2))})},
@@ -63,7 +63,7 @@ export const finishes={
   star:{name:'Star of the match',team:2,card:['bow',1.2],seconds:5,fx:'roses',shout:[.7,2.7],
     // One takes the applause while the other one bows to them.
     act:(t,side,star)=>star?{x:side*.45,z:front+.15,...routine(t,['raise',1.1],['heart'])}:
-      {x:side*.88,z:front-.3,facing:-side*.9,...routine(t,['bow',2.4],['bow',4.8],['raise'])}}
+      {x:side*.88,z:front-.3,facing:side*.9,...routine(t,['bow',2.4],['bow',4.8],['raise'])}}
 }
 export const optionsFor=winners=>Object.keys(finishes).filter(id=>finishes[id].team===(winners>1?2:1))
 export const validFinish=(id,winners)=>typeof id==='string'&&optionsFor(winners).includes(id)
@@ -199,10 +199,11 @@ const gags={
     const hit=many||side<0?1.42:1.98
     return t<hit?{kind:'slump',at:.6+t}:{kind:'zapped',at:t-hit,burnt:t-hit,topple:t-end-.95}
   },
-  // The landing throws them in the air. A white flag comes up from the floor.
+  // The landing throws them in the air. Then they get up on their knees and give up.
   slam(t,{side,i,end,hit}){
-    const up=hit+.07+i*.08,air=2*3.3/9.8
-    return {x:side*1.5,jump:leap(t,up,3.3),flag:t-end-.55,...(t<up?{kind:'slump',at:.6+t}:t<up+air?{kind:'flail',at:t-up}:{kind:'splat',at:t-up-air})}
+    const up=hit+.07+i*.08,air=2*3.3/9.8,quit=t-end-.25
+    if(quit>0)return {x:side*1.5,kind:'surrender',at:quit+.3}
+    return {x:side*1.5,jump:leap(t,up,3.3),...(t<up?{kind:'slump',at:.6+t}:t<up+air?{kind:'flail',at:t-up}:{kind:'splat',at:t-up-air})}
   },
   // They cannot help joining in, until they notice everybody looking.
   disco:(t,{i,end})=>routine(t,['slump',1+i*.5],['chicken',end+1.15],['oh']),
@@ -211,7 +212,7 @@ const gags={
     const u=t-.55-i*.25
     if(u<0)return {kind:'slump',at:.6+t}
     const lap=u/1.15,k=lap%2,dir=(k<1?-1:1)*side
-    return {x:side*1.9*(k<1?1-2*k:2*k-3),facing:dir*1.3,kind:'panic',at:u,fire:u}
+    return {x:side*1.9*(k<1?1-2*k:2*k-3),facing:-dir*1.3,kind:'panic',at:u,fire:u}
   },
   // Surely all of this is for them.
   roses:(t,{end})=>routine(t,['slump',.7],['thanks',3.1],['thanks',end+.05],['oh',end+1.15],['cry'])

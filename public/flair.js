@@ -75,6 +75,15 @@ export function extras(c,act,t,[x,y],hand,s,show){
       c.lineWidth=3;c.lineJoin='round';c.strokeStyle='#0f1523';c.stroke(star);c.fillStyle='#fff';c.fill(star)
     })
   }
+  // A small white flag in the hand, waved well above the head.
+  if(act.flag>0){
+    const [u,v]=hand,k=act.flag,sway=Math.sin(t*8.2),px=u+s*.07*sway,py=v-s*.52*k
+    c.lineCap=c.lineJoin='round'
+    for(const [color,w] of [['#0a1422',.045],['#b98a5a',.024]]){c.strokeStyle=color;c.lineWidth=s*w;c.beginPath();c.moveTo(u,v+s*.07);c.lineTo(px,py);c.stroke()}
+    const w=s*.36*k,h=s*.24*k,wave=s*.035*Math.sin(t*11)
+    c.beginPath();c.moveTo(px,py);c.quadraticCurveTo(px-w*.5,py-wave,px-w,py+wave);c.lineTo(px-w,py+h+wave);c.quadraticCurveTo(px-w*.5,py+h-wave,px,py+h);c.closePath()
+    c.fillStyle='#eef2fa';c.fill();c.lineWidth=s*.016;c.strokeStyle='#0a1422';c.stroke()
+  }
   // The visor, torn off and still in the hand.
   if(act.held)visor(c,hand,s*.9,true,.7,1,0)
   if(act.say)speech(c,act.say,x,y-s*.30,s,t)

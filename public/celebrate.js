@@ -7,7 +7,7 @@ import {emotes,emoteIds,standGap} from './emotes.js'
 // which leaves `skipTime` to walk over.
 export const restTime=5,walkTime=1.15,skipTime=walkTime+.3,readyTime=1
 // How bots feel about a point they won, and one they lost.
-export const glad=['pump','roar','aegyo','siu','griddy','floss','robot','guitar','dab','bow','small','nap','chicken','heart']
+export const glad=['pump','roar','aegyo','siu','griddy','floss','robot','guitar','dab','bow','sixseven','small','nap','chicken','heart']
 export const sad=['throw','cry','slump','faint']
 export const seconds={slump:1.55,...Object.fromEntries(emoteIds.map(id=>[id,emotes[id].seconds]))}
 export const poses=Object.keys(seconds)

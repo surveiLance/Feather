@@ -81,7 +81,9 @@ async function makeStand(){
   const rate=44100,c=new OfflineAudioContext(2,rate*standLength,rate),blast=stand.blast-standFrom,end=stand.fade-standFrom
   const out=c.createGain(),limit=c.createDynamicsCompressor()
   limit.threshold.value=-10;limit.ratio.value=8;limit.attack.value=.002
-  out.connect(limit).connect(c.destination)
+  // Rounded off at the top, so it stays a deep rumble that never hurts.
+  const soft=c.createBiquadFilter();soft.type='lowpass';soft.frequency.value=1900;soft.Q.value=.5
+  out.connect(limit).connect(soft).connect(c.destination)
   const hiss=c.createBuffer(2,rate*2,rate)
   for(const side of [0,1]){
     const d=hiss.getChannelData(side)
@@ -107,10 +109,9 @@ async function makeStand(){
   noise('bandpass',1.6,[[0,180],[blast-.12,2600]],[[0,0],[.15,.07],[blast-.12,.42],[blast-.04,0]])
   noise('lowpass',.8,[[0,60],[blast-.1,190]],[[0,0],[.2,.5],[blast-.1,1.5],[blast-.03,0]],2)
   // The crack, then a wide torn roar that sweeps with the beam.
-  noise('highpass',.5,[[blast,900],[blast+.25,2600]],[[blast-.005,0],[blast,.95],[blast+.09,.34],[blast+.35,0]])
-  const roar=noise('lowpass',.9,[[blast,3400],[blast+.3,1250],[blast+.55,900],[blast+1.2,1900],[end,1100],[end+.5,160]],[[blast-.01,0],[blast+.02,.95],[blast+.3,.62],[end,.55],[end+.45,0]],3)
+  noise('highpass',.5,[[blast,900],[blast+.25,2600]],[[blast-.03,0],[blast+.01,.32],[blast+.09,.14],[blast+.35,0]])
+  const roar=noise('lowpass',.9,[[blast,1500],[blast+.3,900],[blast+.55,650],[blast+1.2,1100],[end,700],[end+.5,160]],[[blast-.01,0],[blast+.02,.95],[blast+.3,.62],[end,.55],[end+.45,0]],1.5)
   noise('bandpass',.9,[[blast,150],[end,95]],[[blast-.01,0],[blast+.03,1.8],[end,1.2],[end+.6,0]],3)
-  noise('bandpass',2.2,[[blast,5200],[blast+.55,3600],[blast+1.2,6000],[end,4200]],[[blast,0],[blast+.1,.20],[end,.15],[end+.2,0]])
   // It flutters like a flame.
   const flutter=c.createOscillator(),depth=c.createGain()
   flutter.type='triangle';flutter.frequency.value=17;depth.gain.value=.10
@@ -141,7 +142,7 @@ export function standSound(all,rate){
     const source=context.createBufferSource(),gain=context.createGain(),send=context.createGain()
     source.buffer=standTake;source.playbackRate.value=rate
     // Joining in makes it bigger, not twice as loud.
-    gain.gain.value=.62/(1+.7*playing.size);send.gain.value=.25
+    gain.gain.value=.34/(1+.7*playing.size);send.gain.value=.25
     source.connect(gain).connect(mix.shots)
     gain.connect(send).connect(mix.hall)
     source.start(0,t-standFrom)
