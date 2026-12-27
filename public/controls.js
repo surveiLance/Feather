@@ -1,7 +1,7 @@
 import {emoteDefaults,fillWheel} from './emotes.js'
 import {venueIds} from './venues.js'
 import {isRacket} from './rackets.js'
-import {cleanName,validSkin} from './modes.js'
+import {cleanName,targets,validSkin} from './modes.js'
 // The simulation consumes default action keys. Map physical keys only at the UI boundary.
 export const actions={j:'Drop',k:'Drive',l:'Smash',i:'Clear',w:'Forward / deep',a:'Left',s:'Back / short',d:'Right',' ':'Jump'}
 // Shown in Settings. These keep their keys.
@@ -33,12 +33,13 @@ export const touchRanges={size:[80,125],opacity:[35,100],inset:[4,64],lift:[0,70
 // New players start with Beginner controls. Returning players keep theirs.
 const saved=()=>{try{return localStorage.getItem('feather.prefs')}catch{return null}}
 export function readPreferences(){
-  const result={name:'',beginner:!saved(),speed:1,court:'arena',bindings:defaults(),skins:[1,2],cast:[2,-1,-1],rackets:[0,1],gear:[-1,-1],emotes:[...emoteDefaults],aids:{...aidDefaults},touch:{...touchDefaults},sound:readSound()}
+  const result={name:'',beginner:!saved(),speed:1,target:21,court:'arena',bindings:defaults(),skins:[1,2],cast:[2,-1,-1],rackets:[0,1],gear:[-1,-1],emotes:[...emoteDefaults],aids:{...aidDefaults},touch:{...touchDefaults},sound:readSound()}
   try{
-    const {bindings,skins,cast,rackets,gear,emotes,aids,touch,beginner,sound,name,speed,court}=JSON.parse(localStorage.getItem('feather.prefs')||'{}')
+    const {bindings,skins,cast,rackets,gear,emotes,aids,touch,beginner,sound,name,speed,target,court}=JSON.parse(localStorage.getItem('feather.prefs')||'{}')
     result.sound=readSound(sound)
     result.name=cleanName(name)
     if(speeds.includes(speed))result.speed=speed
+    if(targets.includes(target))result.target=target
     if(venueIds.includes(court))result.court=court
     if(typeof beginner==='boolean')result.beginner=beginner
     if(['auto','on','off'].includes(touch?.mode))result.touch.mode=touch.mode

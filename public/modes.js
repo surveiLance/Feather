@@ -3,8 +3,8 @@ import {readWarm} from './warmup.js'
 export const modes={match:'Singles',doubles:'Doubles',cup:'Tournament',warmup:'Warm-up',rally:'Rally',trainer:'Shot practice',footwork:'Footwork'}
 export const drills=['warmup','rally','trainer','footwork']
 export const about={
-  match:'Land the shuttle on their side to score. First to 21 wins.',
-  doubles:'Hit the shuttles near you. Your partner covers the rest. First to 21 wins.',
+  match:'Land the shuttle on their side to score.',
+  doubles:'Hit the shuttles near you. Your partner covers the rest.',
   cup:'Eight players, three matches to win, and you play each one to 11. The players get better every round. You can lose once and try again.',
   warmup:'Hit back and forth with a partner, one shot at a time.',
   rally:'Keep the shuttle going as long as you can. Nobody loses points.',
@@ -50,11 +50,12 @@ export function cleanName(name){
   const plain=name.slice(0,200).replace(/\p{Cc}|\p{Cf}|\p{Co}|\p{Cs}/gu,'').replace(/\s+/g,' ').trim()
   return Array.from(plain).slice(0,nameLimit).join('').trim()
 }
-// Games go to 21, or a quick 11. Win by two, capped at 30 or 15.
-export const targets=[11,21]
+// How many points win a game. Win by two, up to a cap: 21 stops at 30.
+const caps={5:8,7:10,11:15,15:21,21:30}
+export const targets=Object.keys(caps).map(Number)
 export function scorePoint(score,side,target=21){
   const n=++score[side]
-  return n===(target===11?15:30)||n>=target&&n-score[1-side]>=2
+  return n===caps[target]||n>=target&&n-score[1-side]>=2
 }
 export function pointWinner(incoming,p){
   const out=outside(p)

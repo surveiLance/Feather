@@ -214,7 +214,7 @@ function showPick(){
   showStyle()
   home.classList.toggle('practice',practice)
   $('setupTitle').textContent=practice?'Warm-up':modes[mode]
-  $('gameInfo').textContent=about[mode]
+  $('gameInfo').textContent=about[mode]+(mode==='match'||mode==='doubles'?' First to '+preferences.target+' wins.':'')
   $('drillPick').hidden=!practice
   $('feedPick').hidden=mode!=='trainer'
   $('warmPick').hidden=mode!=='warmup'
@@ -421,11 +421,11 @@ function createGame(){
   if(rules.mode==='cup')return cupGame()
   const [foe,partner,second]=castGame(preferences.cast,preferences.skins[0],rules.mode)
   preferences.skins[1]=foe
-  if(rules.mode==='doubles')return new SoloDoubles(rules,sound,preferences,{
+  if(rules.mode==='doubles')return new SoloDoubles(rules,sound,preferences,{target:preferences.target,
     cast:[partner,second],gear:[partner,second].map((skin,i)=>preferences.gear[i]>=0?preferences.gear[i]:kits[skin].racket),
     stamina:stamina(),beginner:preferences.beginner,moveAssist:touchEnabled()&&preferences.touch.assist
   })
-  const next=new Practice(rules.mode==='rally',sound,rules)
+  const next=new Practice(rules.mode==='rally',sound,{...rules,target:preferences.target})
   next.stamina=stamina()&&!next.warm
   next.beginner=preferences.beginner
   next.moveAssist=touchEnabled()&&preferences.touch.assist
@@ -537,7 +537,14 @@ settings.addEventListener('apply',()=>{
   applyTouch()
   resize(court)
   applyStyle()
+  playTo(preferences.target)
 })
+// A new winning score counts at once, unless somebody already has that many.
+function playTo(target){
+  if(room.active||game.cup||!game.match||game.phase==='over'||Math.max(...game.score)>=target)return
+  if(game.match.ids)game.match.target=target
+  game.target=target
+}
 settings.onclose=()=>{
   if(home.open)showPick()
   input.clear()

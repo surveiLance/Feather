@@ -19,6 +19,7 @@ export class SoloDoubles{
       {bot:partnerLevel(rules),skin:others[0],racket:mateRacket??(rackets[0]+1)%racketCount},
       {bot:rules.level,skin:others[1],racket:secondRacket??(rackets[1]+1)%racketCount}
     ],this.stamina,this.beginner)
+    this.match.target=this.target||21
     this.started=false
     this.sync()
   }

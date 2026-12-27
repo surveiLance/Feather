@@ -1,8 +1,17 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Practice} from '../public/practice.js'
-import {scorePoint,pointWinner,feeds,levels} from '../public/modes.js'
+import {targets,scorePoint,pointWinner,feeds,levels} from '../public/modes.js'
 
+test('every winning score needs a lead of two and stops at its cap',()=>{
+  for(const n of targets){
+    assert.equal(scorePoint([n-1,0],0,n),true)
+    const score=[n-1,n-1]
+    let points=0
+    while(!scorePoint(score,points++%2,n))assert.ok(points<20)
+    assert.ok(Math.max(...score)>n&&Math.max(...score)<=30)
+  }
+})
 test('a game goes to 21 with extended play at 20-all and a cap at 30',()=>{
   const score=[20,20]
   for(let n=20;n<29;n++){

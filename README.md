@@ -64,7 +64,7 @@ The server listens on localhost and the first available private IPv4 interface. 
 
 ## Setup
 
-Open **Settings → Gameplay** to adjust stamina and visual guides without restarting a rally. Turning stamina off removes both the meter and smash fatigue. With friends, the host sets the court, stamina, control style and points (11 or 21) for everyone under **Settings** in the lobby. **My player** sets your name, character and racket. Names show in the lobby, on the scoreboard and above each player. Visual settings stay personal.
+Open **Settings → Gameplay** to choose the points to win (5, 7, 11, 15 or 21) and adjust stamina and visual guides without restarting a rally. Turning stamina off removes both the meter and smash fatigue. With friends, the host sets the court, stamina, control style and points to win (5, 7, 11, 15 or 21) for everyone under **Settings** in the lobby. **My player** sets your name, character and racket. Names show in the lobby, on the scoreboard and above each player. Visual settings stay personal.
 
 The blue cross predicts where an untouched incoming shot will land. The green ring shows where to stand and the yellow rings show your aim. You can toggle each separately, along with the dotted height guide, live height in meters and flight trail. Landing prediction and numeric height start off. The tutorial uses the original guides and stamina for its drills, then restores your settings.
 

@@ -4,7 +4,7 @@ import {kits,kitReady} from './kits.js'
 import {rackets,drawRacket} from './rackets.js'
 import {drawPortrait} from './setup.js'
 import {setSound} from './court-audio.js'
-import {cleanName,nameLimit,levels} from './modes.js'
+import {cleanName,nameLimit,levels,targets} from './modes.js'
 import {side} from './scoreboard.js'
 import {courtCards} from './courts.js'
 import {venueOf} from './venues.js'
@@ -270,7 +270,7 @@ export function friends({begin,frame,end,net,rematch}){
     box.append(label,cards)
     choice('Stamina',m.stamina?'Running and smashing tire you out':'Nobody gets tired',[['On',true],['Off',false]],m.stamina,rule('stamina'),host)
     choice('Controls',m.beginner?'Players run by themselves and hit with one button':'Everyone moves and aims by hand',[['Beginner',true],['Advanced',false]],m.beginner,rule('beginner'),host)
-    choice('Play to','Win by two points',[['11',11],['21',21]],m.target,rule('target'),host)
+    choice('Play to','Win by two points',targets.map(n=>[String(n),n]),m.target,rule('target'),host)
     if(online)choice('Spectators',m.watch?'Anyone can watch, and sees your names':'Nobody else can watch',[['On',true],['Off',false]],m.watch,rule('watch'),host)
     choice('Crowd shout','On jump smashes and some others. Only changes what you hear',[['On',true],['Off',false]],preferences.sound.crowd>0,on=>{
       preferences.sound.crowd=on?preferences.sound.crowd||soundDefaults.crowd:0

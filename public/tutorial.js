@@ -46,7 +46,7 @@ const lessons=[
     title:'Smash',keys:'l ',shot:'l',
     text:'Hold {l} until you hit. Tap {space} as well to jump.',
     cue:'Keep holding {l} until you hit it.',
-    done:'Smash when the shuttle is high. It uses stamina, so do not smash everything. First to 21 wins!'
+    done:'Smash when the shuttle is high. It uses stamina, so do not smash everything.'
   }
 ]
 const phoneLessons=[
@@ -82,7 +82,7 @@ const easyLessons=[
     title:'Serve',keys:' ',serve:true,
     text:'Every point starts with a serve. Press {hit}.',
     cue:'Press {hit} to serve',now:'Press {hit} to serve',
-    done:'You are ready! Make the shuttle land on their side to score. First to 21 wins.'
+    done:'You are ready! Make the shuttle land on their side to score.'
   }
 ]
 const action=k=>k==='space'?' ':k

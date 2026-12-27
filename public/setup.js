@@ -1,4 +1,4 @@
-import {readRules} from './modes.js'
+import {readRules,targets} from './modes.js'
 export let rules=readRules()
 export function saveRules(newRules){
   rules=newRules
@@ -46,6 +46,7 @@ const showStyle=stylePicker('setupStyle',()=>{commit();showControls()})
 // Gameplay. Grouped by the question a player would ask.
 const groups=[
   ['Match',{
+    target:['Points to win','Win by two. Tournaments always go to 11.'],
     speed:['Game speed','Online matches always play at normal speed.'],
     stamina:['Stamina','Smashes and drives tire you out. Beginner matches never use it.'],
     replay:['Replays','Offer a slow-motion replay after every point.']
@@ -67,16 +68,16 @@ for(const [title,items] of groups){
   h.textContent=title
   $('switches').append(h)
   for(const [key,[name,detail]] of Object.entries(items)){
-    if(key==='speed'){
+    if(key==='speed'||key==='target'){
       const row=document.createElement('div')
       row.className='setting'
-      row.innerHTML='<span>'+name+'<small>'+detail+'</small></span><div class="playStyle" id="speed" role="group" aria-label="'+name+'"></div>'
+      row.innerHTML='<span>'+name+'<small>'+detail+'</small></span><div class="playStyle" id="'+key+'" role="group" aria-label="'+name+'"></div>'
       $('switches').append(row)
-      for(const value of speeds){
+      for(const value of key==='speed'?speeds:targets){
         const b=document.createElement('button')
         b.value=value
-        b.textContent=value===1?'Normal':value+'×'
-        b.onclick=()=>{preferences.speed=value;commit();showAids()}
+        b.textContent=key==='target'?value:value===1?'Normal':value+'×'
+        b.onclick=()=>{preferences[key]=value;commit();showAids()}
         row.lastChild.append(b)
       }
       continue
@@ -96,11 +97,12 @@ for(const [title,items] of groups){
 }
 function showAids(){
   for(const key of Object.keys(aidDefaults))$('aid-'+key).setAttribute('aria-checked',preferences.aids[key])
-  for(const b of $('speed').children)b.setAttribute('aria-pressed',Number(b.value)===preferences.speed)
+  for(const key of ['speed','target'])for(const b of $(key).children)b.setAttribute('aria-pressed',Number(b.value)===preferences[key])
 }
 $('resetAids').onclick=()=>{
   preferences.aids={...aidDefaults}
   preferences.speed=1
+  preferences.target=21
   commit();showAids()
 }
 
@@ -222,7 +224,7 @@ $('save').onclick=()=>settings.close()
 // Online the host has already chosen how everyone plays.
 export function openSettings(online=false){
   settings.classList.toggle('online',online)
-  for(const b of [...$('setupStyle').children,...$('speed').children,$('aid-stamina')])b.disabled=online
+  for(const b of [...$('setupStyle').children,...$('speed').children,...$('target').children,$('aid-stamina')])b.disabled=online
   panel('controls')
   settings.showModal()
 }

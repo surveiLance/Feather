@@ -5,7 +5,8 @@ const pause=450       // let the shuttle land and the crowd react first
 const lead=480,tail=420
 const before=4,longest=7000 // shots shown before the last one, and their time limit
 export const longRally=16
-const pace=.45,crawl=.24,quick=.9,steady=.68
+// Playback speeds: the last shot, the moment of a kill, the shots before, and the setup.
+const pace=.7,crawl=.5,quick=.95,steady=.82
 const people=['player','bot','partner','rival']
 const plain=['match','doubles','teamGame','online','seat','names','server','friendSkin','friendRacket','loose','phase','fault','energy','claim','clock','feedback','watching','skin','racket']
 
