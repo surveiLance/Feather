@@ -62,7 +62,7 @@ test('a drop swings down softly in front, a smash finishes lower with extra body
     for(let t=0;t<duration*60;t++)game.step(new Set())
     return {impact,finish:pose(game.player,game.clock)}
   }
-  const drop=atFollowThrough('j'),smash=atFollowThrough('l'),back=atFollowThrough('j',1.7)
+  const drop=atFollowThrough('j'),smash=atFollowThrough('l'),back=atFollowThrough('k',1.7)
   assert.ok(drop.finish.tip[1]>smash.finish.tip[1]+.35)
   assert.ok(drop.finish.tip[2]<-1&&drop.finish.tip[1]<drop.impact.tip[1]-1,'the racket comes down in front')
   assert.ok(Math.abs(smash.finish.rotation)>Math.abs(drop.finish.rotation)+.35)
@@ -132,43 +132,55 @@ test('both rackets stay the same length and move continuously through prepared s
   }
 })
 
-test('late to a deep one on the backhand side, players turn their back to the net and cross over',async()=>{
-  const {plan}=await import('../public/physics.js'),{track,athlete,faceCourt}=await import('../public/opponent.js')
-  const run=(key,tx,x,z,rise,start)=>{
+test('Shift with a clear, drop or smash turns the back to the net for a smooth backhand',async()=>{
+  const {plan}=await import('../public/physics.js')
+  const run=(key,tx,x,z,rise,start,shift,jump)=>{
     const g=new Practice(true,()=>{},{mode:'match',level:'Hard'})
     g.moveAssist=true;g.serve();g.server=1;g.fault='';g.rally=true;g.hits=3;g.phase='incoming'
     g.path=plan({rise},tx,6.1,1,{x:0,y:1.6,z:-3});g.p=g.path[0];g.tick=0;g.shot=null;g.bot.stroke=0
     Object.assign(g.player,{x,z,vx:0,vz:0,receiving:false,serviceSide:0});g.findGuide()
-    let before,quickest=0
-    while(g.phase==='incoming'){
-      const on=g.tick/120>=start
-      if(on&&g.shot===null)g.press(key)
-      g.step(new Set(on?[key,...g.guide.x<g.player.x-.35?['a']:[],...g.guide.z>g.player.z+.35?['s']:[]]:[]))
+    let before,quickest=0,after=0
+    while(after<60){
+      const on=g.phase==='incoming'&&g.tick/120>=start&&!after
+      if(on&&g.shot===null){g.press(key);if(jump)g.press(' ')}
+      g.step(new Set(on?[key,...shift?['shift']:[]]:[]))
+      if(after)after++
+      else if(g.phase!=='incoming'){
+        after=1
+        assert.equal(g.phase,'outgoing',key)
+        g.atHit={turn:g.player.turn,back:g.player.back,jump:g.player.jump,rotation:pose(g.player,0).rotation,feet:g.player.feet.map(f=>({...f}))}
+      }
       const {tip}=pose(g.player,0)
-      if(before&&g.shot!==null)quickest=Math.max(quickest,Math.hypot(...tip.map((v,i)=>v-before[i])))
+      if(before&&g.tick/120>start+.1)quickest=Math.max(quickest,Math.hypot(...tip.map((v,i)=>v-before[i])))
       before=tip
     }
-    return {g,quickest}
+    return {g,quickest,...g.atHit}
   }
-  for(const key of ['i','j'])for(const [x,z,rise,start] of [[.5,3.3,9.5,.5],[0,3.6,8.5,.4]]){
-    const {g,quickest}=run(key,-2,x,z,rise,start),a=g.player,[left,right]=a.feet
-    assert.equal(g.phase,'outgoing')
-    assert.ok(a.turn>.9&&a.back>.9,'turned '+a.turn)
-    assert.ok(Math.cos(pose(a,0).rotation)<-.5,'back to the net')
+  for(const key of ['i','j','l'])for(const [tx,x,z,rise,start] of [[-1.6,.3,3.8,9,.4],[0,0,4,9,.4],[-2,.5,3.3,9.5,.5]]){
+    const {g,quickest,turn,back,rotation,feet:[left,right]}=run(key,tx,x,z,rise,start,true)
+    assert.equal(g.stroke,'Backhand')
+    assert.ok(turn>.9&&back>.9,key+' turned '+turn)
+    assert.ok(Math.cos(rotation)<-.5,'back to the net')
     assert.ok(right.x<left.x-.25&&right.z>left.z+.2&&right.lift<.03,'the racket foot is down, past the other one')
     assert.ok(quickest<.36,'no jump in the swing '+quickest)
+    assert.ok(g.quality>.65,key+' a real shot '+g.quality)
+    assert.ok(Math.abs(g.player.turn)<.35,'facing the net again '+g.player.turn)
   }
-  // With time to get under it, it is still hit overhead, facing the net.
-  const {g}=run('i',-1.2,-.7,5.2,10.5,.4)
-  assert.ok(g.player.turn<.3&&g.player.back<.3,g.player.turn+' '+g.player.back)
-  // Bots do it as well.
-  const bot=athlete(.4,3.4),point={x:-1.7,y:2,z:5.3}
-  for(let i=0;i<80;i++)track(bot,{x:-1.2,z:5.3,side:-.49,i:80,point},i,false)
-  assert.ok(bot.turn>.9&&Math.cos(pose(faceCourt(bot),0).rotation)<-.5)
+  // It is hit off the floor, and slower than the overhead smash.
+  const back=run('l',-1,.2,4,9,.4,true,true),over=run('l',-1,.2,4,9,.4,false)
+  assert.equal(back.jump,0)
+  assert.notEqual(over.g.stroke,'Backhand')
+  assert.ok(back.g.speed<over.g.speed*.9&&back.g.speed>110,back.g.speed+' '+over.g.speed)
+  // Without Shift nobody turns round, not even when they are late.
+  for(const [key,rise] of [['i',7.5],['j',9.5]]){
+    const late=run(key,-2,.5,3.3,rise,.4,false)
+    assert.ok(late.turn<.3&&late.back<.3,late.turn+' '+late.back)
+    assert.ok(late.quickest<.36,'reaches for it smoothly '+late.quickest)
+  }
 })
 
 test('an upright backhand lands on the racket foot across the body, then uncrosses without sliding',()=>{
-  for(const key of ['i','j','k']){
+  for(const key of ['k']){
     const g=new Practice(true)
     g.player.x=1.7
     g.press(key)

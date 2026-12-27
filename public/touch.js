@@ -23,7 +23,7 @@ export function applyTouch(){
   }
 }
 
-export function touchControls({press,release,canJump=()=>true,blocked}){
+export function touchControls({press,release,canJump=()=>true,canTurn=()=>false,blocked}){
   const pad=$('stick'),thumb=$('thumb')
   // `finger` is the thumb on the left side of the screen. It stays known while
   // it is down, so the stick picks up again after a point or a pause.
@@ -107,18 +107,24 @@ export function touchControls({press,release,canJump=()=>true,blocked}){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)forget()})
   function bindShot(button,key){
     button.dataset.shot=key
-    let id=null,startY,jumped
+    let id=null,startY,jumped,turned
     button.onpointerdown=e=>{
       if(blocked()||id!==null)return
       id=e.pointerId
       startY=rotated()?-e.clientX:e.clientY
-      jumped=false
+      jumped=turned=false
       button.setPointerCapture(id)
       press(key)
     }
     button.onpointermove=e=>{
-      if(e.pointerId!==id||jumped||!touchEnabled()||blocked()||!canJump(key))return
-      if(startY-(rotated()?-e.clientX:e.clientY)>=Math.max(18,button.offsetHeight*.38)){
+      if(e.pointerId!==id||jumped||turned||!touchEnabled()||blocked())return
+      const up=startY-(rotated()?-e.clientX:e.clientY),enough=Math.max(18,button.offsetHeight*.38)
+      // Up jumps. Down plays it as a backhand for as long as it is held.
+      if(up<=-enough&&canTurn(key)){
+        turned=true
+        button.classList.add('turn')
+        press('shift')
+      }else if(up>=enough&&canJump(key)){
         jumped=true
         button.classList.add('jump')
         press(' ')
@@ -128,8 +134,10 @@ export function touchControls({press,release,canJump=()=>true,blocked}){
     button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{
       if(e.pointerId!==id)return
       id=null
-      button.classList.remove('jump')
+      button.classList.remove('jump','turn')
       release(key)
+      if(turned)release('shift')
+      turned=false
     }
   }
   for(const el of [pad,$('shots')])el.oncontextmenu=e=>e.preventDefault()
@@ -163,7 +171,7 @@ export function touchHint(game,hint){
     if(game.floats)return 'It floats · Tap Drive'
     if(game.netOnly)return game.pushable?'Meet it early · Net, Push or Clear':'Tap Net or Clear to chase'
     if(game.player.receiving&&game.smashIncoming)return 'Tap Block or Lift as the smash approaches'
-    return 'Hold a shot to aim · Drag it up to jump'
+    return 'Hold a shot to aim · Drag up to jump, down for a backhand'
   }
   if(phase==='outgoing'&&!game.fault)return 'Recover toward center'
   return hint

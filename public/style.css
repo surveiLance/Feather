@@ -116,8 +116,10 @@ button[hidden]{display:none}
 .touch #shots [data-shot=k]{bottom:0;left:30%}
 .touch #shots [data-shot=l]{right:0;top:30%;border-color:var(--go-up);padding-top:7%}
 .touch #shots [data-shot=l]:before{content:'↑';position:absolute;top:5%;font-size:1.1em}
-.touch #shots button:is([aria-pressed=true],:active,.jump):enabled{background:var(--go);color:#fff;border-color:#fff}
+.touch #shots button:is([aria-pressed=true],:active,.jump,.turn):enabled{background:var(--go);color:#fff;border-color:#fff}
+.touch #shots button:is(.jump,.turn):before{position:absolute;top:5%;font-size:1.1em}
 .touch #shots button.jump:before{content:'↑↑'}
+.touch #shots button.turn:before{content:'↓↓'}
 .touch #shots button:disabled{opacity:.35}
 .touch footer{padding:0 0 calc(7px + env(safe-area-inset-bottom));gap:5px;left:0}
 .touch #tools{display:contents}

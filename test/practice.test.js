@@ -76,8 +76,7 @@ test('smashes land in under half a second at default playback',()=>{
 
 test('left-side drops lose precision progressively with reach',()=>{
   const forehand=play('j'),balanced=play('j','',1.6),stretched=play('j','',1.95)
-  assert.equal(balanced.stroke,'Backhand')
-  assert.equal(play('j','',1.3).stroke,'Around the head','close enough to get around it')
+  assert.equal(balanced.stroke,'Around the head','a backhand is only played with Shift')
   const depth=g=>-g.path.at(-1).z
   assert.ok(depth(forehand)<depth(balanced))
   assert.ok(depth(stretched)>depth(balanced)+.5)

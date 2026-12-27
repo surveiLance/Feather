@@ -518,6 +518,8 @@ const touch=touchControls({
   },
   // Drag Smash up to jump, and Clear or Drop too when the shuttle is overhead.
   canJump:key=>key==='l'||!coach.active&&(key==='i'||key==='j')&&game.phase==='incoming'&&!game.fault&&!game.netOnly&&!game.player.receiving,
+  // Drag down for a backhand, the same as holding Shift.
+  canTurn:key=>key!=='k'&&!coach.active&&!game.beginner&&game.phase==='incoming'&&!game.fault&&!game.netOnly&&!game.player.receiving,
   release(key){
     if(!input.delete(key))return
     if(room.active)room.press(key,false)
@@ -919,7 +921,8 @@ function hud(){
   if(shot!==null){
     const x=['Left','Straight','Right'][aim.x+1]
     const z=['short','normal','deep'][aim.z+1]
-    hint=(game.player.receiving&&shot===2?'Block':game.player.receiving&&shot===0?'Lift':shots[shot].name)+'  ·  '+x+' / '+z+'  ·  '+caps()+(game.moving?' to move':' to aim  ·  Shift to run')
+    const high=shot!==1&&!game.player.receiving&&!coach.active
+    hint=(game.player.reverse?'Backhand ':'')+(game.player.receiving&&shot===2?'Block':game.player.receiving&&shot===0?'Lift':shots[shot].name)+'  ·  '+x+' / '+z+'  ·  '+caps()+(game.moving?' to move':' to aim')+(high&&!game.player.reverse?'  ·  Hold Shift for a backhand':'')
   }
   if(game.phase==='outgoing'&&game.rally)hint='Recover toward center  ·  Watch the opponent'
   label('counter',game.rally?'Returns  '+game.hits+'   ·   Best  '+game.best:'')

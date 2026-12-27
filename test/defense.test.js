@@ -12,7 +12,7 @@ function hit(g,keys=idle){
   assert.equal(g.phase,'outgoing')
 }
 
-test('queued shot allows a chase and Shift keeps full movement in range',()=>{
+test('a queued shot allows a chase, and Shift runs to the other side for a backhand',()=>{
   const g=new Practice()
   g.player.x=2.1
   g.press('l')
@@ -20,8 +20,14 @@ test('queued shot allows a chase and Shift keeps full movement in range',()=>{
   assert.ok(g.player.x<1.35)
   const close=new Practice()
   close.press('l')
-  advance(close,26,new Set(['a','shift']))
-  assert.ok(close.player.x<-.65)
+  advance(close,26,new Set('a'))
+  assert.ok(close.player.reverse!==true&&close.player.x<close.spot.x+.2,'overhead without Shift')
+  const other=new Practice()
+  other.press('l')
+  hit(other,new Set(['l','a','shift']))
+  assert.equal(other.stroke,'Backhand')
+  assert.ok(other.player.x>other.path[0].x+.3,'to the right of the shuttle')
+  assert.equal(other.aim.x,-1,'the direction keys only aim')
 })
 test('a running jump carries at most 60 cm and a queued smash meets the shuttle near the apex',()=>{
   const g=new Practice()

@@ -11,15 +11,18 @@ export function splitPose(t){
   return {air,spread,load}
 }
 
-// Late to a deep one on the backhand side, players turn their back to the net.
-// This is how far into that turn somebody is.
+// A backhand from the back is hit with the back to the net. This is how far into
+// that turn somebody is.
 export const turnedBack=a=>Math.max(0,a.turn||0)*(a.back||0)
 // Start gently and settle in time for the hit, `left` seconds from now.
 export function turnBack(a,left,dt){
   a.due=left
-  const w=clamp(4.4/Math.max(.05,left),12,25)
-  a.turning=(a.turning||0)+((1-a.turn)*w*w-(a.turning||0)*2*w)*dt
-  a.turn=Math.min(1,a.turn+a.turning*dt)
+  turnTo(a,1,clamp(4/Math.max(.05,left),7.5,22),dt)
+}
+// A spring without any bounce, so a turn neither starts nor stops suddenly.
+export function turnTo(a,goal,w,dt){
+  a.turning=(a.turning||0)+((goal-a.turn)*w*w-(a.turning||0)*2*w)*dt
+  a.turn=clamp(a.turn+a.turning*dt,-1,1)
 }
 
 // The racket leg trails in overhead preparation. The non-racket foot
@@ -213,7 +216,7 @@ export function advanceFeet(a,dt){
     if(rear>.45&&(a.swing?seconds<.13:(a.due??(rear>.9?.2:1))<.24)&&speed<5.6){
       if(!f.crossing){
         f.crossing=f.free=true
-        const until=a.swing?.07:clamp(a.due??.2,.10,.22),cx=-.79,cz=.61
+        const until=a.swing?.07:clamp((a.due??.2)-.04,.10,.18),cx=-.79,cz=.61
         // The body runs past the back foot, so that one lands well on the way.
         const long=i===1?.43:-.21,carry=until*(i===1?.6:.72)
         swingFoot(f,a.x+a.vx*carry+cx*long+(i===1?0:.05),a.z+a.vz*carry+cz*long,
