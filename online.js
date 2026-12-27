@@ -54,7 +54,9 @@ export function browseRooms(update){
 
 function advertise(client,me,report,list=directory){
   const channel=client.channel(list)
-  let connected=false,latest=null,previous='',closed=false,queue=Promise.resolve()
+  let connected=false,latest=null,previous='',closed=false,queue=Promise.resolve(),again
+  // A listing the server missed is sent again, so a room never quietly drops out.
+  const retry=()=>{clearTimeout(again);again=setTimeout(()=>{previous='';publish()},2000)}
   function publish(){
     if(!connected||closed)return
     const row=latest
@@ -63,9 +65,12 @@ function advertise(client,me,report,list=directory){
     queue=queue.then(async()=>{
       if(closed)return
       const result=await (row?channel.track(await seal(me,list,JSON.stringify({...row,n:Date.now()}))):channel.untrack())
-      if(!closed&&row===latest)report(result==='ok')
-    }).catch(()=>{if(!closed)report(false)})
+      if(closed||row!==latest)return
+      report(result==='ok')
+      if(result!=='ok')retry()
+    }).catch(()=>{if(!closed){report(false);retry()}})
   }
+  const steady=setInterval(()=>{if(latest){previous='';publish()}},20000)
   channel.subscribe(s=>{
     connected=s==='SUBSCRIBED'
     previous=''
@@ -74,7 +79,7 @@ function advertise(client,me,report,list=directory){
   })
   return {
     update(row){latest=row;publish()},
-    close(){closed=true;client.removeChannel(channel)}
+    close(){closed=true;clearTimeout(again);clearInterval(steady);client.removeChannel(channel)}
   }
 }
 

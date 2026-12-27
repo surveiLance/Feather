@@ -12,8 +12,8 @@ export const about={
   trainer:'The same shots come again and again, so you can practice your returns.',
   footwork:'Run to six spots around the court, one after another.'
 }
-export const drillNotes={warmup:'One shot at a time',rally:'Keep it going',trainer:'Repeat a return',footwork:'Learn to move'}
-export const levelNotes={Easy:'Slower shots',Normal:'Rallies, few smashes',Hard:'Few mistakes',Pro:'Returns smashes'}
+export const drillNotes={warmup:'Clears, then drives, then nets',rally:'Keep it going, no points',trainer:'The same shot, over and over',footwork:'Learn to move around'}
+export const levelNotes={Easy:'Best to start',Normal:'Longer rallies',Hard:'Attacks weak shots',Pro:'The toughest'}
 export const levels={
   // `skill` is how well it finds the lines with a smash, `hop` how often it
   // jumps for one. `kill` means it smashes the weak ones you leave up. Only

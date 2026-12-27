@@ -67,8 +67,9 @@ export class MatchRoom{
       me:id,canStart:this.canStart,count:this.humans().length,ready:this.seats[this.slot(id)]?.ready}
   }
   // The host sets the match up. Any change asks everyone to ready up again.
-  rules(id,{stamina,beginner,stats,target,court,watch,pace}){
+  rules(id,{stamina,beginner,stats,target,court,watch,pace,coop}){
     if(this.match||id!==0)return false
+    if(typeof coop==='boolean')this.arrange(coop)
     if(typeof stamina==='boolean')this.stamina=stamina
     if(typeof beginner==='boolean')this.beginner=beginner
     if(typeof stats==='boolean')this.stats=stats
@@ -78,6 +79,15 @@ export class MatchRoom{
     if(venueIds.includes(court))this.court=court
     this.reset()
     return true
+  }
+  // Against each other, or two friends on one team against two bots.
+  arrange(coop){
+    if(this.coop===coop)return
+    this.coop=coop
+    const [me,...others]=this.humans().sort((a,b)=>a.id-b.id),order=coop?[2,1,3]:[1,3,2]
+    this.seats=[me,null,null,null]
+    others.forEach((seat,i)=>{this.seats[order[i]]=seat})
+    if(coop)for(const slot of [1,3])if(!this.seats[slot])this.configure(0,{slot,choice:'Normal'})
   }
   // Everyone picks their own name, character, racket and racket hand.
   look(id,{skin,racket,name,lefty}){

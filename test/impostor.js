@@ -22,8 +22,8 @@ try{
   const [host,guest,visitor]=await Promise.all([open(),open(),open()])
   await host.goto(url)
   await host.click('#multi')
-  await host.click('#roomReach button:last-child')
-  await host.click('#hostRoom')
+  // An open room stays on the relay, which is where an impostor would try.
+  await host.click('#openRoom')
   await host.waitForFunction(()=>document.querySelector('#invite').value)
   const link=await host.inputValue('#invite'),code=link.split('join=')[1],scope='feather:v3:'+code
   const heard=[],me=await identity()

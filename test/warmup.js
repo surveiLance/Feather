@@ -11,6 +11,7 @@ try{
   await page.goto('http://127.0.0.1:'+server.address().port)
   await page.waitForSelector('#welcome[open]')
   await page.click('#gamePick [value=practice]')
+  await page.click('#moreOptions')
   // Build a short routine: net first, then drives.
   for(const id of ['clear','drive','smash','defend'])await page.click('#warmList [value='+id+']')
   await page.click('#warmList [value=drive]')
@@ -36,6 +37,7 @@ try{
   await page.reload()
   await page.waitForSelector('#welcome[open]')
   await page.click('#gamePick [value=practice]')
+  await page.click('#moreOptions')
   assert.equal(await page.textContent('#warmList [value=net] i'),'1')
   assert.deepEqual(errors,[])
   console.log('Warm-up order, hold hints, drill switching, mixed and saved routine passed')

@@ -15,7 +15,8 @@ try{
   }
   const worn=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('feather.prefs')||'{}').emotes)
   await host.goto(url)
-  await host.click('#homeEmotes')
+  await host.click('#lineup [data-slot=you]')
+  await host.click('#castTabs [value=emotes]')
   assert.equal(await host.locator('#castEmotes .emoteGrid button').count(),19)
   // Second place on the wheel, clockwise from the top.
   await host.locator('#castEmotes .emoteWheel button').nth(1).click()

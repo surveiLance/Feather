@@ -31,7 +31,7 @@ try{
   await guest.click('#lobbyHand [value=left]')
   assert.equal(await guest.getAttribute('#lobbyHand [value=left]','aria-pressed'),'true')
   await guest.click('#lobbyTabs [value=line]')
-  assert.equal(await guest.textContent('#roomStamina'),'Advanced · Stamina off · First to 21')
+  assert.equal(await guest.textContent('#roomStamina'),'Advanced controls · Stamina off · First to 21')
   await host.click('#readyUp')
   await guest.click('#readyUp')
   await host.waitForSelector('#service:visible')

@@ -232,3 +232,21 @@ test('bots drive in doubles, and their drives clear the net',()=>{
   assert.ok(drives>6,'drives '+drives)
   assert.ok(netted<=drives*.12,netted+' of '+drives)
 })
+
+test('the host can switch a room between against each other and one team',()=>{
+  const room=new MatchRoom({})
+  assert.ok(room.add(1,1))
+  assert.equal(room.slot(1),1)
+  assert.equal(room.setup(1,{type:'rules',coop:true}),false,'only the host decides')
+  room.ready(1)
+  assert.ok(room.setup(0,{type:'rules',coop:true}))
+  assert.deepEqual([room.slot(0),room.slot(1)],[0,2])
+  assert.ok(room.seats[1].bot&&room.seats[3].bot&&room.canStart)
+  assert.equal(room.seats[2].ready,false,'everyone readies up again')
+  assert.ok(room.setup(0,{type:'rules',coop:false}))
+  assert.deepEqual([room.slot(0),room.slot(1),room.seats[2],room.seats[3]],[0,1,null,null])
+  // Nobody loses a seat in a full room.
+  assert.ok(room.add(2,1)&&room.add(3,1))
+  room.setup(0,{type:'rules',coop:true})
+  assert.deepEqual([0,1,2,3].map(id=>room.slot(id)).sort(),[0,1,2,3])
+})

@@ -39,8 +39,8 @@ footer{gap:4px;padding-bottom:8px}#hint{font-size:12px}
 #lobby h1{font:24px/1.15 Title;margin:0}
 #leaveRoom{font-size:26px;padding:8px}
 #roomStatus{color:var(--soft);margin:12px 0 24px}
-#hostRoom,#readyUp{width:100%;color:#fff;background:var(--go);font-weight:700}
-:is(#hostRoom,#readyUp):hover{background:var(--go-up)}
+#readyUp{width:100%;color:#fff;background:var(--go);font-weight:700}
+#readyUp:hover{background:var(--go-up)}
 /* Player names */
 .nameBox{display:flex;align-items:center;gap:12px;margin:12px 0;font-size:15px}
 .nameBox input{flex:1;min-width:0;background:var(--paper);border:2px solid var(--line);border-radius:8px;color:var(--text);font:500 16px Text;padding:10px;user-select:text;-webkit-user-select:text}
@@ -57,7 +57,9 @@ footer{gap:4px;padding-bottom:8px}#hint{font-size:12px}
 #roomFacts>*{margin:0!important;font-size:13px!important}
 .seat small{display:block;margin:-3px 0 7px;font-size:13px;color:var(--soft)}
 .seat .isReady{color:var(--good,#7fd88f);font-weight:700}
-.emptySeat span{color:var(--soft)}
+.seat.emptySeat{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:50px}
+.emptySeat span{margin:0;color:var(--soft)}
+#watchOption{margin:0 0 10px;font-size:14px}
 /* Connection bars, in the room and next to the other side's score. */
 .signal:before,#score[data-signal]>div:nth-child(2) span:after{content:"";display:inline-block;width:15px;height:11px;margin-right:6px;
   background:linear-gradient(currentColor 0 0) 0 100%/3px 4px,linear-gradient(var(--b2,currentColor) 0 0) 6px 100%/3px 7px,linear-gradient(var(--b3,currentColor) 0 0) 12px 100%/3px 11px;background-repeat:no-repeat}
@@ -444,7 +446,7 @@ button[hidden]{display:none}
 .touch{--stick:min(46vw,52dvh,calc(196px * var(--pad-size)))}
 .touch #stick{width:var(--stick);height:var(--stick)}
 .touch #stick,.touch #thumb{touch-action:none}
-.touch :is(#hostRoom,#readyUp,#joinRoom,#copyLink){height:48px;font-size:16px}
+.touch :is(#readyUp,#joinRoom,#copyLink){height:48px;font-size:16px}
 .touch #copyLink{font-size:14px}
 .touch .seat button,.touch .seat select{min-height:40px}
 .touch #service{width:min(340px,calc(100vw - var(--stick) - var(--cluster) - 2 * var(--edge) - 44px))}
@@ -549,7 +551,7 @@ button[hidden]{display:none}
 #swing kbd{border-color:#fff;font-size:13px;padding:4px 7px}
 #swing.now{opacity:1;box-shadow:0 0 0 4px #fff}
 .simple #service :is(#meter,#timing){display:none}
-.simple #service{width:auto;min-width:0}
+:is(.simple,.touch.simple,.touch.sideways.simple) #service{width:auto;min-width:0}
 .touch.simple #stick{display:none}
 .touch.simple #swing{position:fixed;z-index:4;pointer-events:auto;touch-action:none;right:max(env(safe-area-inset-right),var(--edge));bottom:var(--base);width:calc(var(--cluster)*.76);height:calc(var(--cluster)*.76);min-width:0;border-radius:50%;padding:0;flex-direction:column}
 .touch.simple #swing b,.touch.simple #swing small{text-align:center}

@@ -91,11 +91,15 @@
 #setupTitle{font-size:clamp(29px,5.3dvh,50px)!important;line-height:1!important}
 .choices{flex:0 1 auto;min-height:0;overflow:auto;display:grid;align-content:start;gap:clamp(10px,3dvh,28px);padding:6px 4px 16px;margin:6px -4px 0;scrollbar-width:thin;-webkit-mask-image:linear-gradient(#000 calc(100% - 16px),#0000);mask-image:linear-gradient(#000 calc(100% - 16px),#0000)}
 .practice .choices{gap:clamp(9px,1.8dvh,18px)}
-.practice .pick small{display:none}
-.practice #welcomeStyle small{display:block}
-#soloMode{grid-template-columns:repeat(4,auto)}
-#soloMode button{text-align:center;padding-inline:4px}
-#soloMode b{font-size:16px;white-space:nowrap}
+/* Everything past the first question waits behind one button. */
+#moreOptions{display:flex;align-items:center;justify-self:start;gap:10px;height:44px;padding:0 14px;font-size:15px;background:var(--mist);border-radius:10px}
+#moreOptions[hidden]{display:none}
+#moreOptions:hover{background:var(--lift)}
+#moreOptions b{font-weight:700}
+#moreOptions b:before{content:"+";display:inline-block;width:16px}
+#moreOptions[aria-expanded=true] b:before{content:"–"}
+#moreOptions small{font-size:13px;color:var(--soft)}
+#moreOptions small:empty{display:none}
 #gameInfo{margin:0;font-size:clamp(14px,1.65dvh,16px);line-height:1.4;color:var(--soft)}
 .choice[hidden]{display:none}
 .choice h3 span{margin-left:8px;font-size:14px;font-weight:500;color:var(--soft)}
@@ -286,7 +290,7 @@
 #settings kbd{display:inline-block;min-width:32px;padding:5px 8px;font-size:15px;text-align:center;color:var(--ink);background:var(--key);border-color:var(--key)}
 #fixedKeys{display:grid;grid-template-columns:repeat(4,auto);gap:9px 20px;font-size:14px;color:var(--soft)}
 #fixedKeys span{display:flex;align-items:center;gap:4px}
-#fixedKeys kbd{min-width:26px;padding:3px 6px;font-size:13px}
+#fixedKeys kbd{flex:none;min-width:26px;padding:3px 6px;font-size:13px}
 #fixedKeys kbd:last-of-type{margin-right:7px}
 .setting,#touchOptions label,#mixer label{display:flex;align-items:center;justify-content:space-between;gap:18px;width:100%;height:auto;min-height:58px;padding:9px 6px;font-size:16px;text-align:left;border-radius:0;border-top:2px solid var(--mist)}
 #touchOptions label[hidden]{display:none}
@@ -535,3 +539,43 @@ h3+.setting{border-top:0}
 @media(max-height:500px){.homeTop .musicSwitch{margin-right:22px;padding:0 12px;font-size:14px}}
 @media(max-width:760px) and (min-height:501px){.homeTop .musicSwitch{position:fixed;top:calc(8px + env(safe-area-inset-top));right:10px;margin:0;padding:0 12px;font-size:14px}}
 #first .musicSwitch{width:auto;height:40px;margin-top:14px;padding:0 16px;font-size:15px;background:var(--mist)}
+
+/* Playing online. Two ways in, and the one most people want is red. */
+.bigPick{display:block;width:100%;height:auto;padding:13px 16px 14px;margin-top:10px;text-align:left;background:var(--lift);border-radius:12px}
+.bigPick b{display:block;font:20px/1.2 Title}
+.bigPick small{display:block;margin-top:4px;font-size:14px;line-height:1.3;color:var(--quiet)}
+.bigPick:hover{background:var(--line)}
+#hostRoom.bigPick{background:var(--go)}
+#hostRoom.bigPick:hover{background:var(--go-up)}
+#hostRoom.bigPick small{color:#fff}
+#privacyNote{margin:14px 0 0;font-size:13px;line-height:1.4;color:var(--soft)}
+#lobbyLine .pick{margin-bottom:12px}
+#lobbyLine .pick[hidden]{display:none}
+#lobbyLine .pick button{padding:8px 12px 9px}
+#lobbyLine .pick b{font-size:15px}
+#lobbyLine .pick small{font-size:12.5px}
+
+/* Doubles asks one question more, so an upright phone drops the small print. */
+@media(max-width:760px) and (min-height:501px){.pairs #gameInfo,.pairs #soloLevel small{display:none}.pairs :is(#soloLevel,#partnerLevel) button{text-align:center}}
+/* Little height: the two short questions share a row, so nothing needs scrolling. */
+@media(max-height:500px),(max-width:760px) and (max-height:760px){
+  .pairs #gameInfo,.pairs .pick small{display:none}
+  .pairs .pick button{text-align:center;padding-inline:4px}
+  .pairs .choices{grid-template-columns:1fr 1fr;column-gap:12px}
+  .pairs .choices>*{grid-column:1/-1;order:3}
+  .pairs .choices>:is(#sidePick,#cupPick){grid-column:1;order:1}
+  .pairs .choices>.choice:has(#welcomeStyle){grid-column:2;order:2}
+  .pairs .choice h3{white-space:nowrap}
+  .pairs :is(#sides,#cupSort,#welcomeStyle) b{font-size:14px}
+  .pairs :is(#sidePick,#cupPick,.choice:has(#welcomeStyle)) h3{font-size:13px}
+}
+@media(max-width:760px) and (min-height:501px) and (max-height:760px){#gameInfo{display:none}}
+@media(max-height:370px){#welcome:not(.practice) :is(#sides,#cupSort,#welcomeStyle) small{display:none}#welcome:not(.practice) :is(#sides,#cupSort,#welcomeStyle) button{text-align:center;min-height:40px}}
+@media(max-height:500px){#sides small{display:none}#sides button{text-align:center}#welcome:not(.practice) .choices{gap:7px}}
+@media(max-height:500px){#welcome:not(.pairs) #sidePick h3{display:none}}
+/* The line saying what a new match ends needs its own room on a phone. */
+@media(max-height:500px),(max-width:760px){
+  #setupView:has(#setupNote:not(:empty)) .choices{gap:6px;padding-bottom:8px}
+  #setupView:has(#setupNote:not(:empty)) :is(#gameInfo,#sides small){display:none}
+  #setupView:has(#setupNote:not(:empty)) #sides button{text-align:center}
+}

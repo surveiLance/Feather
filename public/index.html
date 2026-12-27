@@ -77,13 +77,12 @@
     <div class="homeTop"><h1 id="welcomeTitle">Feather</h1><button class="musicSwitch" role="switch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="slash" d="M3 3l18 18"/></svg><b></b></button></div>
     <div class="rows" id="gamePick">
       <button class="row" id="resumeSolo" hidden><b>Continue</b><small></small></button>
-      <button class="row" value="match"><b>Singles</b><small>You against one opponent</small></button>
-      <button class="row" value="doubles"><b>Doubles</b><small>You and a partner against two</small></button>
+      <button class="row" value="match"><b>Play</b><small>A match against the computer</small></button>
+      <button class="row" id="multi"><b>Play online</b><small>With a friend, or with anyone</small></button>
       <button class="row" id="cupRow" value="cup"><b>Tournament</b><small></small></button>
-      <button class="row" id="multi"><b>Play online</b><small>With friends, up to 4 players</small></button>
       <button class="row" value="practice"><b>Warm-up</b><small>Practice your shots, no score</small></button>
     </div>
-    <div class="homeLinks"><button id="beginLesson"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m1 9 11-6 11 6-11 6ZM5 11v6q7 6 14 0v-6m3-2v8"/></svg>Learn to play</button><button id="homeEmotes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M7.500 14q4.500 5 9 0M8.500 9v.500m7-.500v.500"/></svg>Emotes</button><button id="homeSettings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Settings</button></div>
+    <div class="homeLinks"><button id="beginLesson"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m1 9 11-6 11 6-11 6ZM5 11v6q7 6 14 0v-6m3-2v8"/></svg>Learn to play</button><button id="homeSettings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Settings</button></div>
   </div>
   <div class="view" id="setupView">
     <div class="setupHead"><button id="backHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>Back</button><h2 id="setupTitle"></h2></div>
@@ -95,10 +94,12 @@
         <div id="warmList" role="group" aria-label="Warm-up shots in order"></div>
         <div class="warmRow"><div class="playStyle" id="warmOrder" role="group" aria-label="Order"><button>In order</button><button>Mixed</button></div><div class="playStyle" id="warmReps" role="group" aria-label="Shots each"></div></div>
       </div>
+      <div class="choice" id="sidePick"><h3>Singles or doubles?</h3><div class="pick two" id="sides" role="group" aria-label="Singles or doubles"></div></div>
       <div class="choice" id="cupPick"><h3>Singles or doubles?</h3><div class="pick two" id="cupSort" role="group" aria-label="Singles or doubles"></div></div>
+      <button id="moreOptions" aria-expanded="false"><b></b><small></small></button>
       <div class="choice" id="partnerPick"><h3>How good is your partner?</h3><div class="pick four" id="partnerLevel" role="group" aria-label="Partner level"></div></div>
       <div class="choice" id="levelPick"><h3 id="levelNote"></h3><div class="pick four" id="soloLevel" role="group" aria-label="Opponent level"></div></div>
-      <div class="choice"><h3>How do you want to play?</h3><div class="pick two" id="welcomeStyle" role="group" aria-label="Controls"><button><b>Beginner</b><small>One button. It runs for you</small></button><button><b>Advanced</b><small>You run, aim and pick shots</small></button></div></div>
+      <div class="choice"><h3>How do you want to play?</h3><div class="pick two" id="welcomeStyle" role="group" aria-label="Controls"><button><b>Beginner</b><small>You only hit. Running is automatic</small></button><button><b>Advanced</b><small>You run, aim and pick every shot</small></button></div></div>
     </div>
     <div class="go"><button id="playSolo"></button><p id="setupNote"></p></div>
   </div>
@@ -167,14 +168,9 @@
 <div id="connect">
 <label class="nameBox">Your name<input autocomplete="nickname" placeholder="What should friends see?" spellcheck="false" enterkeyhint="done"></label>
 <div id="createOptions">
-  <h3>Who can join?</h3>
-  <div class="pick two" id="roomReach" role="group" aria-label="Who can join"><button aria-pressed="true"><b>Friends only</b><small>You send them a link</small></button><button aria-pressed="false"><b>Anyone</b><small>Your room is in the list</small></button></div>
-  <h3>How do you play?</h3>
-  <div class="pick two" id="roomMode" role="group" aria-label="How you play"><button aria-pressed="true"><b>Against each other</b><small>Two to four players</small></button><button aria-pressed="false"><b>On one team</b><small>You and a friend against bots</small></button></div>
-  <input id="listRoom" type="checkbox" hidden>
-  <label class="roomOption" id="watchOption"><input id="watchRoom" type="checkbox" checked> Let people watch</label>
-  <p id="privacyNote"></p>
-  <button id="hostRoom">Create room</button>
+  <button id="hostRoom" class="bigPick"><b>Invite a friend</b><small>You get a link to send them</small></button>
+  <button id="openRoom" class="bigPick"><b>Play with anyone</b><small>Your room goes in the list, and anyone can join</small></button>
+  <p id="privacyNote">A friend’s link connects your two devices directly, which is fastest. Only send it to people you know.</p>
 </div>
 <label id="joinOptions" hidden>Your side
 <select id="joinSide"><option value="auto">Any open seat</option><option value="partner">With the host</option><option value="opponent">Against the host</option></select>
@@ -191,10 +187,12 @@
 <div id="roomCodeBox"><div class="eyebrow">Room code</div><div id="codeLabel"></div></div>
 <div id="inviteRow" class="inviteLine" hidden><input readonly id="invite" aria-label="Invite link"><button id="copyLink">Copy link</button></div>
 <div id="roomFacts"><span id="visibility"></span><span id="roomStamina"></span></div>
-<div id="lobbyTabs" class="playStyle" role="group" aria-label="Lobby"><button value="line" aria-pressed="true">Teams</button><button value="look" aria-pressed="false">My player</button><button value="emotes" aria-pressed="false">Emotes</button><button value="match" aria-pressed="false">Settings</button></div>
-<div id="lobbyLine"><div id="courtFormat"></div>
+<div id="lobbyTabs" class="playStyle" role="group" aria-label="Lobby"><button value="line" aria-pressed="true">Teams</button><button value="look" aria-pressed="false">My player</button><button value="emotes" aria-pressed="false">Emotes</button><button value="match" aria-pressed="false">Rules</button></div>
+<div id="lobbyLine"><div class="pick two" id="roomMode" role="group" aria-label="How you play"><button><b>Against each other</b><small>Two to four players</small></button><button><b>On one team</b><small>You and a friend against bots</small></button></div>
+<div id="courtFormat"></div>
 <div id="teams"></div>
-<p id="teamNote"></p></div>
+<p id="teamNote"></p>
+<label class="roomOption" id="watchOption"><input id="watchRoom" type="checkbox" checked> Let anyone watch. They see the players’ names</label></div>
 <div id="lobbyLook" hidden><label class="nameBox">Your name<input autocomplete="nickname" placeholder="Add your name" spellcheck="false" enterkeyhint="done"></label><div id="lobbyHand" class="playStyle" role="group" aria-label="Racket hand"><button value="right">Right-handed</button><button value="left">Left-handed</button></div><div class="eyebrow">Player</div><div id="lobbySkins" class="lookPick"></div><div class="eyebrow">Racket</div><div id="lobbyRackets" class="lookPick"></div></div>
 <div id="lobbyEmotes" hidden><div class="locker"></div></div>
 <div id="lobbyMatch" hidden></div>
@@ -206,7 +204,7 @@
 <div class="tabs" role="group" aria-label="Settings"><button id="controlsTab" aria-controls="controls">Controls</button><button id="aidsTab" aria-controls="aids">Gameplay</button><button id="soundTab" aria-controls="soundPanel">Sound</button></div>
 <div class="panel" id="controls">
   <h3>How do you want to play?</h3>
-  <div class="pick two" id="setupStyle" role="group" aria-label="Controls"><button><b>Beginner</b><small>One button. It runs for you</small></button><button><b>Advanced</b><small>You run, aim and pick shots</small></button></div>
+  <div class="pick two" id="setupStyle" role="group" aria-label="Controls"><button><b>Beginner</b><small>You only hit. Running is automatic</small></button><button><b>Advanced</b><small>You run, aim and pick every shot</small></button></div>
   <p class="hostNote">Online, the host picks this in the room.</p>
   <div class="panelRow"><div class="playStyle" role="group" aria-label="Device"><button id="keysTab">Keyboard</button><button id="touchTab">Touch</button></div><button class="quiet" id="reset">Reset keys</button><button class="quiet" id="resetTouch" hidden>Reset touch</button></div>
   <div id="keyboardOptions">

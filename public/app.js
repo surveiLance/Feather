@@ -57,6 +57,7 @@ let paused=false,last=0,accumulator=0,game=createGame()
 const buttons=[]
 const home=$('welcome')
 const pick={mode:rules.mode,level:rules.level,partner:rules.partner,pairs:rules.pairs,shots:[...rules.shots],warm:readWarm(rules.warm)}
+let detailed=false
 let drill=drills.includes(rules.mode)?rules.mode:'warmup'
 const gameButtons=[...$('gamePick').querySelectorAll('[value]')]
 // A choice with a name and one short line that explains it.
@@ -69,12 +70,15 @@ function option(box,value,name,note,choose){
   b.onclick=()=>{choose(value);showPick()}
   $(box).append(b)
 }
-for(const value of drills)option('soloMode',value,modes[value],drillNotes[value],v=>{pick.mode=drill=v})
+for(const value of drills)option('soloMode',value,value==='warmup'?'Shot by shot':modes[value],drillNotes[value],v=>{pick.mode=drill=v})
+option('sides','match','Singles','1 against 1',v=>{pick.mode=v})
+option('sides','doubles','Doubles','2 against 2, with a partner',v=>{pick.mode=v})
+$('moreOptions').onclick=()=>{detailed=!detailed;showPick()}
 option('cupSort','one','Singles','You against the others',()=>{pick.pairs=false})
 option('cupSort','two','Doubles','You and a partner',()=>{pick.pairs=true})
 for(const level of Object.keys(levels)){
   option('soloLevel',level,level,levelNotes[level],v=>{pick.level=v})
-  option('partnerLevel',level,level,levelNotes[level],v=>{pick.partner=v})
+  option('partnerLevel',level,level,'',v=>{pick.partner=v})
 }
 // At least one shot always stays on.
 for(const feed of feeds)option('feeds',feed,feed,'',v=>{
@@ -83,7 +87,8 @@ for(const feed of feeds)option('feeds',feed,feed,'',v=>{
 })
 gameButtons.forEach(b=>b.onclick=()=>{
   if(b.value==='cup'&&cup&&!cup.over){showView('cup');return}
-  pick.mode=b.value==='practice'?drill:b.value
+  pick.mode=b.value==='practice'?drill:b.value==='match'&&pick.mode==='doubles'?'doubles':b.value
+  detailed=false
   showView('setup')
 })
 // Tap shots to build a warm-up. The number shows when each one is played.
@@ -214,22 +219,31 @@ function showPick(){
   if(view==='cup'){showCup();return}
   cast.lineup(teams?'pairs':mode,!setup)
   $('cupRow').lastChild.textContent=cup&&!cup.over?rounds[roundOf(cup)]+' next, against '+nameOf(foeOf(cup)):shared.length?'Cups won: '+(won.length?won.length+' singles, ':'')+shared.length+' doubles':won.length?'Cups won: '+won.join(', '):'Singles or doubles, three wins for the cup'
-  for(const b of gameButtons)b.setAttribute('aria-current',b.value===(practice?'practice':mode))
+  for(const b of gameButtons)b.setAttribute('aria-current',b.value===(practice?'practice':mode==='doubles'?'match':mode))
   $('resumeSolo').hidden=!inProgress()
   $('resumeSolo').lastChild.textContent=standing()
   if(!setup)return
   showWarm()
   showStyle()
   home.classList.toggle('practice',practice)
-  $('setupTitle').textContent=practice?'Warm-up':modes[mode]
+  home.classList.toggle('pairs',pair)
+  $('setupTitle').textContent=practice?'Warm-up':mode==='cup'?modes.cup:'New match'
+  $('sidePick').hidden=practice||mode==='cup'
+  mark('sides',v=>v===mode)
   $('cupPick').hidden=mode!=='cup'
   mark('cupSort',v=>(v==='two')===pick.pairs)
   $('gameInfo').textContent=about[teams?'pairs':mode]+(mode==='match'||mode==='doubles'?' First to '+preferences.target+' wins.':'')
   $('drillPick').hidden=!practice
   $('feedPick').hidden=mode!=='trainer'
-  $('warmPick').hidden=mode!=='warmup'
+  // Practice starts with one question. The rest is there for whoever wants it.
+  const {list,reps}=pick.warm
+  $('moreOptions').hidden=!practice||mode==='footwork'
+  $('moreOptions').setAttribute('aria-expanded',detailed)
+  $('moreOptions').firstChild.textContent=detailed?'Fewer options':'More options'
+  $('moreOptions').lastChild.textContent=detailed?'':(mode==='warmup'?list.length+(list.length===1?' shot, ':' shots, ')+reps+' of each, ':'Speed: ')+pick.level.toLowerCase()
+  $('warmPick').hidden=mode!=='warmup'||!detailed
   $('partnerPick').hidden=!pair
-  $('levelPick').hidden=mode==='footwork'
+  $('levelPick').hidden=mode==='footwork'||practice&&!detailed
   $('levelNote').textContent=teams?'How good are the other pairs?':mode==='cup'?'How good are the players?':pair?'How good are your opponents?':mode==='warmup'?'How fast does your partner hit?':'How good is your opponent?'
   mark('soloMode',v=>v===mode)
   mark('soloLevel',v=>v===pick.level)
@@ -334,7 +348,6 @@ $('first').onclose=()=>{try{localStorage.setItem('feather.seen','1')}catch{}}
 $('firstNo').onclick=()=>$('first').close()
 $('firstYes').onclick=()=>{$('first').close();coach.open()}
 $('homeSettings').onclick=()=>openSettings()
-$('homeEmotes').onclick=()=>cast.open(me,'emotes')
 $('multi').onclick=()=>room.open()
 $('resumeSolo').onclick=()=>home.close()
 $('playSolo').onclick=()=>{

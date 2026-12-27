@@ -13,6 +13,7 @@ try{
   await click('#gamePick [value=practice]')
   await click('#soloMode [value=trainer]')
   await click('#feeds [value="Midcourt lift"]')
+  await click('#moreOptions')
   await click('#soloLevel [value=Normal]')
   await page.screenshot({path:'/private/tmp/practice-menu.jpg'})
   await click('#playSolo')
