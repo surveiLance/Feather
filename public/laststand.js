@@ -74,7 +74,7 @@ function embers(c,x,y,spread,height,size,t,count,seed=0){
   }
   c.restore()
 }
-function smoke(c,x,y,width,height,size,t,strength,seed=0){
+export function smoke(c,x,y,width,height,size,t,strength,seed=0){
   for(let i=0;i<5;i++){
     const k=(t*.55+i/5+Math.abs(seed)*.37)%1
     c.fillStyle='rgba(38,34,40,'+.42*strength*Math.sin(Math.PI*k)+')'
@@ -88,6 +88,39 @@ export function glare(c,head,s,t,w,h){
   if(fire<=.01)return
   const aim=aimAt(t)
   beam(c,[head[0],head[1]-s*.004],[w/2+aim*w*.8,h*1.25],s*.05,s*.36,fire,t)
+}
+// Going over like a burnt tree, with a small bounce at the end.
+export const topple=t=>{const drop=clamp(t/.36),bounce=clamp((t-.36)/.2);return 1.5*drop*drop-.12*Math.sin(Math.PI*bounce)}
+// Someone covered in soot: two eyes blinking out of it, smoke, and the last embers.
+export function charred(c,who,paint,{at:[x,y],s,age,burn=.94,back=0,seated=false,clock,side=1,fall=0}){
+  const w=Math.ceil(s*3.4),h=Math.ceil(s*(seated?3.2:2.75)),left=x-w/2,top=y-h+s*.28,b=layer(w,h)
+  b.save();b.translate(-left,-top)
+  const drawn=paint(b,who)
+  b.restore()
+  b.globalCompositeOperation='source-atop'
+  b.fillStyle='rgba(17,13,17,'+burn+')';b.fillRect(0,0,w,h)
+  // Edges still glowing, then ash.
+  const heat=Math.exp(-age*2.6)
+  if(heat>.03){const g=b.createLinearGradient(0,h,0,0);g.addColorStop(0,'rgba(255,60,10,0)');g.addColorStop(.6,'rgba(255,70,20,'+.75*heat+')');g.addColorStop(1,'rgba(255,190,110,'+.9*heat+')');b.fillStyle=g;b.fillRect(0,0,w,h)}
+  b.globalCompositeOperation='source-over'
+  // Two eyes blinking out of the soot.
+  if(drawn?.front&&age>.25){
+    const [hx,hy]=[drawn.head[0]-left,drawn.head[1]-top],shut=age%.62<.10
+    b.globalAlpha=1-back
+    for(const i of [-1,1]){
+      b.fillStyle='#fff';b.beginPath();b.ellipse(hx+i*s*.052,hy+s*.004,s*.031,shut?s*.004:s*.031,0,0,7);b.fill()
+      if(!shut){b.fillStyle='#0b0b10';b.beginPath();b.arc(hx+i*s*.052,hy+s*.008,s*.011,0,7);b.fill()}
+    }
+    b.globalAlpha=1
+  }
+  const jolt=calm.matches?0:s*.025*Math.sin(clock*90)*Math.exp(-age*6)
+  c.save()
+  c.translate(x+jolt,y);c.rotate(fall);c.translate(-x,-y)
+  c.drawImage(sheet,0,0,w,h,left,top,w,h)
+  c.restore()
+  const lie=Math.abs(fall)/1.5
+  smoke(c,x+side*lie*s*.8,y-s*(1.35-1.15*lie),s*(.3+1.2*lie),s*1.25,s*.17,clock,burn*rise(age,.15,.4),who.x)
+  if(age<1.1)embers(c,x,y-s*.5,s*.5,s*1.4,s*.022,clock,10,who.x*7)
 }
 // What has happened so far: who is down, who just got up, and what is burnt.
 const down=new Map(),safe=new Map()
@@ -241,39 +274,10 @@ export function lastStandScene({people,project,W,H,scale,clock}){
         return
       }
       const age=clock-f.at,burn=.94*rise(age,0,.12)*(1-back)
-      const [x,y]=project(who.x,0,who.z),side=f.side??=who.x>=(heroes.find(h=>h.id!==id)??last).a.x?1:-1
-      const w=Math.ceil(s*3.4),h=Math.ceil(s*(seated?3.2:2.75)),left=x-w/2,top=y-h+s*.28
-      const b=layer(w,h)
-      b.save();b.translate(-left,-top)
-      const drawn=paint(b,{...who,jump:0,cheer:{kind:'zapped',t:age,ends:f.up===null&&!hero?age+1:age+.4*(1-back)}})
-      b.restore()
-      b.globalCompositeOperation='source-atop'
-      b.fillStyle='rgba(17,13,17,'+burn+')';b.fillRect(0,0,w,h)
-      // Edges still glowing, then ash.
-      const heat=Math.exp(-age*2.6)
-      if(heat>.03){const g=b.createLinearGradient(0,h,0,0);g.addColorStop(0,'rgba(255,60,10,0)');g.addColorStop(.6,'rgba(255,70,20,'+.75*heat+')');g.addColorStop(1,'rgba(255,190,110,'+.9*heat+')');b.fillStyle=g;b.fillRect(0,0,w,h)}
-      b.globalCompositeOperation='source-over'
-      // Two eyes blinking out of the soot.
-      if(drawn?.front&&age>.25){
-        const [hx,hy]=[drawn.head[0]-left,drawn.head[1]-top],shut=age%.62<.10
-        b.globalAlpha=1-back
-        for(const i of [-1,1]){
-          b.fillStyle='#fff';b.beginPath();b.ellipse(hx+i*s*.052,hy+s*.004,s*.031,shut?s*.004:s*.031,0,0,7);b.fill()
-          if(!shut){b.fillStyle='#0b0b10';b.beginPath();b.arc(hx+i*s*.052,hy+s*.008,s*.011,0,7);b.fill()}
-        }
-        b.globalAlpha=1
-      }
+      const side=f.side??=who.x>=(heroes.find(h=>h.id!==id)??last).a.x?1:-1
       // A moment upright, then over like a burnt tree.
-      const drop=clamp((age-.45)/.36),bounce=clamp((age-.81)/.2)
-      const fall=seated?0:side*(1.5*drop*drop-.12*Math.sin(Math.PI*bounce))*(1-back)
-      const jolt=still?0:s*.025*Math.sin(clock*90)*Math.exp(-age*6)
-      c.save()
-      c.translate(x+jolt,y);c.rotate(fall);c.translate(-x,-y)
-      c.drawImage(sheet,0,0,w,h,left,top,w,h)
-      c.restore()
-      const lie=Math.abs(fall)/1.5
-      smoke(c,x+side*lie*s*.8,y-s*(1.35-1.15*lie),s*(.3+1.2*lie),s*1.25,s*.17,clock,burn*rise(age,.15,.4),who.x)
-      if(age<1.1)embers(c,x,y-s*.5,s*.5,s*1.4,s*.022,clock,10,who.x*7)
+      charred(c,{...who,jump:0,cheer:{kind:'zapped',t:age,ends:f.up===null&&!hero?age+1:age+.4*(1-back)}},paint,
+        {at:project(who.x,0,who.z),s,age,burn,back,seated,clock,side,fall:seated?0:side*topple(age-.45)*(1-back)})
     },
     // Aimed our way, a beam goes over everything on court.
     front(c){

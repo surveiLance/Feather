@@ -168,6 +168,45 @@ export const moves={
       free:mix(mix([-.26,-.43,-.18],[-.27,-.46+shake,-.10],reach),[-.50+2*shake,-.17,.17],fire),
       visor:t<off?rise(t,.05,.2):0,held:t>=off&&t<fade?1:0,eyes:t>=off?1-rise(t,fade+.1,.4):rise(t,.3,.45)*.8}
   },
+  // Only on the podium: running out, meeting in the air, and the racket held
+  // high for as long as the score is up.
+  jog(t){
+    const s=wave(t,2.7)
+    return {low:.05,bend:.13,twist:.20*s,sway:.02*s,hand:[.27,-.24+.05*s,-.10-.26*s],aim:[.35,.62,-.55],free:[-.27,-.24-.05*s,-.10+.26*s],
+      feet:[[-.13,.24*Math.max(0,s),-.12*s],[.13,.24*Math.max(0,-s),.12*s]]}
+  },
+  bump(t){
+    const up=rise(t,.03,.2),land=rise(t,.72,.2)
+    return {low:.10*(1-up)+.10*land*(1-rise(t,.95,.2)),bend:-.13*up*(1-land),
+      hand:mix([.30,-.32,.02],[.42,.44,.06],up),aim:mix([.4,.8,-.2],[.35,.93,.05],up),free:mix([-.30,-.32,.02],[-.42,.44,.06],up),
+      feet:[[-.17-.05*land,.13*up*(1-land),.12*up*(1-land)],[.17+.05*land,0,-.05*up*(1-land)]]}
+  },
+  raise(t){
+    const s=wave(t,.42),pump=.5+.5*wave(t,.84)
+    return {low:.025+.012*s,bend:-.06,sway:.03*s,tilt:.03*s,nod:.04*s,
+      hand:[.24,.47+.05*pump,-.02],aim:[.10,.99,-.05],free:[-.42,.26+.09*pump,-.06],feet:[[-.23,0,0],[.23,0,-.03]]}
+  },
+  // What the other side goes through meanwhile.
+  flail(t){
+    const s=wave(t,3.1),u=wave(t,3.1,.25)
+    return {bend:-.10,tilt:.12*s,nod:.08*u,hand:[.44,.22+.26*s,-.06],aim:[.6,.6*s,.3],free:[-.44,.22-.26*s,-.06],
+      feet:[[-.24,.12+.12*u,-.10*s],[.24,.12-.12*u,.10*s]]}
+  },
+  splat(t){
+    const drop=clamp(t/.15),hit=clamp((t-.15)/.22),twitch=t>1&&t%1.3<.16?.09:0
+    return {fall:1.5*drop*drop-.16*Math.sin(Math.PI*hit),stars:t>.2,
+      hand:[.34,.36,-.02],aim:[.35,.9,.05],free:[-.36,.30,-.04],feet:[[-.20,0,0],[.20,twitch,-.04]]}
+  },
+  panic(t){
+    const s=wave(t,3.4),u=wave(t,5.2)
+    return {low:.03,bend:.10,twist:.12*s,hand:[.26,.46+.06*u,-.06],aim:[.35,.9,.1],free:[-.26,.46-.06*u,-.06],say:t%1.7<1.15?'Hot hot hot!':'',
+      feet:[[-.12,.26*Math.max(0,s),-.14*s],[.12,.26*Math.max(0,-s),.14*s]]}
+  },
+  thanks(t){return {...moves.bow(t),say:t>.2&&t<1.9?'Thank you!':''}},
+  oh(t){
+    const k=rise(t,.05,.2)
+    return {low:.02,nod:.10*k,duck:.03*k,hand:[.24,-.46,-.10],aim:[.2,-.95,-.3],free:[-.24,-.46,-.10],say:t>.2?'Oh.':'',feet:[[-.12,0,0],[.12,0,0]]}
+  },
   // Whoever is in the room for a last stand. Never picked, only suffered.
   zapped(t){
     const stiff=rise(t,0,.09),tremble=.02*wave(t,11)*(1-rise(t,.35,.4))

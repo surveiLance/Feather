@@ -10,14 +10,16 @@ import {stylePicker,openSettings,settings,setupKey,savePreferences,rules,saveRul
 import {unlock,sound as courtSound,mute,shout,standSound} from './court-audio.js'
 import {smashShout} from './crowd.js'
 import {shots,dt,fatigueLimit,smashLimit} from './physics.js'
-import {ready,resize,draw,drawReplay,setVenue,drawPlace} from './arena.js'
+import {ready,resize,draw,drawReplay,drawFinale,setVenue,drawPlace} from './arena.js'
+import {Finale,finishes} from './finale.js'
+import {finishPicker} from './finishes.js'
 import {courtCards} from './courts.js'
 import {venueOf} from './venues.js'
 import {Replay} from './replay.js'
 import {Practice,keys,aimKeys,bestShot} from './practice.js'
 import {SoloDoubles} from './doubles.js'
 import {castGame,castPicker,me} from './cast.js'
-import {results} from './results.js'
+import {results,verdict} from './results.js'
 import {names,scoreboard,suggest,chance,leaving} from './scoreboard.js'
 import {stands} from './celebrate.js'
 import {countVisits} from './visits.js'
@@ -270,17 +272,14 @@ $('playCup').onclick=()=>{
   hud()
 }
 // The last point is in. Write the score down at once, then show the draw.
-let cupSince=0
-function cupOver(busy){
+function cupOver(show){
   if(!game.counted){
     game.counted=true
     cup=record(cup,game.score)
     saveCup(cup)
     if(cup.over==='won')addWin(cup.level)
-    cupSince=performance.now()
   }
-  if(busy)cupSince=Math.max(cupSince,performance.now()-1200)
-  if(performance.now()-cupSince<1700||home.open)return
+  if(!show||home.open)return
   input.clear()
   touch.reset()
   home.showModal()
@@ -408,6 +407,7 @@ const room=friends({
     onlineControls(false)
     $('hit').dataset.ready=''
     if(paused)pause()
+    ending(performance.now())
     hud()
     if(!inProgress())showMenu()
   }
@@ -444,7 +444,7 @@ function cupGame(){
 // Between points V, B and N play the emotes from your locker. A key you gave to a shot keeps its shot.
 function celebrate(key){
   const id=preferences.emotes[emoteKeys.indexOf(key)]
-  if(!id||paused||coach.active||replay.active)return
+  if(!id||paused||coach.active||replay.active||finale.onstage)return
   if(room.active)room.cheer(id)
   else game.cheer?.(id)
 }
@@ -695,11 +695,51 @@ function replaying(ms){
   drawReplay(ctx,view.game,view,calm.matches,behind)
   return true
 }
+// ---- The end of a match ----
+// Match point first, then the winners and the finish they chose, then the score.
+const finale=new Finale(),picker=finishPicker($('finishPick'),chooseFinish)
+let cheered=null
+function chooseFinish(id){
+  if(finale.pick(id)&&room.active)room.finish(id)
+}
+$('skipFinale').onclick=e=>{e.currentTarget.blur();finale.skip()}
+// Draws the winners once it is their turn. False means draw the game as usual.
+function ending(ms){
+  if(coach.active)finale.clear()
+  const view=coach.active?null:finale.update(game,ms,replay.active||replay.waiting||onStage().length>0)
+  const {done}=finale,alone=!!game.watching||!!game.cup
+  picker.update(finale,game)
+  document.body.classList.toggle('finale',!!view)
+  document.body.classList.toggle('matchOver',finale.at!==null)
+  const plate=$('winners')
+  const named=!!view&&(!done||alone)
+  if(plate.hidden===named)plate.hidden=!named
+  plate.classList.toggle('sorry',view?.cut>=0)
+  if(!plate.hidden){
+    write(plate.firstElementChild,view.cut>=0?'Meanwhile…':verdict(game,names(game)))
+    // People in the stands have no results panel, so the score joins the name.
+    write(plate.lastElementChild,done?game.score.join(' – '):'')
+  }
+  $('skipFinale').hidden=!view||done
+  end.update(game,names(game),done&&!alone)
+  if(game.cup&&game.phase==='over'&&!coach.active)cupOver(done)
+  if(!view){cheered=null;return false}
+  // The crowd goes with the big moments, and the floor shakes with a landing.
+  const show=finishes[view.id]
+  if(!cheered){cheered={shouts:0,hit:false};shout(.8)}
+  if(show&&!done){
+    while(cheered.shouts<show.shout.length&&view.t>=show.shout[cheered.shouts]){cheered.shouts++;shout(1)}
+    if(show.hit&&!cheered.hit&&view.t>=show.hit){cheered.hit=true;sound('brake',1,false,0,0)}
+  }
+  drawFinale(ctx,game,view,calm.matches)
+  return true
+}
+function write(el,text){if(el.textContent!==text)el.textContent=text}
 const end=results({
   levels:Object.keys(levels),level:()=>rules.level,
   setLevel:level=>saveRules({...rules,level}),
   rematch:start,
-  solo:[['Change player or emotes',()=>cast.open(me)],['Settings',()=>openSettings()],['Main menu',showMenu]],
+  solo:[['Player & emotes',()=>cast.open(me)],['Settings',()=>openSettings()],['Main menu',showMenu]],
   online:[['Switch teams',()=>room.regroup('line')],['Change player',()=>room.regroup('look')],
     ['Match settings',()=>room.regroup('match')],['Leave room',()=>room.leave()]]
 })
@@ -722,6 +762,12 @@ window.onkeydown=e=>{
     castVote(key==='y'?'yes':'no')
     return
   }
+  // One number for each finish on the list.
+  if(finale.picking&&/^[1-5]$/.test(key)){
+    e.preventDefault()
+    if(!e.repeat)picker.choose(Number(key)-1)
+    return
+  }
   if(replay.active&&key==='c'&&!actionFor(key)){
     if(!e.repeat)$('replaySide').click()
     return
@@ -729,6 +775,12 @@ window.onkeydown=e=>{
   if(replay.active&&[' ','enter','escape'].includes(key)){
     e.preventDefault()
     if(!e.repeat)$('skipReplay').click()
+    return
+  }
+  // Enter goes on to the score, and only then to a rematch.
+  if(key==='enter'&&finale.live){
+    e.preventDefault()
+    if(!e.repeat)finale.skip()
     return
   }
   if(room.active){
@@ -802,7 +854,6 @@ function watchHud(){
   $('shotSpeed').hidden=!Number(game.speed)
   $('verdict').hidden=true
   scoreboard(game)
-  end.update(game,names(game),false)
 }
 function hud(){
   if(game.watching){watchHud();return}
@@ -828,7 +879,7 @@ function hud(){
     if(phase==='rest')hint=game.server?(game.names?.bot||'Bot')+' serves next':'You serve next'
   }else if(game.trainer)label('counter',game.feed||rules.shots.join(' / '))
   if(!game.match&&ready)hint=caps()+' move  ·  Hold a shot to aim'
-  $('verdict').hidden=!over
+  $('verdict').hidden=!over||!!game.match
   if(over)label('verdict',(game.server?(game.names?.bot||'Bot')+' wins':'You win')+'  '+game.score.join(' – '))
   const rival=names(game)[1]
   if(game.online){
@@ -940,10 +991,6 @@ function hud(){
   $('shotSpeed').hidden=!Number(game.speed)
   scoreboard(game)
   if(over&&game.online&&!game.teamGame&&game.server)label('verdict',rival+' wins  '+game.score.join(' – '))
-  const done=over&&!!game.match&&!game.tutorial&&!coach.active&&!replay.active&&!replay.waiting
-  end.update(game,names(game),done&&!game.cup,onStage().length>0)
-  if(done&&game.cup)cupOver(onStage().length>0)
-  if(end.open)$('verdict').hidden=true
   // Only there to begin. Restarting lives in the pause menu.
   $('hit').hidden=!ready||over&&!!game.match||!!game.online&&!over
   if($('hit').dataset.ready!==String(ready)||$('hit').dataset.over!==String(over)){
@@ -975,20 +1022,24 @@ function hud(){
 let heard=0
 function hearStand(){
   const still=document.hidden||replay.active||home.open||!room.active&&(paused||settings.open||lobby.open||$('castBox').open)
-  const all=still?[]:onStage(),t=Math.max(0,...all.map(([,t])=>t))
-  standSound(all,room.active?normal:preferences.speed*normal)
+  const last=finale.stand,all=still?[]:last!==null?[['player',last]]:onStage(),t=Math.max(0,...all.map(([,t])=>t))
+  standSound(all,last!==null?1:room.active?normal:preferences.speed*normal)
   if(heard<1&&t>=1)shout(1)
   heard=t
 }
 // Everyone making a last stand right now, and how far along they are.
 const onStage=()=>game.match&&!coach.active?Object.entries({player:game.player,bot:game.bot,partner:game.partner?.player,rival:game.rival?.player})
   .filter(([,a])=>stands([a]).length).map(([who,a])=>[who,a.cheer.t]):[]
+function show(ms){
+  const filmed=replaying(ms)
+  if(!ending(ms)&&!filmed)draw(ctx,game)
+}
 function frame(ms){
   showPoll(ms)
   hearStand()
   if(room.active){
     room.tick()
-    if(game.online&&!replaying(ms))draw(ctx,game)
+    if(game.online)show(ms)
   }else if(coach.active){
     if(!document.hidden){
       accumulator+=Math.min(.08,(ms-last)/1000)*(game.phase==='serve'||game.phase==='ready'?.85:game.phase==='incoming'?.66:1.15)
@@ -1004,7 +1055,7 @@ function frame(ms){
       while(accumulator>=dt){game.step(input);accumulator-=dt}
       game.sync?.()
     }
-    if(!replaying(ms))draw(ctx,game)
+    show(ms)
     hud()
   }
   last=ms

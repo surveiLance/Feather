@@ -425,6 +425,50 @@ button[hidden]{display:none}
 #replay #replaySide{right:auto;left:max(20px,env(safe-area-inset-left))}
 :is(footer,#stats,#call,#hint,#stick,#shots,#lanes,#energyBox,#rotateTip){transition:opacity .25s}
 .replaying>:is(header,footer,#score,#call,#cheers,#energyBox,#shotSpeed,#verdict,#stick,#lanes),.replaying :is(#stats,#poll,#drillPanel,#rotateTip,#stick,#shots,#hint,#cheers,#call,#score,#lanes,#energyBox){visibility:hidden}
+/* The end of a match: the winners have the screen, then the score joins them. */
+.finale>:is(footer,#score,#call,#cheers,#energyBox,#shotSpeed,#stick,#lanes),.finale:not(.finished)>header,.finale :is(#stats,#poll,#rotateTip,#stick,#shots,#hint,#cheers,#call,#score,#lanes,#energyBox,#swing,#counter,#mode){visibility:hidden}
+.touch.matchOver:not(.finished)>header{visibility:hidden}
+.matchOver>:is(footer,#stick,#lanes,#energyBox,#shotSpeed,#stats),.matchOver :is(#stats,#shots,#hint,#rotateTip){visibility:hidden}
+#winners{position:absolute;z-index:4;left:max(28px,env(safe-area-inset-left));bottom:26px;display:flex;align-items:baseline;gap:16px;padding:9px 20px 10px;border-radius:10px;background:var(--night);border-left:5px solid var(--go);pointer-events:none;animation:arrive .5s both cubic-bezier(.2,.8,.3,1)}
+#winners b{font:25px/1.15 Title;font-weight:400}
+#winners.sorry{border-color:var(--soft)}#winners.sorry b{color:var(--soft)}
+#winners span{font:21px/1 Title;color:var(--soft)}
+#winners span:empty,#winners[hidden]{display:none}
+@keyframes arrive{from{opacity:0;transform:translateX(-40px)}}
+#skipFinale{position:absolute;z-index:4;right:max(20px,env(safe-area-inset-right));bottom:26px;height:46px;padding:0 24px;background:var(--paper);font-size:16px;font-weight:700}
+#skipFinale[hidden]{display:none}
+.touch #winners{left:max(14px,env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));padding:6px 14px 7px}
+.touch #winners b{font-size:19px}
+.touch #skipFinale{bottom:calc(14px + env(safe-area-inset-bottom))}
+.finale #results{left:auto;right:max(5vw,env(safe-area-inset-right));transform:translate(0,-50%);animation:slip .45s both cubic-bezier(.2,.8,.3,1)}
+@keyframes slip{from{opacity:0;transform:translate(60px,-50%)}}
+@media(max-height:500px) and (orientation:landscape){.finale #results{width:min(420px,52vw);right:max(2vw,env(safe-area-inset-right))}}
+.finale.sideways #results{width:min(420px,52dvh);right:2dvh}
+@media(orientation:portrait){
+  .finale:not(.sideways) #results{left:50%;right:auto;top:auto;bottom:calc(3vh + env(safe-area-inset-bottom));transform:translate(-50%);animation-name:lift}
+}
+@keyframes lift{from{opacity:0;transform:translate(-50%,50px)}}
+/* Choosing the finish, at the side and above a running replay. */
+#finishPick{position:absolute;z-index:7;right:max(20px,env(safe-area-inset-right));top:calc(9% + 14px);width:226px;flex-direction:column;align-items:stretch;gap:5px;padding:11px 10px 14px;border-radius:12px;overflow:hidden;background:var(--paper)}
+#finishPick[hidden]{display:none}
+#finishPick>span{font-size:15px;font-weight:700;padding:0 4px 3px}
+#finishPick div{display:grid;gap:5px}
+#finishPick button{height:52px;padding:0 10px 0 4px;gap:8px;justify-content:flex-start;background:var(--mist);font-size:14px;text-align:left;transition:opacity .2s}
+#finishPick button:hover{background:var(--lift)}
+#finishPick button[aria-pressed=true]{background:var(--pick)}
+#finishPick button.out{opacity:.32}
+#finishPick canvas{width:auto;height:48px;flex:none}
+#finishPick b{flex:1;line-height:1.15}
+#finishPick em{font:700 11px/1 Text;padding:4px 6px;border-radius:5px;background:var(--go);max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#finishPick em:empty,.touch #finishPick kbd{display:none}
+#finishPick i{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--mist)}
+#finishPick s{display:block;height:100%;background:var(--live)}
+.touch #finishPick{top:calc(9% + 6px);right:max(8px,env(safe-area-inset-right));width:196px;gap:3px;padding:6px 6px 9px}
+.touch #finishPick>span{font-size:13px;padding-bottom:1px}
+.touch #finishPick div{gap:4px}
+.touch #finishPick button{height:36px;font-size:13px;gap:5px}
+.touch #finishPick canvas{height:34px}
+@media(prefers-reduced-motion:reduce){#winners,.finale #results{animation:none}}
 /* A replay is offered at the side after every point, clear of the court. */
 #poll{position:absolute;z-index:5;right:max(20px,env(safe-area-inset-right));top:24%;display:flex;flex-wrap:wrap;gap:7px;width:190px;padding:11px 12px 14px;border-radius:12px;overflow:hidden;background:var(--paper);border:3px solid var(--paper)}
 #poll[hidden]{display:none}

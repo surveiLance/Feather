@@ -16,8 +16,8 @@ async function player(url){
 // The guest stands still, so every good serve wins the host a point.
 async function win(host){
   for(let i=0;i<14;i++){
-    await host.waitForSelector('#service:visible, #results:visible')
-    if(await host.isVisible('#results'))return
+    await host.waitForSelector('#service:visible, #finishPick:visible')
+    if(await host.isVisible('#finishPick'))return
     await host.keyboard.down('i')
     await host.waitForFunction(()=>document.querySelector('#timing').textContent==='Release now')
     await host.keyboard.up('i')
@@ -48,7 +48,20 @@ try{
   await guest.waitForFunction(()=>/Ana serves first/.test(document.querySelector('#call').textContent))
   await host.screenshot({path:'/private/tmp/feather-toss.png'})
   await win(host)
-  await guest.waitForSelector('#results:visible')
+  // The winner chooses, and both screens show the same finish.
+  await host.waitForSelector('#finishPick:visible')
+  await host.keyboard.press('3')
+  await host.waitForSelector('#finishPick.chosen')
+  assert.equal(await guest.isVisible('#finishPick'),false,'only winners choose')
+  for(const p of [host,guest]){
+    if(await p.isVisible('#replay'))await p.click('#skipReplay')
+    await p.waitForSelector('#winners:visible')
+  }
+  assert.equal(await host.textContent('#winners b'),'You win!')
+  assert.equal(await guest.textContent('#winners b'),'Ana wins')
+  await host.waitForTimeout(2400)
+  await Promise.all([host.screenshot({path:'/private/tmp/finish-host.png'}),guest.screenshot({path:'/private/tmp/finish-guest.png'})])
+  for(const p of [host,guest]){await p.click('#skipFinale');await p.waitForSelector('#results:visible')}
   assert.equal(await host.textContent('#resultTitle'),'You win!')
   assert.equal(await guest.textContent('#resultTitle'),'Ana wins')
   assert.match(await guest.innerText('#resultScore'),/You\s+0\s+Ana\s+11/)

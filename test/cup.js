@@ -37,6 +37,10 @@ try{
     const finish=async(us,them,winner)=>{
       await page.waitForFunction(()=>court.game.cup&&court.game.phase!=='ready')
       await page.evaluate(([a,b,w])=>{court.game.score=[a,b];court.game.award(w,'')},[us,them,winner])
+      // The draw waits until the winners have had their moment.
+      await page.waitForSelector('#skipFinale:visible')
+      assert.equal(await page.isVisible('#cupView'),false)
+      await click('skipFinale')
       await page.waitForSelector('#cupView:visible')
     }
     await page.goto(url)

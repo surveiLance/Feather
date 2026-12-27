@@ -202,12 +202,13 @@ export async function remoteRoom(options,receive){
   }
   const join=()=>tell('join',{skin:options.skin,racket:options.racket,name:options.name,side:options.side,playing})
   const live=()=>!!court?.match&&!court.match.over
-  // Keep the court alive for a while after the last point, for celebrations.
+  // Keep the court alive for a while after the last point, for the replay, the
+  // vote and the winners' finish.
   let overAt=0
   function running(){
     if(!court?.match)return false
     if(!court.match.over)overAt=performance.now()
-    return performance.now()-overAt<15000
+    return performance.now()-overAt<22000
   }
   function ping(){
     if(host){
@@ -337,6 +338,7 @@ export async function remoteRoom(options,receive){
     if(m.type==='key'&&i===0&&!held)court.press(i,m.key,m.down)
     if(m.type==='cheer'&&i===0)court.cheer(0,m.kind)
     if(m.type==='replay')court.vote(i,m.say)
+    if(m.type==='finish')court.choose(i,m.kind)
     if(m.type!=='ready'||live())return
     if(court.ready(i)){
       ad?.close()

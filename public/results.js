@@ -1,8 +1,6 @@
 // The screen after the last point: who won, then what to do next.
 const $=id=>document.getElementById(id)
 const set=(el,text)=>{if(el.textContent!==text)el.textContent=text}
-// Leave a moment for the winning shot and the celebrations.
-const pause=1700
 export function verdict(game,[us,them]){
   const won=game.score[0]>game.score[1]
   if(won)return us==='You'?'You win!':'Your team wins!'
@@ -10,7 +8,7 @@ export function verdict(game,[us,them]){
 }
 export function results({levels,level,setLevel,rematch,solo,online}){
   const panel=$('results'),levelBox=$('resultLevel').lastElementChild
-  let since=0,sent=false
+  let sent=false
   for(const name of levels){
     const b=document.createElement('button')
     b.textContent=name
@@ -43,17 +41,13 @@ export function results({levels,level,setLevel,rematch,solo,online}){
       const who=(names||[]).filter(Boolean).join(' & ')
       set($('resultNote'),(who?who+(who.includes(' & ')?' want':' wants')+' a rematch. ':'')+ready+' of '+count+' ready')
     },
-    update(game,labels,show,busy){
+    // Called with every picture. `show` once the winners have had their moment.
+    update(game,labels,show){
       if(!show){
-        since=0
         if(!panel.hidden){panel.hidden=true;document.body.classList.remove('finished')}
         return
       }
-      const now=performance.now()
-      if(!since)since=now
-      // The last word belongs to whoever is making a last stand.
-      if(busy){since=Math.max(since,now-pause+500);return}
-      if(!panel.hidden||now-since<pause)return
+      if(!panel.hidden)return
       sent=false
       panel.dataset.online=game.online?'1':''
       set($('resultTitle'),verdict(game,labels))

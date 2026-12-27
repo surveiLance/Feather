@@ -10,7 +10,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   const body=pose(a,time)
   const {hip,shift,hipYaw,roll,pivot,rotation,left,right,elbow,freeHand,freeElbow,hand:wrist,tip,racket:loose,lean,mood,act,show}=body
   // The whole body can turn on the spot: towards the camera, or in a spin.
-  const around=body.spin+(far?0:Math.PI*body.turn),cos=Math.cos(around),sin=Math.sin(around)
+  const around=body.spin+(far?0:Math.PI*body.turn)+(a.facing||0),cos=Math.cos(around),sin=Math.sin(around)
   const turned=([x,y,z=0])=>around?[x*cos-z*sin,y,x*sin+z*cos]:[x,y,z]
   const flat=([x,y,z=0])=>project(a.x+x*dir,y+a.jump,a.z+dir*z)
   const map=p=>flat(turned(p))
@@ -76,7 +76,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   // Over like a plank, around the shoes.
   if(body.fall){
     const [x,y]=project(a.x,0,a.z)
-    c.translate(x,y);c.rotate(body.fall);c.translate(-x,-y)
+    c.translate(x,y);c.rotate(body.fall*(a.tumble||1));c.translate(-x,-y)
   }
   const feet=a.feet||[-1,1].map(i=>({i,x:a.x+i*.27*dir,z:a.z+i*.08*dir,lift:0}))
   // A planted ankle is a world-space constraint. Solve the knee from the

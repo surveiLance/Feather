@@ -1,7 +1,7 @@
 import {chance} from './scoreboard.js'
 import {preferences,aidDefaults} from './controls.js'
 import {kitReady} from './kits.js'
-import {faceCourt} from './opponent.js'
+import {faceCourt,athlete} from './opponent.js'
 import {player} from './player.js'
 import {drawOfficials} from './officials.js'
 import {shuttleAt,tossBody,tosserOf,drawLying,drawPointer} from './toss.js'
@@ -11,6 +11,8 @@ import {best,perfect,serveSpot} from './service.js'
 import {drawVenue,venueOf} from './venues.js'
 import {lastStandScene} from './laststand.js'
 import {otherEnd} from './replay.js'
+import {perform,filmed,suffer} from './finale.js'
+import {ceremony} from './ceremony.js'
 // The Feather shuttle, as on the walls and the browser tab.
 const shuttle=new Path2D('M10.6 22.5L12.8 12.3 16 14.8 12.3 23.8zM13.2 10.5L14.8 3.2Q17.6 0.6 20.1 2.6Q21.4 4.4 19.3 6.7L16.7 13.2zM12.7 24.1L16.9 15.5 20 17.9 14.4 25.5zM17.6 14L21.3 6.5Q24.1 4 26.6 6Q27.9 7.8 25.8 10.1L21 16.6zM14.8 25.8L20.8 18.5 23.9 20.9 16.5 27.1zM21.8 17.2L26.9 10.9Q29.8 8.4 32.3 10.4Q33.6 12.2 31.5 14.5L25.1 19.8zM16.9 27.4L24.8 21.6 28 24.1 18.6 28.7zM26.1 20.6L31.8 16.4Q34.6 13.9 37.1 15.9Q38.4 17.7 36.3 20L29.6 23.3zM9.4 23.5L18 30.2 16.8 31.7C12.3 37.4 3.7 30.7 8.2 24.9z')
 const bg=new Image()
@@ -465,6 +467,65 @@ export function drawReplay(c,game,view,calm=false,behind=false){
   camera.updateProjectionMatrix()
   film=clip.hitter
   try{draw(c,game)}finally{film=null;aimCamera()}
+}
+// Everyone's clothes and racket, whichever side of the net they are on.
+function outfit(game,id){
+  const i=id==='bot'||id==='rival'?1:0
+  const own=id==='player'?game.watching?game:{}:id==='bot'?{skin:game.friendSkin,racket:game.friendRacket}:game[id]||{}
+  return [own.skin??preferences.skins[i],own.racket??preferences.rackets[i]]
+}
+// The end of a match: the winners up close, in front of the net and the stands,
+// with the losing side behind them. `view` comes from finale.js.
+const distance=5.4
+export function drawFinale(c,game,view,calm=false){
+  const {since,out,cut}=view,many=view.winners.length>1,wide=W/H
+  const {near:close,low,turn}=calm?{near:1,low:.2,turn:0}:filmed(view)
+  // Come in from further back, then keep creeping closer.
+  const arrive=calm?1:ease(since/1.1),frame=close*(1.5-.5*arrive)*(calm?1:1-.03*Math.min(1,since/12))
+  let tall=Math.max(2.75,(many?3.2:2.1)/wide)*frame,angle=turn+(calm?0:.16*(1-arrive)),look=[0,1.05+.06*low,3],up=1.75-1.25*low
+  // The losers stand a little behind, as far out as still fits.
+  const room=Math.min(1,tall/frame*wide/2*(distance+2.2)/distance*.64/1.9)
+  const losers=view.losers.map((id,i)=>{const g=suffer(view,i);return {id,g:{...g,x:g.x*room}}})
+  if(cut>=0){
+    // One shot for them alone, before the score. Follow the last of them.
+    const {g}=losers.at(-1),runs=!!g.fire
+    tall=Math.max(runs?2.9:2.35,(runs?3.4:2.1)/wide)*(calm?1:1-.05*Math.min(1,cut/2.4))
+    const down=g.kind==='splat'?1:g.topple>0?ease(g.topple/.5):0
+    look=[runs?0:g.x+.5*g.tumble*down,.95-.3*down,.8];angle=calm?0:-.10;up=.75
+  }
+  camera.fov=360/Math.PI*Math.atan(tall/2/distance)
+  camera.zoom=1
+  camera.position.set(look[0]+distance*Math.sin(angle),up,look[2]+distance*Math.cos(angle))
+  camera.lookAt(...look)
+  // Make room for the score: beside them, or below on an upright screen.
+  if(out>=0){
+    const k=calm?1:ease(out/.7)
+    camera.setViewOffset(W,H,wide>1?.19*W*k:0,wide>1?0:.20*H*k,W,H)
+  }
+  camera.updateProjectionMatrix()
+  camera.updateMatrixWorld()
+  const lights=ceremony({view:{...view,spot:cut>=0?[look[0],.8]:[0,3]},W,H,project,calm}),heads=[]
+  const person=(to,id,a)=>{const [skin,racket]=outfit(game,id);return player(to,project,a,since,true,skin,false,racket)}
+  const dressed=({x,z,jump=0,facing=0,tumble,kind,at,ends})=>({...athlete(x,z),jump,facing,tumble,cheer:{kind,t:Math.max(.001,at),ends}})
+  c.save()
+  try{
+    lights.shake(c)
+    hall(c)
+    drawOfficials(c,project,game,venue.chair,o=>depth(o.x,1,o.z)>5.6)
+    drawNet(c,10.8*H*distance/tall/Math.max(near,depth(0,1,0)))
+    lights.behind(c)
+    for(const {id,g} of losers)lights.loser(c,dressed(g),g,(to,a)=>person(to,id,a))
+    const cast=cut>=0?[]:view.winners.map((id,i)=>({id,i,p:perform(view,i)})).sort((a,b)=>a.p.z-b.p.z)
+    for(const {id,i,p} of cast){
+      const {head,s}=person(c,id,dressed(p))
+      heads.push([head,s,many&&i?1:-1])
+    }
+    lights.front(c,heads)
+  }finally{
+    c.restore()
+    camera.clearViewOffset()
+    aimCamera()
+  }
 }
 export function draw(c,game){
   const {clock,phase,path,tick,toss}=game

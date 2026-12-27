@@ -6,6 +6,7 @@ import {flip} from './public/toss.js'
 import {venueIds} from './public/venues.js'
 import {isRacket,validRacket} from './public/rackets.js'
 import {restTime,lastStand} from './public/celebrate.js'
+import {FinishVote} from './public/finale.js'
 
 // Anyone can ask to watch a point again, in seconds. The next serve is only
 // held once somebody has asked.
@@ -56,7 +57,7 @@ export class MatchRoom{
   }
   slot(id){return this.seats.findIndex(s=>s&&!s.bot&&s.id===id)}
   humans(){return this.seats.filter(s=>s&&!s.bot)}
-  reset(){for(const p of this.humans())p.ready=false;this.poll=null}
+  reset(){for(const p of this.humans())p.ready=false;this.poll=this.ending=null}
   get canStart(){return (!this.coop||!!this.seats[2])&&!!(this.seats[1]||this.seats[3])}
   status(id){
     return {type:'lobby',coop:this.coop,listed:this.listed,watch:this.watch,stamina:this.stamina,beginner:this.beginner,target:this.target,court:this.court,seats:this.seats,
@@ -190,6 +191,7 @@ export class MatchRoom{
     this.pending+=Math.min(100,now-this.last)*.102
     this.last=now
     while(this.pending>=1){
+      if(this.match.over)this.finale()
       if(this.poll)this.count()
       const held=this.poll&&(this.poll.stage==='play'||this.match.wait<=serveSoon)
       if(held)this.match.rest(this.match.wait)
@@ -198,6 +200,16 @@ export class MatchRoom{
     }
     return true
   }
+  // The winners choose how the match ends. Bots go along with it.
+  finale(){
+    if(!this.ending){
+      const [a,b]=this.match.score,side=a>b?0:1
+      const team=this.seats.map((s,i)=>s&&i%2===side?i:-1).filter(i=>i>=0)
+      this.ending=new FinishVote(team.filter(i=>!this.seats[i].bot),team.length)
+    }
+    this.ending.step(1/102)
+  }
+  choose(id,kind){return !!this.ending?.vote(this.slot(id),kind)}
   // Offer a replay after every point.
   review(){
     const m=this.match
@@ -243,7 +255,7 @@ export class MatchRoom{
     return {id:poll.id,stage:poll.stage,left:Math.max(0,poll.left),yes:votes.filter(Boolean).length,voted:votes.length,
       count:this.humans().length,mine:poll.votes.get(id),done:poll.done.has(id)}
   }
-  frame(id){return {type:'frame',state:{...this.match.state(this.slot(id)),poll:this.ballot(id)}}}
+  frame(id){return {type:'frame',state:{...this.match.state(this.slot(id)),poll:this.ballot(id),finish:this.ending?.view()}}}
   // This match's line in the list of ongoing ones, the host's team first.
   row(code){
     const {match}=this
@@ -264,7 +276,7 @@ export class MatchRoom{
     return {phase,p:{x:p.x,y:p.y,z:p.z},turn,score,server,wait,toss,countdown,feedback,stroke,lastShot,smashed,target,teamGame,doubles,
       flight:match.flight,player:share(s.player),bot:share(s.bot),partner:seen(s.partner),rival:seen(s.rival),
       skin:me.skin,racket:me.racket,friendSkin:s.friendSkin??foe?.skin,friendRacket:s.friendRacket??foe?.racket,
-      lag:Math.round(match.remote.get(match.claim??match.receiver)?.delay.ms||0),poll:this.ballot(-1)}
+      lag:Math.round(match.remote.get(match.claim??match.receiver)?.delay.ms||0),poll:this.ballot(-1),finish:this.ending?.view()}
   }
   stage(){return {type:'begin',court:this.court,names:this.seats.map((s,i)=>s?.bot?'Bot':s?s.name||'Player '+(i+1):'')}}
   begin(id){

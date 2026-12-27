@@ -74,15 +74,30 @@ async function play(name,options){
   if(options.hasTouch)await page.tap('#skipReplay')
   else await page.keyboard.press('Enter')
   assert.equal(await page.isVisible('#replay'),false)
+  // The winners come first. You choose their finish, and can skip to the score.
+  const pick='#finishPick button:nth-child(2)'
+  if(options.hasTouch)await page.tap(pick)
+  else await page.keyboard.press('2')
+  await page.waitForSelector(pick+'[aria-pressed=true]')
+  await page.waitForSelector('#winners:visible')
+  assert.equal(await page.isVisible('#results'),false)
+  assert.equal(await page.isVisible('#score'),false,'no score yet')
+  await page.waitForTimeout(2600)
+  await page.screenshot({path:'/private/tmp/finish-'+name+'.png'})
+  if(options.hasTouch)await page.tap('#skipFinale')
+  else await page.keyboard.press('Enter')
   await page.waitForSelector('#results:visible')
+  assert.equal(await page.isVisible('#winners'),false)
   // Turned off, the next match point goes straight to the results.
   await page.evaluate(async()=>{(await import('/controls.js')).preferences.aids.replay=false})
   await page.click('#again')
   await page.waitForSelector('#service:visible')
   await page.evaluate(()=>{match.score=[20,3]})
   await point()
-  await page.waitForSelector('#results:visible')
+  // Nobody has to choose or skip anything. It all plays by itself.
+  await page.waitForSelector('#winners:visible')
   assert.equal(await page.isVisible('#replay'),false)
+  await page.waitForSelector('#results:visible',{timeout:20000})
   await page.close()
 }
 try{

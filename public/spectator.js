@@ -1,5 +1,6 @@
 // The view from the stands. Everyone on court is moved by the host's updates,
 // and the shuttle flies from the same seven numbers the players use.
+import {readFinish} from './finale.js'
 import {GuestMatch,Puppet,Flight,readStroke,mirror,ticksPerMs} from './netplay.js'
 import {replay} from './practice.js'
 import {athlete} from './opponent.js'
@@ -31,6 +32,7 @@ export function readShow(raw){
     crowd:whole(raw.crowd,99),
     poll:poll&&['vote','play'].includes(poll.stage)?{id:whole(poll.id,1e6),stage:poll.stage,left:finite(poll.left)?poll.left:0,
       yes:whole(poll.yes,4),voted:whole(poll.voted,4),count:whole(poll.count,4),mine:null,done:true}:null,
+    finish:readFinish(raw.finish),
     events:(Array.isArray(raw.events)?raw.events:[]).slice(0,40).filter(e=>Array.isArray(e)&&e.length<8&&typeof e[0]==='string'&&
       e.slice(1).every(v=>v===null||typeof v==='boolean'||finite(v)))}
 }

@@ -110,6 +110,8 @@ A split step happens automatically around the opponent's contact. If you get cau
 
 After every point in a match a small prompt at the side offers a replay. Press Y or tap Replay to watch it, or X to say no when a friend asks. You see up to four shots that led to it, then the last one in slow motion, from a moving court camera. Match point plays by itself. Press Enter or Skip to leave a replay, or turn off Replays under Assists. Online, asking gives the others four seconds to answer, and it plays if more people say yes than no. The next serve then waits until everyone has finished or skipped. If nobody asks, the match is never held up.
 
+A match doesn't jump straight to the score. After the last point the winners walk out under the lights and do a finish: tap one from the list at the side or press 1 to 5. Singles has Last stand, Siuuu, Dance floor, Rock star and Take a bow. Pairs have their own five, and partners online vote on one. The losing side gets a part as well, usually a painful one. Press Enter or Skip to go straight to the score. `public/finale.js` holds the finishes and timing, and `public/ceremony.js` draws the lights and effects.
+
 ## Development
 
 The simulation runs at 120 Hz with quadratic drag and tuned playback rates. The poses are procedural. `public/footwork.js` tracks individual shoe positions on the court. `public/motion.js` handles the hip turn, shoulder action, grip and racket path. Both players use the same motion model.
