@@ -62,7 +62,7 @@ async function play(name,options){
   await page.waitForTimeout(120)
   assert.equal(await page.isVisible('#replay'),true)
   await page.screenshot({path:'/private/tmp/replay-'+name+'-behind.png'})
-  await page.waitForSelector('#replay',{state:'hidden'})
+  await page.waitForSelector('#replay',{state:'hidden',timeout:20000})
   // Match point always gets one, before the results. It can be skipped.
   await page.waitForSelector('#service:visible')
   await page.evaluate(()=>{match.score=[20,3]})

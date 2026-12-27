@@ -1,12 +1,13 @@
-// Slow-motion replays. The last few seconds of every rally are kept as small
+// Replays. The last seconds of every rally are kept as small
 // pictures of the court, then played back when a point deserves another look.
-const keep=10500       // how much of the rally to remember, in milliseconds
+const keep=14500       // how much of the rally to remember, in milliseconds
 const pause=450       // let the shuttle land and the crowd react first
 const lead=480,tail=420
-const before=4,longest=7000 // shots shown before the last one, and their time limit
+const before=8,longest=12000 // shots shown before the last one, and their time limit
 export const longRally=16
-// Playback speeds: the last shot, the moment of a kill, the shots before, and the setup.
-const pace=.7,crawl=.5,quick=.95,steady=.82
+// Everything plays at match speed. Only the last shot is a touch slower, and the
+// moment of a kill a touch slower than that.
+const quick=1,pace=.88,crawl=.75
 const people=['player','bot','partner','rival']
 const plain=['match','doubles','teamGame','online','seat','names','server','friendSkin','friendRacket','loose','phase','fault','energy','claim','clock','feedback','watching','skin','racket']
 
@@ -143,10 +144,10 @@ export class Replay{
     const contact=this.frames[hit.i].at,end=this.landed+tail
     const a=who(this.frames[hit.i],hit.k),turn=ours?1:-1,p=this.frames.findLast(f=>f.at<=this.landed)?.p||game.p
     const whose=game.watching?(game.names?.[hit.k]||'Player')+'’s ':hit.k==='player'?'Your ':hit.k==='partner'?'Your partner’s ':'Their '
-    // The shots that set it up come first, then the last one in slow motion.
+    // The shots that set it up come first, then the last one a little slower.
     const close=Math.max(this.frames[0].at,contact-lead)
     const strokes=strokesIn(this.frames).filter(s=>s.at<contact&&s.at>contact-longest).slice(-before)
-    // The shot before the winner is half the story. It gets its own slow look.
+    // The shot before the winner is half the story, so the camera stays with it.
     const setup=strokes.at(-1)?.at??close
     const from=strokes.length?Math.min(close,Math.max(this.frames[0].at,strokes[0].at-300)):close
     return {frames:this.frames,contact,end,close,setup,from,strokes,last:heard(this.frames[hit.i],hit),kill:!!game.smashed,struck:false,
@@ -160,11 +161,9 @@ export class Replay{
     const passed=Math.min(60,Math.max(0,ms-this.last))
     this.last=ms
     const near=Math.abs(this.time-clip.contact)<90
-    // Ease from match speed into slow motion for the last shot.
+    // Ease from match speed into the last shot.
     const slow=Math.max(0,Math.min(1,(this.time-clip.close+350)/350))
-    const story=Math.max(0,Math.min(1,(this.time-clip.setup+450)/250))
-    const easy=quick+(steady-quick)*story
-    this.time+=passed*(clip.kill&&near?crawl:easy+(pace-easy)*slow)
+    this.time+=passed*(clip.kill&&near?crawl:quick+(pace-quick)*slow)
     if(this.time>=Math.min(clip.end,frames.at(-1).at)){this.stop();return null}
     let i=frames.findIndex(f=>f.at>this.time)
     i=Math.max(1,i)

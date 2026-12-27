@@ -5,6 +5,7 @@ import {restTime,skipTime,stand,lastStand,holdFor} from './public/celebrate.js'
 import {Remote,Flight,Skew,share,describe,strokeSound,ticksPerMs,moves} from './public/netplay.js'
 import {beginToss,counting,tossFor,tossSounds,elapsed} from './public/toss.js'
 import {edge} from './public/stats.js'
+import {advanceFeet} from './public/footwork.js'
 
 const mirror=p=>({...p,x:-p.x,z:-p.z,vx:-p.vx,vz:-p.vz})
 const controls=new Set([...aimKeys,...Object.keys(keys),'w','a','s','d',' ','shift'])
@@ -78,6 +79,7 @@ export class Duel{
     r.player=h.bot
     r.bot=h.player
     r.player.split=0
+    r.player.poised=true
     r.hits=0
     r.stroke=''
     r.feedback='Friend serves'
@@ -107,6 +109,7 @@ export class Duel{
     if(service)this.keepRunning()
     r.fault=h.fault
     r.player.receiving=defend
+    r.player.poised=h.player.poised=false
     r.bot=h.player
     r.player.split=0
     r.player.recovery=null
@@ -164,6 +167,7 @@ export class Duel{
       }
       r.clock+=dt
       r.recoverEnergy()
+      if(!this.remote.has(i)){r.player.split+=dt;advanceFeet(r.player,dt)}
       if(h.phase==='outgoing'){
         this.serving=false
         this.pass(this.server,h.serviceShort,true)

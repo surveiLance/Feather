@@ -10,7 +10,7 @@ import {FinishVote} from './public/finale.js'
 
 // Anyone can ask to watch a point again, in seconds. The next serve is only
 // held once somebody has asked.
-const answerTime=4,watchTime=16,cheerTime=.5,serveSoon=.4
+const answerTime=4,watchTime=20,cheerTime=.5,serveSoon=.4
 
 // One roster for both transports. Seat parity determines the team.
 // Stable participant IDs keep input ownership separate from court positions.

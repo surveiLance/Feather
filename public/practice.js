@@ -12,6 +12,7 @@ import {level0,tuneBot} from './stats.js'
 
 export const aimKeys=['aimLeft','aimCenter','aimRight']
 export const driveCost=7
+export const serveLine=2.95 // where a doubles server stands
 export const keys={j:2,k:1,l:3,i:0}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const feeds=[[.52,4.7],[2.25,5.85],[-1.65,4.35],[1.6,2.95],[-1.9,6.25],[.4,3.6]]
@@ -307,7 +308,9 @@ export class Practice{
   serve(){
     const side=this.score[this.server]%2?-1:1
     const dir=this.server?-1:1
-    this.player=stand(this.player,.72*side,3.53)
+    // Right behind the short service line in doubles, further back in singles.
+    const deep=this.doubles?serveLine:3.53
+    this.player=stand(this.player,.72*side,deep)
     this.bot=stand(this.bot,.72*side,3.53)
     this.bot.level=this.level
     this.hits=0
@@ -316,11 +319,12 @@ export class Practice{
     this.feedback=this.server?'Bot serves':'You serve'
     this.stroke=''
     this.speed='–'
-    const start={x:dir*(.72*side-.29),z:dir*3.12,y:1.08}
+    const start={x:dir*(.72*side-.29),z:dir*(deep-.41),y:1.08}
     this.phase='serve'
     const actor=this.server?this.bot:this.player
     actor.serviceSide=side
     actor.low=1
+    this.player.poised=this.bot.poised=true
     this.serviceKey=null
     this.charge=this.serveAim=0
     this.serveNote=this.fault=''
@@ -349,6 +353,7 @@ export class Practice{
     this.phase=won?'over':'rest'
     this.wait=restTime
     this.player.serviceSide=this.bot.serviceSide=0
+    this.player.poised=this.bot.poised=false
     this.played=this.score[0]+this.score[1]
     this.chase=null
     this.pro?.rest()
@@ -365,6 +370,7 @@ export class Practice{
   chargeServe(){
     this.clock+=dt
     this.recoverEnergy()
+    advanceFeet(this.player,dt)
     if(!this.serviceKey){
       // Counts real seconds at any game speed. Lessons never run out.
       if((this.match||this.duel)&&!this.tutorial)this.serveLeft-=dt/this.rate
@@ -384,6 +390,8 @@ export class Practice{
     actor.hitOffset=[-.29,1.08,-.41]
     actor.stroke=short?2:0
     actor.duration=actor.swing=.33
+    actor.served=true
+    this.player.poised=this.bot.poised=false
     recordImpact(actor,this.clock,true)
     const {path,fault,quality,early}=servicePath(this.p,dir,side,this.serviceKey,this.charge,touchShot,this.doubles,this.serveAim)
     this.fault=fault
@@ -450,6 +458,7 @@ export class Practice{
   afterPoint(input,spot=null,left=0){
     this.clock+=dt
     this.restLeft=spot?left:Infinity
+    this.player.poised=false
     if(this.restOf!==this.played){this.restOf=this.played;this.restFor=0}
     if(!this.choosing)this.restFor+=dt
     if(spot)hurry(this.player,left)
@@ -487,6 +496,7 @@ export class Practice{
     bot.hitOffset=[-from.x-bot.x,from.y-(bot.jump||0),-from.z-bot.z]
     bot.duration=.34
     bot.swing=bot.duration
+    bot.served=false
     bot.missed=false
     bot.approach=null
     this.player.split=0
@@ -731,6 +741,7 @@ export class Practice{
     recordImpact(bot,this.clock)
     bot.stroke=0
     bot.duration=bot.swing=.34
+    bot.served=false
     bot.missed=true // it never touched it, so a replay must not count it
     bot.approach=null
   }
@@ -1309,6 +1320,7 @@ export class Practice{
         // From the back it is a gentle push off, and the rest is up to you.
         a.push=back&&a.back<.5?1.7:2.6
         a.swing=a.duration
+        a.served=false
         recordImpact(a,this.clock)
         const target=placement(this.p,this.shot,this.aim.x,this.aim.z,q,this.doubles,a.jumpedAtHit)
         // One that sat up in midcourt gets the full weight of the body behind it.

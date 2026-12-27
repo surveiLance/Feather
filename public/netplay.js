@@ -93,7 +93,7 @@ export class Puppet{
     const reach=[p.x-a.x,p.y-a.jump,p.z-a.z]
     const off=Math.hypot(reach[0]-s.hitOffset[0],reach[2]-s.hitOffset[2])
     Object.assign(a,{stroke:s.stroke,duration:s.duration,swing:s.duration,strokeGuard:s.guard,strikeAxis:s.axis,
-      hitOffset:off<.35?reach:s.hitOffset,jumpedAtHit:s.jumped,serviceSide:0,approach:null})
+      hitOffset:off<.35?reach:s.hitOffset,jumpedAtHit:s.jumped,served:!!s.service,serviceSide:0,approach:null})
     if(this.target){this.target.approach=null;this.target.serviceSide=0}
   }
 }
@@ -329,6 +329,8 @@ export class GuestMatch{
     const {g,held}=this
     if(this.frozen||!this.state)return
     this.skew.step()
+    const before=g.phase==='serve'||g.phase==='receive'
+    for(const {a} of [{a:g.player},...Object.values(this.others)])a.poised=before
     for(const o of Object.values(this.others))o.step()
     if(this.tossTime!==null)this.tossTime+=dt
     const {phase}=g
@@ -358,6 +360,7 @@ export class GuestMatch{
       g.clock+=dt
       g.recoverEnergy()
       g.player.split+=dt
+      advanceFeet(g.player,dt)
       return
     }
     if(phase==='incoming'&&!this.missed){

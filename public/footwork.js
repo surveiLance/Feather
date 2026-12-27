@@ -37,7 +37,7 @@ export function strokePhase(a){
   const exchange=high*strength*(1-a.back)*(1-Math.abs(a.turn))
   const side=offset&&offset[0]<0?-1:1
   const reach=offset?clamp(.23*((a.swing?a.strokeGuard:a.guard)||0)*a.back+(1.62-offset[1])*.84+Math.max(0,Math.hypot(offset[0],offset[2])-.83)*.75):0
-  const lunge=reach*smooth((seconds+.20)/.16)*(1-smooth((seconds-.055)/.30))
+  const lunge=(a.swing&&a.served?0:reach)*smooth((seconds+.20)/.16)*(1-smooth((seconds-.055)/.30))
   const transfer=smooth((seconds+.11)/.30)
   const land=Math.sin(Math.PI*clamp((seconds-.083)/.235))*exchange
   return {offset,seconds,high,exchange,reach,lunge,side,transfer,land}
@@ -87,6 +87,8 @@ function carryWeight(a,dt){
 export function advanceFeet(a,dt){
   carryWeight(a,dt)
   stepCheer(a,dt)
+  // Into the stance for a serve, and out of it the moment the shuttle is hit.
+  a.await=(a.await||0)+(Number(!!a.poised)-(a.await||0))*(a.poised?.07:.05)
   const speed=Math.hypot(a.vx,a.vz)
   const run=clamp(speed/5.6)
   if(!a.feet){
@@ -189,7 +191,7 @@ export function advanceFeet(a,dt){
 
     // A low reach plants the racket foot toward the shuttle, even on the
     // backhand. The second leg and free arm counterbalance the lunge.
-    if(rear<=.45&&phase.reach>.27&&seconds>=-.175&&seconds<.115&&speed<4.9){
+    if(rear<=.45&&!(a.swing&&a.served)&&phase.reach>.27&&seconds>=-.175&&seconds<.115&&speed<4.9){
       if(!f.reaching){
         // Commit the final step before the body sinks. Aim the shoe down
         // the line of the lunge and keep it there while the knee loads.
@@ -254,6 +256,14 @@ export function advanceFeet(a,dt){
       dx=lerp(dx,i===1?wide:-wide,lunge)
       dz=lerp(dz,i===1?-.54:.38,lunge)
       yaw=lerp(yaw,i===1?direction:i*1.26,lunge)
+    }
+    // Waiting for a serve the other foot leads and the racket foot is behind, ready
+    // to push off. A server leads with the racket foot and both stay down.
+    const set=a.poised?smooth(a.await/.5)*(1-run):0
+    if(set>.01){
+      dx=lerp(dx,i*(a.serviceSide?.15:.19),set)
+      dz=lerp(dz,i*(a.serviceSide?-.23:.33),set)
+      yaw=lerp(yaw,a.serviceSide?i===1?.12:-.80:i===1?.95:.06,set)
     }
     const error=Math.hypot(f.x-a.x-dx,f.z-a.z-dz)
     if(!f.step && a.cadence<=0&&a.next===i){

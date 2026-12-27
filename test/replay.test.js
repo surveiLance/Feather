@@ -26,7 +26,7 @@ test('every point is offered once and only plays when asked',()=>{
     assert.equal(r.offer(rest,ms),false)
     let shown=0,hits=0,view
     while((view=r.view(ms+=16.7))){shown++;if(view.hit)hits++}
-    assert.ok(shown*16.7>1800&&shown*16.7<5000,'lasts '+shown*16.7)
+    assert.ok(shown*16.7>1500&&shown*16.7<5000,'lasts '+shown*16.7)
     assert.equal(hits,1)
     assert.equal(r.offer(rest,ms),false,'not offered again')
     ms=rally(r,{...o,from:ms})
@@ -120,7 +120,7 @@ test('a refused, tied or abandoned replay never freezes the match',()=>{
   const {r,run,point}=room()
   point();r.vote(0,'yes');run(4.2)
   assert.equal(r.poll.stage,'play')
-  run(16.2);assert.equal(r.poll,null)
+  run(20.2);assert.equal(r.poll,null)
   run(1.5);assert.ok(r.match.wait<=0)
 })
 test('even a serve that nobody returns can be replayed',()=>{
@@ -130,24 +130,30 @@ test('even a serve that nobody returns can be replayed',()=>{
   for(let i=0;i<29;i++)r.record(game({phase:'rest',online:true}),ms+=16.7)
   assert.ok(r.play(game({phase:'rest',online:true}),ms))
 })
-test('the shots that set it up are shown first, close to match speed',()=>{
+test('up to eight shots are shown first at match speed, and the last one only a little slower',()=>{
   const r=new Replay();let ms=0
   r.record(game({phase:'serve'}),ms)
-  // Eight shots, one every second, from alternating sides.
-  for(let n=0;n<8;n++)for(let i=0;i<60;i++){
-    const a=man({jump:n===7?.3:0,stroke:[0,2,0,1,3,0,2,3][n],swing:Math.max(0,.46-i*.0125)})
+  // Twelve shots, one every second, from alternating sides.
+  const played=[0,2,0,1,3,0,2,3,1,0,2,3]
+  for(let n=0;n<12;n++)for(let i=0;i<60;i++){
+    const a=man({jump:n===11?.3:0,stroke:played[n],swing:Math.max(0,.46-i*.0125)})
     r.record(game(n%2?{phase:'outgoing',player:a}:{phase:'incoming',bot:a}),ms+=16.7)
   }
   for(let i=0;i<29;i++)r.record(game({phase:'rest',smashed:true}),ms+=16.7)
   assert.ok(r.play(game({phase:'rest',smashed:true}),ms))
-  const hits=[],heard=[],start=ms;let view
-  while((view=r.view(ms+=16.7)))if(view.hit){hits.push(view.hit.last);heard.push(view.hit)}
-  assert.deepEqual(hits,[false,false,false,false,true])
+  const heard=[],times=[];let view
+  while((view=r.view(ms+=16.7))){
+    if(view.hit){heard.push(view.hit);times.push(ms)}
+  }
+  assert.deepEqual(heard.map(h=>h.last),[...Array(8).fill(false),true])
   // Every shot sounds like itself, so a smash on the way there is a smash too.
-  assert.deepEqual(heard.map(h=>h.stroke),[1,3,0,2,3])
+  assert.deepEqual(heard.map(h=>h.stroke),played.slice(3))
   assert.ok(heard[1].power>.9&&heard[2].power<.8)
-  assert.deepEqual(heard.map(h=>h.air),[false,false,false,false,true])
-  assert.ok(ms-start>6000&&ms-start<13000,'lasts '+(ms-start))
+  assert.deepEqual(heard.map(h=>h.air),[...Array(8).fill(false),true])
+  // One second apart in the match, and in the replay.
+  for(let i=1;i<8;i++)assert.ok(Math.abs(times[i]-times[i-1]-1002)<40,'match speed '+i)
+  const slow=times[8]-times[7]
+  assert.ok(slow>1010&&slow<1200,'a little slower '+slow)
 })
 test('warm-ups and lessons never offer a replay',()=>{
   for(const o of [{match:false},{tutorial:true}]){

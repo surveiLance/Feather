@@ -235,17 +235,20 @@ test('the upper body leans into a run, settles after a stop and never snaps',()=
   run('w',45);run('a',45);run('d',45)
 })
 
-test('a serve holds the racket level at waist height in front, from both courts and through the hit',()=>{
+test('a backhand serve hangs the racket across the body, elbow up, from both courts and through the hit',()=>{
   for(const score of [[0,0],[1,0]]){
     const g=new Practice(false,()=>{},{mode:'match'})
     g.score=score
     g.serve()
+    for(let i=0;i<60;i++)g.step(new Set())
     const check=when=>{
       const p=pose(g.player,g.clock)
-      assert.ok(Math.abs(p.tip[1]-p.hand[1])<.12,'level '+when)
-      assert.ok(p.hand[1]>.9&&p.hand[1]<1.15,'waist high '+when)
+      assert.ok(p.hand[1]-p.tip[1]>.1&&p.hand[1]-p.tip[1]<.3,'head below the hand '+when)
+      assert.ok(p.hand[1]>1.1&&p.hand[1]<1.3&&p.tip[1]<1.15,'chest high at most '+when)
       assert.ok(p.hand[2]<-.2&&p.tip[2]<-.15,'in front '+when)
-      assert.ok(p.tip[0]<p.hand[0]-.4,'across the body '+when)
+      assert.ok(p.tip[0]<p.hand[0]-.35,'across the body '+when)
+      const [left,right]=g.player.feet
+      assert.ok(right.z<left.z-.3&&!right.lift&&!left.lift,'racket foot forward, both down '+when)
       return p
     }
     check('waiting')
@@ -256,6 +259,32 @@ test('a serve holds the racket level at waist height in front, from both courts 
     const p=check('at contact')
     assert.ok(Math.hypot(p.tip[0]+g.player.x-x,p.tip[1]-y,p.tip[2]+g.player.z-z)<.02,'strings meet the shuttle')
   }
+})
+test('waiting for a serve is low and side-on with the racket up and the other foot forward',()=>{
+  const g=new Practice(false,()=>{},{mode:'match'})
+  g.server=1
+  g.serve()
+  const before=pose(g.player,g.clock)
+  for(let i=0;i<70;i++)g.step(new Set())
+  assert.equal(g.phase,'receive')
+  const you=()=>{
+    const p=pose(g.player,g.clock),[left,right]=g.player.feet
+    return {p,left,right}
+  }
+  const {p,left,right}=you()
+  assert.ok(p.hip<before.hip-.05,'knees bent')
+  assert.ok(p.rotation>.35,'racket shoulder back')
+  assert.ok(p.tip[1]>p.hand[1]+.35&&p.tip[1]>p.pivot[1]+.2&&p.tip[2]<-.2,'racket up in front')
+  assert.ok(left.z<right.z-.4,'other foot forward')
+  while(g.phase==='receive')g.step(new Set())
+  let last=pose(g.player,g.clock)
+  for(let i=0;i<60;i++){
+    g.step(new Set())
+    const now=pose(g.player,g.clock)
+    assert.ok(Math.hypot(...now.tip.map((v,j)=>v-last.tip[j]))<.12,'no jump out of the stance')
+    last=now
+  }
+  assert.ok(g.player.await<.1)
 })
 
 test('clears and jump smashes load side-on, hips first, and never flip to the front',()=>{

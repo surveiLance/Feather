@@ -1,4 +1,4 @@
-import {Practice,keys,aimKeys} from './practice.js'
+import {Practice,keys,aimKeys,serveLine} from './practice.js'
 import {dt,outside} from './physics.js'
 import {botServe} from './service.js'
 import {athlete} from './opponent.js'
@@ -8,6 +8,7 @@ import {restTime,skipTime,walkTime,readyTime,react,stand,lastStand,holdFor} from
 import {Remote,Flight,Skew,share,describe,strokeSound,ticksPerMs,moves} from './netplay.js'
 import {beginToss,counting,tossFor,tossSounds,elapsed} from './toss.js'
 import {edge} from './stats.js'
+import {advanceFeet} from './footwork.js'
 
 const mirror=p=>({...p,x:-p.x,z:-p.z,vx:-p.vx,vz:-p.vz})
 const controls=new Set([...Object.keys(keys),...aimKeys,'w','a','s','d',' ','shift'])
@@ -153,7 +154,7 @@ export class TeamMatch{
   spot(i){
     const t=this.server%2,parity=this.score[t]%2,sign=parity?-1:1
     const others=this.teams[1-t]
-    if(i===this.server)return {x:.72*sign,z:3.53}
+    if(i===this.server)return {x:.72*sign,z:serveLine}
     if(i===others[parity%others.length])return {x:sign*.87,z:3.04}
     return {x:-sign*1.02,z:i%2===t?4.88:4.52}
   }
@@ -204,6 +205,7 @@ export class TeamMatch{
       const receiver=i===this.receiver
       const spot=this.spot(i)
       g.player=stand(g.player,spot.x,spot.z)
+      g.player.poised=true
       g.phase='receive'
       g.stroke=g.fault=''
       g.shot=g.serviceKey=null
@@ -236,6 +238,7 @@ export class TeamMatch{
       g.shot=null
       g.jumpRequested=false
       g.player.approach=null
+      g.player.poised=false
       g.cover=null
       g.path=receiving?path:h.path
       g.p=g.path[0]
@@ -403,7 +406,9 @@ export class TeamMatch{
         const g=this.games[i]
         g.clock+=dt
         g.recoverEnergy()
-        if(!this.remote.has(i))g.player.split+=dt
+        if(this.remote.has(i))continue
+        g.player.split+=dt
+        advanceFeet(g.player,dt)
       }
       if(h.phase==='outgoing')this.pass(this.server,true)
       return
