@@ -74,7 +74,7 @@ export function unlock(){
   }
   if(context.state==='suspended')context.resume()
 }
-// The last stand: something winding up, then everything let go at once. Made
+// The last stand at the end of a match: something winding up, then everything let go at once. Made
 // from shaped noise, so it rumbles and tears instead of beeping.
 const standFrom=.06,standLength=3.3
 async function makeStand(){
@@ -125,29 +125,25 @@ async function makeStand(){
   return c.startRendering()
 }
 let standTake,making
-const playing=new Map()
-// Called with every picture. `all` says who is making a last stand and how far
-// along they are: [['player',1.2],…].
-export function standSound(all,rate){
-  const on=new Map(all.filter(([,t])=>mix&&t>=standFrom&&t<standFrom+standLength-.1))
-  if(on.size&&!standTake){making||=makeStand().then(b=>{standTake=b}).catch(()=>{});return}
-  for(const [who,p] of playing){
-    const t=on.get(who),drift=t===undefined?9:Math.abs(p.t+(context.currentTime-p.at)*p.rate-t)
-    if(drift<.3&&p.rate===rate){on.delete(who);continue}
-    p.gain.gain.setTargetAtTime(0,context.currentTime,.04)
-    p.source.stop(context.currentTime+.25)
-    playing.delete(who)
+let playing=null
+// Called with every picture. `t` is how far along it is, or null.
+export function standSound(t){
+  const on=t!==null&&mix&&t>=standFrom&&t<standFrom+standLength-.1
+  if(on&&!standTake){making||=makeStand().then(b=>{standTake=b}).catch(()=>{});return}
+  if(playing){
+    if(on&&Math.abs(playing.t+context.currentTime-playing.at-t)<.3)return
+    playing.gain.gain.setTargetAtTime(0,context.currentTime,.04)
+    playing.source.stop(context.currentTime+.25)
+    playing=null
   }
-  for(const [who,t] of on){
-    const source=context.createBufferSource(),gain=context.createGain(),send=context.createGain()
-    source.buffer=standTake;source.playbackRate.value=rate
-    // Joining in makes it bigger, not twice as loud.
-    gain.gain.value=.34/(1+.7*playing.size);send.gain.value=.25
-    source.connect(gain).connect(mix.shots)
-    gain.connect(send).connect(mix.hall)
-    source.start(0,t-standFrom)
-    playing.set(who,{source,gain,t,at:context.currentTime,rate})
-  }
+  if(!on)return
+  const source=context.createBufferSource(),gain=context.createGain(),send=context.createGain()
+  source.buffer=standTake
+  gain.gain.value=.34;send.gain.value=.25
+  source.connect(gain).connect(mix.shots)
+  gain.connect(send).connect(mix.hall)
+  source.start(0,t-standFrom)
+  playing={source,gain,t,at:context.currentTime}
 }
 export function mute(){
   muted=!muted

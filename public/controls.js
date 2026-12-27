@@ -33,9 +33,9 @@ export const touchRanges={size:[80,125],opacity:[35,100],inset:[4,64],lift:[0,70
 // New players start with Beginner controls. Returning players keep theirs.
 const saved=()=>{try{return localStorage.getItem('feather.prefs')}catch{return null}}
 export function readPreferences(){
-  const result={name:'',beginner:!saved(),speed:1,target:21,court:'arena',bindings:defaults(),skins:[1,2],cast:[2,-1,-1],rackets:[0,1],lefty:false,gear:[-1,-1],emotes:[...emoteDefaults],aids:{...aidDefaults},touch:{...touchDefaults},sound:readSound()}
+  const result={name:'',beginner:!saved(),speed:1,target:21,court:'arena',bindings:defaults(),skins:[1,2],cast:[2,-1,-1],rackets:[0,1],lefty:false,lefties:[false,false,false],gear:[-1,-1],emotes:[...emoteDefaults],aids:{...aidDefaults},touch:{...touchDefaults},sound:readSound()}
   try{
-    const {bindings,skins,cast,rackets,lefty,gear,emotes,aids,touch,beginner,sound,name,speed,target,court}=JSON.parse(localStorage.getItem('feather.prefs')||'{}')
+    const {bindings,skins,cast,rackets,lefty,lefties,gear,emotes,aids,touch,beginner,sound,name,speed,target,court}=JSON.parse(localStorage.getItem('feather.prefs')||'{}')
     result.sound=readSound(sound)
     result.name=cleanName(name)
     if(speeds.includes(speed))result.speed=speed
@@ -55,6 +55,8 @@ export function readPreferences(){
     result.cast=Array.isArray(cast)&&cast.length===3&&cast.every(n=>n===-1||validSkin(n))?cast:[result.skins[1],-1,-1]
     if(Array.isArray(rackets)&&rackets.length===2&&rackets.every(isRacket))result.rackets=rackets
     if(typeof lefty==='boolean')result.lefty=lefty
+    // The bots' racket hands, in the same order as their characters.
+    if(Array.isArray(lefties)&&lefties.length===3&&lefties.every(b=>typeof b==='boolean'))result.lefties=lefties
     // Rackets for the partner and second opponent. -1 leaves it to them.
     if(Array.isArray(gear)&&gear.length===2&&gear.every(n=>n===-1||isRacket(n)))result.gear=gear
     result.emotes=fillWheel(emotes)

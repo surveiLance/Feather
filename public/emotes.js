@@ -15,14 +15,12 @@ function through(t,stops){
 }
 
 export const collections=[
-  ['Legendary',['laser']],
   ['Dances',['griddy','floss','robot','guitar']],
   ['Hype',['pump','roar','siu','dab','bow']],
   ['Trash talk',['sixseven','small','nap','chicken','shrug']],
   ['Drama',['aegyo','heart','cry','throw','faint']]
 ]
 export const emotes={
-  laser:{name:'Last stand',seconds:3.8,still:.7,tall:1.75},
   griddy:{name:'Griddy',seconds:2.7,still:.5},
   floss:{name:'Floss',seconds:2.6,still:.95},
   robot:{name:'Robot',seconds:2.75,still:.4,tall:2.5},
@@ -43,21 +41,21 @@ export const emotes={
   throw:{name:'Throw racket',seconds:2.4,still:.36},
   faint:{name:'Faint',seconds:2.8,still:1.02,tall:2.1}
 }
+// The last stand is not one of them. It belongs to the winners (finale.js).
 export const emoteIds=Object.keys(emotes)
 // `still` is the moment shown on the card and `tall` how much height it needs.
 // The wheel has eight places, clockwise from the top. This is what is on it
 // until you change it in the locker.
 export const wheelSize=8
-export const emoteDefaults=['laser','siu','griddy','guitar','sixseven','cry','chicken','small']
-const oldDefaults='laser,siu,griddy,guitar,cry,chicken,small,roar'
+export const emoteDefaults=['roar','siu','griddy','guitar','sixseven','cry','chicken','small']
 const known=id=>typeof id==='string'&&Object.hasOwn(emotes,id)
 export const validEmotes=list=>Array.isArray(list)&&list.length===wheelSize&&new Set(list).size===wheelSize&&list.every(known)
-// Keeps whatever was saved, such as the three emotes from before the wheel,
-// and fills the other places.
+// Keeps whatever was saved where it was, and fills the other places. That can
+// be three emotes from before the wheel, or one that is no longer around.
 export function fillWheel(saved){
-  // Somebody who never changed the wheel gets the new one.
-  const mine=(Array.isArray(saved)&&saved.join()!==oldDefaults?saved:[]).filter(known)
-  return [...new Set([...mine,...emoteDefaults])].slice(0,wheelSize)
+  const list=Array.isArray(saved)?saved.slice(0,wheelSize):[],mine=list.map((id,i)=>known(id)&&list.indexOf(id)===i?id:null)
+  const spare=emoteDefaults.filter(id=>!mine.includes(id))
+  return emoteDefaults.map((_,i)=>mine[i]??spare.shift())
 }
 // Which place a direction points at: 0 is straight up, then clockwise.
 export const placeAt=(dx,dy)=>(Math.round(Math.atan2(dx,-dy)/(2*Math.PI/wheelSize))+wheelSize)%wheelSize
@@ -69,9 +67,8 @@ export function equip(list,slot,id){
   return out
 }
 // The last stand in steps: down on the knees, visor off, blast, collapse, and
-// everybody up again. Each player can do it once every `standGap` points.
+// up again.
 export const stand={grab:.35,off:.8,blast:.92,fade:2.6,done:2.9,up:3.1}
-export const standGap=4
 
 // Poses are in metres from the middle of the shoulders: x towards the racket
 // side, y up, z backwards. `aim` is where the racket points from the hand.
@@ -235,7 +232,7 @@ export const moves={
     const k=rise(t,.05,.2)
     return {low:.02,nod:.10*k,duck:.03*k,hand:[.24,-.46,-.10],aim:[.2,-.95,-.3],free:[-.24,-.46,-.10],say:t>.2?'Oh.':'',feet:[[-.12,0,0],[.12,0,0]]}
   },
-  // Whoever is in the room for a last stand. Never picked, only suffered.
+  // Whoever loses to a last stand. Never picked, only suffered.
   zapped(t){
     const stiff=rise(t,0,.09),tremble=.02*wave(t,11)*(1-rise(t,.35,.4))
     return {turn:rise(t,.25,.35),low:.03,bend:-.05,tilt:tremble,nod:2*tremble,

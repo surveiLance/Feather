@@ -7,7 +7,7 @@ import {dt} from './physics.js'
 import {advanceFeet} from './footwork.js'
 import {athlete} from './opponent.js'
 import {level0} from './stats.js'
-import {poses,cheerTime,walkTime,restTime,stand,lastStand,holdFor} from './celebrate.js'
+import {poses,cheerTime,walkTime,restTime,stand,holdFor} from './celebrate.js'
 
 export const ticksPerMs=.102
 export const moves=['w','a','s','d','shift']
@@ -336,15 +336,13 @@ export class GuestMatch{
     if(this.tossTime!==null)this.tossTime+=dt
     const {phase}=g
     if(phase==='rest'||phase==='over'){
-      const hero=lastStand([g.player,...Object.values(this.others).map(o=>o.a)])
-      g.onHold=!!hero
       g.played=this.state.score[0]+this.state.score[1]
       if(phase==='rest'){
         // The host holds the next serve while a replay is asked for.
         this.left-=dt
         if(this.state.poll)this.left=Math.max(this.left,this.state.wait)
         const people=[g.player,...Object.entries(this.others).filter(([who])=>!this.state[who]?.bot).map(([,o])=>o.a)]
-        if(!this.state.skipping)this.left=holdFor(hero,this.left,people)
+        if(!this.state.skipping)this.left=holdFor(this.left,people)
         else if(!g.skipping){g.skipping=true;g.hasten();this.left=Math.min(this.left,Math.max(.4,this.state.wait))}
         g.afterPoint(held,this.state.spots,Math.max(.12,this.left))
       }else g.afterPoint(held)
@@ -421,7 +419,7 @@ export class GuestMatch{
       claim:!covering&&s.claim,partnerClaim:!covering&&s.partnerClaim,
       spot:g.spot,guide:g.guide,smashIncoming:g.smashIncoming,netOnly:g.netOnly,pushable:g.pushable,floats:g.floats,serviceKey:g.serviceKey,charge:g.charge,serveAim:g.serveAim,serveNote:g.serveNote,
       serveLeft:g.phase==='serve'?g.serveLeft:s.serveLeft,
-      fault:g.fault,energy:g.energy,recharge:g.recharge,shot:g.shot,aim:g.aim||{x:0,z:0},locked:g.locked,moving:g.moving,putaway:g.putaway,loose:g.loose,sits:g.sits,
+      fault:g.fault,energy:g.energy,shot:g.shot,aim:g.aim||{x:0,z:0},locked:g.locked,moving:g.moving,putaway:g.putaway,loose:g.loose,sits:g.sits,
       stroke:g.stroke,lastShot:g.lastShot,feedback:g.feedback,speed:g.speed,events:this.events.splice(0)}
   }
 }

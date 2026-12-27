@@ -95,10 +95,8 @@ test('the winner of a point can play on at once, and the loser can ask',()=>{
   assert.ok(r.match.wait<1.5&&r.match.wait>1)
   assert.equal(r.frame(0).state.skip,null)
   assert.equal(r.next(0),false,'once is enough')
-  // Not while somebody wants to see the point again, or during a last stand.
+  // Not while somebody wants to see the point again.
   r=room();r.poll={id:1,stage:'vote',left:3,votes:new Map([[1,true]]),done:new Set()}
-  assert.equal(r.next(0),false)
-  r=room();r.match.games[1].player.cheer={kind:'laser',t:1}
   assert.equal(r.next(0),false)
 })
 test('against bots the next point starts as soon as you ask, and emotes finish quickly',()=>{

@@ -22,7 +22,7 @@ import {SoloDoubles} from './doubles.js'
 import {castGame,castPicker,me} from './cast.js'
 import {results,verdict} from './results.js'
 import {names,scoreboard,suggest,chance,leaving} from './scoreboard.js'
-import {restTime,skipTime,stands} from './celebrate.js'
+import {restTime,skipTime} from './celebrate.js'
 import {edge} from './stats.js'
 import {countVisits} from './visits.js'
 import {emoteWheel} from './wheel.js'
@@ -431,7 +431,7 @@ function createGame(){
     cast:[partner,second],gear:[partner,second].map((skin,i)=>preferences.gear[i]>=0?preferences.gear[i]:kits[skin].racket),
     stats:preferences.aids.stats,stamina:stamina(),beginner:preferences.beginner,moveAssist:touchEnabled()&&preferences.touch.assist
   })
-  const next=new Practice(rules.mode==='rally',sound,{...rules,lefty:preferences.lefty,target:preferences.target,...character(foe,rules.level)})
+  const next=new Practice(rules.mode==='rally',sound,{...rules,lefty:preferences.lefty,foeLefty:rules.mode==='match'&&preferences.lefties[0],target:preferences.target,...character(foe,rules.level)})
   next.stamina=stamina()&&!next.warm
   next.beginner=preferences.beginner
   next.moveAssist=touchEnabled()&&preferences.touch.assist
@@ -444,12 +444,21 @@ function character(foe,level){
   return {edges:[edge(preferences.skins[0]),edge(foe)],tune:tuneFor(level,1,foe)}
 }
 // A new racket hand counts at once, or after the rally if one is going on.
-function takeHand(){
-  const g=game.match?.games?.[0]||game,a=g.player,{phase}=g
-  if(!!a.lefty===preferences.lefty||g.serviceKey||phase==='incoming'||phase==='outgoing'||phase==='cover')return
-  a.lefty=preferences.lefty
-  // The shuttle for the serve goes in the other hand too.
-  if(phase==='serve'&&a.serviceSide)g.path=[g.p={...g.p,x:2*a.x-g.p.x}]
+function takeHands(){
+  const games=game.match?.games,{lefty,lefties}=preferences
+  takeHand(games?.[0]||game,lefty)
+  if(games)lefties.forEach((left,i)=>takeHand(games[i+1],left))
+  else if(rules.mode==='match'&&!game.cup)takeHand(game,lefties[0],game.bot)
+}
+function takeHand(g,left,a=g.player){
+  const {phase}=g
+  if(!!a.lefty===left||g.serviceKey||phase==='incoming'||phase==='outgoing'||phase==='cover')return
+  if(phase==='serve'&&a.serviceSide){
+    // The shuttle for the serve goes in the other hand too. Bots finish theirs first.
+    if(g.cpu||a===g.bot)return
+    g.path=[g.p={...g.p,x:2*a.x-g.p.x}]
+  }
+  a.lefty=left
 }
 function foeRacket(skin){return kits[skin].racket??skin%rackets.length}
 function cupGame(){
@@ -465,12 +474,9 @@ function cupGame(){
 // Between points V opens the emote wheel. If V is one of your shots, the next free key does it.
 const emoteKey=()=>['v','b','n'].find(key=>!actionFor(key))||'v'
 const cheerable=()=>!!game.match&&!game.tutorial&&!coach.active&&!replay.active&&!paused&&!room.watching&&game.phase==='rest'&&
-  !home.open&&!settings.open&&!lobby.open&&!$('castBox').open&&!(onStage().length&&(!preferences.emotes.includes('laser')||game.recharge))
+  !home.open&&!settings.open&&!lobby.open&&!$('castBox').open
 const wheel=emoteWheel({
   layer:$('wheel'),button:$('emote'),can:cheerable,touch:touchEnabled,rotated,hotkey:emoteKey,
-  // In a last stand the only thing left to do is join in.
-  joining:()=>onStage().length>0,
-  left:()=>game.recharge||0,
   play(id){
     $('emote').blur()
     if(room.active)room.cheer(id)
@@ -482,7 +488,7 @@ const wheel=emoteWheel({
 // Straight on to the next serve. Online the winners of the point decide, and
 // the others can only ask them.
 function skippable(){
-  if(!game.match||game.tutorial||coach.active||replay.active||paused||room.watching||game.phase!=='rest'||onStage().length)return null
+  if(!game.match||game.tutorial||coach.active||replay.active||paused||room.watching||game.phase!=='rest')return null
   return room.active?game.skip:game.wait>skipTime&&!game.skipping?{ours:true}:null
 }
 function nextPoint(){
@@ -493,7 +499,7 @@ function nextPoint(){
 }
 $('next').onclick=e=>{e.currentTarget.blur();nextPoint()}
 function offerEmotes(){
-  const free=cheerable(),joining=free&&onStage().length>0
+  const free=cheerable()
   wheel.update()
   const on=skippable()
   if($('cheers').hidden!==(!free&&!on))$('cheers').hidden=!free&&!on
@@ -507,8 +513,6 @@ function offerEmotes(){
   }
   if(!free)return
   write($('emote').firstChild,emoteKey().toUpperCase())
-  write($('emote').lastChild,joining?'Last stand · Join in':'Emotes')
-  $('emote').classList.toggle('join',joining)
 }
 $('sound').onclick=()=>{
   const off=mute()
@@ -762,7 +766,7 @@ $('skipFinale').onclick=e=>{e.currentTarget.blur();finale.skip()}
 // Draws the winners once it is their turn. False means draw the game as usual.
 function ending(ms){
   if(coach.active)finale.clear()
-  const view=coach.active?null:finale.update(game,ms,replay.active||replay.waiting||onStage().length>0)
+  const view=coach.active?null:finale.update(game,ms,replay.active||replay.waiting)
   const {done}=finale,alone=!!game.watching||!!game.cup
   picker.update(finale,game)
   document.body.classList.toggle('finale',!!view)
@@ -1084,10 +1088,10 @@ function hud(){
 let heard=0
 function hearStand(){
   const still=document.hidden||replay.active||home.open||!room.active&&(paused||settings.open||lobby.open||$('castBox').open)
-  const last=finale.stand,all=still?[]:last!==null?[['player',last]]:onStage(),t=Math.max(0,...all.map(([,t])=>t))
-  standSound(all,last!==null?1:room.active?normal:preferences.speed*normal)
+  const t=still?null:finale.stand
+  standSound(t)
   if(heard<1&&t>=1)shout(1)
-  heard=t
+  heard=t||0
 }
 // The stand answers every good point, wherever it was played: a few hands for a
 // normal one, everybody for a big one. A smash that ended it already had its shout.
@@ -1111,9 +1115,6 @@ function hearMusic(){
   playMusic(on?wanted({menu:home.open||lobby.open,view:game.phase==='over'?scene:null,done:finale.done}):null)
 }
 document.addEventListener('visibilitychange',hearMusic)
-// Everyone making a last stand right now, and how far along they are.
-const onStage=()=>game.match&&!coach.active?Object.entries({player:game.player,bot:game.bot,partner:game.partner?.player,rival:game.rival?.player})
-  .filter(([,a])=>stands([a]).length).map(([who,a])=>[who,a.cheer.t]):[]
 function show(ms){
   const filmed=replaying(ms)
   if(!ending(ms)&&!filmed)draw(ctx,game)
@@ -1136,7 +1137,7 @@ function frame(ms){
   }else if(!paused&&!home.open&&!settings.open&&!lobby.open&&!$('castBox').open){
     // The match waits while a replay is on.
     if(!replay.active){
-      takeHand()
+      takeHands()
       accumulator+=Math.min(.08,(ms-last)/1000)*preferences.speed*normal
       game.rate=preferences.speed*normal
       while(accumulator>=dt){game.step(input);accumulator-=dt}

@@ -1,7 +1,7 @@
 // Between points: time to react, a choice of celebrations, then an unhurried
 // walk to the serving positions so nobody is moved mid-animation.
 import {athlete} from './opponent.js'
-import {emotes,emoteIds,standGap} from './emotes.js'
+import {emotes,emoteIds} from './emotes.js'
 
 // Short, so the next point is never far away. An emote somebody picks makes its
 // own time. Anyone in a hurry can go straight to the next serve, which leaves
@@ -18,17 +18,10 @@ export const cheerTime=Math.max(...Object.values(seconds))
 const moving=new Set(['pump','roar','aegyo','shrug','slump'])
 export const grounded=a=>a.cheer?.t>0&&!moving.has(a.cheer.kind)
 
-// Last stands take over the whole room, and the next serve waits for the end.
-export const stands=athletes=>athletes.filter(a=>a?.cheer?.kind==='laser'&&a.cheer.t>=0)
-// The one that will finish last, or null.
-export const lastStand=athletes=>stands(athletes).reduce((last,a)=>last?.cheer.t<=a.cheer.t?last:a,null)
-// How many more points until this player can do it again. `played` counts the
-// points so far and `stoodAt` is what it said when they last did.
-export const recharge=({stoodAt,played=0})=>stoodAt===undefined||played<stoodAt?0:Math.max(0,stoodAt+standGap-played)
 // An emote somebody picked gets to finish as well, even when choosing took a
 // while. `people` are the athletes with a person behind them.
-export function holdFor(hero,wait,people=[]){
-  let left=hero?seconds.laser-hero.cheer.t:0
+export function holdFor(wait,people){
+  let left=0
   for(const {cheer:c} of people)if(c?.t>=0)left=Math.max(left,seconds[c.kind]-c.t+.02)
   return left?Math.max(wait,left+walkTime):wait
 }
@@ -36,7 +29,7 @@ export function holdFor(hero,wait,people=[]){
 export const lastCall=restTime
 
 export function cheer(a,kind,delay=0){
-  if(!poses.includes(kind)||a.cheer&&!delay&&(a.cheer.t<.45||a.cheer.kind==='laser'))return false
+  if(!poses.includes(kind)||a.cheer&&!delay&&a.cheer.t<.45)return false
   a.cheer={kind,t:-delay}
   if(!delay)leap(a,kind,-1,0)
   return true
@@ -62,14 +55,12 @@ export function hurry(a,left){
   }
 }
 // Somebody wants to play on: run the rest of it off quickly.
-export function wrapUp(a){if(a.cheer&&a.cheer.kind!=='laser')a.cheer.rush='skip'}
+export function wrapUp(a){if(a.cheer)a.cheer.rush='skip'}
 // Bots show how they feel about it too. Shrugging needs a partner to blame.
-export function react(a,won,partner=false,roll=Math.random(),log={}){
+export function react(a,won,partner=false,roll=Math.random()){
   a.cheer=null
-  // Now and then a bot that won the point goes all the way.
-  const kinds=won?[...glad,...(Math.random()<.45&&!recharge(log)?['laser']:[])]:partner?[...sad,'shrug']:sad
+  const kinds=won?glad:partner?[...sad,'shrug']:sad
   cheer(a,kinds[Math.min(kinds.length-1,Math.floor(roll*kinds.length))],.12+Math.random()*.2)
-  if(a.cheer.kind==='laser')log.stoodAt=log.played||0
 }
 // Start a serve where the player already stands, without resetting their feet.
 export function stand(previous,x,z){

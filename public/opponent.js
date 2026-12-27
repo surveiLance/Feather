@@ -1,5 +1,5 @@
 import {levels} from './modes.js'
-import {advanceFeet} from './footwork.js'
+import {advanceFeet,hand} from './footwork.js'
 import {dt} from './physics.js'
 
 export function athlete(x,z){
@@ -16,15 +16,16 @@ export function intercept(path,bot,attack=false,hop=false){
   for(let i=1;i<path.length;i++){
     const p=path[i]
     if(p.z>(p.y<1.4?-.2:-.4)||p.y<.44||p.y>2.42+up||p.vy>0||hop&&p.y<2.3+up)continue
-    for(const side of [-.49,.49]){
+    for(const reach of [-.49,.49]){
+      const side=reach*hand(bot)
       const x=-p.x-side,z=-p.z+.31
       const distance=Math.hypot(x-bot.x,z-bot.z)
-      const {reaction,run,reach}=bot.level
+      const {reaction,run,reach:far}=bot.level
       const stretch=Math.max(0,distance-Math.max(0,i*dt-reaction-(hop?takeoff:0))*run)
-      if(stretch>reach)continue
+      if(stretch>far)continue
       const cost=stretch*2+Math.abs(p.y-ideal)*.36+distance*.055
       // Step around a high one to hit it overhead on the racket side.
-      const choice=cost+(side<0&&p.y>1.85?.45:0)
+      const choice=cost+(reach<0&&p.y>1.85?.45:0)
       if(!best||choice<best.choice)best={x,z,cost,choice,stretch,i,point:{x:-p.x,y:p.y,z:-p.z},side,smash:attack&&p.y>1.9,hop}
     }
   }
@@ -62,7 +63,7 @@ export function track(bot,goal,tick,ready,feed=null){
     // Too late to step around, a smash still goes around the head.
     // So does anything high from the back of the court.
     const over=goal&&(goal.smash||goal.point.z>3.4&&goal.point.y>1.6)
-    bot.back+=((goal?.side<0&&!over?1:0)-bot.back)*.13
+    bot.back+=((goal?.side*hand(bot)<0&&!over?1:0)-bot.back)*.13
     if(goal?.smash)bot.stroke=3
   }
   bot.approach=seconds<.225?{point:goal.miss?stretched(bot,goal.point):goal.point,weight:1-seconds/.225,window:.225}:null

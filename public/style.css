@@ -368,9 +368,8 @@ button[hidden]{display:none}
 #cheers{display:flex;gap:4px}
 #next{height:38px;padding:0 10px 0 13px;gap:9px;font-size:14px;font-weight:700;white-space:nowrap}
 :is(#emote,#next)[hidden]{display:none}
-:is(#emote,#next).join{background:var(--go);color:#fff}
+#next.join{background:var(--go);color:#fff}
 #next:disabled{opacity:.7}
-#emote.join svg{display:none}
 /* On phones it sits by the right thumb, so the wheel can open around it. */
 .touch #cheers{left:auto;right:calc(max(var(--edge),env(safe-area-inset-right)) + var(--cluster)*1.15 + 16px);bottom:calc(50% - 46px);transform:none}
 .touch #cheers{flex-direction:column}
@@ -387,14 +386,11 @@ button[hidden]{display:none}
 .emoteWheel svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .emoteWheel circle{fill:#0a0e19e6}
 .emoteWheel path{fill:var(--mist);stroke:var(--mist);stroke-width:4;stroke-linejoin:round;transition:scale .09s}
-.emoteWheel .best{fill:#5b1620;stroke:#5b1620}
 .emoteWheel .on:not(button){fill:var(--pick);stroke:var(--pick);scale:1.045}
 .emoteWheel button{position:absolute;translate:-50% -50%;width:28%;height:28%;padding:0;gap:0;flex-direction:column;border-radius:8px;pointer-events:none;background:none!important;font-weight:700;font-size:max(10px,calc(var(--d)*.0305));line-height:1.1;color:var(--quiet)}
 .emoteWheel button canvas{width:84%;height:auto;aspect-ratio:1;margin-bottom:-3%}
 .emoteWheel button span{white-space:nowrap}
 .emoteWheel button.on{color:#fff}
-.emoteWheel button.off canvas{opacity:.35}
-.emoteWheel button.off{color:var(--soft)}
 .emoteWheel p{position:absolute;inset:34%;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;pointer-events:none;color:#fff}
 .emoteWheel p b{font-size:max(12px,calc(var(--d)*.042));line-height:1.12}
 .emoteWheel p small{font-size:max(10px,calc(var(--d)*.031));line-height:1.2;color:var(--soft)}

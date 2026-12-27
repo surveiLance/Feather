@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Practice} from '../public/practice.js'
 import {plan} from '../public/physics.js'
+import {athlete,intercept} from '../public/opponent.js'
 import {pose} from '../public/motion.js'
 import {hand,rightHanded} from '../public/footwork.js'
 import {MatchRoom} from '../match-room.js'
@@ -67,6 +68,32 @@ test('the shuttle for a serve is in the other hand, and the strings still meet i
     assert.equal(g.player.lefty,lefty)
     assert.ok(!g.bot.lefty)
   }
+})
+test('a left-handed bot covers the court like a right-handed one in the mirror',()=>{
+  const kinds=new Set()
+  for(const attack of [false,true])for(const hop of [false,true])for(let i=0;i<60;i++){
+    const at=[-2.4+4.8*(i*7%11)/10,-(1.2+5*(i*5%7)/6)],find=side=>{
+      const bot={...athlete(side*.4,3.6),lefty:side<0}
+      return intercept(plan({rise:3+i%6},side*at[0],at[1],1,{x:side*.3,y:1.4,z:3}),bot,attack,hop)
+    }
+    const right=find(1),left=find(-1)
+    assert.equal(!right,!left)
+    if(!right)continue
+    assert.ok(Math.abs(right.x+left.x)<1e-9&&right.i===left.i&&right.z===left.z)
+    assert.ok(Math.abs(right.side+left.side)<1e-9)
+    kinds.add(Math.sign(right.side))
+  }
+  assert.equal(kinds.size,2,'both sides come up')
+})
+test('you choose the hand of every bot',()=>{
+  const g=new Practice(false,()=>{},{mode:'match',foeLefty:true})
+  assert.deepEqual([g.player.lefty,g.bot.lefty],[false,true])
+  // It lasts, through serves and points.
+  g.serve();g.award(1,'')
+  while(g.phase!=='outgoing'&&g.phase!=='incoming')g.step(new Set())
+  assert.equal(g.bot.lefty,true)
+  const d=new SoloDoubles({level:'Normal'},()=>{},{skins:[1,2],rackets:[2,0],lefty:false,lefties:[true,false,true]},{})
+  assert.deepEqual(d.match.games.map(g=>g.player.lefty),[false,true,false,true])
 })
 test('everyone sees which hand you play with, online and in doubles',()=>{
   const room=new MatchRoom({skin:0,net:true})

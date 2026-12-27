@@ -1,7 +1,7 @@
 import {Practice,keys,aimKeys} from './public/practice.js'
 import {scorePoint,pointWinner} from './public/modes.js'
 import {dt,outside} from './public/physics.js'
-import {restTime,skipTime,stand,lastStand,holdFor} from './public/celebrate.js'
+import {restTime,skipTime,stand,holdFor} from './public/celebrate.js'
 import {Remote,Flight,Skew,share,describe,strokeSound,ticksPerMs,moves} from './public/netplay.js'
 import {beginToss,counting,tossFor,tossSounds,elapsed} from './public/toss.js'
 import {edge} from './public/stats.js'
@@ -44,7 +44,7 @@ export class Duel{
   give(skins){this.games.forEach((g,i)=>{g.edge=edge(skins[i])})}
   // Straight on to the next serve.
   next(){
-    if(this.over||!this.rally||this.wait<=skipTime||this.skipping||lastStand(this.games.map(g=>g.player)))return false
+    if(this.over||!this.rally||this.wait<=skipTime||this.skipping)return false
     this.skipping=true
     this.wait=skipTime
     for(const g of this.games)g.hasten()
@@ -130,9 +130,7 @@ export class Duel{
   }
   rest(left){
     const spot=left?{x:.72*(this.score[this.server]%2?-1:1),z:3.53}:null
-    const held=!!lastStand(this.games.map(g=>g.player))
     for(const [i,g] of this.games.entries()){
-      g.onHold=held
       const away=this.remote.get(i)
       if(away)away.puppet.step()
       else g.afterPoint(this.input[i],spot,left)
@@ -141,7 +139,7 @@ export class Duel{
   step(){
     if(this.over){this.rest(0);return}
     if(this.wait>0){
-      if(this.rally)this.rest(this.skipping?this.wait:this.wait=holdFor(lastStand(this.games.map(g=>g.player)),this.wait,this.games.map(g=>g.player)))
+      if(this.rally)this.rest(this.skipping?this.wait:this.wait=holdFor(this.wait,this.games.map(g=>g.player)))
       const before=elapsed(this.wait)
       this.wait-=dt
       const cue=!this.rally&&this.first!==undefined&&tossSounds(before,elapsed(this.wait))
@@ -256,7 +254,7 @@ export class Duel{
     return {target:this.target,spots:{x:.72*(this.score[this.server]%2?-1:1),z:3.53},wait:this.wait,skipping:!!this.skipping,edge:net?g.edge:undefined,turn:this.turn,flight:net?this.flight:undefined,seat:i,who:{bot:1-i},player:athlete(g.player),bot:athlete(this.games[1-i].player),clock:g.clock,
       phase:g.phase,p:this.skew.apply(g.p),trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
       stamina:g.stamina,beginner:g.beginner,landing:g.phase==='incoming'?g.path.at(-1):undefined,
-      spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,pushable:g.pushable,floats:g.floats,serviceKey:g.serviceKey,charge:g.charge,serveAim:g.serveAim,serveNote:g.serveNote,fault:g.fault,energy:g.energy,recharge:g.recharge,
+      spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,pushable:g.pushable,floats:g.floats,serviceKey:g.serviceKey,charge:g.charge,serveAim:g.serveAim,serveNote:g.serveNote,fault:g.fault,energy:g.energy,
       shot:g.shot,aim:g.aim,guide:g.guide,locked:g.locked,moving:g.moving,putaway:g.putaway,loose:g.loose,sits:g.sits,smashed:this.smashed,ended:this.ended,
       serveLeft:this.games[this.server].serveLeft,
       stroke:g.stroke,lastShot:g.lastShot,feedback:g.feedback,speed:g.speed,

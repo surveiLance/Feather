@@ -1,7 +1,7 @@
 import {best,botServe,chargeTime,serveNote,servicePath} from './service.js'
 import {levels,scorePoint,pointWinner} from './modes.js'
 import {athlete,intercept,settle,stretched,track} from './opponent.js'
-import {restTime,walkTime,readyTime,seconds,cheer,grounded,hurry,react,stand,strollTo,lastStand,recharge,holdFor,lastCall,skipTime,wrapUp} from './celebrate.js'
+import {restTime,walkTime,readyTime,seconds,cheer,grounded,hurry,react,stand,strollTo,holdFor,lastCall,skipTime,wrapUp} from './celebrate.js'
 import {advanceFeet,hand,recoveryVelocity,turnBack,turnTo} from './footwork.js'
 import {recordImpact} from './motion.js'
 import {Routine} from './warmup.js'
@@ -289,6 +289,7 @@ export class Practice{
     this.player.lefty=!!rules.lefty
     this.bot=athlete(-.5,5.1)
     this.bot.level=this.level
+    this.bot.lefty=!!rules.foeLefty
     this.bot.wind=.65
     this.warm=rules.mode==='warmup'?new Routine(rules.warm):null
     if(this.warm)this.bot.level={...helpful,pace:this.level.pace}
@@ -359,8 +360,7 @@ export class Practice{
     this.chase=null
     this.pro?.rest()
     this.pro?.score(this.score[1],this.score[0])
-    this.botLog={...this.botLog,played:this.played}
-    react(this.bot,winner===1,false,undefined,this.botLog)
+    react(this.bot,winner===1)
   }
   // The shuttle falls from the server's hand when time runs out.
   drop(){
@@ -446,9 +446,9 @@ export class Practice{
     this.restFor=Infinity
     wrapUp(this.player)
   }
-  // Against a bot it is up to you. Nobody cuts a last stand short.
+  // Against a bot it is up to you.
   next(){
-    if(!this.match||this.phase!=='rest'||this.onHold||this.skipping||this.wait<=skipTime)return false
+    if(!this.match||this.phase!=='rest'||this.skipping||this.wait<=skipTime)return false
     this.skipping=true
     this.wait=skipTime
     this.hasten()
@@ -463,7 +463,7 @@ export class Practice{
     if(this.restOf!==this.played){this.restOf=this.played;this.restFor=0}
     if(!this.choosing)this.restFor+=dt
     if(spot)hurry(this.player,left)
-    const down=grounded(this.player)||this.onHold
+    const down=grounded(this.player)
     this.stroll=down?[0,0]:spot&&left<walkTime?strollTo(this.player,spot,left):null
     this.move(down?still:input)
     this.stroll=null
@@ -471,15 +471,10 @@ export class Practice{
   }
   cheer(kind){
     if(this.phase!=='rest'&&this.phase!=='over')return false
-    // During a last stand the only thing left to do is join in.
-    if(this.onHold&&kind!=='laser'||kind==='laser'&&this.recharge)return false
     // The next serve is about to start. Before that it makes its own time.
-    if(this.restLeft<.6||!this.onHold&&this.restLeft<Infinity&&this.restFor>lastCall)return false
-    if(!cheer(this.player,kind))return false
-    if(kind==='laser')this.stoodAt=this.played||0
-    return true
+    if(this.restLeft<.6||this.restLeft<Infinity&&this.restFor>lastCall)return false
+    return cheer(this.player,kind)
   }
-  get recharge(){return recharge(this)}
   start(from=origin){
     if(this.match&&from===origin){this.serve();return}
     const opening=from===origin
@@ -1169,9 +1164,8 @@ export class Practice{
   step(input){
     if(this.phase==='over'){
       if(this.match){
-        this.onHold=!!lastStand([this.player,this.bot])
         this.afterPoint(still)
-        if(grounded(this.bot)||this.onHold)settle(this.bot)
+        if(grounded(this.bot))settle(this.bot)
         else track(this.bot,null,0,false)
       }
       return
@@ -1193,13 +1187,11 @@ export class Practice{
     }
     if(this.match&&this.phase==='rest'){
       const x=.72*(this.score[this.server]%2?-1:1)
-      const hero=lastStand([this.player,this.bot])
-      this.onHold=!!hero
-      if(!this.skipping)this.wait=holdFor(hero,this.wait,[this.player])
+      if(!this.skipping)this.wait=holdFor(this.wait,[this.player])
       this.afterPoint(input,{x,z:3.53},this.wait)
       if(this.wait<walkTime){this.bot.homeX=x;this.bot.home=3.53}
       hurry(this.bot,this.wait)
-      if(grounded(this.bot)||hero)settle(this.bot)
+      if(grounded(this.bot))settle(this.bot)
       else track(this.bot,null,0,false)
       // Nobody is hurried while they look at the emote wheel.
       if(!this.choosing||this.wait<walkTime+.3)this.wait-=dt

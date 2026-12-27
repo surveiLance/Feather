@@ -37,8 +37,7 @@ export function signals(game,people=officials(game)){
   return out
 }
 const raised={}
-// `cast` can draw someone differently, for whatever is happening to them.
-export function drawOfficials(c,project,game,chair,seen,cast){
+export function drawOfficials(c,project,game,chair,seen){
   const people=officials(game),calls=signals(game,people)
   for(const o of people){
     if(seen&&!seen(o))continue
@@ -46,9 +45,7 @@ export function drawOfficials(c,project,game,chair,seen,cast){
     const r=raised[o.id]||(raised[o.id]={t:0,call:''})
     if(call)r.call=call
     r.t+=((call?1:0)-r.t)*.16
-    const paint=to=>official(to,project,o,game,r,o.role==='umpire'&&chair||metal)
-    if(cast)cast(c,o,paint,o.role!=='line')
-    else paint(c)
+    official(c,project,o,game,r,o.role==='umpire'&&chair||metal)
   }
 }
 function official(c,project,o,game,{t,call},wood){

@@ -9,7 +9,6 @@ import {PerspectiveCamera,Vector3} from '/three.js'
 import {netHeight,aimWidth,clearDepth,dropDepth,deepest} from './physics.js'
 import {best,perfect,serveSpot} from './service.js'
 import {drawVenue,venueOf} from './venues.js'
-import {lastStandScene} from './laststand.js'
 import {otherEnd} from './replay.js'
 import {perform,filmed,suffer} from './finale.js'
 import {ceremony} from './ceremony.js'
@@ -561,14 +560,8 @@ export function draw(c,game){
   const people=[...rivals.sort((a,b)=>b.player.z-a.player.z).map(r=>({r,a:{...faceCourt(r.player),mate:beside(rivals,r)},far:true})),
     ...ours.map(r=>({r,a:{...r.player,mate:beside(ours,r)},far:false}))]
   for(const p of people)Object.assign(p,{id:p.r.id,skin:p.r.skin??preferences.skins[p.far?1:0],racket:p.r.racket??preferences.rackets[p.far?1:0]})
-  const scene=film||game.replay?null:lastStandScene({people,project,W,H,scale,clock})
-  const person=({id,a,far,skin,racket})=>{
-    const paint=(to,a)=>player(to,project,a,clock,far,skin,false,racket)
-    if(scene)scene.cast(c,a,paint,false,id)
-    else paint(c,a)
-  }
+  const person=({a,far,skin,racket})=>player(c,project,a,clock,far,skin,false,racket)
   c.save()
-  scene?.shake(c)
   if(film)hall(c)
   else{
     c.translate(0,Math.round(pad*.73*t*t*(3-2*t)))
@@ -583,8 +576,7 @@ export function draw(c,game){
   if(phase==='serve'&&aids.aim&&!game.replay)serveMarks(c,game)
   const [a,b]=project(p.x,0,p.z)
   const [x,y]=project(p.x,p.y,p.z)
-  scene?.room(c)
-  if(game.match&&!game.tutorial)drawOfficials(c,project,toss?{...game,p}:game,venue.chair,film&&(o=>depth(o.x,1,o.z)>7),scene?.cast)
+  if(game.match&&!game.tutorial)drawOfficials(c,project,toss?{...game,p}:game,venue.chair,film&&(o=>depth(o.x,1,o.z)>7))
   for(const p of people)if(p.far&&seen(p.a))person(p)
   if(game.lessonTarget){
     spotlight(c,{...game.lessonTarget,walk:true},game.player)
@@ -629,7 +621,7 @@ export function draw(c,game){
     ring(c,p.x,p.z,'#ffffff',.108)
   }
   if(toss)drawPointer(c,project,p,toss)
-  if(!p.lying&&(!scene?.dropped||p.y<.15)){c.fillStyle='#00182d66';c.beginPath();c.ellipse(a,b,scale*.014*(film?closer(p.x,0,p.z):1),scale*.005*(film?closer(p.x,0,p.z):1),0,0,7);c.fill()}
+  if(!p.lying){c.fillStyle='#00182d66';c.beginPath();c.ellipse(a,b,scale*.014*(film?closer(p.x,0,p.z):1),scale*.005*(film?closer(p.x,0,p.z):1),0,0,7);c.fill()}
   if(p.z>=0)net()
   for(const o of people)if(!o.far&&seen(o.a)&&p.z>=o.a.z)person(o)
   if(trail.length>1){
@@ -638,7 +630,7 @@ export function draw(c,game){
     line(c,path,g,scale*(film?.0035*closer(p.x,p.y,p.z):chance(game)?.007:.003))
   }
   if(p.lying)drawLying(c,project,p,scale)
-  else if(!scene?.dropped||p.y<.15){
+  else{
   c.save();c.translate(x,y)
   const [u,v]=project(p.x+p.vx*.005,p.y+p.vy*.005,p.z+p.vz*.005)
   c.rotate(p.vx||p.vy?Math.atan2(v-y,u-x)-Math.PI/2:-.54)
@@ -654,7 +646,6 @@ export function draw(c,game){
   }
   if(p.z<0)net()
   for(const o of people)if(!o.far&&seen(o.a)&&p.z<o.a.z)person(o)
-  scene?.front(c)
   // Names float above everyone else in an online match.
   const tag=(name,x,y,z)=>{
     if(!name||name==='Bot')return
@@ -667,14 +658,12 @@ export function draw(c,game){
     c.restore()
   }
   if(game.names&&!film){
-    // In a last stand, only whoever is making it.
-    const named=id=>!scene||scene.fires(id)
-    for(const {id,r,a,far} of people)if(far&&named(id))tag(r.name,a.x,a.jump+1.86,a.z)
-    if(game.watching&&named('player'))tag(called.player,game.player.x,game.player.jump+1.99,game.player.z)
-    if(game.partner&&named('partner'))tag(game.names.partner,game.partner.player.x,game.partner.player.jump+1.99,game.partner.player.z)
+    for(const {r,a,far} of people)if(far)tag(r.name,a.x,a.jump+1.86,a.z)
+    if(game.watching)tag(called.player,game.player.x,game.player.jump+1.99,game.player.z)
+    if(game.partner)tag(game.names.partner,game.partner.player.x,game.partner.player.jump+1.99,game.partner.player.z)
   }
   // Last, so the net never hides who you are.
-  if(game.partner&&!film&&!scene&&!game.watching){
+  if(game.partner&&!film&&!game.watching){
     const [mx,my]=project(game.player.x,game.player.jump+1.99,game.player.z)
     const d=scale*.012
     line(c,[[mx-d,my-d],[mx+d,my-d],[mx,my+d*.55]],'#fff',0,true)

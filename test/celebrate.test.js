@@ -4,8 +4,9 @@ import {Practice} from '../public/practice.js'
 import {TeamMatch} from '../public/teams.js'
 import {SoloDoubles} from '../public/doubles.js'
 import {pose} from '../public/motion.js'
-import {restTime,readyTime,walkTime,seconds,sad,stands,react} from '../public/celebrate.js'
-import {emoteIds,emotes,emoteDefaults,collections,validEmotes,equip,fillWheel,placeAt,standGap} from '../public/emotes.js'
+import {restTime,readyTime,walkTime,seconds,sad,glad,poses,react} from '../public/celebrate.js'
+import {emoteIds,emotes,emoteDefaults,collections,validEmotes,equip,fillWheel,placeAt} from '../public/emotes.js'
+import {finishes,optionsFor} from '../public/finale.js'
 
 test('each celebration moves the arms smoothly and ends on its own',()=>{
   const tips={},quick={throw:.36,siu:.3,dab:.25,bow:.2}
@@ -43,7 +44,7 @@ test('after a doubles point bots react, partners meet and everyone walks to posi
   const kinds=[1,2,3].map(i=>d.games[i].player.cheer.kind)
   assert.ok([...sad,'shrug'].includes(kinds[1]))
   assert.ok(!sad.includes(kinds[0])&&!sad.includes(kinds[2]))
-  // The usual break, without a last stand holding it open.
+  // The usual break.
   for(const i of [1,3])d.games[i].player.cheer={kind:'roar',t:-.2}
   const [a,b]=[d.games[1].player,d.games[3].player]
   let closest=9,ticks=0
@@ -102,18 +103,27 @@ test('the wheel always holds eight different emotes, and every emote has a place
   const seven=emoteDefaults.slice(1)
   for(const bad of [null,['small'],seven,[...seven,'small'],[...seven,'nope'],[...seven,'constructor']])assert.equal(validEmotes(bad),false)
   assert.deepEqual(equip(emoteDefaults,0,'dab'),['dab',...seven])
-  assert.equal(equip(emoteDefaults,0,'small').join(),['small',...seven.slice(0,-1),'laser'].join(),'they swap')
+  assert.equal(equip(emoteDefaults,0,'small').join(),['small',...seven.slice(0,-1),'roar'].join(),'they swap')
 })
 test('three emotes saved before the wheel keep their place on it',()=>{
-  const old=fillWheel(['dab','cry','laser'])
-  assert.deepEqual(old.slice(0,3),['dab','cry','laser'])
+  const old=fillWheel(['dab','cry','siu'])
+  assert.deepEqual(old.slice(0,3),['dab','cry','siu'])
   for(const saved of [old,null,'x',['nope',4,'roar','roar'],emoteIds])assert.ok(validEmotes(fillWheel(saved)),String(saved))
   assert.deepEqual(fillWheel(old),old)
-  // The wheel from before 6 7 is replaced only when nobody touched it.
-  const before=['laser','siu','griddy','guitar','cry','chicken','small','roar']
-  assert.deepEqual(fillWheel(before),emoteDefaults)
-  assert.ok(emoteDefaults.includes('sixseven'))
-  assert.deepEqual(fillWheel(equip(before,1,'dab')),equip(before,1,'dab'))
+  // One that is no longer around leaves its place to another. The rest stay put.
+  assert.deepEqual(fillWheel(['laser','siu','griddy','guitar','sixseven','cry','chicken','small']),emoteDefaults)
+  assert.deepEqual(fillWheel(['dab','siu','griddy','laser','cry','chicken','small','roar']),['dab','siu','griddy','guitar','cry','chicken','small','roar'])
+})
+test('the last stand is only for the winners at the end of a match',()=>{
+  const g=new Practice(false,()=>{},{mode:'match'})
+  g.serve();g.award(0,'');g.bot.cheer=null
+  assert.equal(g.cheer('laser'),false)
+  assert.equal(g.cheer('dab'),true)
+  assert.ok(![...emoteIds,...poses,...glad,...sad].includes('laser'))
+  const bots=Array.from({length:200},(_,i)=>{const a={};react(a,i%2===0,i%3===0);return a.cheer.kind})
+  assert.ok(!bots.includes('laser'))
+  for(const n of [1,2])assert.ok(optionsFor(n).some(id=>finishes[id].fx==='laser'))
+  assert.equal(finishes.laser.act(1).kind,'laser')
 })
 test('directions point at the places clockwise from the top',()=>{
   assert.deepEqual([[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]].map(d=>placeAt(...d)),[0,1,2,3,4,5,6,7])
@@ -146,70 +156,4 @@ test('an emote picked late still plays to the end, and looking at the wheel hold
   assert.ok(d.match.wait>walkTime,'everyone waits')
   d.choosing=false
   assert.equal(d.cheer('dab'),true)
-})
-test('a last stand holds everyone and the next serve, then play goes on',()=>{
-  const g=new Practice(false,()=>{},{mode:'match'})
-  g.serve()
-  g.award(0,'')
-  g.bot.cheer=null
-  for(let i=0;i<240;i++)g.step(new Set())
-  assert.equal(g.cheer('laser'),true)
-  for(let i=0;i<60;i++)g.step(new Set(['w']))
-  assert.equal(g.cheer('dab'),false,'nobody interrupts it')
-  const at=[g.player.x,g.player.z,g.bot.x,g.bot.z]
-  let steps=60
-  while(g.player.cheer){
-    g.step(new Set(['w','a']))
-    steps++
-    assert.equal(g.phase,'rest')
-  }
-  assert.ok(Math.abs(steps/120-seconds.laser)<.05)
-  assert.ok(Math.hypot(g.player.x-at[0],g.player.z-at[1])<.3&&Math.hypot(g.bot.x-at[2],g.bot.z-at[3])<.3,'nobody walks off')
-  assert.ok(g.wait>walkTime-.05,'time to walk back')
-  while(g.phase==='rest')g.step(new Set())
-  assert.equal(g.phase,'serve')
-  const d=new TeamMatch([{id:0,skin:0},{bot:'Normal',skin:1},{bot:'Normal',skin:2},{bot:'Normal',skin:0}])
-  d.serve();d.serving=false;d.hitter=0;d.point(0,'')
-  for(const i of d.ids)d.games[i].player.cheer=null
-  assert.equal(d.games[0].cheer('laser'),true)
-  for(let i=0;i<60;i++)d.step()
-  assert.equal(d.games[1].cheer('dab'),false)
-  assert.equal(d.games[1].cheer('laser'),true,'anyone can join in')
-  for(let i=0;i<120;i++)d.step()
-  assert.equal(stands(d.ids.map(i=>d.games[i].player)).length,2,'both at once')
-  while(d.games[1].player.cheer)d.step()
-  assert.equal(d.games[0].player.cheer,null)
-  assert.ok(d.wait>walkTime-.05,'the serve waits for the last one')
-})
-
-test('each player gets one last stand every four points, whatever the others do',()=>{
-  const d=new TeamMatch([{id:0,skin:0},{id:1,skin:1},{id:2,skin:2},{id:3,skin:3}])
-  const point=()=>{d.serve();d.serving=false;d.hitter=0;d.point(0,'');for(const i of d.ids)d.games[i].player.cheer=null}
-  const [a,b]=d.games
-  point()
-  assert.equal(a.cheer('laser'),true)
-  assert.equal(d.state(0).recharge,standGap)
-  a.player.cheer=null
-  assert.equal(a.cheer('laser'),false,'not twice after one point')
-  for(let left=standGap-1;left>0;left--){
-    point()
-    assert.equal(d.state(0).recharge,left)
-    assert.equal(a.cheer('laser'),false)
-    assert.equal(d.state(1).recharge,0,'nobody else has to wait')
-  }
-  assert.equal(b.cheer('laser'),true)
-  point()
-  assert.equal(a.cheer('laser'),true,'ready again')
-  assert.equal(b.cheer('laser'),false)
-  // The same against bots, and a new match starts fresh.
-  const g=new Practice(false,()=>{},{mode:'match'})
-  for(let i=0;i<=standGap;i++){
-    g.serve();g.award(0,'');g.bot.cheer=null
-    assert.equal(g.cheer('laser'),i%standGap===0,'after point '+(i+1))
-    g.player.cheer=null
-  }
-  assert.equal(new Practice(false,()=>{},{mode:'match'}).recharge,0)
-  // Bots keep to it too.
-  const log={played:3},never=Array.from({length:400},()=>{const p={};react(p,true,false,.999,log);return p.cheer.kind})
-  assert.equal(never.filter(k=>k==='laser').length,1)
 })
