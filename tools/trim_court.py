@@ -13,8 +13,7 @@ RATE = 48000
 # high-pass (Hz), peak level.
 TAKES = [
     # Racket hits, picked by matching the sound with the swing on screen.
-    ("jumpSmash", 31.170, 320, 250, 60, .60),
-    ("smash", 61.445, 310, 230, 60, .55),
+    # smash.wav and jumpSmash.wav are not from this video, so they are not made here.
     ("clear", 57.855, 330, 210, 60, .47),
     ("drop", 41.905, 190, 60, 150, .60),
     ("lift", 13.520, 205, 65, 200, .64),
@@ -38,13 +37,10 @@ TAKES = [
     ("squeak5", 45.050, 130, 85, 700, .70),
 ]
 
-# How the big hits are finished. The racket whips through the air before a
-# smash, and that swish is half of its sound, so it is made here (ms). Then how
-# loud each moment after the contact is, as (ms, dB): a short solid crack first
-# and the hall well below it.
+# How the overhead and underarm hits are finished: how long the racket swishes
+# through the air first (ms), then how loud each moment after the contact is, as
+# (ms, dB). A short solid crack comes first, with the hall well below it.
 SHAPES = {
-    "jumpSmash": (38, [(0, 0), (58, 0), (78, -10), (120, -14), (210, -14), (282, -22)]),
-    "smash": (38, [(0, 0), (52, 0), (72, -10), (120, -14), (200, -15), (272, -24)]),
     "clear": (26, [(0, 0), (22, -4), (60, -11), (120, -16), (220, -19), (304, -30)]),
     "drop": (0, [(0, 0), (20, -7), (60, -17), (120, -28), (190, -40)]),
     "lift": (0, [(0, 0), (38, -1), (60, -10), (100, -18), (205, -36)]),

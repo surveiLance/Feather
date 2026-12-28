@@ -151,13 +151,13 @@ The supplied Prannoy and Weng rally informed the overhead landing and recovery a
 
 ### Court audio
 
-The hits and shoes in `public/` are short cuts from our own court video, picked by matching the sound with the swing on screen. The script that cuts them also shapes the big hits: it makes the swish of the racket before a smash, keeps the crack short and solid, and sets the hall below it. `public/court-audio.js` chooses takes by stroke, power and height, never the same take twice in a row, and varies pitch slightly. The hall echo is part of the recordings, so a smash only gets a little extra weight. Most steps are plain taps. Rubber chirps now and then and skids on hard stops. The far side is quieter and slightly filtered. **Settings → Sound** has separate volumes for racket hits and footsteps, with buttons to hear each one. [Research on perceived badminton impact sounds](https://www.jstage.jst.go.jp/article/jjske/20/2/20_TJSKE-D-20-00060/_pdf) informed the balance.
+The smash and the jump smash in `public/` are short cuts from a clip of a singles rally. The other hits and the shoes are from our own court video, picked by matching the sound with the swing on screen. The script that cuts those also shapes the clear, drop and lift, with a short solid crack and the hall below it. `public/court-audio.js` chooses takes by stroke, power and height, never the same take twice in a row, and varies pitch slightly. The hall echo is part of the recordings, so a smash only gets a little extra weight. Most steps are plain taps. Rubber chirps now and then and skids on hard stops. The far side is quieter and slightly filtered. **Settings → Sound** has separate volumes for racket hits and footsteps, with buttons to hear each one. [Research on perceived badminton impact sounds](https://www.jstage.jst.go.jp/article/jjske/20/2/20_TJSKE-D-20-00060/_pdf) informed the balance.
 
 The metallic ring on each hit is added while playing, and the crowd shout on every jump smash and some standing ones is made in the browser by `public/crowd.js`. The stand also answers how a point went: nothing for a missed serve or a quick mistake, a few hands for a normal point, and everybody clapping and shouting for long rallies, a kill at the end of one, and match point. The clapping is cut from [Applause from 40 People #2](https://bigsoundbank.com/applause-from-40-people-2-s3518.html) by Joseph Sardin (CC0). The ring and the crowd each have a slider in Settings → Sound.
 
 The music in the menu and at the end of a match is original. `tools/music.mjs` makes `public/menu.mp3` and `public/ending.mp3` from scratch (it needs Chrome and ffmpeg), and `public/music.js` plays them. The Music button on the menu turns it off, and Settings → Sound has a slider.
 
-To cut the sounds again with Python 3 and FFmpeg, run `python3 tools/trim_court.py "/path/to/the/court-video.MOV" public`. The script contains the timestamps, fades and shapes.
+To cut the sounds again with Python 3 and FFmpeg, run `python3 tools/trim_court.py "/path/to/the/court-video.MOV" public`. The script contains the timestamps, fades and shapes. It leaves the two smashes alone.
 
 ### Checks
 
