@@ -3,8 +3,7 @@ import {preferences} from './controls.js'
 import {crowdShouts} from './crowd.js'
 import {wire} from './music.js'
 
-// Real racket hits and court shoes. The two smashes are from a rally clip and
-// everything else is from our own court video. The hall is
+// Real racket hits and court shoes, cut from two match videos. The hall is
 // already in the recordings. Power only adds a little weight on top.
 const files=['jumpSmash','smash','drop','lift','clear','medium1','medium2','net1','net2','defend',
   'step1','step2','step3','step4','chirp1','chirp2','chirp3','squeak1','squeak2','squeak3','squeak4','squeak5']
