@@ -100,21 +100,18 @@ for(const feed of feeds)option('feeds',feed,feed,'',v=>{
   if(next.length)pick.shots=next
 })
 gameButtons.forEach(b=>b.onclick=()=>{
-  // Back to the tournament you are in, or pick one.
-  if(b.value==='cup'){
-    if(cupOn()||running()){page=running()&&(page==='uaap'||!cupOn())?'uaap':'cup';review=false;showView('cup')}
-    else showView('styles')
-    return
-  }
+  // Always the same list first. One you are in the middle of is marked there.
+  if(b.value==='cup'){showView('styles');return}
   pick.mode=b.value==='practice'?drill:b.value==='match'&&pick.mode==='doubles'?'doubles':b.value
   detailed=false
   showView('setup')
 })
 const styleRows=[...$('stylePick').children]
 const seasonStyle=()=>season?.own?'own':'uaap'
+const going=style=>style==='cup'?cupOn():running()&&style===seasonStyle()
 styleRows.forEach(b=>b.onclick=()=>{
   const {value}=b
-  if(value==='cup'?cupOn():running()&&value===seasonStyle()){page=value==='cup'?'cup':'uaap';review=false;showView('cup');return}
+  if(going(value)){page=value==='cup'?'cup':'uaap';review=false;showView('cup');return}
   pick.mode=value
   showView('setup')
 })
@@ -260,12 +257,14 @@ function showPick(){
     own:titles.own?'Won '+(titles.own===1?'once':titles.own+' times')+'. Your rules':'You pick the matches, sets and points'
   }
   if(running())notes[seasonStyle()]=stageName(stageOf(season),season.results.length)+', against '+schoolOf(tieNow(season).foe).name
+  const live=styleRows.map(b=>b.value).filter(going),current=live.includes(mode)?mode:live[0]||(event?mode:'cup')
   for(const b of styleRows){
-    b.lastChild.textContent=notes[b.value]
-    b.setAttribute('aria-current',b.value===(event?mode:'cup'))
+    const on=live.includes(b.value)
+    b.classList.toggle('going',on)
+    b.lastChild.textContent=(on?'Continue: ':'')+notes[b.value]
+    b.setAttribute('aria-current',b.value===current)
   }
-  const live=running()&&(page==='uaap'||!cupOn())?seasonStyle():cupOn()&&'cup'
-  $('cupRow').lastChild.textContent=live?notes[live]:'A cup, UAAP, or make your own'
+  $('cupRow').lastChild.textContent='A cup, UAAP, or make your own'
   for(const b of gameButtons)b.setAttribute('aria-current',b.value===(practice?'practice':event?'cup':'match'))
   $('resumeSolo').hidden=!inProgress()
   $('resumeSolo').lastChild.textContent=standing()
@@ -358,7 +357,7 @@ function showLeague(){
   cast.lineup('cup',false,{mate:season.pairs&&(end||review||foes.length>1)&&{skin:ours(season.mate),racket:mateRacket(season.mate),lefty:preferences.lefties[1],note:'Partner'},
     foes:foes.map(skin=>({skin:theirs(skin),racket:foeRacket(skin),note:schoolOf(tieNow(season).foe).name}))},ours)
 }
-$('cupHome').onclick=()=>showView('home')
+$('cupHome').onclick=()=>showView('styles')
 $('newCup').onclick=()=>newTournament()
 function newTournament(){
   if(page==='uaap'){
@@ -434,8 +433,8 @@ function showMenu(){
   showView('home')
 }
 $('menu').onclick=showMenu
-// One step back: from the questions about a tournament to the list of them.
-const before=()=>home.dataset.view==='setup'&&(pick.mode==='cup'||league(pick.mode))?'styles':'home'
+// One step back: from anything about a tournament to the list of them.
+const before=()=>home.dataset.view==='cup'||home.dataset.view==='setup'&&(pick.mode==='cup'||league(pick.mode))?'styles':'home'
 $('backHome').onclick=()=>showView(before())
 $('stylesHome').onclick=()=>showView('home')
 // Esc goes one step back. There is nothing behind the menu until a game is on.

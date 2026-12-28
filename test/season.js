@@ -70,8 +70,12 @@ async function play(width,height,{pairs=false,whole=false,school='up',own}={}){
   await page.reload()
   await page.waitForSelector('#welcome[open]')
   assert.deepEqual(await page.evaluate(()=>court.season),before)
-  assert.match(await text('cupRow'),/Round 1 of 5, against/)
   await click('#cupRow')
+  assert.match(await page.textContent('#stylePick .going'),/Continue: Round 1 of 5, against/)
+  assert.equal(await page.getAttribute('#stylePick .going','value'),own?'own':'uaap')
+  await fits('going','#stylesView')
+  if(process.env.PICTURES)await page.screenshot({path:process.env.PICTURES+'/season-'+width+'-going.png'})
+  await click('#stylePick .going')
   await click('#playCup')
   // Everybody is in uniform, on both sides, and the two sides differ.
   const worn=await page.evaluate(()=>{const g=court.game;return {mine:[g.skin,g.partner?.skin],theirs:[g.friendSkin,g.rival?.skin],school:g.school,over:g.target}})
@@ -104,7 +108,6 @@ async function play(width,height,{pairs=false,whole=false,school='up',own}={}){
     assert.match(await text('playCup'),/New season/)
     await fits('end','#cupView')
     await click('#cupHome')
-    await click('#cupRow')
     assert.match(await page.textContent('#stylePick [value=uaap]'),/Titles won: UP|five matches/)
     // A normal match afterwards is in normal clothes, on your own court.
     await click('#stylesHome')

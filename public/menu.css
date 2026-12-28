@@ -50,6 +50,7 @@
 #stylesView .rows{margin:auto 0}
 #stylesView .row{display:block}
 #stylesView .row small{margin-top:3px}
+#stylesView .going b:after{content:'In progress';display:inline-block;margin-left:12px;padding:4px 10px;border-radius:6px;vertical-align:.28em;background:var(--pick);color:#fff;font:700 13px/1.2 Text,sans-serif}
 #courtBox{width:min(980px,96vw);max-width:none;max-height:96dvh}
 .courts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .courts button{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;height:auto;padding:0 0 11px;overflow:hidden;text-align:center;background:var(--mist);border:3px solid var(--mist);border-radius:10px}

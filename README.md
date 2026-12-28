@@ -22,7 +22,7 @@ Choose the tutorial on your first visit or select **Learn to play** on the home 
 
 ## Tournaments
 
-**Tournament** on the home screen has three styles: a knockout cup, a UAAP season, and **Make your own**. You can always continue the one you are in.
+**Tournament** on the home screen has three styles: a knockout cup, a UAAP season, and **Make your own**. It always opens this list first. The one you are in the middle of is marked **In progress**, and pressing it continues where you were.
 
 ### Make your own
 
