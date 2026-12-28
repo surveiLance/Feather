@@ -80,10 +80,17 @@
       <button class="row" value="match"><b>Play</b><small>A match against the computer</small></button>
       <button class="row" id="multi"><b>Play online</b><small>With a friend, or with anyone</small></button>
       <button class="row" id="cupRow" value="cup"><b>Tournament</b><small></small></button>
-      <button class="row" id="uaapRow" value="uaap"><b>UAAP</b><small></small></button>
       <button class="row" value="practice"><b>Warm-up</b><small>Practice your shots, no score</small></button>
     </div>
     <div class="homeLinks"><button id="beginLesson"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m1 9 11-6 11 6-11 6ZM5 11v6q7 6 14 0v-6m3-2v8"/></svg>Learn to play</button><button id="homeSettings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Settings</button></div>
+  </div>
+  <div class="view" id="stylesView">
+    <div class="setupHead"><button id="stylesHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>Back</button><h2 id="stylesTitle">Tournament</h2></div>
+    <div class="rows" id="stylePick">
+      <button class="row" value="cup"><b>Knockout cup</b><small></small></button>
+      <button class="row" value="uaap"><b>UAAP</b><small></small></button>
+      <button class="row" value="own"><b>Make your own</b><small></small></button>
+    </div>
   </div>
   <div class="view" id="setupView">
     <div class="setupHead"><button id="backHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>Back</button><h2 id="setupTitle"></h2></div>
@@ -98,10 +105,13 @@
       <div class="choice" id="sidePick"><h3>Singles or doubles?</h3><div class="pick two" id="sides" role="group" aria-label="Singles or doubles"></div></div>
       <div class="choice" id="schoolPick"><h3>Pick your school</h3><div class="pick three" id="schools" role="group" aria-label="Your school"></div></div>
       <div class="choice" id="cupPick"><h3>Singles or doubles?</h3><div class="pick two" id="cupSort" role="group" aria-label="Singles or doubles"></div></div>
+      <div class="choice half" id="matchPick"><h3>Matches per school</h3><div class="pick two" id="ownMatches" role="group" aria-label="Matches per school"></div></div>
+      <div class="choice half" id="setPick"><h3>Sets in a match</h3><div class="pick two" id="ownSets" role="group" aria-label="Sets in a match"></div></div>
+      <div class="choice half" id="pointPick"><h3>Points to win a set</h3><div class="pick two" id="ownPoints" role="group" aria-label="Points to win a set"></div></div>
       <button id="moreOptions" aria-expanded="false"><b></b><small></small></button>
       <div class="choice" id="partnerPick"><h3>How good is your partner?</h3><div class="pick four" id="partnerLevel" role="group" aria-label="Partner level"></div></div>
       <div class="choice" id="levelPick"><h3 id="levelNote"></h3><div class="pick four" id="soloLevel" role="group" aria-label="Opponent level"></div></div>
-      <div class="choice"><h3>How do you want to play?</h3><div class="pick two" id="welcomeStyle" role="group" aria-label="Controls"><button><b>Beginner</b><small>You only hit. Running is automatic</small></button><button><b>Advanced</b><small>You run, aim and pick every shot</small></button></div></div>
+      <div class="choice" id="stylePlay"><h3>How do you want to play?</h3><div class="pick two" id="welcomeStyle" role="group" aria-label="Controls"><button><b>Beginner</b><small>You only hit. Running is automatic</small></button><button><b>Advanced</b><small>You run, aim and pick every shot</small></button></div></div>
     </div>
     <div class="go"><button id="playSolo"></button><p id="setupNote"></p><p id="fanNote" hidden>Made by fans. Not connected to the UAAP or the schools.</p></div>
   </div>

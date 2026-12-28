@@ -3,13 +3,13 @@ import {readFile} from 'node:fs/promises'
 import {chromium} from 'playwright-core'
 import {server} from './static-server.js'
 
-// A UAAP season on a laptop and on two phones: singles and doubles. Scores are
-// set just before match point.
+// A UAAP season and a tournament of your own, on a laptop and on phones, singles
+// and doubles. Scores are set just before match point.
 const browser=await chromium.launch({channel:'chrome'})
 const app=await readFile(new URL('../dist/app.js',import.meta.url),'utf8')
 const url=process.env.FEATHER_URL||'http://127.0.0.1:'+server.address().port
 const errors=[]
-async function play(width,height,{pairs=false,whole=false,school='up'}={}){
+async function play(width,height,{pairs=false,whole=false,school='up',own}={}){
   const mobile=width<900,page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile})
   page.setDefaultTimeout(12000)
   page.on('pageerror',e=>errors.push(e.message))
@@ -23,36 +23,45 @@ async function play(width,height,{pairs=false,whole=false,school='up'}={}){
       const r=e.getBoundingClientRect()
       if(!r.width)continue
       if(r.left<-1||r.right>innerWidth-(slant?innerWidth*.35:-1)||r.top<0||r.bottom>innerHeight+1)out.push(e.id||e.textContent)
-      if(e.scrollWidth>e.clientWidth+1&&!e.matches('p,h2'))out.push('spills: '+(e.id||e.textContent))
+      if(e.scrollWidth>e.clientWidth+1&&!e.matches('p,h2,.row'))out.push('spills: '+(e.id||e.textContent))
     }
     return out
   },view),[],name+' '+width)
-  const finish=async(us,them)=>{
+  // `rest` is a set that leaves the match open: no ceremony, just the next set.
+  const finish=async(us,them,rest)=>{
     await page.waitForFunction(()=>court.game.school&&court.game.phase!=='ready')
     await page.evaluate(([a,b])=>{
-      const g=court.game,m=g.match,w=a>b?0:1,near=[w?a:10,w?10:b]
+      const g=court.game,m=g.match,w=a>b?0:1,near=[w?a:a-1,w?b-1:b]
       if(m.point){m.score=near;m.wait=0;m.serving=false;m.hitter=w;m.point(w,'')}
       else{g.score=near;g.award(w,'')}
     },[us,them])
-    await page.waitForSelector('#skipFinale:visible')
-    await click('#skipFinale')
+    if(!rest){
+      await page.waitForSelector('#skipFinale:visible')
+      await click('#skipFinale')
+    }
     await page.waitForSelector('#cupView:visible')
   }
   await page.goto(url)
   await page.waitForSelector('#welcome[open]')
   await page.evaluate(()=>document.fonts.ready)
   await fits('home','#homeView')
-  assert.match(await text('uaapRow'),/Play a season for your school/)
-  await click('#uaapRow')
-  assert.equal(await text('setupTitle'),'UAAP')
+  assert.match(await text('cupRow'),/make your own/)
+  await click('#cupRow')
+  await fits('styles','#stylesView')
+  if(process.env.PICTURES)await page.screenshot({path:process.env.PICTURES+'/season-'+width+'-styles.png'})
+  await click('#stylePick [value='+(own?'own':'uaap')+']')
+  assert.equal(await text('setupTitle'),own?'Your tournament':'UAAP')
   assert.equal(await page.isVisible('#courtPick'),false,'the season has its own hall')
   await click('#schools [value='+school+']')
   await click('#cupSort [value='+(pairs?'two':'one')+']')
   await click('#soloLevel [value=Normal]')
-  assert.ok(await page.evaluate(()=>{const c=document.querySelector('.choices');return c.scrollHeight-c.clientHeight})<=14,'setup needs no scrolling '+width)
+  assert.equal(await page.isVisible('#ownSets'),!!own)
+  if(own)for(const [box,n] of Object.entries(own))await click('#own'+box+' [value="'+n+'"]')
+  if(process.env.PICTURES)await page.screenshot({path:process.env.PICTURES+'/season-'+width+(own?'o':'')+'-setup.png'})
+  if(!own||height>500)assert.ok(await page.evaluate(()=>{const c=document.querySelector('.choices');return c.scrollHeight-c.clientHeight})<=14,'setup needs no scrolling '+width)
   await click('#playSolo')
   assert.equal(await text('cupTitle'),'Round 1 of 5')
-  assert.equal(await page.locator('#league .match').count(),5)
+  assert.equal(await page.locator('#league .match').count(),!own||own.Matches===5?5:own.Sets===3?3:0)
   assert.equal(await page.locator('#league .team:not(.head)').count(),6)
   assert.equal(await page.locator('#lineup .athlete').count(),pairs?4:2)
   await fits('table','#cupView')
@@ -61,32 +70,44 @@ async function play(width,height,{pairs=false,whole=false,school='up'}={}){
   await page.reload()
   await page.waitForSelector('#welcome[open]')
   assert.deepEqual(await page.evaluate(()=>court.season),before)
-  assert.match(await text('uaapRow'),/Round 1 of 5, against/)
-  await click('#uaapRow')
+  assert.match(await text('cupRow'),/Round 1 of 5, against/)
+  await click('#cupRow')
   await click('#playCup')
   // Everybody is in uniform, on both sides, and the two sides differ.
   const worn=await page.evaluate(()=>{const g=court.game;return {mine:[g.skin,g.partner?.skin],theirs:[g.friendSkin,g.rival?.skin],school:g.school,over:g.target}})
   assert.equal(worn.school,school)
-  assert.equal(worn.over,11)
+  assert.equal(worn.over,own?.Points||11)
   assert.ok([...worn.mine,...worn.theirs].every(i=>i===undefined||i>=100))
   assert.equal(worn.theirs.filter(i=>i!==undefined).length,pairs?2:1)
-  await finish(11,6)
+  const high=own?.Points||11
+  if(own?.Sets===3){
+    await finish(high,6,true)
+    assert.equal(await text('cupTitle'),'Set 2 of 3')
+    await fits('set','#cupView')
+    if(process.env.PICTURES)await page.screenshot({path:process.env.PICTURES+'/season-'+width+'o-set.png'})
+    await click('#playCup')
+    await finish(4,high,true)
+    assert.match(await text('cupNote'),/One set each/)
+    await click('#playCup')
+  }
+  await finish(high,6)
   const tie=()=>page.evaluate(()=>({over:document.querySelector('#playCup').textContent,played:court.season.results.length,end:!!court.season.last2}))
   assert.ok((await page.evaluate(()=>court.season.last||court.season.tie.length===4)))
   await fits('after','#cupView')
+  if(process.env.PICTURES)await page.screenshot({path:process.env.PICTURES+'/season-'+width+(own?'o':'')+'-after.png'})
   for(let n=0,s;whole&&!(s=await tie()).end&&n<40;n++){
     await click('#playCup')
     if(await page.isVisible('#cupView')){await fits('next','#cupView');continue}
-    await finish(11,7)
+    await finish(high,7)
   }
   if(whole){
     assert.match(await text('playCup'),/New season/)
     await fits('end','#cupView')
     await click('#cupHome')
-    await click('#uaapRow')
-    assert.equal(await text('setupTitle'),'UAAP')
+    await click('#cupRow')
+    assert.match(await page.textContent('#stylePick [value=uaap]'),/Titles won: UP|five matches/)
     // A normal match afterwards is in normal clothes, on your own court.
-    await click('#backHome')
+    await click('#stylesHome')
     await click('#gamePick [value=match]')
     await click('#playSolo')
     assert.deepEqual(await page.evaluate(()=>[!!court.game.school,!!court.game.cup]),[false,false])
@@ -97,7 +118,8 @@ try{
   // Two at a time, so the computer can keep up.
   await Promise.all([play(1280,720,{whole:true}),play(844,390,{pairs:true,school:'ust'})])
   await Promise.all([play(390,844,{pairs:true,school:'admu'}),play(667,375,{school:'adu'})])
-  await play(375,667,{pairs:true,school:'dlsu'})
+  await Promise.all([play(375,667,{pairs:true,school:'dlsu'}),play(1280,721,{own:{Matches:1,Sets:3,Points:21}})])
+  await Promise.all([play(390,845,{pairs:true,own:{Matches:5,Sets:3,Points:11}}),play(844,391,{own:{Matches:1,Sets:1,Points:21},school:'nu'})])
   assert.deepEqual(errors,[])
   console.log('ok: UAAP season')
 }finally{

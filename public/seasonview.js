@@ -1,6 +1,6 @@
 // The UAAP page: the tie you are in, the table, and later the Final Four.
 import {schoolOf} from './schools.js'
-import {champion,finals,mySlot,opponents,over,singlesNext,slots,stageOf,standings,tally,tieNow} from './season.js'
+import {champion,finals,isMine,opponents,over,setsNow,singlesNext,slotsOf,stageOf,standing,standings,tally,tieNow} from './season.js'
 import {nameOf} from './cupview.js'
 const $=id=>document.getElementById(id)
 const el=(tag,name,text)=>{
@@ -16,20 +16,32 @@ function chip(id){
   return i
 }
 export const stageName=(stage,round)=>stage==='round'?'Round '+(round+1)+' of 5':{semi:'Final Four',third:'Battle for third',final:'Final'}[stage]
-// The five matches of a tie: what happened, and which ones are yours.
-function strip(season,tie,playing){
-  const box=el('div','matches'),done=Math.max(...tally(tie))===3
-  slots.forEach((slot,i)=>{
-    const score=tie[i],own=i===mySlot(season)||i===4,cell=el('div','match')
+const line=score=>score.join(' – ')
+function cells(list){
+  const box=el('div','matches')
+  box.style.setProperty('--n',list.length)
+  list.forEach(({title,score,text,note='',next},i)=>{
+    const cell=el('div','match')
     cell.classList.toggle('won',!!score&&score[0]>score[1])
     cell.classList.toggle('lost',!!score&&score[0]<score[1])
-    cell.classList.toggle('next',playing&&i===tie.length)
+    cell.classList.toggle('next',next)
     cell.style.setProperty('--i',i)
-    const text=score?score.join(' – '):playing&&i===tie.length?'Next':!done&&i===4?'If 2 – 2':'–'
-    cell.append(el('small','',slot),el('b','',text),el('em','',own&&(score||!done)?'You':score?'Teammate':''))
+    cell.append(el('small','',title),el('b','',score?line(score):text),el('em','',note))
     box.append(cell)
   })
   return box
+}
+// The five matches of a tie: what happened, and which ones are yours. When there
+// is only one, its three sets instead.
+function strip(season,tie,sets,playing){
+  const {matches,sets:best}=season.rules
+  if(matches===1)return best===1?[]:[cells([0,1,2].map(i=>({title:'Set '+(i+1),score:sets[i],next:playing&&i===sets.length,
+    text:playing&&i===sets.length?'Next':playing&&i===2?'If 1 – 1':'–'})))]
+  const done=!playing||Math.max(...tally(tie))===3&&tie.length===5
+  return [cells(slotsOf(season).map((title,i)=>{
+    const score=tie[i],next=playing&&i===tie.length,own=isMine(tie,season,i)||!score&&!done&&i===4
+    return {title,score,next,text:next?sets.length?line(tally(sets)):'Next':!done&&i===4?'If 2 – 2':'–',note:own&&(score||!done)?'You':score?'Teammate':''}
+  }))]
 }
 const place=['1st','2nd','3rd','4th','5th','6th']
 function table(season){
@@ -65,7 +77,7 @@ function knockout(season){
   return box
 }
 const ends={
-  won:s=>['UAAP champions!',name(s.school)+' won the title.','Take another school next, or a harder level.'],
+  won:s=>[s.own?'Champions!':'UAAP champions!',name(s.school)+' won the title.','Take another school next, or a harder level.'],
   second:s=>['Second place',name(champion(s))+' won the final. '+name(s.school)+' finished second.','So close. Every season has new opponents.'],
   bronze:s=>['Third place',name(s.school)+' finished third.',name(champion(s))+' won the title.'],
   fourth:s=>['Fourth place',name(s.school)+' finished fourth.',name(champion(s))+' won the title.'],
@@ -74,13 +86,13 @@ const ends={
 const against=ids=>nameOf(ids)
 // `review` is the moment after a tie, before you move on to the next one.
 export function seasonStory(season,{review,playing}={}){
-  const {last,school}=season,end=over(season)
+  const {last,school,rules}=season,end=over(season),sets=setsNow(season)
   if(end){
     const [title,lead,text]=ends[stageOf(season)](season)
-    return {title,lead,text,button:'New season'}
+    return {title,lead,text,button:season.own?'New tournament':'New season'}
   }
   if(review&&last){
-    const [us,them]=tally(last.tie),won=us>them,foe=name(last.foe)
+    const [us,them]=standing(season,last.tie),won=us>them,foe=name(last.foe)
     const next=tieNow(season),done=stageName(last.stage,last.round).toLowerCase()
     return {title:won?'You beat '+foe:foe+' won',lead:won?name(school)+' won '+us+' – '+them+'.':'It ended '+them+' – '+us+'.',
       text:last.stage==='round'&&next.stage==='semi'?'You are in the Final Four!':last.stage==='semi'?won?'You are in the final!':'You still play for third place.':'That was '+done+'.',
@@ -89,9 +101,16 @@ export function seasonStory(season,{review,playing}={}){
   const now=tieNow(season),[us,them]=tally(season.tie),foes=opponents(season),alone=singlesNext(season),last5=now.slot===4
   const title=stageName(now.stage,now.round),lead=name(school)+' against '+name(now.foe)+'.'
   const who=against(foes)
+  // Between two sets of the same match.
+  if(sets.length){
+    const [mine,theirs]=sets.at(-1),level=sets.length===2
+    return {title:'Set '+(sets.length+1)+' of 3',lead:mine>theirs?'You won set '+sets.length+', '+mine+' – '+theirs+'.':'You lost set '+sets.length+', '+mine+' – '+theirs+'.',
+      text:level?'One set each, so the next one decides it.':mine>theirs?'One more and the match is yours.':'Win the next one to stay in it.',button:playing?'Continue':'Play set '+(sets.length+1)}
+  }
   if(last5)return {title,lead:'It is 2 – 2!',text:'You play the deciding match'+(season.pairs?', in singles,':'')+' against '+who+'.',button:playing?'Continue':'Play the decider'}
   const rivalry=now.rivalry?'The big rivalry, so the crowd is loud. ':''
-  const state=us+them?'Your teammates made it '+us+' – '+them+'. ':'The first school to win three matches wins. '
+  const length=rules.sets===3?'Best of three sets, each to '+rules.points+'. ':'One set to '+rules.points+'. '
+  const state=rules.matches===1?length:us+them?'Your teammates made it '+us+' – '+them+'. ':now.stage==='round'?'All five matches count. ':'Three wins are enough now. '
   return {title,lead,text:rivalry+state+'You play '+who+(alone?'.':' in doubles.'),button:playing?'Continue':'Play your match'}
 }
 export function showSeason(season,{review,playing}={}){
@@ -99,11 +118,11 @@ export function showSeason(season,{review,playing}={}){
   const put=(e,t)=>{if(e.textContent!==t)e.textContent=t}
   put($('cupTitle'),title);put($('cupNote').children[0],lead);put($('cupNote').children[1],text);put($('playCup'),button)
   $('newCup').hidden=end||!!review
-  const back=(review||end)&&season.last,tie=back?season.last.tie:season.tie,now=tieNow(season),foe=back?season.last.foe:now?.foe
-  const versus=el('div','versus'),score=tally(tie)
+  const back=(review||end)&&season.last,tie=back?season.last.tie:season.tie,sets=back?season.last.sets||[]:setsNow(season),now=tieNow(season),foe=back?season.last.foe:now?.foe
+  const versus=el('div','versus'),score=season.rules.matches===1&&!back?tally(sets):standing(season,tie)
   versus.append(chip(season.school),el('b','',name(season.school)),el('span','',score.join(' – ')),el('b','',name(foe)),chip(foe))
   const box=$('league')
   box.classList.toggle('fresh',!!back)
-  box.replaceChildren(versus,strip(season,tie,!back&&!!now),finals(season)&&!(review&&season.last?.stage==='round')?knockout(season):table(season))
+  box.replaceChildren(versus,...strip(season,tie,sets,!back&&!!now),finals(season)&&!(review&&season.last?.stage==='round')?knockout(season):table(season))
   $('welcome').classList.toggle('champion',stageOf(season)==='won')
 }

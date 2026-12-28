@@ -1,18 +1,22 @@
-// A UAAP season. Six schools play each other once, the top four go to the Final
-// Four, and the losing semifinalists play for third. Two schools meet in a tie:
-// singles, singles, doubles, doubles, and one more singles if it is 2 – 2. You
-// play one match in every tie and the decider. Your teammates play the rest.
+// A season between schools. Six of them play each other once, the top four go to
+// the Final Four, and the losing semifinalists play for third.
+// UAAP style: two schools meet in a tie of singles, singles, doubles, doubles and
+// singles. All five are played in the round robin. After that three wins are
+// enough. You play one match in every tie, and the last one at 2 – 2. Your
+// teammates play the rest. In a tournament of your own a tie can also be a single
+// match, yours, and a match can be the best of three sets.
 import {levels,skinCount,validSkin} from './modes.js'
 import {rating} from './stats.js'
 import {schoolIds,schoolOf} from './schools.js'
 
-export const slots=['Singles 1','Singles 2','Doubles 1','Doubles 2','Singles 3']
-export const matchTarget=11
+const five=['Singles 1','Singles 2','Doubles 1','Doubles 2','Singles 3']
+export const uaapRules={matches:5,sets:1,points:11},ownRules={matches:1,sets:3,points:21}
 const decider=4,need=3,roundCount=5
+export const slotsOf=season=>season.rules.matches===5?five:[season.pairs?'Doubles':'Singles']
 // The two matchups everybody comes to watch.
 export const rivals=(a,b)=>a!==b&&[a,b].includes('admu')&&[a,b].some(s=>s==='dlsu'||s==='up')
 
-export function newSeason(level,school,skin,{pairs=false,mate=-1}={},random=Math.random){
+export function newSeason(level,school,skin,{pairs=false,mate=-1,own}={},random=Math.random){
   const foes=schoolIds.filter(id=>id!==school),order=[]
   const free=Array.from({length:skinCount},(_,i)=>i).filter(i=>i!==skin)
   const any=()=>free.splice(Math.floor(random()*free.length),1)[0]
@@ -28,7 +32,7 @@ export function newSeason(level,school,skin,{pairs=false,mate=-1}={},random=Math
     const far=order.indexOf(id)<2?order[4]:order[0]
     teams[id][1]=teams[far][0]
   }
-  return advance({level,school,pairs,...(pairs?{mate:partner}:{}),order,teams,results:[],semis:null,last2:null,tie:[]},random)
+  return advance({level,school,pairs,own:!!own,rules:{...own||uaapRules},...(pairs?{mate:partner}:{}),order,teams,results:[],semis:null,last2:null,tie:[],sets:[]},random)
 }
 
 // Who plays who in a round. Your own tie comes first.
@@ -37,7 +41,8 @@ export function fixtures(season,round){
   return [[school,at(0)],[at(1),at(-1)],[at(2),at(-2)]]
 }
 const blank=id=>({id,won:0,lost:0,diff:0})
-// Wins first, then matches won and lost, then who beat whom.
+// Wins first, then matches won and lost (or sets or points, when a round is one
+// match), then who beat whom.
 export function standings(season){
   const table=Object.fromEntries(schoolIds.map(id=>[id,blank(id)])),beat=new Set()
   season.results.forEach((round,r)=>fixtures(season,r).forEach(([a,b],i)=>{
@@ -85,8 +90,16 @@ export function tieNow(season){
   return {foe,home,guest,atHome:home===season.school,rivalry:rivals(home,guest),stage:stageOf(season),round:season.results.length,slot:season.tie.length}
 }
 export const tally=tie=>tie.reduce((n,[a,b])=>(n[a>b?0:1]++,n),[0,0])
-export const mySlot=season=>season.pairs?2:0
-const mine=(season,slot)=>slot===mySlot(season)||slot===decider
+export const mySlot=season=>season.pairs&&season.rules.matches===5?2:0
+// At 2 – 2 the last match is yours. If the tie is decided a teammate plays it.
+const mine=(season,slot)=>slot===mySlot(season)||slot===decider&&Math.max(...tally(season.tie.slice(0,decider)))===2
+export const isMine=(tie,season,slot)=>mine({...season,tie},slot)
+const decided=season=>{
+  const played=season.tie.length
+  return season.rules.matches===1?played===1:stageOf(season)==='round'?played===5:Math.max(...tally(season.tie))===need
+}
+// How a tie stands: matches won, or the score itself when there is only one.
+export const standing=(season,tie)=>season.rules.matches===1&&tie[0]?tie[0]:tally(tie)
 export const singlesNext=season=>!season.pairs||season.tie.length===decider
 // Who is across the net: their best player first, somebody else in the decider.
 export function opponents(season){
@@ -102,11 +115,15 @@ export function stepOf(season){
 }
 
 const better=(a,b,k)=>1/(1+Math.exp((schoolOf(b).power-schoolOf(a).power)*k))
-const scoreFor=(won,random)=>{const low=2+Math.floor(random()*8);return won?[matchTarget,low]:[low,matchTarget]}
+function scoreFor(won,{sets,points},random){
+  const high=sets===3?2:points,low=sets===3?+(random()<.4):points===21?8+Math.floor(random()*12):2+Math.floor(random()*8)
+  return won?[high,low]:[low,high]
+}
 // A tie without you, straight to the result.
-function quick(a,b,random){
+function quick({rules},all,a,b,random){
+  if(rules.matches===1)return scoreFor(random()<better(a,b,.55),rules,random)
   const n=[0,0]
-  while(Math.max(...n)<need)n[random()<better(a,b,.32)?0:1]++
+  while(all?n[0]+n[1]<5:Math.max(...n)<need)n[random()<better(a,b,.32)?0:1]++
   return n
 }
 // Teammates play until it is your turn or the tie is decided.
@@ -114,37 +131,47 @@ function advance(season,random){
   for(;;){
     const now=tieNow(season)
     if(!now)return season
-    const n=tally(season.tie),slot=season.tie.length
-    if(Math.max(...n)===need){settle(season,now,n,random);continue}
-    if(mine(season,slot))return season
+    if(decided(season)){settle(season,now,standing(season,season.tie),random);continue}
+    if(mine(season,season.tie.length))return season
     // Winning yours gives the rest of the team a lift.
     const lift=season.tie[mySlot(season)],up=lift?lift[0]>lift[1]?.05:-.05:0
-    season.tie.push(scoreFor(random()<better(season.school,now.foe,.32)+up,random))
+    season.tie.push(scoreFor(random()<better(season.school,now.foe,.32)+up,season.rules,random))
   }
 }
 // The tie is over: write it down, and play everybody else's.
 function settle(season,{foe,stage,round},[us,them],random){
-  season.last={foe,stage,round,tie:season.tie}
-  season.tie=[]
+  season.last={foe,stage,round,tie:season.tie,...(season.rules.sets===3?{sets:season.sets}:{})}
+  season.tie=[];season.sets=[]
   const turn=(who,score)=>who[0]===season.school?score:score.toReversed()
   const f=finals(season)
   if(stage==='round'){
-    season.results.push(fixtures(season,round).map(([a,b],i)=>i?quick(a,b,random):[us,them]))
+    season.results.push(fixtures(season,round).map(([a,b],i)=>i?quick(season,true,a,b,random):[us,them]))
     // Not in the top four: the rest of the season goes on without you.
     if(season.results.length===roundCount&&stageOf(season)==='out'){
-      season.semis=finals(season).semis.map(t=>quick(...t.who,random))
+      season.semis=finals(season).semis.map(t=>quick(season,false,...t.who,random))
       const rest=finals(season)
-      season.last2=[rest.third,rest.final].map(t=>quick(...t.who,random))
+      season.last2=[rest.third,rest.final].map(t=>quick(season,false,...t.who,random))
     }
-  }else if(stage==='semi')season.semis=f.semis.map(({who})=>who.includes(season.school)?turn(who,[us,them]):quick(...who,random))
-  else season.last2=[f.third,f.final].map(({who})=>who.includes(season.school)?turn(who,[us,them]):quick(...who,random))
+  }else if(stage==='semi')season.semis=f.semis.map(({who})=>who.includes(season.school)?turn(who,[us,them]):quick(season,false,...who,random))
+  else season.last2=[f.third,f.final].map(({who})=>who.includes(season.school)?turn(who,[us,them]):quick(season,false,...who,random))
 }
-// Your match is over. `random` plays the rest.
+// Your set is over. `random` plays the rest once the match is decided.
+const more=sets=>Math.max(...tally(sets))<2
 export function play(season,score,random=Math.random){
   const next=structuredClone(season)
-  next.tie.push([...score])
+  if(next.rules.sets===3){
+    // The sets of a finished match stay until the next one starts.
+    if(!more(next.sets))next.sets=[]
+    next.sets.push([...score])
+    if(more(next.sets))return next
+  }
+  next.tie.push(next.rules.sets===3?tally(next.sets):[...score])
   return advance(next,random)
 }
+// Sets played in the match you are in the middle of.
+export const setsNow=season=>season.sets.length&&more(season.sets)?season.sets:[]
+// Would this score leave the match open, with another set to play?
+export const setOnly=(season,score)=>season.rules.sets===3&&more([...setsNow(season),score])
 // Picking a character who is already playing swaps the two of you.
 export function reseatSeason(season,from,to){
   const next=structuredClone(season),swap=who=>who===to?from:who
@@ -155,33 +182,45 @@ export function reseatSeason(season,from,to){
 
 // ---- Saving ----
 const whole=(n,top)=>Number.isInteger(n)&&n>=0&&n<=top
-const point=s=>Array.isArray(s)&&s.length===2&&s.every(n=>whole(n,15))&&s[0]!==s[1]
-const result=s=>Array.isArray(s)&&s.length===2&&s.every(n=>whole(n,need))&&s.filter(n=>n===need).length===1
+const point=s=>Array.isArray(s)&&s.length===2&&s.every(n=>whole(n,30))&&s[0]!==s[1]
+const setScore=s=>point(s)&&Math.max(...s)===2
+const tieScore=s=>point(s)&&s.every(n=>n<=5)&&Math.max(...s)>=need&&s[0]+s[1]<=5
+const oneOf=(v,...all)=>all.includes(v)
 const list=(a,n,ok)=>Array.isArray(a)&&a.length===n&&a.every(ok)
-const tieOk=t=>Array.isArray(t)&&t.length<=5&&t.every(point)
 export function checkSeason(saved){
   if(!saved||typeof saved!=='object'||!Object.hasOwn(levels,saved.level)||!schoolIds.includes(saved.school))return null
-  const {level,school,order,teams,results,semis,last2,tie,last,mate}=saved,pairs=saved.pairs===true
+  const {level,school,order,teams,results,semis,last2,tie,last,mate,sets=[]}=saved,pairs=saved.pairs===true,own=saved.own===true
+  // Seasons from before there was a choice are UAAP style.
+  const {matches,sets:best,points}=saved.rules||uaapRules,rules={matches,sets:best,points}
+  if(!oneOf(matches,1,5)||!oneOf(best,1,3)||!oneOf(points,11,21))return null
+  const match=best===3?setScore:point,result=matches===1?match:tieScore
+  const tieOk=t=>Array.isArray(t)&&t.length<=matches&&t.every(match),setsOk=s=>Array.isArray(s)&&s.length<=(best===3?3:0)&&s.every(point)
   if(pairs&&!validSkin(mate))return null
   if(!list(order,roundCount,id=>schoolIds.includes(id)&&id!==school)||new Set(order).size!==roundCount)return null
   if(!teams||!order.every(id=>list(teams[id],2,validSkin)&&teams[id][0]!==teams[id][1]))return null
   if(!Array.isArray(results)||results.length>roundCount||!results.every(r=>list(r,3,result)))return null
   if(semis!==null&&(results.length<roundCount||!list(semis,2,result))||last2!==null&&(!semis||!list(last2,2,result)))return null
-  if(!tieOk(tie)||Math.max(...tally(tie))>=need)return null
-  const season={level,school,pairs,...(pairs?{mate}:{}),order:[...order],teams:Object.fromEntries(order.map(id=>[id,[...teams[id]]])),results,semis,last2,tie}
+  if(!tieOk(tie)||!setsOk(sets))return null
+  const season={level,school,pairs,own,rules,...(pairs?{mate}:{}),order:[...order],teams:Object.fromEntries(order.map(id=>[id,[...teams[id]]])),results,semis,last2,tie,sets}
   // It has to be your turn, unless it is all over.
-  if(over(season)?tie.length||!last2:!mine(season,tie.length))return null
-  const known=last&&order.includes(last.foe)&&['round','semi','third','final'].includes(last.stage)&&whole(last.round,roundCount)&&tieOk(last.tie)&&Math.max(...tally(last.tie))===need
-  return {...season,...(known?{last:{foe:last.foe,stage:last.stage,round:last.round,tie:last.tie}}:{})}
+  if(over(season)?tie.length||!last2:decided(season)||!mine(season,tie.length))return null
+  const known=last&&order.includes(last.foe)&&['round','semi','third','final'].includes(last.stage)&&whole(last.round,roundCount)&&tieOk(last.tie)&&(matches===1?last.tie.length===1:Math.max(...tally(last.tie))>=need)&&setsOk(last.sets||[])
+  return {...season,...(known?{last:{foe:last.foe,stage:last.stage,round:last.round,tie:last.tie,...(last.sets?{sets:last.sets}:{})}}:{})}
 }
 const read=key=>{try{return JSON.parse(localStorage.getItem('feather.'+key))}catch{return null}}
 const write=(key,value)=>{try{localStorage.setItem('feather.'+key,JSON.stringify(value))}catch{}}
 export const readSeason=()=>checkSeason(read('uaap'))
 export const saveSeason=season=>write('uaap',season)
-// Titles you have won, by school.
+// The rules you made last time.
+export function readOwn(){
+  const {matches,sets,points}=read('own')||{}
+  return oneOf(matches,1,5)&&oneOf(sets,1,3)&&oneOf(points,11,21)?{matches,sets,points}:{...ownRules}
+}
+export const saveOwn=rules=>write('own',rules)
+// Titles you have won, by school, and `own` for tournaments you made yourself.
 export function readTitles(){
   const saved=read('uaapTitles')
-  return Object.fromEntries(schoolIds.map(id=>[id,Number.isInteger(saved?.[id])&&saved[id]>0?saved[id]:0]))
+  return Object.fromEntries([...schoolIds,'own'].map(id=>[id,Number.isInteger(saved?.[id])&&saved[id]>0?saved[id]:0]))
 }
 export function addTitle(id){
   const titles=readTitles()

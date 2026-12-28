@@ -1,6 +1,6 @@
 import {outside} from './physics.js'
 import {readWarm} from './warmup.js'
-export const modes={match:'Singles',doubles:'Doubles',cup:'Tournament',uaap:'UAAP',warmup:'Warm-up',rally:'Rally',trainer:'Shot practice',footwork:'Footwork'}
+export const modes={match:'Singles',doubles:'Doubles',cup:'Tournament',uaap:'UAAP',own:'Your tournament',warmup:'Warm-up',rally:'Rally',trainer:'Shot practice',footwork:'Footwork'}
 export const drills=['warmup','rally','trainer','footwork']
 export const about={
   match:'Land the shuttle on their side to score.',
@@ -8,6 +8,7 @@ export const about={
   cup:'Eight players, three matches to win, and you play each one to 11. The players get better every round. You can lose once and try again.',
   pairs:'You and a partner against four other pairs. Win three matches to take the cup, each one to 11. You can lose once and try again.',
   uaap:'Play for your school. Beat the other five, reach the Final Four and win the title. Each round is five matches: you play one, to 11, and your teammates play the rest.',
+  own:'Play every school once, then the Final Four and the final.',
   warmup:'Hit back and forth with a partner, one shot at a time.',
   rally:'Keep the shuttle going as long as you can. Nobody loses points.',
   trainer:'The same shots come again and again, so you can practice your returns.',

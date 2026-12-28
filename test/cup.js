@@ -58,7 +58,8 @@ try{
       return [g.bottom<=l.top+1,l.bottom<=innerHeight,last.right<=v.right-slant*last.bottom/innerHeight+1]})
     assert.deepEqual(rows,[true,true,true],'home fits '+width)
     await page.click('#cupRow')
-    assert.equal(await text('setupTitle'),'Tournament')
+    await page.click('#stylePick [value=cup]')
+    assert.equal(await text('setupTitle'),'Knockout cup')
     if(pairs){
       await page.click('#cupSort [value=two]')
       assert.equal(await page.locator('#lineup .athlete').count(),2,'you and your partner')
@@ -122,7 +123,8 @@ try{
     await click('playCup')
     assert.equal(await page.getAttribute('#soloLevel [value=Hard]','aria-pressed'),'true')
     await click('backHome')
-    assert.match(await text('cupRow'),pairs?/Cups won: 1 doubles/:/Cups won: Normal/)
+    assert.match(await page.textContent('#stylePick [value=cup]'),pairs?/Cups won: 1 doubles/:/Cups won: Normal/)
+    await click('stylesHome')
     // Singles goes back to a normal match.
     await page.click('#gamePick [value=match]')
     await click('playSolo')

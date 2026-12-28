@@ -2,7 +2,7 @@
 
 A keyboard and touch badminton game with singles and doubles to 21, continuous rallies, configurable practice feeds and invite matches over Supabase Realtime or a local network.
 
-On the home screen, pick **Play** (a match against the computer), **Play online**, **Tournament**, **UAAP** or **Warm-up**. The next screen asks a few plain questions, such as singles or doubles, how good your opponent is and how you want to play, then **Start match**. Warm-up keeps its extra choices behind **More options**. Everyone on court stands on the right. Press **Change** under anyone to pick their character and racket, or beside the court to pick where you play. New players start with Beginner controls, which handle the running. **Pause** (Esc) holds everything you need during a match: resume, restart, learn to play, settings and the main menu. **Continue** on the home screen picks an unfinished match back up.
+On the home screen, pick **Play** (a match against the computer), **Play online**, **Tournament** or **Warm-up**. The next screen asks a few plain questions, such as singles or doubles, how good your opponent is and how you want to play, then **Start match**. Warm-up keeps its extra choices behind **More options**. Everyone on court stands on the right. Press **Change** under anyone to pick their character and racket, or beside the court to pick where you play. New players start with Beginner controls, which handle the running. **Pause** (Esc) holds everything you need during a match: resume, restart, learn to play, settings and the main menu. **Continue** on the home screen picks an unfinished match back up.
 
 ## Courts
 
@@ -20,15 +20,23 @@ Choose **Beginner** for Drop, Clear and Smash. Tap Left, Center or Right before 
 
 Choose the tutorial on your first visit or select **Learn to play** on the home screen or in the pause menu to replay it. Seven drills cover movement, serve timing, aiming a clear, drops, drives (left placement in Beginner), chasing a net shot and smashing. Every shot lesson asks you to hold the shot button until the racket hits. A bar shows how long to hold, and letting go early restarts the lesson. The prompts use your saved controls. Press Enter after each attempt to continue or try again, R to repeat a drill, or Esc to leave.
 
-## UAAP season
+## Tournaments
 
-Pick one of six schools, singles or doubles, and a level. You meet the other five once, the top four reach the Final Four, and the losing semifinalists play for third. Every round is five matches (singles, singles, doubles, doubles, singles) and the first school to win three takes it. You play one of them to 11, and the last one when it is 2 – 2. Your teammates' matches are drawn by team strength (`public/season.js`). The season saves by itself in the browser.
+**Tournament** on the home screen has three styles: a knockout cup, a UAAP season, and **Make your own**. You can always continue the one you are in.
+
+### Make your own
+
+A round robin between six schools, then the Final Four and the final, with your rules: singles or doubles, one match or five per school, one set or the best of three, to 11 or 21, and how good the other schools are. It starts at one singles match per school, best of three sets to 21. Between two sets you can stop and come back later. The rules are remembered.
+
+### UAAP season
+
+Pick one of six schools, singles or doubles, and a level. You meet the other five once, the top four reach the Final Four, and the losing semifinalists play for third. Every round is five matches (singles, singles, doubles, doubles, singles). All five are played in the round robin, and from the Final Four on the first school to win three goes through. You play one of them to 11, and the last one when it is 2 – 2. Your teammates' matches are drawn by team strength (`public/season.js`). The season saves by itself in the browser.
 
 Everyone wears the uniform of their school, at home in its colours and away in the other kit (`public/schools.js` for colours, `public/uniforms.js` for the drawing). All matches are played in a hall of their own, with louder crowds for Ateneo against La Salle or UP, and in the final. The opponents are the game's own characters, not real athletes.
 
 This is a fan-made mode. It is not connected to the UAAP or the schools, and it uses names and colours only: no crests, no sponsors, no league logo. The characters' own clothes carry no real club or brand either. The only logo is a small feather.
 
-## Tournament
+### Knockout cup
 
 Singles or doubles, three rounds, each match first to 11. In singles eight players enter. Pick a level, then beat a quarterfinalist, a semifinalist and a finalist. The quarterfinal is a little easier than the level you picked and the final a little harder. Every character has a style on top of the level (Smasher, Defender, Net player, Fast hitter, Runner or All-rounder), shown with a tip before you play them. You can lose once and play that match again.
 

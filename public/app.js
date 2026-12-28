@@ -29,7 +29,7 @@ import {emoteWheel,wearing} from './wheel.js'
 import {warmups,repChoices,readWarm} from './warmup.js'
 import {addWin,cupTarget,duoFor,foeOf,harder,mateOf,newCup,newPairs,readCup,readWins,record,reseat,roundOf,rounds,saveCup,styleOf,tuneFor} from './cup.js'
 import {confetti,nameOf,showStory} from './cupview.js'
-import {addTitle,matchTarget,newSeason,opponents,over as seasonOver,play as playSeason,readSeason,readTitles,reseatSeason,saveSeason,stageOf,stepOf,tieNow} from './season.js'
+import {addTitle,newSeason,opponents,over as seasonOver,play as playSeason,readOwn,readSeason,readTitles,reseatSeason,saveOwn,saveSeason,setOnly,setsNow,stageOf,stepOf,tally,tieNow} from './season.js'
 import {showSeason,stageName} from './seasonview.js'
 import {dress,guestKit,schoolIds,schoolOf,schools} from './schools.js'
 const $=id=>document.getElementById(id)
@@ -57,12 +57,12 @@ const normal=.85
 let cup=readCup()
 // The UAAP season, and which of the two the tournament page is showing.
 let season=readSeason(),page='cup',review=false
-const running=()=>!!season&&!seasonOver(season)
+const running=()=>!!season&&!seasonOver(season),cupOn=()=>!!cup&&!cup.over
 const input=new Set()
 let paused=false,last=0,accumulator=0,game=createGame()
 const buttons=[]
 const home=$('welcome')
-const pick={mode:rules.mode,level:rules.level,partner:rules.partner,pairs:rules.pairs,shots:[...rules.shots],warm:readWarm(rules.warm),school:season?.school||schoolIds[0]}
+const pick={mode:rules.mode,level:rules.level,partner:rules.partner,pairs:rules.pairs,shots:[...rules.shots],warm:readWarm(rules.warm),school:season?.school||schoolIds[0],own:readOwn()}
 let detailed=false
 let drill=drills.includes(rules.mode)?rules.mode:'warmup'
 const gameButtons=[...$('gamePick').querySelectorAll('[value]')]
@@ -82,6 +82,10 @@ option('sides','doubles','Doubles','2 against 2, with a partner',v=>{pick.mode=v
 $('moreOptions').onclick=()=>{detailed=!detailed;showPick()}
 option('cupSort','one','Singles','You against the others',()=>{pick.pairs=false})
 option('cupSort','two','Doubles','You and a partner',()=>{pick.pairs=true})
+// The rules of a tournament of your own.
+for(const [box,key,choices] of [['ownMatches','matches',[[1,'1 match','Only yours'],[5,'5 matches','You and teammates']]],
+  ['ownSets','sets',[[1,'1 set','Quick'],[3,'Best of 3','Like the pros']]],['ownPoints','points',[[11,'11','Quick'],[21,'21','Like the pros']]]])
+  for(const [n,name,note] of choices)option(box,n,name,note,()=>{pick.own[key]=n})
 for(const {id,name,chip} of schools){
   option('schools',id,name,'',v=>{pick.school=v})
   $('schools').lastChild.style.setProperty('--school',chip)
@@ -96,10 +100,22 @@ for(const feed of feeds)option('feeds',feed,feed,'',v=>{
   if(next.length)pick.shots=next
 })
 gameButtons.forEach(b=>b.onclick=()=>{
-  if(b.value==='cup'||b.value==='uaap')page=b.value
-  if(b.value==='cup'&&cup&&!cup.over||b.value==='uaap'&&running()){review=false;showView('cup');return}
+  // Back to the tournament you are in, or pick one.
+  if(b.value==='cup'){
+    if(cupOn()||running()){page=running()&&(page==='uaap'||!cupOn())?'uaap':'cup';review=false;showView('cup')}
+    else showView('styles')
+    return
+  }
   pick.mode=b.value==='practice'?drill:b.value==='match'&&pick.mode==='doubles'?'doubles':b.value
   detailed=false
+  showView('setup')
+})
+const styleRows=[...$('stylePick').children]
+const seasonStyle=()=>season?.own?'own':'uaap'
+styleRows.forEach(b=>b.onclick=()=>{
+  const {value}=b
+  if(value==='cup'?cupOn():running()&&value===seasonStyle()){page=value==='cup'?'cup':'uaap';review=false;showView('cup');return}
+  pick.mode=value
   showView('setup')
 })
 // Tap shots to build a warm-up. The number shows when each one is played.
@@ -198,7 +214,8 @@ const showStyle=stylePicker('welcomeStyle',()=>{
 function goTo(id){if(setVenue(id,court))draw(ctx,game)}
 // The season has its own hall. Everything else is played where you like.
 const hall=()=>game.school?'varsity':preferences.court
-const uaapPage=()=>home.dataset.view==='cup'?page==='uaap':home.dataset.view==='setup'&&pick.mode==='uaap'
+const league=mode=>mode==='uaap'||mode==='own'
+const uaapPage=()=>home.dataset.view==='cup'?page==='uaap':home.dataset.view==='setup'&&league(pick.mode)
 function showCourt(){
   const canvas=$('place'),box=canvas.getBoundingClientRect(),ratio=Math.min(devicePixelRatio,2)
   $('courtPick').children[1].textContent=venueOf(preferences.court).name
@@ -227,18 +244,29 @@ $('courtClose').onclick=()=>$('courtBox').close()
 const mark=(box,on)=>{for(const b of $(box).children)b.setAttribute('aria-pressed',on(b.value))}
 const cupMatch=()=>!!game.cup&&inProgress()
 const inProgress=()=>!['ready','over'].includes(game.phase)
-const standing=()=>modes[rules.mode]+(game.match?'  '+game.score.join(' – '):'')
+const standing=()=>(game.cup?'Tournament':modes[rules.mode])+(game.match?'  '+game.score.join(' – '):'')
 function showPick(){
   const {view}=home.dataset,setup=view==='setup',{mode}=pick
-  const practice=drills.includes(mode),uaap=mode==='uaap',event=mode==='cup'||uaap,teams=event&&pick.pairs,pair=mode==='doubles'||teams
+  const practice=drills.includes(mode),uaap=league(mode),own=mode==='own',event=mode==='cup'||uaap,teams=event&&pick.pairs,pair=mode==='doubles'||teams
   const wins=readWins(teams),[won,shared]=[false,true].map(pairs=>{const all=readWins(pairs);return Object.keys(all).filter(l=>all[l])})
   if(view==='cup'){showCup();return}
   const lineup=()=>cast.lineup(teams?uaap?'uaapPairs':'pairs':mode,!setup,undefined,uaap&&setup?skin=>dress(skin,pick.school):undefined)
   lineup()
   const titles=readTitles(),held=schools.filter(s=>titles[s.id])
-  $('uaapRow').lastChild.textContent=running()?stageName(stageOf(season),season.results.length)+', against '+schoolOf(tieNow(season).foe).name:held.length?'Titles won: '+held.map(s=>s.name).join(', '):'Play a season for your school'
-  $('cupRow').lastChild.textContent=cup&&!cup.over?rounds[roundOf(cup)]+' next, against '+nameOf(foeOf(cup)):shared.length?'Cups won: '+(won.length?won.length+' singles, ':'')+shared.length+' doubles':won.length?'Cups won: '+won.join(', '):'Three wins for the cup'
-  for(const b of gameButtons)b.setAttribute('aria-current',b.value===(practice?'practice':mode==='doubles'?'match':mode))
+  // What you are in the middle of, or what you have won.
+  const notes={
+    cup:cupOn()?rounds[roundOf(cup)]+' next, against '+nameOf(foeOf(cup)):shared.length?'Cups won: '+(won.length?won.length+' singles, ':'')+shared.length+' doubles':won.length?'Cups won: '+won.join(', '):'Win three matches in a row',
+    uaap:held.length?'Titles won: '+held.map(s=>s.name).join(', '):'Play for a school, five matches each round',
+    own:titles.own?'Won '+(titles.own===1?'once':titles.own+' times')+'. Your rules':'You pick the matches, sets and points'
+  }
+  if(running())notes[seasonStyle()]=stageName(stageOf(season),season.results.length)+', against '+schoolOf(tieNow(season).foe).name
+  for(const b of styleRows){
+    b.lastChild.textContent=notes[b.value]
+    b.setAttribute('aria-current',b.value===(event?mode:'cup'))
+  }
+  const live=running()&&(page==='uaap'||!cupOn())?seasonStyle():cupOn()&&'cup'
+  $('cupRow').lastChild.textContent=live?notes[live]:'A cup, UAAP, or make your own'
+  for(const b of gameButtons)b.setAttribute('aria-current',b.value===(practice?'practice':event?'cup':'match'))
   $('resumeSolo').hidden=!inProgress()
   $('resumeSolo').lastChild.textContent=standing()
   if(!setup)return
@@ -246,16 +274,24 @@ function showPick(){
   showStyle()
   home.classList.toggle('practice',practice)
   home.classList.toggle('pairs',pair||uaap)
-  $('setupTitle').textContent=practice?'Warm-up':event?modes[mode]:'New match'
+  $('setupTitle').textContent=practice?'Warm-up':mode==='cup'?'Knockout cup':event?modes[mode]:'New match'
   $('sidePick').hidden=practice||event
   $('schoolPick').hidden=!uaap
   mark('schools',v=>v===pick.school)
   $('fanNote').hidden=!uaap
   home.classList.toggle('uaap',uaap)
+  home.classList.toggle('own',own)
+  for(const id of ['matchPick','setPick','pointPick'])$(id).hidden=!own
+  // Set once, and kept from match to match. Here there is enough to choose.
+  $('stylePlay').hidden=own
+  mark('ownMatches',v=>+v===pick.own.matches)
+  mark('ownSets',v=>+v===pick.own.sets)
+  mark('ownPoints',v=>+v===pick.own.points)
   mark('sides',v=>v===mode)
   $('cupPick').hidden=!event
   mark('cupSort',v=>(v==='two')===pick.pairs)
-  $('gameInfo').textContent=about[teams&&!uaap?'pairs':mode]+(mode==='match'||mode==='doubles'?' First to '+preferences.target+' wins.':'')
+  $('gameInfo').textContent=about[teams&&!uaap?'pairs':mode]+(mode==='match'||mode==='doubles'?' First to '+preferences.target+' wins.':'')+
+    (own?' '+(pick.own.matches===1?'One match':'Five matches')+' per school, '+(pick.own.sets===3?'best of three sets to ':'one set to ')+pick.own.points+'.':'')
   $('drillPick').hidden=!practice
   $('feedPick').hidden=mode!=='trainer'
   // Practice starts with one question. The rest is there for whoever wants it.
@@ -273,9 +309,9 @@ function showPick(){
   for(const b of $('soloLevel').children)b.lastChild.textContent=mode==='cup'&&wins[b.value]?'Cup won':levelNotes[b.value]
   mark('partnerLevel',v=>v===pick.partner)
   mark('feeds',v=>pick.shots.includes(v))
-  $('playSolo').textContent=practice?'Start':uaap?'Start season':mode==='cup'?'Start tournament':'Start match'
+  $('playSolo').textContent=practice?'Start':mode==='uaap'?'Start season':event?'Start tournament':'Start match'
   more()
-  $('setupNote').textContent=uaap&&running()?'This ends your season with '+schoolOf(season.school).name+'.':mode==='cup'&&cup&&!cup.over?'This ends the tournament you are in, at the '+rounds[roundOf(cup)].toLowerCase()+'.':
+  $('setupNote').textContent=uaap&&running()?'This ends your '+(season.own?'tournament':'season')+' with '+schoolOf(season.school).name+'.':mode==='cup'&&cup&&!cup.over?'This ends the tournament you are in, at the '+rounds[roundOf(cup)].toLowerCase()+'.':
     inProgress()&&game.match?'This ends your '+modes[rules.mode].toLowerCase()+' match at '+game.score.join(' – '):''
 }
 // Small screens cannot fit every question. Say so when some are below.
@@ -288,10 +324,11 @@ function showView(view){
   showPick()
   choices.scrollTop=0
   $('homeView').inert=view!=='home'
+  $('stylesView').inert=view!=='styles'
   $('setupView').inert=view!=='setup'
   $('cupView').inert=view!=='cup'
   showCourt()
-  const first=view==='setup'?$('playSolo'):view==='cup'?$('playCup'):!$('resumeSolo').hidden?$('resumeSolo'):gameButtons.find(b=>b.ariaCurrent==='true')
+  const first=view==='setup'?$('playSolo'):view==='styles'?styleRows.find(b=>b.ariaCurrent==='true'):view==='cup'?$('playCup'):!$('resumeSolo').hidden?$('resumeSolo'):gameButtons.find(b=>b.ariaCurrent==='true')
   first.focus({preventScroll:true})
 }
 // The draw, and who you play next.
@@ -316,7 +353,7 @@ function showLeague(){
   const end=seasonOver(season),playing=cupMatch()&&!!game.school
   if(end)review=false
   showSeason(season,{review,playing})
-  $('trophy').lastElementChild.textContent='UAAP'
+  $('trophy').lastElementChild.textContent=season.own?'My cup':'UAAP'
   const {ours,theirs}=end?{ours:skin=>dress(skin,season.school)}:uniforms(),foes=end||review?[]:opponents(season)
   cast.lineup('cup',false,{mate:season.pairs&&(end||review||foes.length>1)&&{skin:ours(season.mate),racket:mateRacket(season.mate),lefty:preferences.lefties[1],note:'Partner'},
     foes:foes.map(skin=>({skin:theirs(skin),racket:foeRacket(skin),note:schoolOf(tieNow(season).foe).name}))},ours)
@@ -325,7 +362,7 @@ $('cupHome').onclick=()=>showView('home')
 $('newCup').onclick=()=>newTournament()
 function newTournament(){
   if(page==='uaap'){
-    Object.assign(pick,{mode:'uaap',school:season.school,pairs:season.pairs,level:stageOf(season)==='won'?harder(season.level)||season.level:season.level})
+    Object.assign(pick,{mode:seasonStyle(),own:{...season.own?season.rules:pick.own},school:season.school,pairs:season.pairs,level:stageOf(season)==='won'?harder(season.level)||season.level:season.level})
     showView('setup')
     return
   }
@@ -374,8 +411,9 @@ function leagueOver(show){
     season=playSeason(season,game.score)
     saveSeason(season)
     // At 2 – 2 the tie goes on. Otherwise there is a result to look at first.
-    review=season.tie.length!==4
-    if(stageOf(season)==='won')addTitle(season.school)
+    // Between two sets there is only the next set.
+    review=season.tie.length!==4&&!setsNow(season).length
+    if(stageOf(season)==='won')addTitle(season.own?'own':season.school)
   }
   if(!show||home.open)return
   input.clear()
@@ -396,12 +434,15 @@ function showMenu(){
   showView('home')
 }
 $('menu').onclick=showMenu
-$('backHome').onclick=()=>showView('home')
+// One step back: from the questions about a tournament to the list of them.
+const before=()=>home.dataset.view==='setup'&&(pick.mode==='cup'||league(pick.mode))?'styles':'home'
+$('backHome').onclick=()=>showView(before())
+$('stylesHome').onclick=()=>showView('home')
 // Esc goes one step back. There is nothing behind the menu until a game is on.
 function stepBack(e){
   e.preventDefault()
   if(e.repeat)return
-  if(home.dataset.view!=='home')showView('home')
+  if(home.dataset.view!=='home')showView(before())
   else if(inProgress())home.close()
 }
 home.oncancel=stepBack
@@ -425,9 +466,12 @@ $('multi').onclick=()=>room.open()
 $('resumeSolo').onclick=()=>home.close()
 $('playSolo').onclick=()=>{
   unlock()
-  saveRules({...rules,...structuredClone(pick)})
-  if(pick.mode==='uaap'){
-    season=newSeason(pick.level,pick.school,preferences.skins[0],{pairs:pick.pairs,mate:preferences.cast[1]})
+  const {own,...picked}=structuredClone(pick)
+  saveRules({...rules,...picked,mode:league(pick.mode)?'uaap':pick.mode})
+  if(league(pick.mode)){
+    const custom=pick.mode==='own'
+    if(custom)saveOwn(own)
+    season=newSeason(pick.level,pick.school,preferences.skins[0],{pairs:pick.pairs,mate:preferences.cast[1],...(custom?{own}:{})})
     saveSeason(season)
     page='uaap';review=false
     game=createGame()
@@ -581,14 +625,15 @@ function pairGame(){
 function seasonGame(){
   const {foe,home:host,guest,rivalry,stage}=tieNow(season),step=stepOf(season),{level,mate}=season,[a,b]=opponents(season)
   const {ours,theirs}=uniforms(),{skins,rackets,lefty,lefties}=preferences,extra={stamina:stamina(),beginner:preferences.beginner,moveAssist:touchEnabled()&&preferences.touch.assist}
-  const known={cup:schoolOf(host).name+' vs '+schoolOf(guest).name,school:season.school,skin:ours(skins[0]),big:rivalry||stage==='final'}
+  const sets=setsNow(season),target=season.rules.points,set=season.rules.sets===3?' · Set '+(sets.length+1)+(sets.length?' ('+tally(sets).join(' – ')+')':''):''
+  const known={cup:schoolOf(host).name+' vs '+schoolOf(guest).name+set,school:season.school,skin:ours(skins[0]),big:rivalry||stage==='final'}
   if(b!==undefined){
     const next=new SoloDoubles({level,partner:partnerLevel({level})},sound,{skins:[ours(skins[0]),theirs(a)],rackets:[rackets[0],foeRacket(a)],lefty,lefties:[false,lefties[1]]},{
-      target:matchTarget,cast:[ours(mate),theirs(b)],gear:[mateRacket(mate),foeRacket(b)],tunes:[a,b].map(skin=>duoFor(level,step,skin)),stats:preferences.aids.stats,...extra
+      target,cast:[ours(mate),theirs(b)],gear:[mateRacket(mate),foeRacket(b)],tunes:[a,b].map(skin=>duoFor(level,step,skin)),stats:preferences.aids.stats,...extra
     })
     return Object.assign(next,known,{names:{bot:nameOf(a),partner:nameOf(mate),rival:nameOf(b)}})
   }
-  const next=new Practice(false,sound,{...rules,lefty,mode:'match',level,tune:tuneFor(level,step,a),target:matchTarget,
+  const next=new Practice(false,sound,{...rules,lefty,mode:'match',level,tune:tuneFor(level,step,a),target,
     ...(preferences.aids.stats?{edges:[edge(skins[0]),edge(a)]}:{})})
   return Object.assign(next,extra,known,{names:{bot:nameOf(a)},friendSkin:theirs(a),friendRacket:foeRacket(a)})
 }
@@ -898,7 +943,15 @@ function chooseFinish(id){
 }
 $('skipFinale').onclick=e=>{e.currentTarget.blur();finale.skip()}
 // Draws the winners once it is their turn. False means draw the game as usual.
+let setOver=null
 function ending(ms){
+  // The end of a set is not the end of the match: a short pause, then the next one.
+  if(game.school&&game.phase==='over'&&!coach.active&&(game.setOnly??=setOnly(season,game.score))){
+    if(replay.active||replay.waiting)setOver=ms
+    cupOver(ms-(setOver??=ms)>1400)
+    return false
+  }
+  setOver=null
   if(coach.active)finale.clear()
   const view=coach.active?null:finale.update(game,ms,replay.active||replay.waiting)
   const {done}=finale,alone=!!game.watching||!!game.cup
