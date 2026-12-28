@@ -9,12 +9,12 @@ const browser=await chromium.launch({channel:'chrome'})
 const app=await readFile(new URL('../dist/app.js',import.meta.url),'utf8')
 const url=process.env.FEATHER_URL||'http://127.0.0.1:'+server.address().port
 const errors=[]
-async function play(width,height,{pairs=false,whole=false,school='up',own}={}){
+async function play(width,height,{pairs=false,whole=false,school='up',own,knock=true}={}){
   const mobile=width<900,page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile})
   page.setDefaultTimeout(12000)
   page.on('pageerror',e=>errors.push(e.message))
   await page.route('**/app.js',r=>r.fulfill({contentType:'text/javascript',body:app+'\nwindow.court={get game(){return game},get season(){return season},get cup(){return cup}}'}))
-  await page.addInitScript(()=>localStorage.setItem('feather.seen','1'))
+  await page.addInitScript(knock=>{localStorage.setItem('feather.seen','1');if(!knock)localStorage.setItem('feather.prefs','{"aids":{"knock":false}}')},knock)
   const click=s=>mobile?page.tap(s):page.click(s),text=id=>page.textContent('#'+id)
   // Everything is on screen, and nothing spills out of its box.
   const fits=async(name,view)=>assert.deepEqual(await page.evaluate(view=>{
@@ -76,7 +76,21 @@ async function play(width,height,{pairs=false,whole=false,school='up',own}={}){
   await fits('going','#stylesView')
   if(process.env.PICTURES)await page.screenshot({path:process.env.PICTURES+'/season-'+width+'-going.png'})
   await click('#stylePick .going')
-  await click('#playCup')
+  // A new match starts with a warm-up, in uniform. The next set of one does not.
+  const start=async()=>{
+    await click('#playCup')
+    // After a tie the first press only closes the result.
+    if(await page.isVisible('#cupView'))return
+    assert.equal(await page.isVisible('#skipWarm'),knock)
+    if(!knock)return
+    const w=await page.evaluate(()=>({with:court.game.knock,skin:court.game.friendSkin,mate:court.season.mate}))
+    assert.ok(w.skin>=100,'in uniform')
+    if(w.with==='partner')assert.equal((w.skin-100)%20,w.mate)
+    if(mobile)await click('#skipWarm')
+    else await page.keyboard.press('Enter')
+    await page.waitForFunction(()=>court.game.cup&&!court.game.knock)
+  }
+  await start()
   // Everybody is in uniform, on both sides, and the two sides differ.
   const worn=await page.evaluate(()=>{const g=court.game;return {mine:[g.skin,g.partner?.skin],theirs:[g.friendSkin,g.rival?.skin],school:g.school,over:g.target}})
   assert.equal(worn.school,school)
@@ -100,7 +114,7 @@ async function play(width,height,{pairs=false,whole=false,school='up',own}={}){
   await fits('after','#cupView')
   if(process.env.PICTURES)await page.screenshot({path:process.env.PICTURES+'/season-'+width+(own?'o':'')+'-after.png'})
   for(let n=0,s;whole&&!(s=await tie()).end&&n<40;n++){
-    await click('#playCup')
+    await start()
     if(await page.isVisible('#cupView')){await fits('next','#cupView');continue}
     await finish(high,7)
   }
@@ -122,7 +136,7 @@ try{
   await Promise.all([play(1280,720,{whole:true}),play(844,390,{pairs:true,school:'ust'})])
   await Promise.all([play(390,844,{pairs:true,school:'admu'}),play(667,375,{school:'adu'})])
   await Promise.all([play(375,667,{pairs:true,school:'dlsu'}),play(1280,721,{own:{Matches:1,Sets:3,Points:21}})])
-  await Promise.all([play(390,845,{pairs:true,own:{Matches:5,Sets:3,Points:11}}),play(844,391,{own:{Matches:1,Sets:1,Points:21},school:'nu'})])
+  await Promise.all([play(390,845,{pairs:true,own:{Matches:5,Sets:3,Points:11}}),play(844,391,{own:{Matches:1,Sets:1,Points:21},school:'nu',knock:false})])
   assert.deepEqual(errors,[])
   console.log('ok: UAAP season')
 }finally{

@@ -50,6 +50,7 @@ const groups=[
     speed:['Game speed','Online matches always play at normal speed.'],
     stamina:['Stamina','Long rallies and smashes tire you out. Bots always tire. Beginner matches never use it.'],
     stats:['Player stats','Every character is good at something else. Off makes everyone equal.'],
+    knock:['Warm-up before tournament matches','A few shots with your opponent or partner. You can always skip it.'],
     replay:['Replays','Offer a slow-motion replay after every point.']
   }],
   ['Help on the court',{

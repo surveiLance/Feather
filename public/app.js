@@ -26,7 +26,7 @@ import {restTime,skipTime} from './celebrate.js'
 import {edge} from './stats.js'
 import {countVisits} from './visits.js'
 import {emoteWheel,wearing} from './wheel.js'
-import {warmups,repChoices,readWarm} from './warmup.js'
+import {warmups,repChoices,readWarm,knockUp} from './warmup.js'
 import {addWin,cupTarget,duoFor,foeOf,harder,mateOf,newCup,newPairs,readCup,readWins,record,reseat,roundOf,rounds,saveCup,styleOf,tuneFor} from './cup.js'
 import {confetti,nameOf,showStory} from './cupview.js'
 import {addTitle,newSeason,opponents,over as seasonOver,play as playSeason,readOwn,readSeason,readTitles,reseatSeason,saveOwn,saveSeason,setOnly,setsNow,stageOf,stepOf,tally,tieNow} from './season.js'
@@ -168,7 +168,11 @@ function drillBar(){
   $('drillPanel').hidden=!warm
   document.body.classList.toggle('warming',!!warm)
   if(!warm)return
+  const {knock}=game
+  $('drillPanel').classList.toggle('before',!!knock)
+  $('skipWarm').hidden=!knock
   for(const [id,b] of Object.entries(drillButtons)){
+    b.hidden=!!knock&&!warm.list.includes(id)
     const active=id==='mixed'?warm.mixed:warm.id===id
     const n=warm.counts[id]
     const text=id==='mixed'?'':n>=warm.reps?'✓':n+'/'+warm.reps
@@ -183,16 +187,16 @@ function drillBar(){
   const [tag,name,how,dots,next]=$('drillNow').children
   const put=(e,text)=>{if(e.textContent!==text)e.textContent=text}
   const n=Math.min(warm.reps,warm.counts[id])
-  put(tag,warm.mixed?(warm.done?'All done · Mixed':'Mixed · Do this now'):'Do this now')
-  put(name,live.ask)
-  put(how.firstChild,keyLabel(Object.keys(keys).find(k=>keys[k]===live.shot)))
+  put(tag,knock?(warm.done?'All warmed up':'Before the match'):warm.mixed?(warm.done?'All done · Mixed':'Mixed · Do this now'):'Do this now')
+  put(name,knock&&warm.done?'Match time!':live.ask)
+  put(how.firstChild,keyLabel(knock&&game.beginner?' ':Object.keys(keys).find(k=>keys[k]===live.shot)))
   how.firstChild.hidden=touchEnabled()
   put(how.lastChild,live.tip.split('. ').at(-1).replace(/\.$/,''))
   if(dots.childElementCount!==warm.reps)dots.replaceChildren(...Array.from({length:warm.reps},()=>document.createElement('s')))
   for(const [i,dot] of [...dots.children].entries())dot.classList.toggle('on',i<n)
   dots.hidden=warm.mixed
   const after=warm.next
-  put(next,warm.mixed?'Random order':after?n+' of '+warm.reps+' · Then '+warmups[after].name:n+' of '+warm.reps+' · Then mixed')
+  put(next,warm.mixed?'Random order':knock&&!after?n+' of '+warm.reps+' · Then the match':after?n+' of '+warm.reps+' · Then '+warmups[after].name:n+' of '+warm.reps+' · Then mixed')
 }
 let seated=preferences.skins[0]
 const cast=castPicker(()=>{
@@ -241,7 +245,7 @@ $('courtClose').onclick=()=>$('courtBox').close()
 const mark=(box,on)=>{for(const b of $(box).children)b.setAttribute('aria-pressed',on(b.value))}
 const cupMatch=()=>!!game.cup&&inProgress()
 const inProgress=()=>!['ready','over'].includes(game.phase)
-const standing=()=>(game.cup?'Tournament':modes[rules.mode])+(game.match?'  '+game.score.join(' – '):'')
+const standing=()=>game.knock?'Warm-up before your tournament match':(game.cup?'Tournament':modes[rules.mode])+(game.match?'  '+game.score.join(' – '):'')
 function showPick(){
   const {view}=home.dataset,setup=view==='setup',{mode}=pick
   const practice=drills.includes(mode),uaap=league(mode),own=mode==='own',event=mode==='cup'||uaap,teams=event&&pick.pairs,pair=mode==='doubles'||teams
@@ -378,7 +382,9 @@ $('playCup').onclick=()=>{
   unlock()
   if(!cupMatch()||!!game.school!==uaap){
     saveRules(uaap?{...rules,mode:'uaap',level:season.level,pairs:season.pairs}:{...rules,mode:'cup',level:cup.level,pairs:!!cup.pairs,partner:cup.help||rules.partner})
-    game=createGame()
+    // A new match starts with a warm-up. The next set of one does not.
+    const fresh=!uaap||!setsNow(season).length
+    game=preferences.aids.knock&&fresh?knocking():createGame()
     goTo(hall())
     home.close()
     start()
@@ -636,6 +642,35 @@ function seasonGame(){
     ...(preferences.aids.stats?{edges:[edge(skins[0]),edge(a)]}:{})})
   return Object.assign(next,extra,known,{names:{bot:nameOf(a)},friendSkin:theirs(a),friendRacket:foeRacket(a)})
 }
+// A short knock-up before a tournament match, in the clothes you play in:
+// with your opponent in singles, and with your partner on the other side in doubles.
+function knocking(){
+  const match=createGame(),pair=!!match.doubles,mate=!pair?null:match.school?season.mate:mateOf(cup)
+  const next=new Practice(false,sound,{mode:'warmup',warm:knockUp,level:rules.level==='Easy'?'Easy':'Normal',
+    lefty:preferences.lefty,foeLefty:pair&&preferences.lefties[1]})
+  next.stamina=false
+  next.beginner=preferences.beginner
+  next.moveAssist=touchEnabled()&&preferences.touch.assist
+  return Object.assign(next,{knock:pair?'partner':'opponent',school:match.school,skin:match.skin,names:{bot:pair?nameOf(mate):match.names.bot},
+    friendSkin:!pair?match.friendSkin:match.school?uniforms().ours(mate):mate,friendRacket:pair?mateRacket(mate):match.friendRacket})
+}
+// On to the match itself, by the button or once every shot has been played.
+let warmedAt=null
+function toMatch(){
+  if(!game.knock)return
+  if(paused)pause()
+  warmedAt=null
+  input.clear()
+  touch.reset()
+  game=createGame()
+  start()
+  hud()
+}
+function warmedUp(ms){
+  if(!game.knock||!game.warm.done||paused||home.open){warmedAt=null;return}
+  if(ms-(warmedAt??=ms)>1500)toMatch()
+}
+$('skipWarm').onclick=()=>{$('skipWarm').blur();toMatch()}
 wearing.now=skin=>game.school?game.skin:skin
 function cupGame(){
   const live=rules.mode==='cup'&&cup&&!cup.over
@@ -792,7 +827,7 @@ function pause(){
   $('friends').firstChild.textContent=room.watching?'Stop watching':'Leave match'
   $('restart').firstChild.textContent=game.match?'Restart match':'Start over'
   for(const id of ['restart','learn','menu'])$(id).hidden=on
-  if(game.cup)$('restart').hidden=true
+  if(game.cup||game.knock)$('restart').hidden=true
   $('friends').hidden=!on
   box.showModal()
   $('resume').focus()
@@ -1031,6 +1066,11 @@ window.onkeydown=e=>{
     if(!e.repeat)finale.skip()
     return
   }
+  if(key==='enter'&&game.knock&&!paused){
+    e.preventDefault()
+    if(!e.repeat)toMatch()
+    return
+  }
   if(key==='enter'&&skippable()){
     e.preventDefault()
     if(!e.repeat)nextPoint()
@@ -1062,7 +1102,7 @@ window.onkeydown=e=>{
   if(key==='enter'&&!inProgress())start()
   if(key==='r'){
     // One slip of the finger should never throw away a match.
-    if(game.cup)pause()
+    if(game.cup||game.knock)pause()
     else if(game.match&&inProgress()&&game.score.some(Boolean)){pause();$('restart').focus()}
     else start()
     return
@@ -1111,7 +1151,7 @@ function hud(){
   if(game.watching){watchHud();return}
   const {phase,shot,aim}=game
   const over=phase==='over',ready=phase==='ready'||over
-  label('mode',coach.active?'Learn to play':game.online?'Online '+(game.teamGame?'doubles':'singles')+' · First to '+(game.target||21)+(game.crowd?' · '+game.crowd+' watching':''):
+  label('mode',coach.active?'Learn to play':game.knock?'Before the match':game.online?'Online '+(game.teamGame?'doubles':'singles')+' · First to '+(game.target||21)+(game.crowd?' · '+game.crowd+' watching':''):
     (game.cup||modes[rules.mode])+(game.match?' · '+rules.level+' · First to '+(game.target||21):''))
   let hint=caps()+' move  ·  Tap a shot to prepare  ·  '+cap(' ')+' jump'
   if(phase==='incoming')hint=(preferences.aids.stance?'Move to the ring':'Move into position')+'  ·  Tap a shot  ·  '+cap(' ')+' jump'
@@ -1208,13 +1248,13 @@ function hud(){
   if(game.warm){
     const {warm}=game
     const key=touchEnabled()?'':' '+cap(Object.keys(keys).find(k=>keys[k]===warm.shot))
-    label('counter',warm.done?'Warmed up! Keep going or start a match from the menu':'Rally '+game.hits+' · Best '+game.best)
+    label('counter',game.knock?'Warm-up with '+(game.knock==='partner'?'your partner, ':'')+game.names.bot:warm.done?'Warmed up! Keep going or start a match from the menu':'Rally '+game.hits+' · Best '+game.best)
     if(ready)hint=warm.mixed?'Mixed warm-up. A new shot every time.':warm.drill.tip
     else if(phase==='incoming'&&shot===null)hint='Hold'+key+' · '+(game.netOnly&&warm.shot===2?'Net':shots[warm.shot].name)
     else if(phase==='outgoing')hint=warm.mixed?'Next: '+warm.drill.name:warm.drill.tip
     else if(phase==='rest')hint='No problem. Another one is coming.'
   }
-  const simple=!!game.beginner&&!game.warm&&!game.lessonTarget
+  const simple=!!game.beginner&&(!game.warm||!!game.knock)&&!game.lessonTarget
   document.body.classList.toggle('simple',simple)
   $('swing').hidden=!simple||over
   if(simple){
@@ -1250,7 +1290,7 @@ function hud(){
     $('hit').dataset.ready=ready
     $('hit').innerHTML=over?'Play again <kbd>Enter</kbd>':'Start <kbd>Enter</kbd>'
   }
-  buttons[1].hidden=!!game.beginner&&!game.warm
+  buttons[1].hidden=!!game.beginner&&(!game.warm||!!game.knock)
   $('lanes').hidden=!game.beginner||!serving&&phase!=='incoming'||!!game.fault
   if(!$('lanes').hidden)lanes.forEach((b,i)=>{
     const selected=String(i===(serving?game.serveAim||0:aim.x)+1)
@@ -1303,6 +1343,7 @@ function hearMusic(){
 document.addEventListener('visibilitychange',hearMusic)
 function show(ms){
   const filmed=replaying(ms)
+  warmedUp(ms)
   if(!ending(ms)&&!filmed)draw(ctx,game)
 }
 function frame(ms){

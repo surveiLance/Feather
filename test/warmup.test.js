@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Practice,keys} from '../public/practice.js'
-import {Routine,readWarm,warmups} from '../public/warmup.js'
+import {Routine,readWarm,warmups,knockUp} from '../public/warmup.js'
 
 const keyFor=shot=>Object.keys(keys).find(k=>keys[k]===shot)
 function rally(g,until,limit=30000){
@@ -31,6 +31,16 @@ test('a warm-up follows the chosen order in one unbroken rally, then goes mixed'
     assert.equal(g.warm.mixed,true)
     assert.equal(g.hits,15)
   }
+})
+test('the warm-up before a match goes clear, drive, net, smash and is then over',()=>{
+  const g=new Practice(false,()=>{},{mode:'warmup',warm:knockUp,level:'Normal'})
+  g.beginner=true
+  g.start()
+  const feeds=rally(g,g=>g.warm.done)
+  assert.ok(g.warm.done)
+  assert.deepEqual([...new Set(feeds)],['clear','drive','net','smash'])
+  assert.equal(g.warm.mixed,false)
+  assert.deepEqual(knockUp.list.map(id=>g.warm.counts[id]),[3,3,3,3])
 })
 test('every drill can be kept going, and tapping one changes the next feed',()=>{
   const g=new Practice(false,()=>{},{mode:'warmup',level:'Normal',warm:{list:['clear'],reps:20}})

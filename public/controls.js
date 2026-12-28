@@ -25,7 +25,7 @@ export function readSound(saved){
   return Object.fromEntries(Object.entries(soundDefaults).map(([key,value])=>
     [key,Number.isFinite(saved?.[key])?Math.max(0,Math.min(100,Math.round(saved[key]))):value]))
 }
-export const aidDefaults={stamina:true,landing:false,stance:true,aim:true,height:true,meters:false,trail:true,camera:true,replay:true,stats:true}
+export const aidDefaults={stamina:true,landing:false,stance:true,aim:true,height:true,meters:false,trail:true,camera:true,replay:true,stats:true,knock:true}
 // 1 is the pace of online matches.
 export const speeds=[.6,.8,1,1.2]
 export const touchDefaults={mode:'auto',assist:false,size:100,opacity:92,inset:18,lift:14}

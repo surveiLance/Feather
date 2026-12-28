@@ -9,6 +9,8 @@ export const warmups={
 }
 export const repChoices=[5,10,20]
 export const warmDefaults={list:Object.keys(warmups),reps:5,mixed:false}
+// The knock-up before a tournament match: a few of each, in the usual order.
+export const knockUp={list:['clear','drive','net','smash'],reps:3,once:true}
 // The first version saved this order for everyone who never changed it.
 const oldOrder='clear,drive,drop,smash,defend,net'
 export function readWarm(saved){
@@ -22,6 +24,9 @@ export function readWarm(saved){
 export class Routine{
   constructor(options){
     Object.assign(this,readWarm(options))
+    // Once through and it is over, instead of going on in a random order.
+    this.once=options?.once===true
+    if(this.once)this.reps=options.reps
     this.counts=Object.fromEntries(Object.keys(warmups).map(id=>[id,0]))
     this.done=false
     this.id=this.list[0]
@@ -60,7 +65,10 @@ export class Routine{
       const at=this.list.indexOf(id)
       const next=[...this.list.slice(at+1),...this.list.slice(0,at+1)].find(d=>this.counts[d]<this.reps)
       if(next)this.id=next
-      else{this.done=true;this.mixed=true;this.shuffle()}
+      else{
+        this.done=true
+        if(!this.once){this.mixed=true;this.shuffle()}
+      }
     }
     return true
   }

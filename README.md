@@ -24,6 +24,10 @@ Choose the tutorial on your first visit or select **Learn to play** on the home 
 
 **Tournament** on the home screen has three styles: a knockout cup, a UAAP season, and **Make your own**. It always opens this list first. The one you are in the middle of is marked **In progress**, and pressing it continues where you were.
 
+### Warm-up before the match
+
+Every tournament match starts with a short knock-up: three clears, drives, net shots and smashes, in that order. In singles you warm up with your opponent. In doubles you and your partner stand on opposite ends. **Skip to match** at the side (or Enter) goes straight on, and the match starts by itself when you are done. There is no second one between sets. Turn it off for good under **Settings → Gameplay**.
+
 ### Make your own
 
 A round robin between six schools, then the Final Four and the final, with your rules: singles or doubles, one match or five per school, one set or the best of three, to 11 or 21, and how good the other schools are. It starts at one singles match per school, best of three sets to 21. Between two sets you can stop and come back later. The rules are remembered.
