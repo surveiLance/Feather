@@ -3,7 +3,7 @@ import {RealtimeClient} from '@supabase/realtime-js'
 import {project,publishable} from './public/online-config.js'
 import {MatchRoom} from './match-room.js'
 import {GuestMatch,Delay,ticksPerMs,moves,edition,slim} from './public/netplay.js'
-import {Line,canDial} from './direct.js'
+import {Line,canDial,relayPass} from './direct.js'
 import {identity,seal,unseal,validId as valid,Once} from './signed.js'
 import {Spectator,readNames} from './public/spectator.js'
 import {venueIds} from './public/venues.js'
@@ -184,8 +184,10 @@ export async function remoteRoom(options,receive){
   let lastSeen=performance.now(),lastBeat=lastSeen,lost=0,beats=0,lastFrame=0,timer,notice='',held=false,resumeAt=0
   let guest=null,heard=null,lastTurn=0,pending=0,lastStep=0,begun=0
   // Friends with the link talk straight to each other. That shows each side the
-  // other's internet address, so strangers from the open list use the relay.
-  const direct=options.direct===true&&canDial()
+  // other's internet address, so with strangers from the open list everything
+  // goes through Cloudflare's relay instead.
+  const direct=canDial(),hidden=options.direct!==true
+  if(direct)relayPass()
   let line=null,said='',rev=0,asked=0,lastJoin=0,sounds=0
   const trip=new Delay(),down=new Set(),asking=new Map()
   // Registered before the client, whose own pagehide handler closes the socket.
@@ -350,7 +352,7 @@ export async function remoteRoom(options,receive){
   const timing=p=>p?court.match?.remote.get(court.slot(p.id))?.delay:guest?.delay
   function swift(p){
     const o=p||way,line=o.line,relay=p?p.trip:trip
-    const better=!!line?.fresh&&(!connected||relay.list.length<3||line.trip<relay.ms+(o.swift?50:0))
+    const better=!!line?.fresh&&(!connected||relay.list.length<3||line.trip<relay.ms+(o.swift?50:20))
     if(better!==!!o.swift){o.swift=better;timing(p)?.clear()}
     return better
   }
@@ -478,7 +480,7 @@ export async function remoteRoom(options,receive){
     asking.set(c,setTimeout(()=>ask(c,command,tries+1),700+300*tries))
   }
   // Both ends of a direct line. The host calls, and calls again if it drops.
-  const connect=(caller,to,from)=>new Line({caller,
+  const connect=(caller,to,from,masked=hidden)=>new Line({caller,hidden:masked,
     signal:m=>tell('link',m,to),
     hear(text,fast){
       let m
@@ -555,7 +557,7 @@ export async function remoteRoom(options,receive){
         if(remote&&Array.isArray(m.echo)){
           p.echoed=m.echo[0]
           remote.delay.add(p.seen-m.echo[0]-m.echo[1])
-          if(!p.line)p.trip.add(p.seen-m.echo[0]-m.echo[1])
+          if(!p.line?.fresh)p.trip.add(p.seen-m.echo[0]-m.echo[1])
         }
         p.turn=m.turn
         if(!held&&court.play(p.id,m)&&running())sendFrames(p.seen)
@@ -585,7 +587,7 @@ export async function remoteRoom(options,receive){
     if(m.type==='gone'){join();return}
     if(m.type==='ok'){clearTimeout(asking.get(m.c));asking.delete(m.c)}
     if(m.type==='link'){
-      if(direct&&!line)line=connect(false,code,code)
+      if(direct&&!line)line=connect(false,code,code,hidden||m.hidden===true)
       line?.take(m)
     }
     if(m.type==='ping'||m.type==='frame'){said=typeof m.net==='string'?m.net.slice(0,80):'';say(hitch(lastSeen))}

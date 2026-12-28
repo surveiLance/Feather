@@ -1,6 +1,7 @@
-// A direct line between the host and one friend. Shots skip the relay and go
-// straight across, which takes a fraction of the time. When two networks refuse
-// to connect, or the line goes quiet, play carries on through the relay.
+// A direct line between the host and one friend. Shots skip the message server
+// and go straight across, which takes a fraction of the time. When two networks
+// refuse to connect, both meet at Cloudflare's relay in the nearest city instead
+// (api/turn.js). When the line goes quiet, play carries on as messages.
 // The offer and answer travel in signed messages, so the line can only reach
 // the player it was meant for.
 const servers=[{urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19302']}]
@@ -8,10 +9,31 @@ const servers=[{urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19
 const hush=700,beat=250,patience=9000,retries=[1500,4000,12000,30000,60000]
 export const canDial=()=>typeof RTCPeerConnection==='function'
 
+// A pass for the relay, or null when there is none. One lasts four hours.
+let pass=null,passUntil=0
+export function relayPass(now=Date.now()){
+  if(pass&&now<passUntil)return pass
+  passUntil=now+3*3600e3
+  const mine=pass=(async()=>{
+    try{
+      const r=await fetch('/api/turn',{method:'POST',signal:AbortSignal.timeout(3000)})
+      const {urls,username,credential}=r.status===200?await r.json():{}
+      if(Array.isArray(urls)&&urls.length&&urls.every(u=>/^turns?:/.test(u))&&username&&credential)return {urls,username,credential}
+    }catch{}
+    // Ask again in a while.
+    if(pass===mine)passUntil=Date.now()+60e3
+    return null
+  })()
+  return mine
+}
+// Leave out every address but the relay's.
+const masked=sdp=>sdp.split('\r\n').filter(l=>!l.startsWith('a=candidate:')||/ typ relay( |$)/.test(l)).join('\r\n')
+
 export class Line{
-  // `signal` sends a message through the relay. `hear(text,fast)` receives.
-  constructor({caller,signal,hear,change=()=>{}}){
-    Object.assign(this,{caller,signal,hear,change,closed:false,tries:0,call:0,heard:-1e9,sent:0,trip:null,was:false})
+  // `signal` sends a message the other way round. `hear(text,fast)` receives.
+  // `hidden` keeps to the relay, so strangers never see each other's address.
+  constructor({caller,signal,hear,change=()=>{},hidden=false}){
+    Object.assign(this,{caller,signal,hear,change,hidden,closed:false,tries:0,call:0,building:0,heard:-1e9,sent:0,trip:null,was:false})
     this.timer=setInterval(()=>this.watch(),beat)
   }
   get fresh(){return this.ready&&this.trip!==null&&performance.now()-this.heard<hush}
@@ -21,9 +43,13 @@ export class Line{
     this.pc=null
     if(pc){pc.onicegatheringstatechange=pc.oniceconnectionstatechange=null;try{pc.close()}catch{}}
   }
-  build(){
+  // Null when there is no way to do this without showing an address.
+  async build(){
+    const turn=++this.building,relay=await relayPass()
+    if(this.closed||turn!==this.building)return null
     this.hang()
-    const pc=this.pc=new RTCPeerConnection({iceServers:servers})
+    if(this.hidden&&!relay)return null
+    const pc=this.pc=new RTCPeerConnection(this.hidden?{iceServers:[relay],iceTransportPolicy:'relay'}:{iceServers:relay?[...servers,relay]:servers})
     this.began=performance.now()
     // Bodies and strokes repeat until they are answered, so a lost one is never
     // waited for. Everything else has to arrive.
@@ -47,7 +73,7 @@ export class Line{
   gathered(pc){
     return new Promise(done=>{
       const check=()=>{if(pc.iceGatheringState==='complete'){clearTimeout(limit);done()}}
-      const limit=setTimeout(done,1500)
+      const limit=setTimeout(done,this.hidden?3000:1500)
       pc.onicegatheringstatechange=check
       check()
     })
@@ -56,12 +82,14 @@ export class Line{
     if(this.closed||!this.caller)return
     clearTimeout(this.again)
     const call=++this.call
+    this.dialing=true
     try{
-      const pc=this.build()
+      const pc=await this.build()
+      if(!pc)return
       await pc.setLocalDescription(await pc.createOffer())
       await this.gathered(pc)
-      if(pc===this.pc&&!this.closed)this.signal({call,sdp:pc.localDescription.sdp})
-    }catch{this.hang()}
+      this.answer(pc,call)
+    }catch{this.hang()}finally{this.dialing=false}
   }
   async take({call,sdp}){
     if(this.closed||!Number.isSafeInteger(call)||typeof sdp!=='string'||sdp.length>20000)return
@@ -70,12 +98,18 @@ export class Line{
         if(call===this.call&&this.pc?.signalingState==='have-local-offer')await this.pc.setRemoteDescription({type:'answer',sdp})
         return
       }
-      const pc=this.build()
+      const pc=await this.build()
+      if(!pc)return
       await pc.setRemoteDescription({type:'offer',sdp})
       await pc.setLocalDescription(await pc.createAnswer())
       await this.gathered(pc)
-      if(pc===this.pc&&!this.closed)this.signal({call,sdp:pc.localDescription.sdp})
+      this.answer(pc,call)
     }catch{this.hang()}
+  }
+  answer(pc,call){
+    if(pc!==this.pc||this.closed)return
+    const {sdp}=pc.localDescription
+    this.signal({call,sdp:this.hidden?masked(sdp):sdp,hidden:this.hidden||undefined})
   }
   watch(){
     const now=performance.now(),{fresh}=this
@@ -87,7 +121,7 @@ export class Line{
       this.change(fresh)
     }
     // Dial again when nobody picks up, or a line that worked has gone silent.
-    if(!this.caller||fresh||this.waiting||this.closed)return
+    if(!this.caller||fresh||this.waiting||this.dialing||this.closed)return
     const since=Math.max(this.heard,this.began||0)
     if(this.pc&&this.pc.iceConnectionState!=='failed'&&now-since<(this.heard>this.began?4000:patience))return
     this.hang()
