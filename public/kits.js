@@ -1,70 +1,110 @@
 // Packed game textures contain only the masked head sprites, 128 pixels apart.
 const team=new Image()
 team.src='/faces.png'
-export const kitReady=team.decode().catch(()=>{})
+export const kitReady=team.decode().then(()=>kits.forEach(cutOut)).catch(()=>{})
+// Arms, legs and neck take their colour from the face: edge, middle, light, shadow.
+const tones=face=>[.66,.98,1.15,.85].map(k=>'#'+[1,3,5].map(i=>Math.min(255,Math.round(parseInt(face.slice(i,i+2),16)*k)).toString(16).padStart(2,'0')).join(''))
 export const kits=[
   {name:'Russell · Crimson',color:'#191c36',shade:'#091125',light:'#393955',trim:'#e9edf0',
-   skin:['#935735','#d49b72','#ffcf9b','#d29874'],hair:'#0b0e0d',width:.95,glasses:true,
+   skin:tones('#c0906f'),hair:'#0b0e0d',width:.95,glasses:true,
    rect:[439,945,95,112],
    clip:'M440 998 Q434 950 473 946 C500 941 533 952 533 985 L527 1000 Q528 1016 518 1019 L502 1045 Q483 1064 465 1050 L452 1032 L446 1017 L441 1011 Z'},
-  {name:'Lance · Black 56',back:'Camacho',stripes:true,color:'#2b2e36',shade:'#101218',light:'#505462',trim:'#e0556c',low:true,
-   skin:['#81482e','#c48a5f','#edb686','#b47953'],hair:'#10121e',width:.98,blue:true,
+  {name:'Lance · Black 56',back:'Camacho',stripes:true,color:'#2b2e36',shade:'#101218',light:'#505462',trim:'#e0556c',low:true,fringe:2.6,
+   skin:tones('#bd8d6c'),hair:'#10121e',width:.98,blue:true,
    rect:[780,681,87,121],
    clip:'M784 742 Q773 713 789 697 Q793 687 816 684 Q847 675 861 700 Q871 715 862 742 Q866 757 856 764 Q849 792 830 799 Q815 803 801 790 L792 770 Q781 768 784 742'},
   {name:'Felipe · Black',color:'#30313c',shade:'#121319',light:'#565a6b',trim:'#6155ae',
-   skin:['#9c5e3b','#dc9c6e','#ffce9c','#ca835b'],hair:'#170f0d',width:1.04,
+   skin:tones('#d2a07d'),hair:'#170f0d',width:1.04,
    rect:[1030,649,101,120],
    clip:'M1041 724 Q1021 688 1046 667 Q1052 655 1076 652 Q1092 646 1108 659 Q1139 669 1124 709 Q1125 731 1116 735 Q1102 760 1086 764 Q1066 769 1053 747 L1045 735 Q1038 734 1041 724'},
   // These heads are already cut out in the texture, so they need no clip.
   {name:'Bianca · Waves',swell:true,color:'#26282f',shade:'#0d0f14',light:'#4a4d59',trim:'#c9b8a6',low:true,specs:true,ponytail:true,
-   skin:['#95593c','#cf9470','#f3c09b','#c38460'],hair:'#1d1210',width:.88,rect:[0,0,117,140]},
+   skin:tones('#cc967a'),hair:'#1d1210',width:.88,rect:[0,0,117,140]},
   {name:'Angie · Fern',fern:true,color:'#4d3532',shade:'#2a1a19',light:'#6f504b',trim:'#cfd3d6',low:true,specs:true,longHair:true,
    pants:['#857c6b','#c9c0ac','#e2dac8','#b5ab96','#7d7463'],
-   skin:['#8a5236','#c58a64','#ebb58d','#b67a57'],hair:'#15110f',width:.9,size:1.08,rect:[0,0,124,133]},
+   skin:tones('#b67b5d'),hair:'#15110f',width:.9,size:1.08,rect:[0,0,124,133]},
   {name:'Kenji · College',college:true,color:'#e4e6ea',shade:'#a9afba',light:'#ffffff',trim:'#7a1f33',low:true,
-   skin:['#a5684b','#dda07c','#ffd0ab','#cf8f6c'],hair:'#14110f',width:1.22,bulk:1.18,size:1.06,rect:[0,0,111,140]},
+   skin:tones('#d19d80'),hair:'#14110f',width:1.22,bulk:1.18,size:1.06,rect:[0,0,111,140]},
   // `racket` is the one this player owns. Picking them picks it too.
   {name:'Izo · White polo',polo:true,color:'#e6e8ea',shade:'#b0b6bd',light:'#ffffff',trim:'#8d99a6',racket:3,
-   skin:['#7d4c33','#b57e58','#dda67c','#a26c49'],hair:'#101014',width:.94,rect:[0,0,117,140]},
+   skin:tones('#bb8a63'),hair:'#101014',width:.94,rect:[0,0,117,140]},
   {name:'Cima · Orange',orange:true,color:'#f08c1c',shade:'#a95608',light:'#ffb04a',trim:'#23262e',cuff:'#17181d',specs:true,
    shorts:['#2a6ea8','#4fa3e0','#79c0f2','#3f8fcc','#2a6ea8'],seam:'#1b2f45',sock:['#0f1218','#2b303b','#171a21'],
-   skin:['#7c4a30','#b9805a','#e2ab7e','#a56d4a'],hair:'#121013',width:.97,rect:[0,0,107,140]},
+   skin:tones('#ab8161'),hair:'#121013',width:.97,rect:[0,0,107,140]},
   // No sleeves, so the whole arm shows.
   {name:'Toner · White sando',sando:true,color:'#eceef0',shade:'#b4b9c0',light:'#ffffff',trim:'#c3c9d0',low:true,specs:true,
-   skin:['#a86f4e','#dcaa82','#f8d0a8','#cc9670'],hair:'#14141a',width:.94,rect:[0,0,115,140]},
+   skin:tones('#cda183'),hair:'#14141a',width:.94,rect:[0,0,115,140]},
   {name:'Pao · White tee',tee:true,color:'#e9ebee',shade:'#adb3bc',light:'#ffffff',trim:'#c9303a',checks:true,
    shorts:['#1c2c4e','#35558a','#4b72ad','#2a4576','#1a2947'],seam:'#17233c',sock:['#c3ccd5','#ffffff','#dfe5ea'],
-   skin:['#8f5437','#cf9268','#f2bd92','#bd7f58'],hair:'#0f0d0e',width:1,rect:[0,0,113,140]},
+   skin:tones('#d09a7e'),hair:'#0f0d0e',width:1,rect:[0,0,113,140]},
   {name:'Diego · Red tee',wave:true,color:'#c51f2d',shade:'#7c0f1a',light:'#e8434e',trim:'#c51f2d',low:true,
    shorts:['#666a70','#93979d','#b0b4ba','#83878d','#666a70'],seam:'#5b5f66',
-   skin:['#99593c','#dba079','#fcc9a2','#c98a64'],hair:'#171214',width:1.05,bulk:1.05,rect:[0,0,105,140]}
+   skin:tones('#dda98c'),hair:'#171214',width:1.05,bulk:1.05,rect:[0,0,105,140]}
 ]
 kits.forEach((kit,i)=>{
   kit.at=i
   if(kit.clip)kit.mask=new Path2D(kit.clip)
 })
 
+// Every head is cut out once, with the same dark edge as the body around it.
+const margin=9,fine=2
+function cutOut(kit){
+  const [x,y,w,h]=kit.rect
+  const sheet=draw=>{
+    const el=document.createElement('canvas')
+    el.width=(w+2*margin)*fine;el.height=(h+2*margin)*fine
+    draw(el.getContext('2d'))
+    return el
+  }
+  const ring=(c,image,r,n)=>{for(let i=0;i<n;i++)c.drawImage(image,r*fine*Math.cos(i/n*Math.PI*2),r*fine*Math.sin(i/n*Math.PI*2))}
+  const photo=sheet(c=>{
+    c.scale(fine,fine);c.translate(margin-x,margin-y)
+    if(kit.mask)c.clip(kit.mask)
+    c.drawImage(team,kit.at*128,0,w,h,x,y,w,h)
+  })
+  // Trim the outermost pixels, where the old background shines through.
+  const head=sheet(c=>{c.drawImage(photo,0,0);c.globalCompositeOperation='destination-in';ring(c,photo,kit.fringe||.8,8)})
+  kit.face=sheet(c=>{
+    ring(c,head,h*.024,24)
+    // Dark around the hair, and only a warm shadow under the chin.
+    const edge=c.createLinearGradient(0,c.canvas.height*.62,0,c.canvas.height*.86)
+    edge.addColorStop(0,'#0a1422');edge.addColorStop(1,kit.skin[0])
+    c.globalCompositeOperation='source-in';c.fillStyle=edge;c.fillRect(0,0,c.canvas.width,c.canvas.height)
+    c.globalCompositeOperation='source-over';c.drawImage(head,0,0)
+  })
+}
+
+// How tall a head is, in metres.
+export const headSize=(kit,front)=>(front?.352:.338)*(kit.size||1)
 export function drawHead(c,kit,center,s,front,angle,yaw,look=0){
   c.save()
   c.translate(...center)
   c.rotate(angle)
-  const [x,y,w,h]=kit.rect
-  const height=s*(front?.352:.338)*(kit.size||1)
+  const [,,w,h]=kit.rect,face=kits[kit.at].face
+  const height=s*headSize(kit,front)
   const width=height*w/h
-  if(front&&team.naturalWidth){
+  if(front&&face){
     c.scale(width/w*(1-.14*Math.abs(yaw)),height/h)
-    c.translate(-x-w/2,-y-h/2)
-    if(kit.mask)c.clip(kit.mask)
-    c.drawImage(team,kit.at*128,0,w,h,x,y,w,h)
+    c.drawImage(face,-w/2-margin,-h/2-margin,w+2*margin,h+2*margin)
   }else{
     c.scale(width,height)
-    const ear=(i)=>{
-      c.fillStyle=kit.skin[1]
-      c.beginPath();c.ellipse(i*.406,.072,.073,.106,0,0,7);c.fill()
+    c.strokeStyle='#0a1422';c.lineWidth=.062;c.lineJoin='round'
+    const ear=i=>{c.beginPath();c.ellipse(i*.406,.072,.073,.106,0,0,7)}
+    const skull=()=>{c.beginPath();c.ellipse(0,.05,.406,.414,0,0,7)}
+    const crown=()=>{
+      c.beginPath()
+      c.moveTo(-.4,.1)
+      c.bezierCurveTo(-.66,-.39,-.22,-.51,.04,-.49)
+      c.bezierCurveTo(.27,-.52,.65,-.34,.412,.125)
+      c.quadraticCurveTo(.37,.23,.27,.32)
+      c.quadraticCurveTo(.02,.376,-.25,.316)
+      c.closePath()
     }
-    ear(1);ear(-1)
+    ear(1);c.stroke();ear(-1);c.stroke();skull();c.stroke();crown();c.stroke()
+    c.fillStyle=kit.skin[1]
+    ear(1);c.fill();ear(-1);c.fill()
     c.fillStyle=kit.skin[3]
-    c.beginPath();c.ellipse(0,.05,.406,.414,0,0,7);c.fill()
+    skull();c.fill()
     // Looking sideways from behind shows a cheek and the nose.
     if(look&&!front){
       c.fillStyle=kit.skin[1]
@@ -76,13 +116,7 @@ export function drawHead(c,kit,center,s,front,angle,yaw,look=0){
     hair.addColorStop(0,kit.blue?'#39394c':'#38302d')
     hair.addColorStop(.54,kit.hair);hair.addColorStop(1,'#090910')
     c.fillStyle=hair
-    c.beginPath()
-    c.moveTo(-.4,.1)
-    c.bezierCurveTo(-.66,-.39,-.22,-.51,.04,-.49)
-    c.bezierCurveTo(.27,-.52,.65,-.34,.412,.125)
-    c.quadraticCurveTo(.37,.23,.27,.32)
-    c.quadraticCurveTo(.02,.376,-.25,.316)
-    c.closePath();c.fill()
+    crown();c.fill()
     c.lineWidth=.014;c.strokeStyle='#ffffff16'
     for(let k=-3;k<=3;k++){
       c.beginPath();c.moveTo(k*.042,-.43);c.quadraticCurveTo(k*.19,-.29,k*.131,.013);c.stroke()
@@ -181,7 +215,7 @@ export function chestMark(c,kit,x,y,s,angle,width,front){
       // Tone on tone waves across the cloth.
       c.strokeStyle='#ffffff10';c.lineWidth=17
       for(let i=0;i<6;i++){c.beginPath();c.moveTo(-190,-70+i*72);c.bezierCurveTo(-70,-120+i*72,60,10+i*72,190,-60+i*72);c.stroke()}
-      feather(c,112,-52,40,'#fff')
+      feather(c,84,-50,40,'#fff')
       print('56',0,132,178,226)
     }else{
       print('CAMACHO',0,-4,50,226)

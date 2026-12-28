@@ -1,4 +1,4 @@
-import {drawHead,chestMark,feather} from './kits.js'
+import {drawHead,headSize,chestMark,feather} from './kits.js'
 import {kitOf,schoolMark} from './uniforms.js'
 import {preferences} from './controls.js'
 import {pose,mix} from './motion.js'
@@ -47,7 +47,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   // The dark rim keeps arms, legs and shirt readable where they overlap.
   let rim=false
   function solid(shape){rim=true;shape();rim=false;shape()}
-  function bone(start,end,r,b,colors,sleeve=false){
+  function bone(start,end,r,b,colors,sleeve=false,open=false){
     r*=kit.bulk||1;b*=kit.bulk||1
     if(rim){r+=.011;b+=.011;colors=['#0a1422','#0a1422']}
     const [x,y]=map(start),[u,v]=map(end)
@@ -57,7 +57,8 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color))
     c.fillStyle=g
     c.beginPath()
-    c.arc(0,0,r*s,Math.PI/2,Math.PI*1.5)
+    if(open){c.moveTo(0,r*s);c.lineTo(0,-r*s)}
+    else c.arc(0,0,r*s,Math.PI/2,Math.PI*1.5)
     if(sleeve){
       c.lineTo(len,-b*s)
       c.quadraticCurveTo(len+.025*s,0,len,b*s)
@@ -190,23 +191,50 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     })
     c.restore()
   }
-  function arm(root,joint,hand){solid(()=>{
-    // Sleeves sit into the shirt, below the collar line.
-    const start=[root[0],root[1]-(preview?0:.032),root[2]]
-    bone(start,joint,.055,.043,flesh)
-    bone(joint,hand,.044,.031,flesh)
+  // Sleeves sit into the shirt, below the collar line.
+  const socket=root=>[root[0],root[1]-(preview?0:.026),root[2]]
+  // A palm with a thumb and the lines between the fingers.
+  function palm(joint,hand,root){
+    const [x,y]=map(hand),[u,v]=map(joint),inner=(root===leftSleeve)===front?1:-1,grow=rim?.011:0
+    c.save();c.translate(x,y);c.rotate(Math.atan2(y-v,x-u));c.scale(s,s)
+    c.fillStyle=rim?'#0a1422':skin
+    c.beginPath();c.ellipse(.004,inner*.034,.030+grow,.015+grow,inner*.5,0,7);c.fill()
+    c.beginPath();c.ellipse(.010,0,.049+grow,.039+grow,0,0,7);c.fill()
+    if(!rim){
+      c.strokeStyle=flesh[0];c.lineWidth=.005;c.globalAlpha=.7;c.beginPath()
+      for(const k of [-.018,0,.018]){c.moveTo(.030,k);c.lineTo(.054-Math.abs(k)*.4,k)}
+      c.stroke()
+    }
+    c.restore()
+  }
+  function forearm(joint,hand,root,open){
+    bone(open&&rim?mix(joint,hand,.24):joint,hand,open&&rim?.041:.044,.031,flesh,false,open&&rim)
+    bone(joint,mix(joint,hand,.31),.043,.046,flesh,false,open&&rim)
+    palm(joint,hand,root)
+    if(!rim&&hand===wrist&&!loose&&(!preview||racketIndex>=0))racket()
+  }
+  function arm(root,joint,hand,behind){
+    // A hand held out towards the camera passes in front of its own sleeve.
+    const near=!preview&&dir*(turned(hand)[2]-turned(joint)[2])>.02
+    solid(()=>{
+    const start=socket(root)
+    // In front of the shirt the dark edge starts below the shoulder, so the
+    // sleeve grows out of the shirt instead of hanging on it like a tube.
+    const open=rim&&!behind&&!kit.sando
+    const from=open?mix(start,joint,.24):start
+    bone(from,joint,.055,.043,flesh,false,open)
     const sleeve=kit.glasses&&root!==leftSleeve?['#730819','#ec242f','#ff4b40','#991428']:fabric
-    if(!kit.sando)bone(start,mix(start,joint,.6),.067,.068,sleeve,true)
+    if(!near)forearm(joint,hand,root)
+    if(!kit.sando)bone(from,mix(start,joint,.6),.067,.068,sleeve,true,open)
     if(kit.cuff){
       c.lineCap='butt'
       line([mix(start,joint,.53),mix(start,joint,.62)],.135*(kit.bulk||1),kit.cuff)
       c.lineCap='round'
     }
     if(!rim)sleeveMarks(start,mix(start,joint,.6),root)
-    bone(joint,mix(joint,hand,.31),.043,.046,flesh)
-    oval(map(hand),rim?.052:.041,rim?.058:.047,rim?'#0a1422':skin)
-    if(!rim&&hand===wrist&&!loose&&(!preview||racketIndex>=0))racket()
-  })}
+    })
+    if(near)solid(()=>forearm(joint,hand,root,true))
+  }
   // Cartoon tears spraying out from both sides of the face.
   function tears(head){
     for(const side of [-1,1])for(let n=0;n<3;n++){
@@ -224,7 +252,13 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     // In the locker the racket rests upright beside the arm.
     const end=preview?map([wrist[0]+.03,wrist[1]+.462,wrist[2]]):map(tip)
     drawRacket(c,map(wrist),end,s,racketIndex,{slice})
-    oval(map(wrist),.036,.042,light)
+    // Fingers closed around the grip.
+    const [x,y]=map(wrist)
+    c.save();c.translate(x,y);c.rotate(Math.atan2(end[1]-y,end[0]-x));c.scale(s,s)
+    c.fillStyle=light;c.beginPath();c.ellipse(0,0,.040,.037,0,0,7);c.fill()
+    c.strokeStyle=flesh[0];c.lineWidth=.005;c.globalAlpha=.7;c.beginPath()
+    for(const k of [-.017,.002,.021]){c.moveTo(k,-.027);c.quadraticCurveTo(k+.007,0,k,.027)}
+    c.stroke();c.restore()
   }
   // Out of the hand: on its way to the floor, or lying there.
   const spare=()=>drawRacket(c,map(loose.hand),map(loose.tip),s,racketIndex)
@@ -233,16 +267,25 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   const covering=front&&!preview&&mood.aegyo+mood.cry+mood.cover>.35
   const armBehind=(start,hand)=>preview||dir*(turned(start)[2]*.62+turned(hand)[2]*.38-turned(pivot)[2])<-.025
   const hideLeft=armBehind(left,freeHand),hideRight=armBehind(right,wrist)
-  if(hideLeft)arm(left,freeElbow,freeHand)
-  if(hideRight)arm(right,elbow,wrist)
-  const neck=[lean*1.04,shoulder+(front&&!preview?.15:.113),pivot[2]-.047]
-  solid(()=>bone(pivot,neck,.078,.062,flesh))
+  if(hideLeft)arm(left,freeElbow,freeHand,true)
+  if(hideRight)arm(right,elbow,wrist,true)
+  const neck=[lean*1.04,shoulder+.10,pivot[2]-.02]
+  // The head sits just above the collar from every camera. It reaches a little
+  // forward, which a high camera would otherwise show as a longer or shorter neck.
+  const nod=[neck[0]+.035*mood.look-.03*mood.rock*mood.aegyo+mood.slide,shoulder+.205+.17*((kit.size||1)-1)-.035*mood.slump+.012*mood.roar-.055*mood.cry-.02*mood.shrug-mood.duck]
+  const head=map([...nod,pivot[2]-.082-.05*mood.slump-.06*mood.cry-mood.peck-.5*mood.duck])
+  head[1]-=map([...nod,pivot[2]-.082])[1]-map([...nod,pivot[2]])[1]
+  solid(()=>bone(pivot,neck,.080,.070,flesh))
+  // The chin throws a shadow on the neck.
+  if(front)oval([head[0],head[1]+s*(headSize(kit,front)*.5+.012)],.082,.040,flesh[0]+'aa')
+  // The outline of the shoulders goes behind the shirt.
+  if(!kit.sando)for(const [root,hidden] of [[left,hideLeft],[right,hideRight]])if(!hidden)oval(map(socket(root)),.078*(kit.bulk||1),.078*(kit.bulk||1),'#0a1422')
 
   // Each cross-section is an ellipse with its own twist, width and depth.
   // Project its silhouette to round the chest as the hips and shoulders turn.
   const rings=[
     [-.12,.176,.146],[.12,.168,.140],[.36,.163,.134],[.62,.183,.148],
-    [.82,.203,.152],[.95,.203,.136],[1.025,.172,.108],[1.09,.08,.076]
+    [.82,.203,.152],[.95,.207,.138],[1.03,.182,.112],[1.085,.092,.082]
   ].map(([t,w,d])=>{
     const yaw=hipYaw+(rotation-hipYaw)*Math.max(0,Math.min(1,t))+around
     const middle=[shift+(lean-shift)*t,hip+.002+(shoulder-hip)*t,pivot[2]*t*Math.abs(t)]
@@ -285,6 +328,11 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     c.strokeStyle='#00091929';c.lineWidth=.008*s;c.stroke()
   }
   const badge=map(mix(pivot,rings[2].center,.33))
+  // A collar band, one shade darker than the shirt.
+  if(!kit.polo&&!kit.sando){
+    c.beginPath();c.moveTo(...collar.l);c.quadraticCurveTo(neckline[0],neckline[1]+s*(front?.106:.053),...collar.r)
+    c.strokeStyle=shade;c.lineWidth=.034*s;c.stroke()
+  }
   const mark=kit.school?schoolMark:chestMark
   mark(c,kit,...badge,s,flip*dir*cos*(Math.atan2(lean-shift,shoulder-hip)-roll*.42),Math.abs(Math.cos(rotation+around)),front)
   c.restore()
@@ -294,8 +342,6 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   }
   if(loose?.front&&front)spare()
   if(!covering)frontArms()
-  // From the front the chin must clear the collar.
-  const head=map([neck[0]+.035*mood.look-.03*mood.rock*mood.aegyo+mood.slide,shoulder+(front&&!preview?.252:.212)-.035*mood.slump+.012*mood.roar-.055*mood.cry-.02*mood.shrug-mood.duck,pivot[2]-.082-.05*mood.slump-.06*mood.cry-mood.peck-.5*mood.duck])
   // Keep the gaze steadier than the pumping shoulders through a recovery.
   const gaze=flip*dir*cos*((lean-shift)*.46-roll*.16-.018*a.vx-.17*mood.rock*mood.aegyo+.10*mood.shrug+.05*mood.sob+mood.nod)
   drawHead(c,kit,head,s,front,gaze,flip*Math.sin(rotation+around)*.78,flip*mood.look)
