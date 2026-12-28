@@ -7,6 +7,8 @@ import {preferences} from './controls.js'
 import {emotes,wheelSize,placeAt} from './emotes.js'
 
 const calm=matchMedia('(prefers-reduced-motion:reduce)')
+// What you have on right now. A school uniform during the UAAP season.
+export const wearing={now:skin=>skin}
 // How high the body is at `t`, for the ones that leave the floor.
 function height(id,t){
   const [at,speed]=emotes[id].leap||[]
@@ -20,7 +22,7 @@ export function still(canvas,id,t){
   body.jump=t===undefined?emotes[id].air||0:height(id,t)
   c.clearRect(0,0,w,h)
   const s=h/(emotes[id].tall||2.05)
-  player(c,(x,y,z)=>[w/2+x*s,h*.93-y*s+z*s*.03],body,1,true,preferences.skins[0],false,preferences.rackets[0])
+  player(c,(x,y,z)=>[w/2+x*s,h*.93-y*s+z*s*.03],body,1,true,wearing.now(preferences.skins[0]),false,preferences.rackets[0])
 }
 
 // ---- The wheel itself ----
@@ -49,7 +51,7 @@ export function wheelFace(box){
   })
   let list=[],look='',moving=-1,since=0
   function draw(next){
-    const key=preferences.skins[0]+'/'+preferences.rackets[0]
+    const key=wearing.now(preferences.skins[0])+'/'+preferences.rackets[0]
     kitReady.then(()=>{
       next.forEach((id,i)=>{
         if(id===list[i]&&key===look)return

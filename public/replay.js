@@ -9,7 +9,7 @@ export const longRally=16
 // moment of a kill a touch slower than that.
 const quick=1,pace=.88,crawl=.75
 const people=['player','bot','partner','rival']
-const plain=['match','doubles','teamGame','online','seat','names','server','friendSkin','friendRacket','loose','phase','fault','energy','claim','clock','feedback','watching','skin','racket']
+const plain=['match','doubles','teamGame','online','seat','names','server','friendSkin','friendRacket','loose','phase','fault','energy','claim','clock','feedback','watching','skin','racket','school']
 
 const body=a=>a&&structuredClone({...a,level:undefined,feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
 export function snapshot(game,at){
@@ -70,7 +70,7 @@ export function otherEnd(game,skins,rackets){
   const seat=(game.online?game.seat||0:0)+1
   return {...game,watching:true,online:true,seat,player:game.bot,bot:game.player,partner:game.rival,rival:game.partner,
     skin:game.friendSkin??skins[1],racket:game.friendRacket??rackets[1],
-    friendSkin:game.watching?game.skin:skins[0],friendRacket:game.watching?game.racket:rackets[0],
+    friendSkin:game.watching||game.school?game.skin:skins[0],friendRacket:game.watching?game.racket:rackets[0],
     score:[game.score[1],game.score[0]],server:1-game.server,p:turn(game.p),path:game.path.map(turn)}
 }
 // What the stroke in this picture sounds like, close to how it did live.

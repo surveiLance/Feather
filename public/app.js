@@ -4,7 +4,7 @@ import {aims,best,zones} from './service.js'
 import {friends,lobby} from './friends.js'
 import {kits,kitReady} from './kits.js'
 import {rackets} from './rackets.js'
-import {modes,levels,drills,about,drillNotes,levelNotes,feeds} from './modes.js'
+import {modes,levels,drills,about,drillNotes,levelNotes,feeds,partnerLevel} from './modes.js'
 import {actionFor,keyLabel,preferences,speeds} from './controls.js'
 import {stylePicker,openSettings,settings,setupKey,savePreferences,rules,saveRules} from './setup.js'
 import {unlock,sound as courtSound,mute,shout,clap,hush,standSound} from './court-audio.js'
@@ -25,10 +25,13 @@ import {names,scoreboard,suggest,chance,leaving} from './scoreboard.js'
 import {restTime,skipTime} from './celebrate.js'
 import {edge} from './stats.js'
 import {countVisits} from './visits.js'
-import {emoteWheel} from './wheel.js'
+import {emoteWheel,wearing} from './wheel.js'
 import {warmups,repChoices,readWarm} from './warmup.js'
 import {addWin,cupTarget,duoFor,foeOf,harder,mateOf,newCup,newPairs,readCup,readWins,record,reseat,roundOf,rounds,saveCup,styleOf,tuneFor} from './cup.js'
 import {confetti,nameOf,showStory} from './cupview.js'
+import {addTitle,matchTarget,newSeason,opponents,over as seasonOver,play as playSeason,readSeason,readTitles,reseatSeason,saveSeason,stageOf,stepOf,tieNow} from './season.js'
+import {showSeason,stageName} from './seasonview.js'
+import {dress,guestKit,schoolIds,schoolOf,schools} from './schools.js'
 const $=id=>document.getElementById(id)
 const court=$('arena'),ctx=court.getContext('2d')
 applyTouch()
@@ -43,7 +46,7 @@ function sound(...args){
   lastHit=now
   rallyHits++
   if(coach.active||game?.warm||game?.trainer)return
-  const loud=smashShout(stroke,power,rallyHits,jumped)
+  const loud=smashShout(stroke,power,rallyHits+(game?.big?4:0),jumped)
   if(loud)lastShout=now
   shout(loud)
 }
@@ -52,11 +55,14 @@ $('full').hidden=false
 const normal=.85
 // The tournament you are in, or the last one you finished.
 let cup=readCup()
+// The UAAP season, and which of the two the tournament page is showing.
+let season=readSeason(),page='cup',review=false
+const running=()=>!!season&&!seasonOver(season)
 const input=new Set()
 let paused=false,last=0,accumulator=0,game=createGame()
 const buttons=[]
 const home=$('welcome')
-const pick={mode:rules.mode,level:rules.level,partner:rules.partner,pairs:rules.pairs,shots:[...rules.shots],warm:readWarm(rules.warm)}
+const pick={mode:rules.mode,level:rules.level,partner:rules.partner,pairs:rules.pairs,shots:[...rules.shots],warm:readWarm(rules.warm),school:season?.school||schoolIds[0]}
 let detailed=false
 let drill=drills.includes(rules.mode)?rules.mode:'warmup'
 const gameButtons=[...$('gamePick').querySelectorAll('[value]')]
@@ -76,6 +82,10 @@ option('sides','doubles','Doubles','2 against 2, with a partner',v=>{pick.mode=v
 $('moreOptions').onclick=()=>{detailed=!detailed;showPick()}
 option('cupSort','one','Singles','You against the others',()=>{pick.pairs=false})
 option('cupSort','two','Doubles','You and a partner',()=>{pick.pairs=true})
+for(const {id,name,chip} of schools){
+  option('schools',id,name,'',v=>{pick.school=v})
+  $('schools').lastChild.style.setProperty('--school',chip)
+}
 for(const level of Object.keys(levels)){
   option('soloLevel',level,level,levelNotes[level],v=>{pick.level=v})
   option('partnerLevel',level,level,'',v=>{pick.partner=v})
@@ -86,7 +96,8 @@ for(const feed of feeds)option('feeds',feed,feed,'',v=>{
   if(next.length)pick.shots=next
 })
 gameButtons.forEach(b=>b.onclick=()=>{
-  if(b.value==='cup'&&cup&&!cup.over){showView('cup');return}
+  if(b.value==='cup'||b.value==='uaap')page=b.value
+  if(b.value==='cup'&&cup&&!cup.over||b.value==='uaap'&&running()){review=false;showView('cup');return}
   pick.mode=b.value==='practice'?drill:b.value==='match'&&pick.mode==='doubles'?'doubles':b.value
   detailed=false
   showView('setup')
@@ -173,7 +184,9 @@ function drillBar(){
 let seated=preferences.skins[0]
 const cast=castPicker(()=>{
   const now=preferences.skins[0]
-  if(now!==seated&&cup&&!cup.over&&!cupMatch()){cup=reseat(cup,seated,now);saveCup(cup)}
+  const free=kind=>now!==seated&&!(cupMatch()&&!!game.school===(kind==='uaap'))
+  if(cup&&!cup.over&&free('cup')){cup=reseat(cup,seated,now);saveCup(cup)}
+  if(running()&&free('uaap')){season=reseatSeason(season,seated,now);saveSeason(season)}
   seated=now
   showPick()
 })
@@ -183,19 +196,22 @@ const showStyle=stylePicker('welcomeStyle',()=>{
 })
 // Where you play. Online it is the host's choice.
 function goTo(id){if(setVenue(id,court))draw(ctx,game)}
+// The season has its own hall. Everything else is played where you like.
+const hall=()=>game.school?'varsity':preferences.court
+const uaapPage=()=>home.dataset.view==='cup'?page==='uaap':home.dataset.view==='setup'&&pick.mode==='uaap'
 function showCourt(){
   const canvas=$('place'),box=canvas.getBoundingClientRect(),ratio=Math.min(devicePixelRatio,2)
   $('courtPick').children[1].textContent=venueOf(preferences.court).name
   if(!box.width)return
   canvas.width=Math.round(box.width*ratio)
   canvas.height=Math.round(box.height*ratio)
-  drawPlace(canvas,preferences.court,.16)
+  drawPlace(canvas,uaapPage()?'varsity':preferences.court,.16)
 }
 function courtList(){
   courtCards($('courtList'),preferences.court,id=>{
     preferences.court=id
     savePreferences()
-    goTo(id)
+    goTo(hall())
     showCourt()
     const at=[...$('courtList').children].findIndex(b=>b.value===id)
     courtList()
@@ -214,11 +230,14 @@ const inProgress=()=>!['ready','over'].includes(game.phase)
 const standing=()=>modes[rules.mode]+(game.match?'  '+game.score.join(' – '):'')
 function showPick(){
   const {view}=home.dataset,setup=view==='setup',{mode}=pick
-  const practice=drills.includes(mode),teams=mode==='cup'&&pick.pairs,pair=mode==='doubles'||teams
+  const practice=drills.includes(mode),uaap=mode==='uaap',event=mode==='cup'||uaap,teams=event&&pick.pairs,pair=mode==='doubles'||teams
   const wins=readWins(teams),[won,shared]=[false,true].map(pairs=>{const all=readWins(pairs);return Object.keys(all).filter(l=>all[l])})
   if(view==='cup'){showCup();return}
-  cast.lineup(teams?'pairs':mode,!setup)
-  $('cupRow').lastChild.textContent=cup&&!cup.over?rounds[roundOf(cup)]+' next, against '+nameOf(foeOf(cup)):shared.length?'Cups won: '+(won.length?won.length+' singles, ':'')+shared.length+' doubles':won.length?'Cups won: '+won.join(', '):'Singles or doubles, three wins for the cup'
+  const lineup=()=>cast.lineup(teams?uaap?'uaapPairs':'pairs':mode,!setup,undefined,uaap&&setup?skin=>dress(skin,pick.school):undefined)
+  lineup()
+  const titles=readTitles(),held=schools.filter(s=>titles[s.id])
+  $('uaapRow').lastChild.textContent=running()?stageName(stageOf(season),season.results.length)+', against '+schoolOf(tieNow(season).foe).name:held.length?'Titles won: '+held.map(s=>s.name).join(', '):'Play a season for your school'
+  $('cupRow').lastChild.textContent=cup&&!cup.over?rounds[roundOf(cup)]+' next, against '+nameOf(foeOf(cup)):shared.length?'Cups won: '+(won.length?won.length+' singles, ':'')+shared.length+' doubles':won.length?'Cups won: '+won.join(', '):'Three wins for the cup'
   for(const b of gameButtons)b.setAttribute('aria-current',b.value===(practice?'practice':mode==='doubles'?'match':mode))
   $('resumeSolo').hidden=!inProgress()
   $('resumeSolo').lastChild.textContent=standing()
@@ -226,13 +245,17 @@ function showPick(){
   showWarm()
   showStyle()
   home.classList.toggle('practice',practice)
-  home.classList.toggle('pairs',pair)
-  $('setupTitle').textContent=practice?'Warm-up':mode==='cup'?modes.cup:'New match'
-  $('sidePick').hidden=practice||mode==='cup'
+  home.classList.toggle('pairs',pair||uaap)
+  $('setupTitle').textContent=practice?'Warm-up':event?modes[mode]:'New match'
+  $('sidePick').hidden=practice||event
+  $('schoolPick').hidden=!uaap
+  mark('schools',v=>v===pick.school)
+  $('fanNote').hidden=!uaap
+  home.classList.toggle('uaap',uaap)
   mark('sides',v=>v===mode)
-  $('cupPick').hidden=mode!=='cup'
+  $('cupPick').hidden=!event
   mark('cupSort',v=>(v==='two')===pick.pairs)
-  $('gameInfo').textContent=about[teams?'pairs':mode]+(mode==='match'||mode==='doubles'?' First to '+preferences.target+' wins.':'')
+  $('gameInfo').textContent=about[teams&&!uaap?'pairs':mode]+(mode==='match'||mode==='doubles'?' First to '+preferences.target+' wins.':'')
   $('drillPick').hidden=!practice
   $('feedPick').hidden=mode!=='trainer'
   // Practice starts with one question. The rest is there for whoever wants it.
@@ -242,17 +265,17 @@ function showPick(){
   $('moreOptions').firstChild.textContent=detailed?'Fewer options':'More options'
   $('moreOptions').lastChild.textContent=detailed?'':(mode==='warmup'?list.length+(list.length===1?' shot, ':' shots, ')+reps+' of each, ':'Speed: ')+pick.level.toLowerCase()
   $('warmPick').hidden=mode!=='warmup'||!detailed
-  $('partnerPick').hidden=!pair
+  $('partnerPick').hidden=!pair||uaap
   $('levelPick').hidden=mode==='footwork'||practice&&!detailed
-  $('levelNote').textContent=teams?'How good are the other pairs?':mode==='cup'?'How good are the players?':pair?'How good are your opponents?':mode==='warmup'?'How fast does your partner hit?':'How good is your opponent?'
+  $('levelNote').textContent=uaap?'How good are the other schools?':teams?'How good are the other pairs?':mode==='cup'?'How good are the players?':pair?'How good are your opponents?':mode==='warmup'?'How fast does your partner hit?':'How good is your opponent?'
   mark('soloMode',v=>v===mode)
   mark('soloLevel',v=>v===pick.level)
   for(const b of $('soloLevel').children)b.lastChild.textContent=mode==='cup'&&wins[b.value]?'Cup won':levelNotes[b.value]
   mark('partnerLevel',v=>v===pick.partner)
   mark('feeds',v=>pick.shots.includes(v))
-  $('playSolo').textContent=practice?'Start':mode==='cup'?'Start tournament':'Start match'
+  $('playSolo').textContent=practice?'Start':uaap?'Start season':mode==='cup'?'Start tournament':'Start match'
   more()
-  $('setupNote').textContent=mode==='cup'&&cup&&!cup.over?'This ends the tournament you are in, at the '+rounds[roundOf(cup)].toLowerCase()+'.':
+  $('setupNote').textContent=uaap&&running()?'This ends your season with '+schoolOf(season.school).name+'.':mode==='cup'&&cup&&!cup.over?'This ends the tournament you are in, at the '+rounds[roundOf(cup)].toLowerCase()+'.':
     inProgress()&&game.match?'This ends your '+modes[rules.mode].toLowerCase()+' match at '+game.score.join(' – '):''
 }
 // Small screens cannot fit every question. Say so when some are below.
@@ -267,20 +290,45 @@ function showView(view){
   $('homeView').inert=view!=='home'
   $('setupView').inert=view!=='setup'
   $('cupView').inert=view!=='cup'
+  showCourt()
   const first=view==='setup'?$('playSolo'):view==='cup'?$('playCup'):!$('resumeSolo').hidden?$('resumeSolo'):gameButtons.find(b=>b.ariaCurrent==='true')
   first.focus({preventScroll:true})
 }
 // The draw, and who you play next.
 function showCup(){
+  const uaap=page==='uaap'
+  home.classList.toggle('uaap',uaap)
+  $('bracket').hidden=uaap
+  $('league').hidden=!uaap
+  if(uaap){showLeague();return}
   const me=preferences.skins[0],mate=mateOf(cup)
-  showStory(cup,me,cupMatch())
+  showStory(cup,me,cupMatch()&&!game.school)
   $('trophy').lastElementChild.textContent=cup.level
   cast.lineup('cup',false,{mate:cup.pairs&&{skin:mate,racket:mateRacket(mate),lefty:preferences.lefties[1],note:'Partner'},
     foes:cup.over?[]:[foeOf(cup)].flat().map(skin=>({skin,racket:foeRacket(skin),note:styleOf(skin).name}))})
 }
+// Both sides in uniform: the home side in its colours, the visitors in the other kit.
+function uniforms(){
+  const {foe,home:host,guest,atHome}=tieNow(season),away=guestKit(guest,host)
+  return {ours:skin=>dress(skin,season.school,!atHome&&away),theirs:skin=>dress(skin,foe,atHome&&away)}
+}
+function showLeague(){
+  const end=seasonOver(season),playing=cupMatch()&&!!game.school
+  if(end)review=false
+  showSeason(season,{review,playing})
+  $('trophy').lastElementChild.textContent='UAAP'
+  const {ours,theirs}=end?{ours:skin=>dress(skin,season.school)}:uniforms(),foes=end||review?[]:opponents(season)
+  cast.lineup('cup',false,{mate:season.pairs&&(end||review||foes.length>1)&&{skin:ours(season.mate),racket:mateRacket(season.mate),lefty:preferences.lefties[1],note:'Partner'},
+    foes:foes.map(skin=>({skin:theirs(skin),racket:foeRacket(skin),note:schoolOf(tieNow(season).foe).name}))},ours)
+}
 $('cupHome').onclick=()=>showView('home')
 $('newCup').onclick=()=>newTournament()
 function newTournament(){
+  if(page==='uaap'){
+    Object.assign(pick,{mode:'uaap',school:season.school,pairs:season.pairs,level:stageOf(season)==='won'?harder(season.level)||season.level:season.level})
+    showView('setup')
+    return
+  }
   pick.mode='cup'
   pick.pairs=!!cup.pairs
   if(cup.pairs)pick.partner=cup.help
@@ -288,11 +336,14 @@ function newTournament(){
   showView('setup')
 }
 $('playCup').onclick=()=>{
-  if(cup.over){newTournament();return}
+  const uaap=page==='uaap'
+  if(uaap?seasonOver(season):cup.over){newTournament();return}
+  if(uaap&&review){review=false;showView('cup');return}
   unlock()
-  if(!cupMatch()){
-    saveRules({...rules,mode:'cup',level:cup.level,pairs:!!cup.pairs,partner:cup.help||rules.partner})
+  if(!cupMatch()||!!game.school!==uaap){
+    saveRules(uaap?{...rules,mode:'uaap',level:season.level,pairs:season.pairs}:{...rules,mode:'cup',level:cup.level,pairs:!!cup.pairs,partner:cup.help||rules.partner})
     game=createGame()
+    goTo(hall())
     home.close()
     start()
   }else home.close()
@@ -300,6 +351,7 @@ $('playCup').onclick=()=>{
 }
 // The last point is in. Write the score down at once, then show the draw.
 function cupOver(show){
+  if(game.school){leagueOver(show);return}
   if(!game.counted){
     game.counted=true
     cup=record(cup,game.score)
@@ -309,10 +361,31 @@ function cupOver(show){
   if(!show||home.open)return
   input.clear()
   touch.reset()
+  page='cup'
   home.showModal()
   showView('cup')
   if(cup.over==='won'){cast.play('siu');confetti();shout(1)}
   else if(cup.over)cast.play('cry')
+}
+// Your match in the tie is over. The rest of the team plays at once.
+function leagueOver(show){
+  if(!game.counted){
+    game.counted=true
+    season=playSeason(season,game.score)
+    saveSeason(season)
+    // At 2 – 2 the tie goes on. Otherwise there is a result to look at first.
+    review=season.tie.length!==4
+    if(stageOf(season)==='won')addTitle(season.school)
+  }
+  if(!show||home.open)return
+  input.clear()
+  touch.reset()
+  page='uaap'
+  home.showModal()
+  showView('cup')
+  const end=stageOf(season)
+  if(end==='won'){cast.play('siu');confetti();shout(1)}
+  else if(['out','fourth'].includes(end))cast.play('cry')
 }
 function showMenu(){
   if(paused)pause()
@@ -353,7 +426,16 @@ $('resumeSolo').onclick=()=>home.close()
 $('playSolo').onclick=()=>{
   unlock()
   saveRules({...rules,...structuredClone(pick)})
+  if(pick.mode==='uaap'){
+    season=newSeason(pick.level,pick.school,preferences.skins[0],{pairs:pick.pairs,mate:preferences.cast[1]})
+    saveSeason(season)
+    page='uaap';review=false
+    game=createGame()
+    showView('cup')
+    return
+  }
   if(pick.mode==='cup'){
+    page='cup'
     cup=pick.pairs?newPairs(pick.level,preferences.skins[0],{mate:preferences.cast[1],help:pick.partner}):newCup(pick.level,preferences.skins[0])
     saveCup(cup)
     game=createGame()
@@ -362,6 +444,7 @@ $('playSolo').onclick=()=>{
   }
   home.close()
   game=createGame()
+  goTo(hall())
   start()
   hud()
 }
@@ -430,7 +513,7 @@ const room=friends({
     $('watchBar').hidden=true
     game=solo
     solo=null
-    goTo(preferences.court)
+    goTo(hall())
     onlineControls(false)
     $('hit').dataset.ready=''
     if(paused)pause()
@@ -446,7 +529,8 @@ for(const kind of ['pointerdown','click','keydown'])window.addEventListener(kind
 // One less thing to watch while learning. Online the host decides.
 function stamina(){return preferences.aids.stamina&&!preferences.beginner}
 function createGame(){
-  if(rules.mode==='cup')return cupGame()
+  if(rules.mode==='uaap'&&running())return seasonGame()
+  if(rules.mode==='cup'||rules.mode==='uaap')return cupGame()
   const [foe,partner,second]=castGame(preferences.cast,preferences.skins[0],rules.mode)
   preferences.skins[1]=foe
   if(rules.mode==='doubles')return new SoloDoubles(rules,sound,preferences,{target:preferences.target,
@@ -493,9 +577,26 @@ function pairGame(){
   })
   return Object.assign(next,{cup:rounds[round],names:{bot:nameOf(a),partner:nameOf(mate),rival:nameOf(b)}})
 }
+// Your match in the tie, everybody in uniform.
+function seasonGame(){
+  const {foe,home:host,guest,rivalry,stage}=tieNow(season),step=stepOf(season),{level,mate}=season,[a,b]=opponents(season)
+  const {ours,theirs}=uniforms(),{skins,rackets,lefty,lefties}=preferences,extra={stamina:stamina(),beginner:preferences.beginner,moveAssist:touchEnabled()&&preferences.touch.assist}
+  const known={cup:schoolOf(host).name+' vs '+schoolOf(guest).name,school:season.school,skin:ours(skins[0]),big:rivalry||stage==='final'}
+  if(b!==undefined){
+    const next=new SoloDoubles({level,partner:partnerLevel({level})},sound,{skins:[ours(skins[0]),theirs(a)],rackets:[rackets[0],foeRacket(a)],lefty,lefties:[false,lefties[1]]},{
+      target:matchTarget,cast:[ours(mate),theirs(b)],gear:[mateRacket(mate),foeRacket(b)],tunes:[a,b].map(skin=>duoFor(level,step,skin)),stats:preferences.aids.stats,...extra
+    })
+    return Object.assign(next,known,{names:{bot:nameOf(a),partner:nameOf(mate),rival:nameOf(b)}})
+  }
+  const next=new Practice(false,sound,{...rules,lefty,mode:'match',level,tune:tuneFor(level,step,a),target:matchTarget,
+    ...(preferences.aids.stats?{edges:[edge(skins[0]),edge(a)]}:{})})
+  return Object.assign(next,extra,known,{names:{bot:nameOf(a)},friendSkin:theirs(a),friendRacket:foeRacket(a)})
+}
+wearing.now=skin=>game.school?game.skin:skin
 function cupGame(){
-  if(cup?.pairs&&!cup.over)return pairGame()
-  const live=cup&&!cup.over,foe=live?foeOf(cup):preferences.skins[1],round=live?roundOf(cup):0,level=live?cup.level:rules.level
+  const live=rules.mode==='cup'&&cup&&!cup.over
+  if(live&&cup.pairs)return pairGame()
+  const foe=live?foeOf(cup):preferences.skins[1],round=live?roundOf(cup):0,level=live?cup.level:rules.level
   const next=new Practice(false,sound,{...rules,lefty:preferences.lefty,mode:'match',level,tune:tuneFor(level,round,foe),target:cupTarget,
     ...(preferences.aids.stats?{edges:[edge(preferences.skins[0]),edge(foe)]}:{})})
   next.stamina=stamina()
@@ -1134,8 +1235,8 @@ function hearPoint(){
   if(points>=0&&now===points+1){
     const said=game.feedback||'',loud=applause({hits:rallyHits,smashed:game.smashed||game.ended===1,over:game.phase==='over',fault:/ · Time| serve/.test(said),error:/ · (Net|Out)/.test(said)})
     // Not on top of the shout for the smash that won it, unless it won the match.
-    if(!document.hidden)clap(loud)
-    if(loud>=roaring&&!document.hidden&&(loud===1||performance.now()-lastShout>1500))shout(loud)
+    if(!document.hidden)clap(loud&&game.big?Math.min(1,loud+.2):loud)
+    if(loud>=roaring-(game.big?.2:0)&&!document.hidden&&(loud===1||performance.now()-lastShout>1500))shout(loud)
   }
   // Every rally is counted from its own serve. A replay counts up again.
   if(game.phase==='serve'||game.phase==='receive')hush()
@@ -1183,7 +1284,7 @@ function frame(ms){
   requestAnimationFrame(frame)
 }
 await ready
-setVenue(preferences.court,court)
+setVenue(hall(),court)
 new ResizeObserver(showCourt).observe($('place'))
 let sizeFrame
 window.onresize=()=>{

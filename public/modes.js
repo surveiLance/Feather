@@ -1,12 +1,13 @@
 import {outside} from './physics.js'
 import {readWarm} from './warmup.js'
-export const modes={match:'Singles',doubles:'Doubles',cup:'Tournament',warmup:'Warm-up',rally:'Rally',trainer:'Shot practice',footwork:'Footwork'}
+export const modes={match:'Singles',doubles:'Doubles',cup:'Tournament',uaap:'UAAP',warmup:'Warm-up',rally:'Rally',trainer:'Shot practice',footwork:'Footwork'}
 export const drills=['warmup','rally','trainer','footwork']
 export const about={
   match:'Land the shuttle on their side to score.',
   doubles:'Hit the shuttles near you. Your partner covers the rest.',
   cup:'Eight players, three matches to win, and you play each one to 11. The players get better every round. You can lose once and try again.',
   pairs:'You and a partner against four other pairs. Win three matches to take the cup, each one to 11. You can lose once and try again.',
+  uaap:'Play for your school. Beat the other five, reach the Final Four and win the title. Each round is five matches: you play one, to 11, and your teammates play the rest.',
   warmup:'Hit back and forth with a partner, one shot at a time.',
   rally:'Keep the shuttle going as long as you can. Nobody loses points.',
   trainer:'The same shots come again and again, so you can practice your returns.',
@@ -45,6 +46,9 @@ export function readRules(){
 // Characters in public/kits.js.
 export const skinCount=11
 export const validSkin=n=>Number.isInteger(n)&&n>=0&&n<skinCount
+// Numbers from here up are characters in a school uniform. See schools.js.
+export const uniform=100
+export const bare=skin=>skin>=uniform?(skin-uniform)%20:skin
 // Names come from other players' devices, so keep them short and plain.
 export const nameLimit=14
 export function cleanName(name){

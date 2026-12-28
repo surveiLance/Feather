@@ -7,7 +7,7 @@ export const kits=[
    skin:['#935735','#d49b72','#ffcf9b','#d29874'],hair:'#0b0e0d',width:.95,glasses:true,
    rect:[439,945,95,112],
    clip:'M440 998 Q434 950 473 946 C500 941 533 952 533 985 L527 1000 Q528 1016 518 1019 L502 1045 Q483 1064 465 1050 L452 1032 L446 1017 L441 1011 Z'},
-  {name:'Lance · AFC 56',afc:true,color:'#2b2e36',shade:'#101218',light:'#505462',trim:'#e0556c',low:true,
+  {name:'Lance · Black 56',back:'Camacho',stripes:true,color:'#2b2e36',shade:'#101218',light:'#505462',trim:'#e0556c',low:true,
    skin:['#81482e','#c48a5f','#edb686','#b47953'],hair:'#10121e',width:.98,blue:true,
    rect:[780,681,87,121],
    clip:'M784 742 Q773 713 789 697 Q793 687 816 684 Q847 675 861 700 Q871 715 862 742 Q866 757 856 764 Q849 792 830 799 Q815 803 801 790 L792 770 Q781 768 784 742'},
@@ -16,12 +16,12 @@ export const kits=[
    rect:[1030,649,101,120],
    clip:'M1041 724 Q1021 688 1046 667 Q1052 655 1076 652 Q1092 646 1108 659 Q1139 669 1124 709 Q1125 731 1116 735 Q1102 760 1086 764 Q1066 769 1053 747 L1045 735 Q1038 734 1041 724'},
   // These heads are already cut out in the texture, so they need no clip.
-  {name:'Bianca · Trifecta',trifecta:true,color:'#26282f',shade:'#0d0f14',light:'#4a4d59',trim:'#c9b8a6',low:true,specs:true,ponytail:true,
+  {name:'Bianca · Waves',swell:true,color:'#26282f',shade:'#0d0f14',light:'#4a4d59',trim:'#c9b8a6',low:true,specs:true,ponytail:true,
    skin:['#95593c','#cf9470','#f3c09b','#c38460'],hair:'#1d1210',width:.88,rect:[0,0,117,140]},
   {name:'Angie · Fern',fern:true,color:'#4d3532',shade:'#2a1a19',light:'#6f504b',trim:'#cfd3d6',low:true,specs:true,longHair:true,
    pants:['#857c6b','#c9c0ac','#e2dac8','#b5ab96','#7d7463'],
    skin:['#8a5236','#c58a64','#ebb58d','#b67a57'],hair:'#15110f',width:.9,size:1.08,rect:[0,0,124,133]},
-  {name:'Kenji · Jubilee',jubilee:true,color:'#e4e6ea',shade:'#a9afba',light:'#ffffff',trim:'#7a1f33',low:true,
+  {name:'Kenji · College',college:true,color:'#e4e6ea',shade:'#a9afba',light:'#ffffff',trim:'#7a1f33',low:true,
    skin:['#a5684b','#dda07c','#ffd0ab','#cf8f6c'],hair:'#14110f',width:1.22,bulk:1.18,size:1.06,rect:[0,0,111,140]},
   // `racket` is the one this player owns. Picking them picks it too.
   {name:'Izo · White polo',polo:true,color:'#e6e8ea',shade:'#b0b6bd',light:'#ffffff',trim:'#8d99a6',racket:3,
@@ -39,7 +39,10 @@ export const kits=[
    shorts:['#666a70','#93979d','#b0b4ba','#83878d','#666a70'],seam:'#5b5f66',
    skin:['#99593c','#dba079','#fcc9a2','#c98a64'],hair:'#171214',width:1.05,bulk:1.05,rect:[0,0,105,140]}
 ]
-for(const kit of kits)if(kit.clip)kit.mask=new Path2D(kit.clip)
+kits.forEach((kit,i)=>{
+  kit.at=i
+  if(kit.clip)kit.mask=new Path2D(kit.clip)
+})
 
 export function drawHead(c,kit,center,s,front,angle,yaw,look=0){
   c.save()
@@ -52,7 +55,7 @@ export function drawHead(c,kit,center,s,front,angle,yaw,look=0){
     c.scale(width/w*(1-.14*Math.abs(yaw)),height/h)
     c.translate(-x-w/2,-y-h/2)
     if(kit.mask)c.clip(kit.mask)
-    c.drawImage(team,kits.indexOf(kit)*128,0,w,h,x,y,w,h)
+    c.drawImage(team,kit.at*128,0,w,h,x,y,w,h)
   }else{
     c.scale(width,height)
     const ear=(i)=>{
@@ -134,6 +137,13 @@ export function drawHead(c,kit,center,s,front,angle,yaw,look=0){
   c.restore()
 }
 
+// The only logo in the game: a small feather.
+export function feather(c,x,y,size,color){
+  c.save();c.translate(x,y);c.scale(size/60,size/60)
+  c.fillStyle=color
+  c.fill(new Path2D('M-15 21C-27 -2 -10 -29 19 -31C25 -8 11 17 -15 21ZM-15 21L-24 33L-20 35L-9 20Z'))
+  c.restore()
+}
 export function chestMark(c,kit,x,y,s,angle,width,front){
   if(width<.11)return
   c.save()
@@ -158,12 +168,8 @@ export function chestMark(c,kit,x,y,s,angle,width,front){
       c.strokeStyle='#ee7024';c.lineWidth=9
       c.beginPath();c.moveTo(112,265-i*24);c.lineTo(137,240-i*24);c.lineTo(188,259-i*24);c.stroke()
     }
-    if(front){
-      c.lineWidth=4;c.strokeStyle='#ffba44'
-      c.beginPath();c.arc(84,-1,34,.6,5);c.stroke()
-      c.fillStyle='#df2449';c.fill(new Path2D('M66 8L94 -29L114 -14L81 15Z'))
-    }
-  }else if(kit.afc){
+    if(front)feather(c,84,-4,62,'#ffba44')
+  }else if(kit.stripes){
     // Black shirt, white panels flaring from under the arms down to the hem.
     for(const side of [-1,1]){
       c.save();c.scale(side,1)
@@ -175,36 +181,21 @@ export function chestMark(c,kit,x,y,s,angle,width,front){
       // Tone on tone waves across the cloth.
       c.strokeStyle='#ffffff10';c.lineWidth=17
       for(let i=0;i<6;i++){c.beginPath();c.moveTo(-190,-70+i*72);c.bezierCurveTo(-70,-120+i*72,60,10+i*72,190,-60+i*72);c.stroke()}
-      print('56',-74,-4,60,80)
-      print('AFC',12,118,112,215)
-      c.fill(new Path2D('M81 -46H91V-37H81ZM79 -31H92V-6Q92 9 77 9V0Q83 0 83 -8V-23H79Z'))
+      feather(c,112,-52,40,'#fff')
+      print('56',0,132,178,226)
     }else{
-      c.fillStyle='#fff'
-      c.fill(new Path2D('M-14 -78L3 -92 14 -84 4 -76 17 -66 -2 -52 -15 -58 -3 -67Z'))
       print('CAMACHO',0,-4,50,226)
       print('56',0,166,190,238)
-      print('ATENEAN FUTSAL CLUB',0,206,23,222)
-      // Sponsor row, too small to read at this size.
-      for(const [x,y,w,h,color] of [[-74,226,44,17,'#e9edf0'],[-12,224,24,20,'#d8344a'],[44,227,46,15,'#e9edf0'],[-78,254,54,18,'#f2b632'],[-14,253,50,18,'#e9edf0'],[52,250,22,22,'#ef8d2b']]){
-        c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,6);c.fill()
-      }
     }
-  }else if(kit.trifecta){
+  }else if(kit.swell){
     c.strokeStyle='#d5dade';c.lineWidth=5;c.lineCap='round';c.lineJoin='round'
     if(front){
-      print('TRIFECTA',0,8,56,226)
-      c.fillStyle='#b9c0c6'
-      for(const x of [-112,-36,40])c.fillRect(x,22,68,8)
-      c.fillStyle='#8f979f';c.beginPath();c.roundRect(-112,48,66,17,4);c.fill()
-      c.fillStyle='#e8a23c';c.beginPath();c.roundRect(66,45,17,21,4);c.fill()
-      c.fillStyle='#e9edf0';c.beginPath();c.roundRect(87,45,23,21,4);c.fill()
+      print('FEATHER',0,8,56,226)
       // The breaking wave and the swell under it.
       c.stroke(new Path2D('M-8 206Q22 132 112 126Q72 152 82 190Q92 220 132 224M10 200Q42 150 88 140M30 208Q48 172 78 158'))
       c.stroke(new Path2D('M-190 262Q-140 226 -96 250Q-60 212 -26 240Q20 268 62 238Q112 214 190 250M-190 288Q-120 254 -62 280Q0 304 62 272Q122 252 190 280M-190 312Q-110 288 -40 308Q40 326 190 304M-92 236Q-74 206 -48 218Q-36 230 -52 238'))
     }else{
-      print('FINIS',-46,-22,48,122)
-      // A swimmer drawn in one line, rising out of the waves.
-      c.stroke(new Path2D('M-16 44a19 19 0 1 0 .1 0M-34 88Q-66 116 -58 168L-92 210M-34 88Q-4 96 8 130L60 158 104 140M-58 168Q-20 176 14 212L74 226M-26 112Q-6 142 -22 170M8 130Q18 160 2 186'))
+      feather(c,0,-40,70,'#d5dade')
       c.stroke(new Path2D('M-190 246Q-140 214 -92 236Q-44 262 6 236Q70 206 120 232Q152 246 190 226M-190 274Q-120 246 -56 270Q10 292 70 262Q126 244 190 262M-190 300Q-90 278 -10 300Q80 316 190 290'))
     }
   }else if(kit.polo){
@@ -224,17 +215,9 @@ export function chestMark(c,kit,x,y,s,angle,width,front){
       c.beginPath();c.moveTo(-104,-190);c.quadraticCurveTo(-128,-128,-112,-104);c.quadraticCurveTo(0,-72,112,-104);c.quadraticCurveTo(128,-128,104,-190);c.closePath();c.fill();c.stroke()
     }
   }else if(kit.orange){
-    // Dark round collar. A small mark and looping script on the front.
-    c.strokeStyle='#17181d';c.lineCap='round';c.lineJoin='round'
-    if(front){
-      c.fillStyle='#17181d'
-      c.fill(new Path2D('M-104 -26L-84 -58 -74 -58 -90 -30 -72 -52 -62 -50 -82 -14Z'))
-      c.lineWidth=12
-      c.stroke(new Path2D('M-92 78Q-92 40 -60 42Q-28 46 -34 82Q-42 112 -70 106Q-92 100 -92 78M-34 74Q-26 40 4 42Q34 48 28 82Q18 112 -8 104Q-30 96 -34 74M28 74Q44 44 62 52Q74 62 66 104M66 70Q80 44 100 52'))
-    }else{
-      c.lineWidth=5;c.strokeStyle='#9a5208'
-      c.stroke(new Path2D('M-34 -30Q0 -44 34 -32M-20 -16L6 -6 26 -20'))
-    }
+    // Handwriting across the front, plain behind.
+    if(front){c.fillStyle='#17181d';c.font='italic bold 70px Georgia,serif';c.fillText('Feather',0,70,232)}
+    else feather(c,0,-34,48,'#9a5208')
   }else if(kit.sando){
     // A wide, low neckline with a thin seam. Nothing printed on it.
     c.lineCap='round';c.strokeStyle='#aeb5bd';c.lineWidth=6
@@ -242,16 +225,15 @@ export function chestMark(c,kit,x,y,s,angle,width,front){
     c.strokeStyle='#c6ccd2';c.lineWidth=4
     for(const i of [-1,1])c.stroke(new Path2D('M'+i*196+' -110Q'+i*150+' -40 '+i*186+' 60'))
   }else if(kit.tee){
-    // A crew neck and one small mark on the chest.
+    // A crew neck and a small feather on the chest.
     c.lineCap='round';c.lineJoin='round'
     c.strokeStyle='#b9c0c8';c.lineWidth=7
     c.stroke(new Path2D(front?'M-84 -124Q-58 -66 0 -62Q58 -66 84 -124':'M-84 -128Q-50 -94 0 -92Q50 -94 84 -128'))
     if(front){
-      c.strokeStyle='#5a626c';c.lineWidth=9
-      c.stroke(new Path2D('M62 14A17 17 0 1 1 86 14L92 -2M74 54V34Q74 24 86 24Q98 24 98 36V54'))
+      feather(c,82,22,62,'#5a626c')
     }
   }else if(kit.wave){
-    // White waves rolling up one side, and a crest on the heart.
+    // White waves rolling up one side, and a feather on the heart.
     c.lineCap='round';c.lineJoin='round';c.strokeStyle='#fff'
     if(front){
       for(let i=0;i<6;i++){
@@ -261,16 +243,15 @@ export function chestMark(c,kit,x,y,s,angle,width,front){
       }
       c.lineWidth=11
       for(const [x,y,w] of [[-8,150,34],[14,184,30],[-4,216,40],[34,238,24],[8,262,44]]){c.beginPath();c.moveTo(x,y);c.lineTo(x+w,y+9);c.stroke()}
-      c.lineWidth=5
-      c.stroke(new Path2D('M66 -34H112V2Q112 26 89 36Q66 26 66 2ZM70 14L108 -28M78 22Q92 -6 106 8'))
+      feather(c,88,0,64,'#fff')
     }else{
       c.lineWidth=12
       for(let i=0;i<4;i++){const y=214+i*28;c.beginPath();c.moveTo(-190,y);c.bezierCurveTo(-120,y-30,-80,y+26,-10,y);c.bezierCurveTo(60,y-26,110,y+24,190,y-4);c.stroke()}
     }
-  }else if(kit.jubilee){
+  }else if(kit.college){
     // College lettering on a gentle arch, with a thin outline. Plain back.
     if(front){
-      const word='JUBILEE'
+      const word='FEATHER'
       c.font='bold 82px Georgia';c.lineJoin='round'
       const gaps=[...word].map(l=>c.measureText(l).width+3),total=gaps.reduce((a,b)=>a+b)
       c.save();c.scale(252/total,.94)
@@ -285,7 +266,7 @@ export function chestMark(c,kit,x,y,s,angle,width,front){
         at+=gaps[i]
       }
       c.restore()
-      c.fillStyle='#7a1f33';c.font='bold 24px Georgia';c.fillText('EST. 1967',0,112,130)
+      c.fillStyle='#7a1f33';c.font='bold 24px Georgia';c.fillText('BADMINTON',0,112,130)
     }
   }else if(kit.fern){
     // Fern leaves climbing one side, with small gold beads. The back is plain.
@@ -307,11 +288,7 @@ export function chestMark(c,kit,x,y,s,angle,width,front){
       for(const [x,y] of [[-128,-34],[-70,-24],[-38,-30],[-14,-46],[8,-40],[30,-52],[-8,44],[26,92],[-104,86],[44,196]]){c.beginPath();c.arc(x,y,5,0,7);c.fill()}
     }
   }else if(front){
-    c.fillStyle='#fff'
-    c.font='bold 21px Georgia'
-    c.fillText('ATENEO',-93,-12,94)
-    c.translate(90,-21)
-    c.fill(new Path2D('M0 3Q-14 -18 -32 -18L-26 -9 -31 -10 -15 1 -20 1 -4 7 -10 17 2 12 13 19 9 7 26 -5 19 -3 30 -14Q12 -12 0 3'))
+    feather(c,86,-20,62,'#fff')
   }
   c.restore()
 }

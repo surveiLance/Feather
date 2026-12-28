@@ -470,7 +470,7 @@ export function drawReplay(c,game,view,calm=false,behind=false){
 // Everyone's clothes and racket, whichever side of the net they are on.
 function outfit(game,id){
   const i=id==='bot'||id==='rival'?1:0
-  const own=id==='player'?game.watching?game:{}:id==='bot'?{skin:game.friendSkin,racket:game.friendRacket}:game[id]||{}
+  const own=id==='player'?game.watching||game.school?game:{}:id==='bot'?{skin:game.friendSkin,racket:game.friendRacket}:game[id]||{}
   return [own.skin??preferences.skins[i],own.racket??preferences.rackets[i]]
 }
 // The end of a match: the winners up close, in front of the net and the stands,
@@ -552,7 +552,7 @@ export function draw(c,game){
   const called=game.names||{}
   const rivals=[{player:body(game.bot,'bot'),skin:game.friendSkin,racket:game.friendRacket,name:called.bot,id:'bot'}]
   if(game.rival)rivals.push({...game.rival,name:called.rival,id:'rival'})
-  const ours=[{id:'player',player:body(game.player,'player'),...(game.watching?{skin:game.skin,racket:game.racket,name:called.player}:{name:game.online&&preferences.name})}]
+  const ours=[{id:'player',player:body(game.player,'player'),...(game.watching?{skin:game.skin,racket:game.racket,name:called.player}:{skin:game.school&&game.skin,name:game.online&&preferences.name})}]
   if(game.partner){
     ours.push({...game.partner,player:body(game.partner.player,'partner'),name:called.partner,id:'partner'})
     ours.sort((a,b)=>a.player.z-b.player.z)

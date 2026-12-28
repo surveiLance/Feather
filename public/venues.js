@@ -5,9 +5,11 @@ export const venues=[
   {id:'arena',name:'Feather Arena',short:'Feather'},
   {id:'ateneo',name:'Ateneo College Covered Courts',short:'Ateneo',line:'#d3202c',mat:null,post:['#f0bd2c','#8a5d08'],chair:['#8a6206','#ffd23f','#c7940f']},
   {id:'qcsc',name:'QCSC Badminton Courts',short:'QCSC',line:'#f4fbf4',mat:null,post:['#f0bd2c','#8a5d08'],chair:['#8a6206','#ffd23f','#c7940f']},
-  {id:'celebrity',name:'Celebrity Sports Plaza Badminton Courts',short:'Celebrity',line:'#f4fbf4',mat:null,post:['#f3b51f','#8a5d08'],chair:['#173c2b','#3f8a63','#22563f']}
+  {id:'celebrity',name:'Celebrity Sports Plaza Badminton Courts',short:'Celebrity',line:'#f4fbf4',mat:null,post:['#f3b51f','#8a5d08'],chair:['#173c2b','#3f8a63','#22563f']},
+  // Only for the UAAP season, so it is not in the list of courts to pick from.
+  {id:'varsity',name:'UAAP Badminton Hall',short:'UAAP',line:'#f4fbf4',mat:'#17a07b',post:['#f3b51f','#8a5d08'],chair:['#8a6206','#ffcf33','#c7940f'],season:true}
 ]
-export const venueIds=venues.map(v=>v.id)
+export const venueIds=venues.filter(v=>!v.season).map(v=>v.id)
 export const venueOf=id=>venues.find(v=>v.id===id)||venues[0]
 
 // The same "random" picture every time.
@@ -303,8 +305,88 @@ const scenes={
       sideNet(g,cx,0,'#f3b51f')
       stander(g,cx-.8,3.9,Math.round(Math.abs(cx))+2,true,1)
     }
+  },
+  // The UAAP hall: blue walls like Celebrity, green mats laid on a black floor,
+  // blue boards around every court and full stands behind them.
+  varsity(g){
+    const back=-12.2,mat='#148f6e'
+    g.sky('#0a1020')
+    g.quad([[-34,8.6,back],[34,8.6,back],[34,8.6,24],[-34,8.6,24]],'#11182a')
+    trusses(g,8,'#39455c',[-11,-6,-1,4],24,2)
+    for(const x of [-9,0,9])for(let i=0;i<8;i++)tube(g,x,6.8,-10.5+i*2.8,x,6.8,-8.3+i*2.8,.17)
+    g.panel(-34,0,68,9.5,back,'#12327f')
+    for(let x=-30;x<34;x+=6)g.panel(x,0,.3,9.5,back+.01,'#0d2768')
+    for(const x of [-14,0,14])g.wash(x,3,back+.03,6,2.6,'#6f9bff30')
+    // A banner for each school, in its colours.
+    pennants.forEach(([name,color,ink],i)=>{
+      const x=(i-2.5)*2.75-1.05
+      g.photo(x,3.35,2.1,1.35,back+.06,texture('pennant-'+name,420,270,(c,w,h)=>{
+        c.fillStyle=color;c.beginPath();c.moveTo(0,0);c.lineTo(w,0);c.lineTo(w,h*.82);c.lineTo(w/2,h);c.lineTo(0,h*.82);c.fill()
+        c.fillStyle='#ffffff30';c.fillRect(0,0,w,10)
+        c.fillStyle=ink;c.textAlign='center';c.textBaseline='middle'
+        c.font='700 '+(name.length>5?66:96)+'px Text';c.fillText(name.toUpperCase(),w/2,h*.44,w*.88)
+      }))
+    })
+    g.floor(-60,back,60,40,'#171c25')
+    // The stands: three rows of people who came to watch.
+    for(let row=2;row>=0;row--){
+      const z=back+.9+(2-row)*.75,y=row*.42
+      g.box(-12,0,z-.3,24,y+.4,.75,['#1c2740','#182238','#141d30'][row],'#0000')
+      g.mural([-12,z+.46],[12,z+.46],y+.36,1.33,rowOf(row),6)
+    }
+    for(const cx of [-9.6,9.6]){
+      g.floor(cx-3.75,-7.5,cx+3.75,7.5,mat)
+      courtLines(g,cx,0)
+      sideNet(g,cx,0,'#f3b51f')
+      stander(g,cx+(cx>0?-1:1),-4,Math.round(Math.abs(cx))+(cx>0?2:0),false,cx>0?1:-1)
+      stander(g,cx+.8,3.9,Math.round(Math.abs(cx))+(cx>0?3:1),true,cx>0?-1:1)
+      ladderChair(g,cx>0?cx-4:cx+3.3,-.3,'#f3b51f')
+    }
+    g.floor(-3.95,-7.6,3.95,7.6,mat)
+    for(const [x,z,rx,rz] of [[0,-3,3,4],[0,4,3.4,4],[-9.6,0,3,6],[9.6,0,3,6]])g.wash(x,.01,z,rx,rz,'#e4fff226',true)
+    // Boards along the back and between the courts.
+    const names=[...pennants.map(p=>p[0]),'Feather']
+    for(let i=0;i<9;i++){
+      const x=-10.35+i*2.3,name=names[(i+2)%7]
+      g.box(x,0,-9.05,2.26,.86,.12,'#1f4fd0','#0000')
+      g.photo(x,0,2.26,.86,-8.92,board(name))
+    }
+    for(const side of [-1,1])for(let i=0;i<5;i++){
+      const z=-7.2+i*2.7,x=side*5.62
+      if(i===2)continue
+      g.quad([[x,0,z],[x,0,z+2.6],[x,.8,z+2.6],[x,.8,z]],'#1c49c4')
+      g.quad([[x-.06,.8,z],[x+.06,.8,z],[x+.06,.8,z+2.6],[x-.06,.8,z+2.6]],'#3f6fe6')
+      g.mural([x-side*.01,side>0?z+.1:z+2.5],[x-side*.01,side>0?z+2.5:z+.1],.1,.6,board(names[(i*2+(side>0?1:4))%7]),4)
+    }
   }
 }
+const pennants=[['Ateneo','#2456c4','#fff'],['La Salle','#1a7a35','#fff'],['UP','#7c1830','#fff'],['UST','#efae24','#17130b'],['NU','#22386f','#f0bd6a'],['Adamson','#4fb0e6','#0d1626']]
+const board=name=>texture('board-'+name,600,228,(c,w,h)=>{
+  c.fillStyle='#1f4fd0';c.fillRect(0,0,w,h)
+  c.fillStyle='#ffffff1c';c.fillRect(0,0,w,8)
+  c.fillStyle='#0b2266';c.fillRect(w-6,0,6,h)
+  c.fillStyle=name==='Feather'?'#fff':'#0c1c4a';c.textAlign='center';c.textBaseline='middle'
+  c.font=name==='Feather'?'96px Title':'700 92px Text';c.fillText(name==='Feather'?name:name.toUpperCase(),w/2,h*.54,w*.84)
+})
+// A whole row of people in the stands as one picture. Some have their arms up.
+const shirts=['#2456c4','#1f873a','#7c1830','#efae24','#22386f','#e9edf2','#5fbdee','#c8332f','#20242e']
+const rowOf=row=>texture('fans'+row,2880,160,(c,w,h)=>{
+  c.lineCap='round'
+  for(let i=0;i<27;i++){
+    if(!((i*7+row*5)%9))continue
+    const n=i*3+row*2,up=n%5===0,k=n%18,skin=['#e0ab80','#c98f66','#b77b52','#d9a077'][k%4]
+    c.save();c.translate(18+i*104+row*20,0);c.scale(.8,.8)
+    c.strokeStyle=skin;c.lineWidth=13;c.beginPath()
+    if(up){c.moveTo(34,96);c.lineTo(16,30);c.moveTo(86,96);c.lineTo(104,30)}
+    else{c.moveTo(32,100);c.lineTo(28,146);c.moveTo(88,100);c.lineTo(92,146)}
+    c.stroke()
+    c.fillStyle=shirts[(i*5+row*2)%9];c.beginPath();c.roundRect(28,80,64,130,20);c.fill()
+    if(k%3===0){c.fillStyle='#ffffffd0';c.fillRect(44,108,32,8)}
+    c.fillStyle=skin;c.beginPath();c.ellipse(60,52,21,25,0,0,7);c.fill()
+    c.fillStyle=k%4===2?'#3a241a':'#14100e';c.beginPath();c.ellipse(60,40,23,18,0,3.0,6.4);c.fill();c.fillRect(37,38,k%2?46:8,k%2?8:30)
+    c.restore()
+  }
+})
 function hoop(g,x,z){
   g.panel(x-.06,2.5,.12,1.5,z-.3,'#59656f')
   g.panel(x-.9,2.85,1.8,1.1,z,'#e8eef2');g.panel(x-.84,2.91,1.68,.98,z+.01,'#8fa6b566')

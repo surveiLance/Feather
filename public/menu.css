@@ -579,3 +579,93 @@ h3+.setting{border-top:0}
   #setupView:has(#setupNote:not(:empty)) :is(#gameInfo,#sides small){display:none}
   #setupView:has(#setupNote:not(:empty)) #sides button{text-align:center}
 }
+
+/* UAAP: pick a school, then follow the tie and the table. */
+#schools button{display:flex;align-items:center;gap:9px;padding:clamp(9px,1.5dvh,15px) 12px}
+#schools button:before,.chip{content:"";flex:none;width:15px;height:15px;border-radius:4px;background:var(--school);box-shadow:0 0 0 1.5px #ffffff38}
+#schools button b{white-space:nowrap}
+/* A school's colour can be close to the blue of the picked one. */
+#schools button[aria-pressed=true]:before,.team.me .chip{box-shadow:0 0 0 2px #fff}
+.uaap .choices{gap:clamp(8px,2dvh,24px)}
+#fanNote{margin:8px 0 -4px;font-size:12.5px;color:var(--soft)}
+#fanNote[hidden]{display:none}
+@media(min-width:761px) and (min-height:501px) and (max-height:860px){.uaap :is(#cupSort,#soloLevel) small{display:none}.uaap .pick button{padding-block:9px}}
+.uaap #courtPick{display:none}
+#bracket[hidden],#league[hidden]{display:none}
+#league{display:grid;gap:clamp(8px,1.8dvh,18px);margin:auto 0;padding:10px 0;min-height:0}
+.versus{display:grid;grid-template-columns:auto auto auto auto auto;justify-content:start;align-items:center;gap:10px;font-size:clamp(16px,2.2dvh,20px)}
+.versus span{min-width:62px;text-align:center;font:clamp(20px,3.2dvh,30px)/1 Title}
+.matches{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(4px,.5vw,8px)}
+.match{display:grid;align-content:start;gap:2px;min-width:0;padding:clamp(5px,1dvh,9px) 9px clamp(6px,1.1dvh,10px);background:var(--mist);border-radius:9px}
+.match small{font-size:12.5px;color:var(--soft);white-space:nowrap}
+.match b{font-size:clamp(14px,2dvh,18px);white-space:nowrap}
+.match em{min-height:16px;font-style:normal;font-size:12.5px;color:var(--soft)}
+.match.won{background:var(--pick);color:#fff}
+.match.won :is(small,em){color:var(--quiet)}
+.match.lost b{color:var(--soft)}
+.match.next{box-shadow:0 0 0 2px var(--live)}
+.fresh .match{animation:arrive .32s calc(var(--i)*.16s) backwards ease-out}
+@keyframes arrive{from{opacity:0;transform:translateY(8px)}}
+.team{display:flex;align-items:center;gap:9px;min-width:0;height:clamp(22px,3.5dvh,32px);padding:0 10px;border-radius:7px;font-size:clamp(13.5px,1.8dvh,16px)}
+.team b{flex:1;min-width:0;white-space:nowrap}
+.team span{width:42px;text-align:center;font-weight:700}
+.team .rank{width:16px;color:var(--soft);font-weight:500}
+.team.head{height:22px;color:var(--soft)}
+.team.head :is(b,span){font-size:13px;font-weight:700}
+.team.me{background:var(--pick);color:#fff}
+.team.me .rank{color:#fff}
+.team.lost{color:var(--soft)}
+.team.me.lost{color:#fff}
+.team .empty{color:var(--line)}
+/* Everyone above this line goes on. */
+.team.cut{position:relative;margin-bottom:5px}
+.team.cut:after{content:"";position:absolute;left:10px;right:10px;bottom:-3px;border-top:2px dashed var(--line)}
+.knock{display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,1.4dvh,14px) 10px}
+.duel{padding:6px 5px 5px;background:var(--mist);border-radius:9px}
+.duel small{display:block;padding:0 9px 3px;font-size:13px;color:var(--soft)}
+.duel.next{box-shadow:0 0 0 2px var(--live)}
+@media(max-width:760px) and (min-height:501px){
+  #league{gap:9px;padding:6px 0}
+  .match{padding:5px 6px 6px}
+  .match :is(small,em){font-size:11.5px}
+  #schools button{padding:9px 8px;gap:7px}
+  .uaap #schoolPick{order:0!important}
+}
+@media(max-width:760px) and (min-height:501px) and (max-height:880px){.uaap :is(#cupSort,#welcomeStyle) small{display:none}.uaap :is(#cupSort,#welcomeStyle) button{text-align:center}}
+@media(max-width:760px) and (min-height:501px) and (max-height:760px){#fanNote{display:none}}
+@media(max-width:760px) and (max-height:500px){
+  .row small{font-size:12.5px;white-space:nowrap}
+  #schools button{padding:3px 5px;gap:5px}
+  #schools b{font-size:13px}
+  .uaap #cupSort button,.uaap #welcomeStyle button{padding-inline:2px}
+  .uaap :is(#cupSort,#welcomeStyle) b{font-size:12.5px}
+  .uaap .choice h3{font-size:11.5px!important;letter-spacing:-.02em}
+  #league .match{padding:2px 1px 3px 5px}
+  #league .match small{font-size:10px}
+  #league .match b{font-size:12px}
+  #league .matches{gap:3px}
+  .uaap #playCup{font-size:16px;white-space:nowrap}
+  .uaap .choices{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;column-gap:7px!important}
+  .uaap :is(#cupSort,#welcomeStyle){grid-template-columns:auto auto;gap:4px}
+}
+@media(max-height:385px){.uaap .pick button,.uaap #schools button{min-height:31px;padding-block:1px}.uaap .choices h3{margin-bottom:2px}.uaap .choices{gap:4px;padding:3px 4px 8px}}
+@media(max-height:500px){
+  #league{gap:5px;padding:3px 0}
+  .versus{font-size:14px;gap:7px}
+  .versus span{font-size:18px;min-width:46px}
+  .match{display:flex;flex-wrap:wrap;column-gap:5px;padding:2px 6px 3px}
+  .match small{flex:1 0 100%;font-size:11px;line-height:1.2}
+  .match b{font-size:13px;line-height:1.25}
+  .match em{display:none}
+  .team{height:18px;font-size:12.5px;gap:7px}
+  .team.head{height:15px}
+  .team.head :is(b,span){font-size:11.5px}
+  .chip{width:11px;height:11px}
+  .team.cut{margin-bottom:3px}.team.cut:after{bottom:-2px;border-top-width:1px}
+  .duel{padding:2px 3px}.duel small{padding:0 7px;font-size:11px;line-height:1.25}
+  .knock{gap:4px 8px}
+  #schools button{min-width:0;min-height:34px;padding:3px 8px;gap:7px}
+  #fanNote{display:none}
+  .uaap .choices{gap:6px}
+  .uaap #schoolPick{order:0!important}
+}

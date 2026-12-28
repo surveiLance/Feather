@@ -7,9 +7,10 @@ import {Figure} from './stage.js'
 import {locker} from './locker.js'
 import {statBars} from './statbars.js'
 import {rating} from './stats.js'
+import {bare} from './modes.js'
 const $=id=>document.getElementById(id)
 const order={match:[0],doubles:[1,0,2]}
-const first=i=>kits[i].name.split(' · ')[0]
+const first=i=>kits[bare(i)].name.split(' · ')[0]
 
 // Turns the choices into real characters. Surprises avoid everyone already on
 // court, so four different people play unless you asked for a repeat.
@@ -149,14 +150,15 @@ export function castPicker(changed){
     b.append(canvas,text)
     return people[i]={b,text,figure:new Figure(canvas)}
   }
-  // `drawn` is {mate, foes}, for a tournament that is under way.
-  function lineup(next,home,drawn){
+  // `drawn` is {mate, foes}, for a tournament that is under way. `wear` puts
+  // your side in a school uniform.
+  function lineup(next,home,drawn,wear=i=>i){
     mode=next
     const ours=[me],theirs=[],known={}
     if(drawn){
       if(drawn.mate){ours.push('mate');known.mate=drawn.mate}
       drawn.foes.forEach((foe,i)=>{theirs.push('foe'+i);known['foe'+i]=foe})
-    }else if(!home&&mode==='pairs')ours.push(1)
+    }else if(!home&&(mode==='pairs'||mode==='uaapPairs'))ours.push(1)
     else if(!home&&order[mode]){
       if(mode==='doubles'){ours.push(1);theirs.push(0,2)}
       else theirs.push(0)
@@ -183,7 +185,7 @@ export function castPicker(changed){
       text.children[0].textContent=home?'Your player':role
       text.children[1].textContent=name
       b.setAttribute('aria-label',role+': '+name+'. Change')
-      figure.set(pick,gear(i),'pump',left(i))
+      figure.set(pick<0?pick:wear(pick),gear(i),'pump',left(i))
     }
   }
   return {lineup,open,play(kind){for(const i of [me,'mate'])people[i]?.figure.play(kind)}}

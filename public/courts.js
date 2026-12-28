@@ -1,5 +1,5 @@
 // Choosing where to play. The match setup and the online room share one picker.
-import {venues} from './venues.js'
+import {venues,venueIds} from './venues.js'
 import {drawPlace} from './arena.js'
 const made={}
 function picture(id){
@@ -11,7 +11,7 @@ function picture(id){
 }
 export function courtCards(box,value,choose,open=true,brief=false){
   box.classList.add('courts')
-  box.replaceChildren(...venues.map(({id,name,short})=>{
+  box.replaceChildren(...venues.filter(v=>venueIds.includes(v.id)).map(({id,name,short})=>{
     const b=document.createElement('button'),canvas=document.createElement('canvas'),text=document.createElement('span')
     b.value=id
     b.disabled=!open&&id!==value

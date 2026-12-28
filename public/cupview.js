@@ -4,10 +4,11 @@ import {drawPortrait} from './setup.js'
 import {field,foeOf,harder,roundOf,rounds,styleOf} from './cup.js'
 import {preferences} from './controls.js'
 import {rating} from './stats.js'
+import {bare} from './modes.js'
 const $=id=>document.getElementById(id)
 const set=(el,text)=>{if(el.textContent!==text)el.textContent=text}
 // One name, or both of a pair.
-export const nameOf=who=>[who].flat().map(skin=>kits[skin].name.split(' · ')[0]).join(' and ')
+export const nameOf=who=>[who].flat().map(skin=>kits[bare(skin)].name.split(' · ')[0]).join(' and ')
 const faces=new Map()
 // One small picture per player, drawn once.
 function face(skin){

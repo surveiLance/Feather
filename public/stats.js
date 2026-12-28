@@ -1,3 +1,4 @@
+import {bare} from './modes.js'
 // What every character is good at, from 1 to 10. Six is average and changes
 // nothing. Thirty points is an ordinary player. Izo has the most, Russell comes
 // next, and a few others have two or three extra.
@@ -24,15 +25,16 @@ const sheet=[
   [5,5,8,5,7], // Pao
   [9,6,5,6,7]  // Diego
 ]
-export const statsOf=skin=>Object.fromEntries(keys.map((key,i)=>[key,(sheet[skin]||sheet[1])[i]]))
-const total=skin=>(sheet[skin]||sheet[1]).reduce((a,b)=>a+b,0)
+const sheetOf=skin=>sheet[bare(skin)]
+export const statsOf=skin=>Object.fromEntries(keys.map((key,i)=>[key,(sheetOf(skin)||sheet[1])[i]]))
+const total=skin=>(sheetOf(skin)||sheet[1]).reduce((a,b)=>a+b,0)
 // One number for the whole player. Thirty points make an 80.
 export const rating=skin=>Math.round(80+(total(skin)-30)*5/3)
 // How far from average, where 1 is three points better. Without a character
 // everything is zero, and the game plays as if nobody had stats.
 export const level0=Object.freeze(Object.fromEntries(keys.map(key=>[key,0])))
 export function edge(skin){
-  if(!sheet[skin])return level0
+  if(!sheetOf(skin))return level0
   const s=statsOf(skin)
   return Object.fromEntries(keys.map(key=>[key,(s[key]-average)/3]))
 }

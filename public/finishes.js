@@ -15,7 +15,7 @@ function still(canvas,{card:[kind,t],team},game){
     a.cheer={kind,t:i&&kind==='bow'?.05:t,ends:9}
     if(kind==='bump')a.facing=i?1.38:-1.38
     const mate=i?game.partner:null
-    player(c,(u,v,z)=>[w/2+(u+x)*s,(top-v)*s+z*s*.03],a,1,true,mate?.skin??preferences.skins[0],false,mate?.racket??preferences.rackets[0])
+    player(c,(u,v,z)=>[w/2+(u+x)*s,(top-v)*s+z*s*.03],a,1,true,mate?.skin??(!mate&&game.school?game.skin:preferences.skins[0]),false,mate?.racket??preferences.rackets[0])
   }
 }
 export function finishPicker(box,pick){

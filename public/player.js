@@ -1,4 +1,5 @@
-import {kits,drawHead,chestMark} from './kits.js'
+import {drawHead,chestMark,feather} from './kits.js'
+import {kitOf,schoolMark} from './uniforms.js'
 import {preferences} from './controls.js'
 import {pose,mix} from './motion.js'
 import {drawRacket} from './rackets.js'
@@ -14,7 +15,7 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     project=(x,y,z)=>from(-x,y,z)
     a=rightHanded(a)
   }
-  const kit=kits[skinIndex]
+  const kit=kitOf(skinIndex)
   const dir=far?-1:1
   const body=pose(a,time)
   const {hip,shift,hipYaw,roll,pivot,rotation,left,right,elbow,freeHand,freeElbow,hand:wrist,tip,racket:loose,lean,mood,act,show}=body
@@ -116,14 +117,13 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     if(kit.pants)bone(knee,mix(knee,ankle,.93),.098,.108,shorts,true)
     if(!kit.low&&!kit.sock)line([[sock[0]-.044,sock[1],sock[2]],[sock[0]+.044,sock[1],sock[2]]],.011,trim)
     bone(thigh,knee,.094,.063,flesh)
-    const hem=mix(thigh,knee,kit.pants?1:kit.trifecta?.40:kit.glasses?.52:.65)
+    const hem=mix(thigh,knee,kit.pants?1:kit.swell?.40:kit.glasses?.52:.65)
     bone(thigh,hem,.112,.103,shorts,!kit.pants)
-    // A lime flick near the hem of one leg.
+    // A lime feather near the hem of one leg.
     if(kit.polo&&front&&i*flip<0&&!rim){
       const [x,y]=map([mix(thigh,hem,.74)[0]+i*.02,mix(thigh,hem,.74)[1],hem[2]])
       c.save();c.translate(x,y);c.scale(.001*s,.001*s);c.rotate(-.12)
-      c.fillStyle='#c9f23a'
-      c.fill(new Path2D('M-46 22Q-34 -14 6 -22L48 -28Q34 -6 6 -4L-6 -2 12 6 -10 8Q-28 10 -46 22Z'))
+      feather(c,0,0,64,'#c9f23a')
       c.restore()
     }
     // A light checked block above each hem.
@@ -133,6 +133,14 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
       c.fillStyle='#b9cbe3';c.fillRect(0,-.085*s,len,.17*s)
       c.fillStyle='#1b2740'
       for(let k=0;k<3;k++)for(let n=0;n<4;n++)c.fillRect(len*(.08+k*.3),s*(-.078+n*.041),len*.2,.028*s)
+      c.restore()
+    }
+    // Broken white shapes all over.
+    if(kit.print&&!rim){
+      const [x,y]=map(thigh),[u,v]=map(hem),len=Math.hypot(u-x,v-y)
+      c.save();c.translate(x,y);c.rotate(Math.atan2(v-y,u-x));c.scale(len,.001*s)
+      c.fillStyle='#e4e9ef';c.fill(new Path2D('M.06 -84L.30 -92 .20 -30 .04 -44ZM.36 -20L.62 -78 .70 -48 .46 10ZM.74 -92H.98V-52L.80 -40ZM.10 14L.30 -6 .40 40 .18 66ZM.52 34L.86 -10 .94 22 .64 88ZM.30 74L.44 60 .50 92H.32Z'))
+      c.fillStyle='#8f9bab';c.fill(new Path2D('M.66 -30L.90 -30 .80 0ZM.02 60L.14 80 .04 92ZM.40 -88L.54 -92 .46 -56Z'))
       c.restore()
     }
     if(!kit.pants)line([[thigh[0]+i*.094,hip-.02,thigh[2]],[hem[0]+i*.088,hem[1]+.02,hem[2]]],.009,kit.glasses?"#e5ebed":kit.seam||"#2c323b")
@@ -166,14 +174,14 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     })
   }
   solid(()=>bone([shift-.075,hip,0],[shift+.075,hip,0],kit.pants?.086:.104,kit.pants?.086:.104,shorts))
-  // Two stripes down each AFC sleeve, and colour bands on one Trifecta sleeve.
+  // Two stripes down each sleeve, or colour bands on one.
   const leftSleeve=flip<0?right:left
   function sleeveMarks(start,hem,root){
     const [x,y]=map(start),[u,v]=map(hem),len=Math.hypot(u-x,v-y)
-    if(len<.02*s||!kit.afc&&!(kit.trifecta&&root===leftSleeve))return
+    if(len<.02*s||!kit.stripes&&!kit.bars&&!(kit.swell&&root===leftSleeve))return
     c.save();c.translate(x,y);c.rotate(Math.atan2(v-y,u-x))
-    if(kit.afc){
-      c.strokeStyle='#f4f6f8';c.lineWidth=.010*s
+    if(kit.stripes||kit.bars){
+      c.strokeStyle=kit.bars||'#f4f6f8';c.lineWidth=.010*s
       // The outside of the arm, whichever way it points on screen.
       const out=(root===leftSleeve)===front?-1:1
       for(const k of [.020,.045]){c.beginPath();c.moveTo(0,-out*k*s);c.lineTo(len+.008*s,-out*k*s);c.stroke()}
@@ -277,7 +285,8 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
     c.strokeStyle='#00091929';c.lineWidth=.008*s;c.stroke()
   }
   const badge=map(mix(pivot,rings[2].center,.33))
-  chestMark(c,kit,...badge,s,flip*dir*cos*(Math.atan2(lean-shift,shoulder-hip)-roll*.42),Math.abs(Math.cos(rotation+around)),front)
+  const mark=kit.school?schoolMark:chestMark
+  mark(c,kit,...badge,s,flip*dir*cos*(Math.atan2(lean-shift,shoulder-hip)-roll*.42),Math.abs(Math.cos(rotation+around)),front)
   c.restore()
   const frontArms=()=>{
     if(!hideLeft)arm(left,freeElbow,freeHand)
