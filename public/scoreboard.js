@@ -1,6 +1,7 @@
 import {outside} from './physics.js'
 import {bestShot} from './practice.js'
 import {pointAt} from './toss.js'
+import {winded} from './legs.js'
 // Plain-language match status. No simulation state changes here.
 const $=id=>document.getElementById(id)
 const set=(el,text)=>{if(el.textContent!==text)el.textContent=text}
@@ -64,6 +65,14 @@ export function scoreboard(game){
       set(row.children[0],labels[i])
       set(row.children[1],String(score[i]))
       row.classList.toggle('serving',phase!=='ready'&&phase!=='over'&&game.server===i)
+    }
+    // How much the bot has left, under its name, if you have to watch yours too.
+    const row=$('score').children[1],left=game.legs&&game.stamina!==false?Math.round(game.legs.energy):null
+    if(row.dataset.left!==String(left)){
+      row.dataset.left=left
+      row.style.setProperty('--left',(left??0)+'%')
+      row.classList.toggle('low',left!==null&&left<winded)
+      row.classList.toggle('tired',left!==null&&left<winded*.6)
     }
     if(phase==='rest'){
       title=game.watching?labels[game.server]+(many(labels[game.server])?' score':' scores'):game.server?(['Friend','Other team'].includes(labels[1])?'Their point':labels[1]+(many(labels[1])?' score':' scores')):'Your point!'

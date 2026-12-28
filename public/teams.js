@@ -8,6 +8,7 @@ import {restTime,skipTime,walkTime,readyTime,react,stand,holdFor} from './celebr
 import {Remote,Flight,Skew,headStart,share,describe,strokeSound,ticksPerMs,moves} from './netplay.js'
 import {beginToss,counting,tossFor,tossSounds,elapsed} from './toss.js'
 import {edge} from './stats.js'
+import {Legs} from './legs.js'
 import {advanceFeet} from './footwork.js'
 
 const mirror=p=>({...p,x:-p.x,z:-p.z,vx:-p.vx,vz:-p.vz})
@@ -55,6 +56,8 @@ export class TeamMatch{
       g.cpu=seat.tune||difficulties[seat.bot]
       g.moveAssist=!!g.cpu
       if(g.cpu){
+        g.legs=new Legs()
+        g.fit=g.cpu
         const attack=new Attack()
         // The other side sees everything turned around, so left is right.
         g.finish=(from,clean)=>attack.pick({from,clean,doubles:this.doubles,skill:g.cpu.skill,
@@ -81,6 +84,8 @@ export class TeamMatch{
       const {delay,speed,attack,drive,steady,hop}=g.cpu
       g.cpu={...g.cpu,delay:delay*(1-.1*e.speed-.03*e.defense),speed:speed*(1+.06*e.speed),attack:attack*(1+.08*e.power),
         drive:drive*(1+.15*e.power+.15*e.speed),steady:steady*(1-.16*e.touch-.08*e.defense),hop:hop*(1+.3*e.power)}
+      g.fit=g.cpu
+      g.legs.effort=new Legs(e.stamina).effort
     }
   }
   // Straight on to the next serve.
@@ -226,6 +231,7 @@ export class TeamMatch{
     this.landed=false
     this.silent=0
     this.missed.clear()
+    this.tire(from,service)
     if(this.remote.size||this.shown)this.flight={...describe(h,service),by:from}
     const path=h.path.map(mirror)
     const defend=service?h.serviceShort:h.player.stroke!==0
@@ -274,6 +280,19 @@ export class TeamMatch{
     this.planBot()
     this.flow=away?new Flight(h.path,Math.max(0,away.delay.ms*ticksPerMs*(this.pace||1)-skip)):null
     if(service)this.keepRunning()
+  }
+  // What the last stroke and the running for it took out of the bots.
+  tire(from,service){
+    for(const i of this.ids){
+      const g=this.games[i],{x,z}=g.player
+      if(!g.cpu)continue
+      if(!service&&g.seen){
+        g.legs.run(Math.hypot(x-g.seen.x,z-g.seen.z))
+        if(i===from)g.legs.hit({smash:g.player.stroke===3,jump:g.player.jumpedAtHit})
+      }
+      g.seen={x,z}
+      g.cpu=g.legs.slowDuo(g.fit)
+    }
   }
   planBot(){
     const g=this.games[this.claim]
@@ -372,7 +391,7 @@ export class TeamMatch{
       g.jumpRequested=false
       g.player.approach=null
       this.input[i].clear()
-      if(g.cpu){g.celebrates=winner===i%2;react(g.player,g.celebrates,!!this.games[i^2])}
+      if(g.cpu){g.legs.rest();g.cpu=g.legs.slowDuo(g.fit);g.celebrates=winner===i%2;react(g.player,g.celebrates,!!this.games[i^2])}
     }
     if(!this.over)this.keepRunning()
     this.wait=restTime

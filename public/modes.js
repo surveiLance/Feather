@@ -26,7 +26,7 @@ export const levels={
   Easy:{run:4.1,reaction:.22,reach:.43,pace:.82,steady:1.25,hunt:.05,floor:.96,skill:.1,hop:0},
   Normal:{run:5.1,reaction:.155,reach:.68,pace:.97,steady:1.1,hunt:.12,floor:.74,skill:.4,hop:0},
   Hard:{run:5.75,reaction:.115,reach:.79,pace:1.06,steady:.65,hunt:.6,floor:.61,skill:.75,hop:.3,kill:true},
-  Pro:{run:6.2,reaction:.105,reach:.86,pace:1.1,steady:.5,hunt:.66,floor:.5,skill:1,hop:.55,kill:true,pro:true}
+  Pro:{run:6.35,reaction:.1,reach:.88,pace:1.15,steady:.38,hunt:.7,floor:.5,skill:1,hop:.55,kill:true,pro:true}
 }
 export const feeds=['Clear','Drive','Drop','Smash','Net shot','Midcourt lift']
 // An Easy partner would lose points for a new player, so start them higher.

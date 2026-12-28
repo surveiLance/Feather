@@ -7,6 +7,7 @@ import {recordImpact} from './motion.js'
 import {Routine} from './warmup.js'
 import {dt,plan,shots,netHeight,trajectory,aimWidth,outside,fatigueLimit,smashLimit,smashDepth,cleanness,clearDepth,dropDepth,deepest} from './physics.js'
 import {Pro} from './pro.js'
+import {Legs} from './legs.js'
 import {Attack} from './attack.js'
 import {level0,tuneBot} from './stats.js'
 
@@ -296,7 +297,8 @@ export class Practice{
     const foe=rules.edges?.[1]||level0
     if(rules.edges)this.level=tuneBot(this.level,foe)
     this.target=rules.target||21
-    this.pro=this.level.pro&&this.match?new Pro(foe):null
+    this.legs=this.match?new Legs(foe.stamina):null
+    this.pro=this.level.pro&&this.match?new Pro(foe,this.legs):null
     this.attack=new Attack()
     this.player=athlete(0,3.78)
     this.player.lefty=!!rules.lefty
@@ -327,7 +329,7 @@ export class Practice{
     const deep=this.doubles?serveLine:3.53
     this.player=stand(this.player,.72*side,deep)
     this.bot=stand(this.bot,.72*side,3.53)
-    this.bot.level=this.level
+    this.bot.level=this.legs?.slow(this.level)??this.level
     this.hits=0
     this.shot=null
     this.jumpRequested=false
@@ -371,6 +373,7 @@ export class Practice{
     this.player.poised=this.bot.poised=false
     this.played=this.score[0]+this.score[1]
     this.chase=null
+    this.legs?.rest()
     this.pro?.rest()
     this.pro?.score(this.score[1],this.score[0])
     react(this.bot,winner===1)
@@ -578,13 +581,14 @@ export class Practice{
     // A serve off the bright green cannot be attacked, whoever is over there.
     const safe=served&&this.quality>=1
     if(safe)attack=false
-    const struggle=opening||!this.rally||this.trainer||this.warm||this.tutorial?0:
+    const worn=this.tutorial?0:this.legs?.tired||0
+    const struggle=opening||!this.rally||this.trainer||this.warm||this.tutorial?0:.3*worn+(
       this.lastShot==='Smash'||this.lastShot==='Net kill'?(.2+Math.max(0,this.speed-130)/160)*steady:
       this.lastShot==='Drive'&&this.rushed?.6*steady:
       served?this.quality>=1?.16*steady:0:
       from.y<.95&&this.quality>.8&&(this.lastShot==='Drop'||this.lastShot==='Block')?(this.leapt?.3:.2)*steady:
       // Pinned behind the back line, there is not much left to hit with.
-      this.lastShot==='Clear'&&from.z<-5.75?(this.leapt?.26:.16)*steady:0
+      this.lastShot==='Clear'&&from.z<-5.75?(this.leapt?.26:.16)*steady:0)
     let loose=struggle>0&&Math.random()<struggle
     // The bot takes the same chance when you leave one up.
     const gift=this.level.kill&&!opening&&this.rally&&!this.warm&&!this.trainer&&this.gift&&from.y>1.95
@@ -621,7 +625,7 @@ export class Practice{
     // A Pro looks at where you are and what it can do with the shuttle.
     const arrival=this.arrival
     this.arrival=null
-    let wild=false
+    let wild=!loose&&!opening&&worn>0&&Math.random()<this.legs.slip
     if(this.pro&&!opening&&this.rally&&!this.tutorial){
       const shot=this.pro.reply(from,this.player,arrival,{gift,energy:this.energy,taste:this.level.taste,serve:served?this.quality:0})
       const {kind}=shot
@@ -672,7 +676,7 @@ export class Practice{
     // Now and then a net shot sits up. Better hands and calmer feet do it less.
     const real=this.rally&&!opening&&!this.warm&&!this.trainer&&!this.tutorial
     // From the back of the court it is harder still, so more of those float.
-    const high=short&&real&&Math.random()<(from.z<-backLine?.46:.3)*steady+.2*(arrival?.strain||0)?.8+Math.random()*2:0
+    const high=short&&real&&Math.random()<(from.z<-backLine?.46:.3)*steady+(this.pro?.12:.2)*(arrival?.strain||0)?.8+Math.random()*2:0
     if(real&&!attack&&!short&&!loose&&!punch&&!wild&&rise>6&&from.z<-backLine&&from.y>1.5&&
       // Off a serve only a perfect one earns it.
       (!served||this.quality>=1&&Math.random()<.5)&&fallsShort(steady,arrival?.strain,from.z<-5.4)){
@@ -704,6 +708,11 @@ export class Practice{
       pace=1
     }
     bot.stroke=attack?3:short?2:rise<6?1:0
+    // Every shot takes something out of them, and shows on the next one.
+    if(this.legs&&!this.tutorial){
+      if(!opening)this.legs.hit({smash:attack,jump:bot.jump>.045,stretch:arrival?.strain??arrival?.stretch})
+      bot.level=this.legs.slow(this.level)
+    }
     // It follows its own drop in, further the more often you answer with a net shot.
     // That leaves the back of the court open.
     if(this.match&&!this.warm&&!this.trainer&&!this.tutorial){
@@ -797,7 +806,7 @@ export class Practice{
   // Beginners run, choose and time everything by themselves. Bots have their own plans.
   get easy(){return !!this.beginner&&!this.cpu}
   // How often a bot slips up. Lower is better.
-  get steady(){return this.level.steady}
+  get steady(){return this.level.steady+.5*(this.legs?.tired||0)}
   release(key){
     // A beginner's serve lets go by itself, always at the best moment.
     if(this.phase==='serve'&&this.serviceKey===key){if(!this.easy)this.launchServe();return}
@@ -1222,8 +1231,8 @@ export class Practice{
     this.move(input)
     const previous=this.player.swing?null:this.player.approach
     this.player.approach=null
+    if(!this.tutorial)this.legs?.run(Math.hypot(this.bot.vx,this.bot.vz)*dt)
     if(this.pro){
-      this.pro.run(Math.hypot(this.bot.vx,this.bot.vz)*dt)
       this.pro.position(this.bot,this.player,this.phase==='incoming',this.loose)
     }
     if(!this.duel)track(this.bot,this.goal||this.chase,this.tick+1,this.phase==='ready'||this.phase==='rest',

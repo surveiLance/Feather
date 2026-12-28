@@ -46,9 +46,9 @@ const showStyle=stylePicker('setupStyle',()=>{commit();showControls()})
 // Gameplay. Grouped by the question a player would ask.
 const groups=[
   ['Match',{
-    target:['Points to win','Win by two. Tournaments always go to 11.'],
+    target:['Points to win','Win by two. Tournaments have their own.'],
     speed:['Game speed','Online matches always play at normal speed.'],
-    stamina:['Stamina','Smashes and drives tire you out. Beginner matches never use it.'],
+    stamina:['Stamina','Long rallies and smashes tire you out. Bots always tire. Beginner matches never use it.'],
     stats:['Player stats','Every character is good at something else. Off makes everyone equal.'],
     replay:['Replays','Offer a slow-motion replay after every point.']
   }],

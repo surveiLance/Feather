@@ -625,6 +625,10 @@ header nav button:hover{background:var(--lift)}
 #score span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px}
 #score b{font:26px/1.4 Title;font-variant-numeric:tabular-nums}
 #score .serving{border-left-color:var(--go-up);background:var(--lift)}
+#score [data-left]{background:linear-gradient(var(--live),var(--live)) 0 100%/var(--left) 3px no-repeat}
+#score [data-left].serving{background-color:var(--lift)}
+#score [data-left].low{background-image:linear-gradient(var(--go-up),var(--go-up))}
+#score .tired:not(.serving) span:after{content:'tired';margin-left:9px;font-size:13px;font-weight:700;color:var(--coral)}
 #score .serving span:after{content:'serves';margin-left:9px;font-size:13px;font-weight:700;color:var(--soft)}
 #call{position:absolute;left:50%;top:12px;transform:translate(-50%);display:grid;justify-items:center;gap:1px;padding:5px 26px 7px;border-radius:12px;color:#fff;background:var(--night);pointer-events:none;text-align:center;white-space:nowrap}
 #call b{font:21px/1.2 Title}
@@ -669,7 +673,7 @@ body.learning:not(.touch):has(#lesson[data-step="7"]) #stats{display:block}
 .touch #score div+div{border-top:0}
 .touch #score span{max-width:104px;font-size:14px}
 .touch #score b{font-size:21px}
-.touch #score .serving span:after{display:none}
+.touch #score :is(.serving,.tired) span:after{display:none}
 .touch #counter{left:max(10px,env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));padding:6px 10px;font-size:13px}
 .touch #call{top:calc(8px + env(safe-area-inset-top));padding:3px 14px 5px}
 .touch #call b{font-size:16px}

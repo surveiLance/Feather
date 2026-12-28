@@ -78,15 +78,11 @@ test('a Pro never reaches further than a racket and a lunge',()=>{
   }
   assert.ok(met>60,met+' smashes met')
 })
-test('a Pro learns the side you keep smashing to, and tires over a rally',()=>{
+test('a Pro learns the side you keep smashing to',()=>{
   const {pro}=new Practice(true,()=>{},{mode:'match',level:'Pro'})
   const g=smash('Pro',{depth:6}).game
   for(let i=0;i<6;i++)g.pro.defend(g.path,g.bot,{speed:g.speed,quality:1})
   assert.equal(Math.abs(g.pro.habit),1)
-  assert.ok(g.pro.wear>0)
-  const tired=g.pro.wear
-  g.pro.rest()
-  assert.ok(g.pro.wear<tired)
   assert.equal(pro.habit,0)
   assert.equal(new Practice(true,()=>{},{mode:'match',level:'Hard'}).pro,null)
 })
