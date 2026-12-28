@@ -5,9 +5,9 @@ import {cleanName,targets,validSkin} from './modes.js'
 // The simulation consumes default action keys. Map physical keys only at the UI boundary.
 export const actions={j:'Drop',k:'Drive',l:'Smash',i:'Clear',w:'Forward / deep',a:'Left',s:'Back / short',d:'Right',' ':'Jump'}
 // Shown in Settings. These keep their keys.
-export const fixedKeys=[['Shift','Backhand: hold it on the run or with a shot'],['Esc','Pause'],['R','Restart'],['M','Mute sound'],['F','Fullscreen'],['T','Change speed'],['V','Emote wheel'],['Y X','Watch or skip a replay'],['Enter','Next point']]
+export const fixedKeys=[['Shift','Backhand: hold it on the run or with a shot'],['Esc','Pause'],['R','Restart'],['M','Mute sound'],['F','Fullscreen'],['V','Emote wheel'],['Y X','Watch or skip a replay'],['Enter','Next point']]
 export const defaults=()=>Object.fromEntries(Object.keys(actions).map(k=>[k,k]))
-const reserved=new Set(['p','t','m','f','r'])
+const reserved=new Set(['p','m','f','r'])
 const aliases={' ':'Space',arrowup:'↑',arrowdown:'↓',arrowleft:'←',arrowright:'→',shift:'Shift'}
 export const display=k=>aliases[k]||k.toUpperCase()
 export function allowed(key){

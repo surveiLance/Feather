@@ -5,7 +5,7 @@ import {friends,lobby} from './friends.js'
 import {kits,kitReady} from './kits.js'
 import {rackets} from './rackets.js'
 import {modes,levels,drills,about,drillNotes,levelNotes,feeds,partnerLevel} from './modes.js'
-import {actionFor,keyLabel,preferences,speeds} from './controls.js'
+import {actionFor,keyLabel,preferences} from './controls.js'
 import {stylePicker,openSettings,settings,setupKey,savePreferences,rules,saveRules} from './setup.js'
 import {unlock,sound as courtSound,mute,shout,clap,hush,standSound} from './court-audio.js'
 import {play as playMusic,wanted} from './music.js'
@@ -837,11 +837,6 @@ $('pauseMenu').oncancel=e=>{e.preventDefault();pause()}
 $('resume').onclick=()=>pause()
 $('restart').onclick=()=>start()
 $('pause').onclick=pause
-function changeSpeed(){
-  preferences.speed=speeds[(speeds.indexOf(preferences.speed)+1)%speeds.length]
-  savePreferences()
-  toast('Speed '+(preferences.speed===1?'normal':preferences.speed+'×'))
-}
 let toasting
 function toast(text,ms=1100){
   label('net',text)
@@ -1094,7 +1089,6 @@ window.onkeydown=e=>{
   if(action)e.preventDefault()
   if(key===' '||key==='enter')e.preventDefault()
   if(e.repeat)return
-  if(key==='t')changeSpeed()
   unlock()
   if(key==='m')$('sound').click()
   if(key==='p')pause()
@@ -1346,7 +1340,22 @@ function show(ms){
   warmedUp(ms)
   if(!ending(ms)&&!filmed)draw(ctx,game)
 }
+// The next picture is booked first and trouble stays in its own picture, so one
+// mistake can never stop the match.
+let stumbles=0
 function frame(ms){
+  requestAnimationFrame(frame)
+  try{picture(ms);stumbles=0}
+  catch(e){
+    if(!stumbles++)reportError(e)
+    accumulator=0
+    replay.clear()
+    // Drawing may have stopped halfway. This wipes the canvas clean.
+    resize(court)
+  }
+  last=ms
+}
+function picture(ms){
   showPoll(ms)
   hearStand()
   hearPoint()
@@ -1373,8 +1382,6 @@ function frame(ms){
     show(ms)
     hud()
   }
-  last=ms
-  requestAnimationFrame(frame)
 }
 await ready
 setVenue(hall(),court)

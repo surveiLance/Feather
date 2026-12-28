@@ -89,18 +89,21 @@ export function wheelFace(box){
 
 // ---- Between points ----
 const tap=280,slack=12
+// The match waits for the wheel, so it goes away when nobody picks anything.
+const patience=4000
 // Direction keys and the shot under the same finger both point.
 const ways={w:[0,-1],i:[0,-1],arrowup:[0,-1],s:[0,1],k:[0,1],arrowdown:[0,1],a:[-1,0],j:[-1,0],arrowleft:[-1,0],d:[1,0],l:[1,0],arrowright:[1,0]}
 
 // `can` says whether emotes are allowed now, and `rotated` whether an upright phone shows the court sideways.
 export function emoteWheel({layer,button,can,play,choosing,touch,rotated,hotkey}){
   const box=layer.firstElementChild,face=wheelFace(box)
-  let how=null,at=-1,opened=0,center=[0,0],radius=1,start=null,moved=false,down=false,done=false,finger=null
+  let how=null,at=-1,opened=0,touched=0,center=[0,0],radius=1,start=null,moved=false,down=false,done=false,finger=null
   const held=new Set()
   const frame=()=>rotated()?[innerHeight,innerWidth]:[innerWidth,innerHeight]
   const where=e=>rotated()?[e.clientY,innerWidth-e.clientX]:[e.clientX,e.clientY]
   function point(i){
     at=i
+    touched=performance.now()
     face.mark(i)
     const id=preferences.emotes[i]
     if(i<0)face.say('Pick one',how==='stay'?touch()?'Tap an emote':'Click an emote':'Point, then let go')
@@ -188,7 +191,7 @@ export function emoteWheel({layer,button,can,play,choosing,touch,rotated,hotkey}
     // Called with every picture: time can run out, or start while V is held.
     update(){
       const free=can()
-      if(how&&!free)close()
+      if(how&&(!free||performance.now()-touched>patience))close()
       else if(keyDown&&!how&&!done&&free)open('key')
     },
     // True when the key belongs to the wheel.
@@ -207,7 +210,7 @@ export function emoteWheel({layer,button,can,play,choosing,touch,rotated,hotkey}
       if(e.repeat)return true
       if(key==='escape')close()
       else if(/^[1-8]$/.test(key))choose(Number(key)-1)
-      else if((key===' '||key==='enter')&&at>=0)choose(at)
+      else if(key===' '||key==='enter')at>=0?choose(at):close()
       else if(ways[way]||ways[key]){
         held.add(ways[way]?way:key)
         const [x,y]=[...held].reduce(([x,y],k)=>[x+ways[k][0],y+ways[k][1]],[0,0])
