@@ -291,7 +291,7 @@ export function friends({begin,frame,end,net,rematch,slow}){
     for(const b of $('lobbyHand').children)b.setAttribute('aria-pressed',(b.value==='left')===preferences.lefty)
     showBars(even?-1:preferences.skins[0])
     for(const [box,kind] of [['lobbySkins','skins'],['lobbyRackets','rackets']])
-      Array.from($(box).children).forEach((card,i)=>card.setAttribute('aria-pressed',preferences[kind][0]===i))
+      for(const card of $(box).children)card.setAttribute('aria-pressed',preferences[kind][0]===Number(card.value))
   }
   function matchSettings(m){
     const host=m.me===0,box=$('lobbyMatch')
