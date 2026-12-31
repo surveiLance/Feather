@@ -37,7 +37,7 @@
 <div id="meter"><i id="green"></i><i id="best"></i><i id="needle"></i></div>
 </div>
 <div id="hint">WASD to move</div>
-<section id="tools"><button id="swing" hidden><kbd></kbd><span><b>Hit</b><small></small></span></button><div id="shots"></div>
+<section id="tools"><button id="swing" hidden><kbd></kbd><span><b>Hit</b><small></small></span></button><div id="shots"><button id="backhand" aria-label="Backhand" aria-pressed="false">Backhand</button></div>
 <div id="lanes" role="group" aria-label="Aim your return" hidden>
 <button aria-label="Aim left"><kbd></kbd>Left</button><button aria-label="Aim center"><kbd></kbd>Center</button><button aria-label="Aim right"><kbd></kbd>Right</button>
 </div><button id="hit">Start <kbd>Enter</kbd></button></section>
@@ -110,8 +110,8 @@
       <div class="choice half" id="setPick"><h3>Sets in a match</h3><div class="pick two" id="ownSets" role="group" aria-label="Sets in a match"></div></div>
       <div class="choice half" id="pointPick"><h3>Points to win a set</h3><div class="pick two" id="ownPoints" role="group" aria-label="Points to win a set"></div></div>
       <button id="moreOptions" aria-expanded="false"><b></b><small></small></button>
-      <div class="choice" id="partnerPick"><h3>How good is your partner?</h3><div class="pick four" id="partnerLevel" role="group" aria-label="Partner level"></div></div>
-      <div class="choice" id="levelPick"><h3 id="levelNote"></h3><div class="pick four" id="soloLevel" role="group" aria-label="Opponent level"></div></div>
+      <div class="choice" id="partnerPick"><h3>How good is your partner?</h3><div class="pick five" id="partnerLevel" role="group" aria-label="Partner level"></div></div>
+      <div class="choice" id="levelPick"><h3 id="levelNote"></h3><div class="pick five" id="soloLevel" role="group" aria-label="Opponent level"></div></div>
       <div class="choice" id="stylePlay"><h3>How do you want to play?</h3><div class="pick two" id="welcomeStyle" role="group" aria-label="Controls"><button><b>Beginner</b><small>You only hit. Running is automatic</small></button><button><b>Advanced</b><small>You run, aim and pick every shot</small></button></div></div>
     </div>
     <div class="go"><button id="playSolo"></button><p id="setupNote"></p><p id="fanNote" hidden>Made by fans. Not connected to the UAAP or the schools.</p></div>

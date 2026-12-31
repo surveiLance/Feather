@@ -18,6 +18,11 @@ export const keys={j:2,k:1,l:3,i:0}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const feeds=[[.52,4.7],[2.25,5.85],[-1.65,4.35],[1.6,2.95],[-1.9,6.25],[.4,3.6]]
 const origin={x:0,y:2.2,z:-4.8}
+// As far as an arm and a racket go from the shoulder.
+function outstretched(a,{x,y,z}){
+  const from=a.x+.1*hand(a),dx=x-from,dy=y-a.jump-1.1,dz=Math.min(z-a.z,.12),most=Math.min(1,1.02/Math.max(.01,Math.hypot(dx,dy,dz)))
+  return {x:from+dx*most,y:Math.max(.5,a.jump+1.1+dy*most),z:a.z+dz*most}
+}
 const axis=(input,a,b)=>Number(input.has(a))-Number(input.has(b))
 
 // Deep on the other side nobody runs all the way round the shuttle. They stay on
@@ -297,8 +302,8 @@ export class Practice{
     const foe=rules.edges?.[1]||level0
     if(rules.edges)this.level=tuneBot(this.level,foe)
     this.target=rules.target||21
-    this.legs=this.match?new Legs(foe.stamina):null
-    this.pro=this.level.pro&&this.match?new Pro(foe,this.legs):null
+    this.legs=this.match?new Legs(foe.stamina,this.level.tough):null
+    this.pro=this.level.pro&&this.match?new Pro(foe,this.legs,this.level.tough):null
     this.attack=new Attack()
     this.player=athlete(0,3.78)
     this.player.lefty=!!rules.lefty
@@ -629,7 +634,7 @@ export class Practice{
     if(this.pro&&!opening&&this.rally&&!this.tutorial){
       const shot=this.pro.reply(from,this.player,arrival,{gift,energy:this.energy,taste:this.level.taste,serve:served?this.quality:0})
       const {kind}=shot
-      loose=arrival?.defence?arrival.loose:struggle>0&&Math.random()<struggle+.25*(arrival?.stretch||0)
+      loose=arrival?.defence?arrival.loose:struggle>0&&Math.random()<(struggle+.25*(arrival?.stretch||0))*(1-.6*this.pro.tough)
       attack=kind==='smash'&&!loose
       short=(kind==='block'||kind==='net'||kind==='drop'||kind==='fast')&&!loose
       wild=shot.error&&!loose
@@ -763,7 +768,41 @@ export class Practice{
     bot.missed=true // it never touched it, so a replay must not count it
     bot.approach=null
   }
+  // Too far away, and still going for it: the last step, the arm stretched out, and
+  // a swing that never touches it. Only once running flat out cannot save it.
+  reachFor(previous){
+    const a=this.player,left=this.path.length-1-this.tick,side=hand(a),there=Object.create(a)
+    let near=null,saved=false
+    for(let i=0;i<=left;i+=i<8?1:3){
+      const p=this.path[this.tick+i],t=i*dt
+      if(p.y<.2)break
+      if(p.vy>=0||p.z<=0)continue
+      // Straight under it as fast as anybody can go: is it still in reach by then?
+      if(!saved){
+        const dx=p.x-.17*side-a.x,dz=p.z+.12-a.z,go=Math.min(1,8.5*t/Math.max(.001,Math.hypot(dx,dz)))
+        Object.assign(there,{x:a.x+dx*go,z:a.z+dz*go,jump:Math.max(a.jump,Math.min(.5,p.y-2.4,3*t))})
+        saved=contact(there,p,this.shot,1,1)>0
+      }
+      if(i>26){if(saved)break;continue}
+      const gap=Math.hypot(p.x-a.x-a.vx*t,p.y-1.15,p.z-a.z-a.vz*t)
+      if(!near||gap<near.gap)near={gap,i,p}
+    }
+    if(!near||near.gap>3.4)return
+    const {i,p}=near,at=outstretched({...a,x:a.x+a.vx*i*dt,z:a.z+a.vz*i*dt},p)
+    if(!i&&!saved){
+      Object.assign(a,{hitOffset:[at.x-a.x,at.y-a.jump,at.z-a.z],stroke:this.shot,served:false,missed:true,jumpedAtHit:false,strokeGuard:a.guard,recovery:null})
+      recordImpact(a,this.clock)
+      a.duration=a.swing=.46
+      a.approach=null
+      this.whiffed=true
+      return
+    }
+    const old=previous?.weight||0,weight=clamp(1-i/26,old-.05,old+Math.max(.065,(1-old)/(i+1)))
+    if(previous)for(const k of ['x','y','z'])at[k]=previous.point[k]+(at[k]-previous.point[k])*Math.max(.3,1/(i+1))
+    a.approach={point:at,weight:Math.min(weight,.97),window:26*dt}
+  }
   findGuide(service=false){
+    this.whiffed=false
     this.hopped=false
     // Stand up to a loose one like any overhead, whatever stroke sent it.
     this.guarded=false
@@ -915,14 +954,17 @@ export class Practice{
     const a=this.player,to=this.heading,best={score:0,frames:0}
     if(!to)return best
     let {x,z}=a
-    const there=Object.create(a)
+    const there=Object.create(a),all=[]
     for(let i=2;i<=48&&this.path[this.tick+i];i+=2){
       const dx=to.x-x,dz=to.z-z,speed=Math.min(5.6,Math.hypot(dx,dz)*(a.reverse?4.4:12)),d=Math.max(.001,Math.hypot(dx,dz))
       x+=dx/d*speed*dt*2;z+=dz/d*speed*dt*2
       Object.assign(there,{x,z,vx:dx/d*speed,vz:dz/d*speed})
       const score=contact(there,this.path[this.tick+i],this.shot,this.prep+i*dt,help,punch,room)
+      all.push({i,score})
       if(score>best.score){best.score=score;best.frames=i}
     }
+    // The first one that is as good as the best is the one that gets hit.
+    best.soon=all.find(o=>o.score>=best.score-.04)?.i
     return best
   }
   // Something high enough, and far enough back, to hit with a backhand on purpose.
@@ -1261,7 +1303,7 @@ export class Practice{
       // It got the read right, but the racket is not there.
       if(this.arrival.defence){this.chase=this.arrival;this.whiff()}
     }
-    if(this.shot!==null){
+    if(this.shot!==null&&!this.whiffed){
       const a=this.player
       const {edge}=this,back=!this.cpu&&this.fromBack,punch=this.shot===1&&this.punch,free=back||this.player.reverse?backRoom:0
       const help=back||this.player.reverse?.15:this.defenseAssist+(a.receiving?.16*edge.defense:0)
@@ -1287,21 +1329,35 @@ export class Practice{
         // The arm swings up on the way there, and gets the last few frames it needs
         // to come through, but never so long that the shuttle drops past it.
         if(q<=0)a.held=0
-        wait=q>0&&later>.05&&(previous?.weight||0)<.86&&(a.held=(a.held||0)+1)<=8
+        wait=q>0&&later>.05&&(previous?.weight||0)<.93&&(a.held=(a.held||0)+1)<=8
         if(wait){peak=q;frames=Math.max(1,9-a.held)}
         else if(!peak&&ahead.score>0&&ahead.frames<=lead){peak=ahead.score;frames=ahead.frames}
       }
+      // On the run the arm times itself to where the run ends. This only moves the
+      // body: when it is hit was settled above.
+      let sight=peak
+      if(!a.reverse&&ahead?.score>0&&ahead.soon<=lead&&(!peak||wait)){sight=ahead.score;frames=ahead.soon}
+      else if(peak&&a.receiving&&!ahead&&Math.hypot(a.vx,a.vz)>1){
+        // It is hit at the first point that gets no better by running on.
+        let best=q
+        for(let offset=1;offset<frames&&this.path[this.tick+offset];offset++){
+          const there=Object.assign(Object.create(a),{x:a.x+a.vx*offset*dt,z:a.z+a.vz*offset*dt})
+          const score=contact(there,this.path[this.tick+offset],this.shot,this.prep+offset*dt,help,punch,free)
+          if(best>0&&score<=best){frames=offset-1;break}
+          best=score
+        }
+      }
       // Late and still on the run, look at where the run is taking you, so the arm
       // is on its way up before you get there.
-      if(!peak&&(back||a.reverse)&&!a.jump)for(let offset=1;offset<=lead&&this.path[this.tick+offset];offset++){
+      if(!sight&&!a.jump)for(let offset=1;offset<=lead&&this.path[this.tick+offset];offset++){
         const there=Object.assign(Object.create(a),{x:a.x+a.vx*offset*dt,z:a.z+a.vz*offset*dt})
-        if(contact(there,this.path[this.tick+offset],this.shot,this.prep+offset*dt,help,punch,free)>0){peak=.01;frames=offset;break}
+        if(contact(there,this.path[this.tick+offset],this.shot,this.prep+offset*dt,help,punch,free)>0){sight=.01;frames=offset;break}
       }
-      if(!peak&&a.reverse&&a.due<=lead*dt){
+      if(!sight&&a.reverse&&a.due<=lead*dt){
         frames=Math.max(1,Math.round(a.due/dt))
-        if(this.path[this.tick+frames])peak=.01
+        if(this.path[this.tick+frames])sight=.01
       }
-      if(peak>0){
+      if(sight>0){
         // The best predicted contact can jump between a normal clear and
         // a rescue as the player runs underneath the shuttle. Ease between
         // forecasts, closing the remaining gap by the real contact frame.
@@ -1316,7 +1372,7 @@ export class Practice{
         }
         a.approach={point,weight,window:lead*dt}
         if(frames>0&&frames<=10&&this.bot.split>.36)this.bot.split=-frames*dt
-      }
+      }else if(!q)this.reachFor(previous)
       if(q>0 && q>=later && peak<=q && !wait){
         if(this.defenseAssist&&this.smashIncoming&&q>.16)q=Math.max(q,.58*this.defenseAssist)
         const leap=!!a.leap&&a.jump>0
@@ -1343,7 +1399,7 @@ export class Practice{
         // From the back it is a gentle push off, and the rest is up to you.
         a.push=back&&a.back<.5?1.7:2.6
         a.swing=a.duration
-        a.served=false
+        a.served=a.missed=false
         recordImpact(a,this.clock)
         const target=placement(this.p,this.shot,this.aim.x,this.aim.z,q,this.doubles,a.jumpedAtHit)
         // One that sat up in midcourt gets the full weight of the body behind it.

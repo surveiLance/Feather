@@ -6,10 +6,11 @@ export const winded=55
 
 export class Legs{
   // `stamina` is what this character is good at (stats.js), 0 for average.
-  constructor(stamina=0){
+  // `tough` is for a Legend, who lasts far longer than anybody else.
+  constructor(stamina=0,tough=0){
     this.energy=100
     this.empty=0 // shots played with nothing left
-    this.effort=1-.18*stamina
+    this.effort=(1-.18*stamina)*(1-.42*tough)
   }
   spend(cost){this.energy=clamp(this.energy-cost*this.effort,0,100)}
   run(metres){this.spend(metres)}

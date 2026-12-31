@@ -21,7 +21,8 @@ export const difficulties={
   Easy:{lob:.5,delay:.29,speed:3.5,attack:.05,drive:.3,spread:.6,punish:0,steady:1.25,skill:.45,hop:0},
   Normal:{delay:.18,speed:4.5,attack:.13,drive:.32,spread:.82,punish:0,steady:1,skill:.75,hop:0},
   Hard:{delay:.095,speed:5.15,attack:.56,drive:.55,spread:1,punish:.8,steady:.75,skill:.95,hop:.3},
-  Pro:{delay:.045,speed:5.8,attack:.62,drive:.6,spread:1,punish:.92,steady:.5,skill:1,hop:.45}
+  Pro:{delay:.045,speed:5.8,attack:.62,drive:.6,spread:1,punish:.92,steady:.5,skill:1,hop:.45},
+  Legend:{delay:.03,speed:6.15,attack:.52,drive:.6,spread:1,punish:.92,steady:.28,skill:1,hop:.45,tough:1}
 }
 
 // Seats 0 and 2 play together, as do 1 and 3. Each seat simulates movement
@@ -56,7 +57,7 @@ export class TeamMatch{
       g.cpu=seat.tune||difficulties[seat.bot]
       g.moveAssist=!!g.cpu
       if(g.cpu){
-        g.legs=new Legs()
+        g.legs=new Legs(0,g.cpu.tough)
         g.fit=g.cpu
         const attack=new Attack()
         // The other side sees everything turned around, so left is right.
@@ -85,7 +86,7 @@ export class TeamMatch{
       g.cpu={...g.cpu,delay:delay*(1-.1*e.speed-.03*e.defense),speed:speed*(1+.06*e.speed),attack:attack*(1+.08*e.power),
         drive:drive*(1+.15*e.power+.15*e.speed),steady:steady*(1-.16*e.touch-.08*e.defense),hop:hop*(1+.3*e.power)}
       g.fit=g.cpu
-      g.legs.effort=new Legs(e.stamina).effort
+      g.legs.effort=new Legs(e.stamina,g.cpu.tough).effort
     }
   }
   // Straight on to the next serve.

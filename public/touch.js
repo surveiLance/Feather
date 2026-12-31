@@ -140,6 +140,39 @@ export function touchControls({press,release,canJump=()=>true,canTurn=()=>false,
       turned=false
     }
   }
+  // Shift for a thumb. A tap keeps it on for your next shot, and another tap takes
+  // it back. Held down, it is on for exactly as long as you hold it.
+  let latch=null
+  function unturn(){
+    if(!latch)return
+    latch.button.setAttribute('aria-pressed','false')
+    latch=null
+    release('shift')
+  }
+  function bindTurn(button){
+    let id=null,since=0
+    button.onpointerdown=e=>{
+      if(blocked()||id!==null)return
+      if(latch){unturn();return}
+      id=e.pointerId
+      since=e.timeStamp
+      button.setPointerCapture(id)
+      latch={button,met:false}
+      button.setAttribute('aria-pressed','true')
+      press('shift')
+    }
+    button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{
+      if(e.pointerId!==id)return
+      id=null
+      if(e.timeStamp-since>350)unturn()
+    }
+  }
+  // Once the shuttle has been hit, or has landed, the next one starts afresh.
+  function follow(phase){
+    if(!latch)return
+    if(phase==='incoming')latch.met=true
+    else if(latch.met||phase!=='outgoing')unturn()
+  }
   for(const el of [pad,$('shots')])el.oncontextmenu=e=>e.preventDefault()
   window.addEventListener('blur',forget)
   portrait.addEventListener('change',forget)
@@ -156,9 +189,11 @@ export function touchControls({press,release,canJump=()=>true,canTurn=()=>false,
   for(const el of [pad,$('shots')]){
     el.addEventListener('touchend',e=>{if(touchEnabled()&&e.cancelable)e.preventDefault()},{passive:false})
   }
-  return {bindShot,reset}
+  return {bindShot,bindTurn,follow,reset(){reset();unturn()}}
 }
 
+// High enough, far enough back and on the side the backhand is for.
+export const onBackhand=game=>!!game.reversible&&!game.beginner&&(game.spot.x-game.player.x)*(game.player.lefty?-1:1)<-.1
 export function touchHint(game,hint){
   const {phase,shot,aim}=game
   if(phase==='over')return 'Tap Rematch to play again'
@@ -171,7 +206,9 @@ export function touchHint(game,hint){
     if(game.floats)return 'It floats · Tap Drive'
     if(game.netOnly)return game.pushable?'Meet it early · Net, Push or Clear':'Tap Net or Clear to chase'
     if(game.player.receiving&&game.smashIncoming)return 'Tap Block or Lift as the smash approaches'
-    return 'Hold a shot to aim · Drag up to jump, down for a backhand'
+    if(game.player.primed||onBackhand(game)&&$('backhand').ariaPressed==='true')return 'Backhand on · Now tap a shot'
+    if(onBackhand(game))return 'Tap Backhand, then a shot'
+    return 'Hold a shot to aim · Drag up to jump'
   }
   if(phase==='outgoing'&&!game.fault)return 'Recover toward center'
   return hint

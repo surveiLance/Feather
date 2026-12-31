@@ -15,18 +15,21 @@ export const about={
   footwork:'Run to six spots around the court, one after another.'
 }
 export const drillNotes={warmup:'Clears, then drives, then nets',rally:'Keep it going, no points',trainer:'The same shot, over and over',footwork:'Learn to move around'}
-export const levelNotes={Easy:'Best to start',Normal:'Longer rallies',Hard:'Attacks weak shots',Pro:'The toughest'}
+export const levelNotes={Easy:'Best to start',Normal:'Longer rallies',Hard:'Attacks weak shots',Pro:'Fast and sharp',Legend:'Gets it all back'}
 export const levels={
   // `skill` is how well it finds the lines with a smash, `hop` how often it
   // jumps for one. `kill` means it smashes the weak ones you leave up. Only
-  // Hard and Pro do. Below that a bot mostly gets things back. `steady` is how
+  // Hard and up do. Below that a bot mostly gets things back. `steady` is how
   // often it slips up (lower is better), `hunt` how keen it is to smash, and
   // `floor` how low a hard smash it can still pick up. A Pro works that out
   // from its own reach and reactions instead (pro.js).
   Easy:{run:4.1,reaction:.22,reach:.43,pace:.82,steady:1.25,hunt:.05,floor:.96,skill:.1,hop:0},
   Normal:{run:5.1,reaction:.155,reach:.68,pace:.97,steady:1.1,hunt:.12,floor:.74,skill:.4,hop:0},
   Hard:{run:5.75,reaction:.115,reach:.79,pace:1.06,steady:.65,hunt:.6,floor:.61,skill:.75,hop:.3,kill:true},
-  Pro:{run:6.35,reaction:.1,reach:.88,pace:1.15,steady:.38,hunt:.7,floor:.5,skill:1,hop:.55,kill:true,pro:true}
+  Pro:{run:6.35,reaction:.1,reach:.88,pace:1.15,steady:.38,hunt:.7,floor:.5,skill:1,hop:.55,kill:true,pro:true},
+  // `tough` is what makes a Legend: it reads you sooner, hardly slips up, tires
+  // slower and would rather run you around than end it early.
+  Legend:{run:6.75,reaction:.085,reach:.98,pace:1.12,steady:.12,hunt:.55,floor:.4,skill:1,hop:.55,kill:true,pro:true,tough:1}
 }
 export const feeds=['Clear','Drive','Drop','Smash','Net shot','Midcourt lift']
 // An Easy partner would lose points for a new player, so start them higher.

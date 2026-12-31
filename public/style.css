@@ -140,6 +140,11 @@ button[hidden]{display:none}
 .touch #shots button.jump:before{content:'↑↑'}
 .touch #shots button.turn:before{content:'↓↓'}
 .touch #shots button:disabled{opacity:.35}
+/* Shift for thumbs, in the empty corner by the shots. */
+#backhand{display:none}
+.touch:not(.simple):not(.learning) #shots #backhand{display:block;left:-10%;bottom:-2%;width:34%;height:34%;font-size:clamp(9px,calc(var(--actions) * .058),12px)}
+.touch #shots #backhand[aria-pressed=true]{background:var(--pick);border-color:#fff}
+@media(orientation:landscape){.touch:not(.simple):not(.learning) #hint{max-width:min(52vw,calc(100vw - 2 * var(--edge) - 2.4 * var(--cluster) - 12px));margin-right:18px}}
 .touch footer{padding:0 0 calc(7px + env(safe-area-inset-bottom));gap:5px;left:0}
 .touch #tools{display:contents}
 .touch #hint{font-size:12px;line-height:1.3;text-align:center;max-width:min(52vw,calc(100vw - 2 * (var(--edge) + var(--cluster)) - 12px))}
@@ -204,7 +209,7 @@ button[hidden]{display:none}
   .touch.sideways{position:fixed;inset:0 auto auto 0;width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);--cluster:min(44vw,calc(166px * var(--pad-size)));--edge:min(6dvh,var(--pad-inset));--base:calc(10px + min(var(--pad-lift),6vw))}
   .touch.sideways #arena{width:100dvh;height:100vw}
   .sideways footer{padding-bottom:7px}
-  .sideways #hint{max-width:47dvh;background:var(--night);border-radius:6px;padding:3px 6px}
+  .sideways #hint{max-width:min(47dvh,calc(100dvh - 2 * var(--edge) - 2.4 * var(--cluster) - 12px));background:var(--night);border-radius:6px;padding:3px 6px}
   .sideways #service{width:42dvh}
   .sideways #lesson{width:28dvh;max-height:calc(100vw - var(--base) - var(--cluster) - 50px)}
   .sideways #lesson:not([data-state=practice]){z-index:4;max-height:calc(100vw - 58px)}

@@ -1,5 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {plan} from '../public/physics.js'
 import {Practice} from '../public/practice.js'
 import {pose} from '../public/motion.js'
 import {reach} from '../public/rackets.js'
@@ -306,5 +307,59 @@ test('clears and jump smashes load side-on, hips first, and never flip to the fr
     assert.ok(top>1.2&&top<1.5,key+' shoulders '+top)
     assert.ok(Math.max(...seen.map(p=>p.hipYaw))>.7,key+' hips')
     assert.ok(Math.abs(pose(g.player,g.clock).rotation)<.2,key+' square at contact')
+  }
+})
+test('receiving, the legs bend without dropping to the floor and the racket never jumps',()=>{
+  const from={x:.2,y:1.1,z:-1.2},high={x:0,y:2.55,z:-4}
+  const cases=[]
+  for(const [x,start] of [[.9,0],[-1.1,0],[1.6,-.3],[-1.6,.3],[2.2,-1.6]])for(const key of ['i','j'])cases.push({path:plan({rise:3.6},x,1.05,1,from),x:start,z:Math.abs(x)>1.5?4.4:3.4,key,stroke:2})
+  for(const [x,start] of [[.6,0],[-.7,0],[1.7,0],[-1.8,0],[2.4,-.9]])for(const key of ['i','j'])cases.push({path:plan({rise:-2.2},x,3.9,1,high),x:start,z:4,key,stroke:3})
+  for(const {path,x,z,key,stroke} of cases){
+    const g=new Practice(true,()=>{},{mode:'match',level:'Hard'}),a=g.player,name=key+' '+x+' to '+path.at(-1).x.toFixed(1)
+    g.moveAssist=true;g.server=1;g.phase='incoming';g.hits=5;g.rally=true;g.fault=''
+    Object.assign(a,{x,z,vx:0,vz:0,receiving:true,serviceSide:0});g.bot.stroke=stroke
+    g.path=path;g.p=path[0];g.tick=0;g.shot=null;g.findGuide()
+    let was,lowest=1
+    for(let t=0;t<150;t++){
+      if(t===16)g.press(key)
+      g.step(new Set(t>=16&&g.phase==='incoming'?[key]:[]))
+      const p=pose(a,g.clock)
+      lowest=Math.min(lowest,p.hip)
+      if(was&&t>20)assert.ok(Math.hypot(...p.tip.map((v,i)=>v-was.tip[i]))<.42,name+' racket jumps at '+t)
+      was=p
+    }
+    assert.ok(lowest>.56,name+' hips '+lowest)
+  }
+})
+test('one that is out of reach still gets a real swing, and it is never counted as a hit',()=>{
+  const g=new Practice(true,()=>{},{mode:'match',level:'Hard'}),a=g.player
+  g.server=1;g.phase='incoming';g.hits=5;g.rally=true;g.fault=''
+  Object.assign(a,{x:1.6,z:4.2,vx:0,vz:0,receiving:true,serviceSide:0});g.bot.stroke=3
+  g.path=plan({rise:-2.2},-2.4,3.9,1,{x:0,y:2.55,z:-4});g.p=g.path[0];g.tick=0;g.shot=null;g.findGuide()
+  g.press('j')
+  let swung=0
+  for(let t=0;t<160;t++){g.step(new Set(['a']));if(a.swing)swung++}
+  assert.ok(swung>10,'swings at it')
+  assert.ok(a.missed)
+  assert.equal(g.score[1],1,'and the point is lost as before')
+  assert.equal(g.hits,5)
+  // Pressed far too early for a high one, nobody swings at the air.
+  const h=new Practice(true,()=>{},{mode:'match',level:'Hard'})
+  h.moveAssist=true;h.server=1;h.phase='incoming';h.hits=5;h.rally=true;h.fault=''
+  Object.assign(h.player,{x:-1.5,z:2,receiving:false,serviceSide:0})
+  h.path=plan({rise:10},1.5,6,1,{x:0,y:1.2,z:-5});h.p=h.path[0];h.tick=0;h.shot=null;h.findGuide();h.press('i')
+  for(let t=0;t<400&&h.phase==='incoming';t++)h.step(new Set(['i']))
+  assert.equal(h.phase,'outgoing')
+  assert.equal(h.player.missed,false)
+})
+test('a drive is punched out in front, on either side',()=>{
+  for(const [x,start] of [[1.3,.1],[-1.4,-.3]]){
+    const g=new Practice(true,()=>{},{mode:'match',level:'Hard'}),a=g.player
+    g.moveAssist=true;g.server=1;g.phase='incoming';g.hits=5;g.rally=true;g.fault=''
+    Object.assign(a,{x:start,z:3.9,receiving:true,serviceSide:0});g.bot.stroke=1
+    g.path=plan({rise:2.6},x,5.6,1,{x:0,y:1.7,z:-4});g.p=g.path[0];g.tick=0;g.shot=null;g.findGuide();g.press('k')
+    let ahead=0
+    for(let t=0;t<200&&(g.phase==='incoming'||a.swing);t++){g.step(new Set(g.phase==='incoming'?['k']:[]));if(a.swing)ahead=Math.min(ahead,pose(a,g.clock).tip[2])}
+    assert.ok(ahead<-.95,'the racket finishes towards the net '+ahead)
   }
 })

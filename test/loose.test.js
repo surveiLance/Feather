@@ -90,7 +90,7 @@ test('a singles bot pops up a hard smash and punishes yours, down or flat past y
   })
 })
 test('Easy and Normal bots leave your weak ones alone, only Hard and Pro kill them',()=>{
-  for(const [level,kills] of [['Easy',false],['Normal',false],['Hard',true],['Pro',true]])withRandom(.9,()=>{
+  for(const [level,kills] of [['Easy',false],['Normal',false],['Hard',true],['Pro',true],['Legend',true]])withRandom(.9,()=>{
     const g=new Practice(true,()=>{},{level})
     g.hits=2;g.gift=true;g.lastShot='Block';g.hunt=false
     g.start({x:.4,y:2.3,z:-2.4})

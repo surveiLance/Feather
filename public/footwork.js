@@ -74,13 +74,17 @@ export function strokePhase(a){
   const strength=a.stroke===3?1:a.stroke===0?.78:a.stroke===2?.66:0
   const exchange=high*strength*(1-a.back)*(1-Math.abs(a.turn))
   const side=offset&&offset[0]<0?-1:1
-  const guard=(a.swing?a.strokeGuard:a.guard)||0
+  // A drive is punched, not blocked, however fast the shuttle came.
+  const guard=((a.swing?a.strokeGuard:a.guard)||0)*(a.stroke===1?.35:1)
   // Reaching forward at the net is one long last step, however high it is met.
   const net=1-smooth((a.z-2.3)/.8),down=1-smooth((a.jump||0)/.1)
   const front=offset?net*smooth((-offset[2]-.4)/.28)*(1-high)*down:0
   // A smash to the side is met with a wide step that way. See stepFeet.
   const wide=offset?(1-net)*guard*smooth((Math.abs(offset[0])-.34)/.2)*(1-high)*down:0
-  const reach=offset?clamp(.23*guard*a.back+(1.62-offset[1])*.84+Math.max(0,Math.hypot(offset[0],offset[2])-.83)*.75+.42*front+.25*wide):0
+  // One close by is blocked standing up, with bent knees. Only a low, short or
+  // wide one takes a lunge.
+  const block=guard*(1-net)
+  const reach=offset?clamp(.23*guard*net*a.back+lerp((1.62-offset[1])*.84,(1.05-offset[1])*.9,block)+Math.max(0,Math.hypot(offset[0],offset[2])-.83)*.75+.42*front+.25*wide):0
   // Both are held for a moment before pushing back, and over before the swing is.
   const whole=a.swing?a.duration:.34,hold=Math.min(.055+.075*front+.11*wide,Math.max(.055,whole-.17))
   const lunge=(a.swing?a.served?0:reach:reach*smooth((a.approach?.weight||0)*2.2))*smooth((seconds+.20)/.16)*(1-smooth((seconds-hold)/Math.min(.30,whole-hold)))
@@ -89,7 +93,7 @@ export function strokePhase(a){
   // Over the head on the other side: the body leans that way and the racket leg
   // kicks out for balance.
   const above=offset?clamp((.2-offset[0])/.26)*high*(1-a.back)*(1-Math.abs(a.turn)):0
-  return {offset,seconds,high,exchange,reach,lunge,side,transfer,land,front,wide,hold,above}
+  return {offset,seconds,high,exchange,reach,lunge,side,transfer,land,front,wide,hold,above,guard}
 }
 
 function swingFoot(f,x,z,yaw,duration,lift,outward=0){
@@ -282,7 +286,7 @@ function stepFeet(a,dt){
         const targetX=a.x+a.vx*lead+toX,targetZ=a.z+a.vz*lead+toZ
         const near=i===(w>.5?side:1)
         if(near||f.step||Math.hypot(targetX-f.x,targetZ-f.z)>.27){
-          swingFoot(f,targetX,targetZ,lerp(i===1?angle:side<0?.87:-1.25,i===side?side*.85:i*.35,w),near?lead:lead*.81,near?.113:.049)
+          swingFoot(f,targetX,targetZ,lerp(i===1?angle:side<0?-.30:-.85,i===side?side*.85:i*.35,w),near?lead:lead*.81,near?.113:.049)
           // It lands under a body that is still sliding on into the lunge.
           f.step.aim={body:a,dx:toX,dz:toZ,ahead:.05}
         }
@@ -312,10 +316,22 @@ function stepFeet(a,dt){
       continue
     }
 
+    // A forehand drive is punched off a step of the racket foot towards the shuttle.
+    if(a.stroke===1&&phase.offset&&side>0&&phase.reach<=.27&&!a.back&&seconds>=-.17&&seconds<.13&&speed<4.9){
+      if(!f.crossing){
+        f.crossing=true
+        const lead=i===1?clamp(-seconds,.08,.16):clamp(-seconds*.6,.05,.10)
+        swingFoot(f,a.x+a.vx*lead*.58+(i===1?.36:-.24),a.z+a.vz*lead*.58+(i===1?-.33:.21),i===1?.42:-.42,lead,i===1?.10:.03)
+      }
+      travel(f,dt)
+      a.next=1
+      continue
+    }
+
     // An upright backhand is hit off the racket leg. It crosses toward the
     // shuttle and lands with the contact while the other foot pivots, so the
     // hips stay under the shoulders instead of the body tipping sideways.
-    if(backhand>.5&&phase.reach<=.27&&seconds>=-.2&&seconds<.15&&speed<4.9){
+    if(backhand>.5&&(phase.guard<.5||phase.reach>.12)&&phase.reach<=.27&&seconds>=-.2&&seconds<.15&&speed<4.9){
       if(!f.crossing){
         f.crossing=true
         f.free=true

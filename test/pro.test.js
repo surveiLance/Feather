@@ -108,3 +108,12 @@ test('a whole match against a Pro finishes',()=>{
   }
   assert.equal(g.phase,'over')
 })
+test('a Legend gets more back than a Pro, slips up less and lasts longer, but can be beaten',()=>{
+  const far={depth:6,jump:true},legend=rate('Legend',far),pro=rate('Pro',far)
+  assert.ok(legend>pro+.04,legend+' '+pro)
+  const kill=rate('Legend',{depth:1.8})
+  assert.ok(kill<.6,'a real kill still wins the point '+kill)
+  const tired=level=>{const {legs}=new Practice(true,()=>{},{mode:'match',level});for(let i=0;i<14;i++)legs.hit({smash:true});return legs.tired}
+  assert.ok(tired('Legend')<tired('Pro')*.5)
+  assert.ok(tired('Legend')>=0)
+})

@@ -120,6 +120,32 @@ try{
   await spot(1,520,250)
   assert.equal(await phone.locator('#stick.active').count(),0,'the right side is not the stick')
   await up(1)
+  // Backhand is Shift for a thumb: a tap keeps it on, another takes it back, and
+  // held down it is on only that long.
+  const turned=on=>phone.waitForSelector('#backhand[aria-pressed='+on+']')
+  await down(2,'#backhand');await up(2);await turned(true)
+  await down(2,'#backhand');await up(2);await turned(false)
+  await down(2,'#backhand');await turned(true)
+  await phone.waitForTimeout(450)
+  await up(2);await turned(false)
+  // With a shot after it you turn and hit a real one, and then it is off again.
+  await phone.evaluate(async()=>{
+    const {Practice}=await import('/practice.js'),{plan}=await import('/physics.js'),step=Practice.prototype.step
+    Practice.prototype.step=function(input){
+      if(!window.fed){
+        window.fed=this;this.fault='';this.rally=true;this.hits=3;this.phase='incoming';this.shot=null;this.bot.stroke=0
+        this.path=plan({rise:9},-1.6,6.1,1,{x:0,y:1.6,z:-3});this.p=this.path[0];this.tick=0
+        Object.assign(this.player,{x:.3,z:3.8,vx:0,vz:0,receiving:false,serviceSide:0,swing:0});this.findGuide()
+      }
+      return step.call(this,input)
+    }
+  })
+  await phone.waitForSelector('#backhand.good')
+  await down(2,'#backhand');await up(2)
+  await down(2,shot('i'));await up(2)
+  await phone.waitForFunction(()=>fed.phase!=='incoming')
+  assert.equal(await phone.evaluate(()=>fed.stroke),'Backhand')
+  await turned(false)
   await down(1,'#stick',-46)
   fingers.clear()
   await send('touchCancel')

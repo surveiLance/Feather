@@ -10,7 +10,7 @@ const you=-1
 const mix=(a,b,t)=>a+(b-a)*t
 
 // Every player has a way of playing, on top of the difficulty. None of them
-// changes whether a level kills weak shots: only Hard and Pro do.
+// changes whether a level kills weak shots: only Hard and up do.
 // `taste` nudges a Pro's choice of shot. `net` and `flat` do it for the rest.
 // `duo` is the same thing for doubles, where bots have settings of their own.
 export const styles={

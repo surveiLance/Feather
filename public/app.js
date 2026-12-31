@@ -1,4 +1,4 @@
-import {courtLayout,applyTouch,touchControls,touchEnabled,touchHint,rotated} from './touch.js'
+import {courtLayout,applyTouch,touchControls,touchEnabled,touchHint,onBackhand,rotated} from './touch.js'
 import {tutorial} from './tutorial.js'
 import {aims,best,zones} from './service.js'
 import {friends,lobby} from './friends.js'
@@ -764,6 +764,7 @@ for(const [key,i] of Object.entries(keys)){
   buttons[i]=b
 }
 touch.bindShot($('swing'),' ')
+touch.bindTurn($('backhand'))
 const lanes=Array.from($('lanes').children)
 lanes.forEach((button,i)=>{
   // Two thumbs at once never make a click, so answer the touch itself.
@@ -1302,6 +1303,9 @@ function hud(){
     b.classList.toggle('good',i===good)
     if(b.ariaPressed!==String(selected))b.setAttribute('aria-pressed',selected)
   })
+  // It lights up when the shuttle is one for a backhand.
+  touch.follow(phase)
+  $('backhand').classList.toggle('good',onBackhand(game)&&!game.player.reverse)
   if(coach.active)coach.update()
 }
 // Its sound follows the picture, and stops with it.

@@ -280,7 +280,7 @@ export function tutorial({input,sound,swap,restore,unlock,hint}){
     }
     $('hit').hidden=true
     for(const key in keys){
-      const button=$('shots').children[Object.keys(keys).indexOf(key)]
+      const button=$('shots').querySelector('[data-shot='+key+']')
       if(state!=='practice'||g.beginner||stage===0||lesson.shot&&key!==lesson.shot)button.disabled=true
     }
   }

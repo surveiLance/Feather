@@ -48,7 +48,7 @@ function longest(level,points){
   return hits.sort((a,b)=>a-b)
 }
 test('no rally against a bot goes on forever',()=>{
-  for(const level of ['Easy','Normal','Hard','Pro']){
+  for(const level of ['Easy','Normal','Hard','Pro','Legend']){
     const hits=longest(level,60)
     assert.ok(hits.length>=30,level+' '+hits.length)
     assert.ok(hits.at(-1)<110,level+': '+hits.at(-1)+' hits')
