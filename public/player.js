@@ -1,7 +1,7 @@
 import {drawHead,headSize,chestMark,feather} from './kits.js'
 import {kitOf,schoolMark} from './uniforms.js'
 import {preferences} from './controls.js'
-import {pose,mix} from './motion.js'
+import {pose,mix,within} from './motion.js'
 import {drawRacket} from './rackets.js'
 import {hand,rightHanded} from './footwork.js'
 import {visor,extras} from './flair.js'
@@ -95,11 +95,12 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   for(const f of [...feet].sort((a,b)=>a.z-b.z)){
     const {i}=f,step=body.feet?.[i<0?0:1]
     const yaw=(f.yaw??i*.32)*(1-(step?show:0))+(step?i*.34*show:0)
-    const [x,lift,z]=mix([dir*(f.x-a.x),f.lift,dir*(f.z-a.z)],step||[0,0,0],step?show:0)
+    const [wantX,lift,wantZ]=mix([dir*(f.x-a.x),f.lift,dir*(f.z-a.z)],step||[0,0,0],step?show:0)
     // Kneeling: shins flat on the floor behind the knees.
     const kneel=mood.kneel
-    const ankle=mix([x,.096+lift,z],[shift+i*.15,.075,.30],kneel)
     const thigh=[shift+i*.096*Math.cos(hipYaw),hip,i*.096*Math.sin(hipYaw)]
+    const [x,,z]=within(thigh,[wantX,.096+lift,wantZ])
+    const ankle=mix([x,.096+lift,z],[shift+i*.15,.075,.30],kneel)
     const knee=mix(thigh,ankle,.505)
     const delta=ankle.map((v,j)=>v-thigh[j])
     const extension=Math.max(.001,Math.hypot(...delta))

@@ -60,6 +60,14 @@ export function recordImpact(a,time,service=false){
   a.strikeAxis=unit(sub(tip,hand))
 }
 
+// Thigh and shin together. A leg is never drawn longer than this: a shoe that is
+// further out is brought in along the floor.
+export const legLength=.835
+export function within(thigh,[x,y,z]){
+  const dx=x-thigh[0],dz=z-thigh[2],out=Math.hypot(dx,dz),most=Math.sqrt(Math.max(.01,legLength**2-(y-thigh[1])**2))
+  return out<=most?[x,y,z]:[thigh[0]+dx/out*most,y,thigh[2]+dz/out*most]
+}
+
 export function pose(a,time){
   const speed=clamp(Math.hypot(a.vx,a.vz)/5.6)
   const remaining=clamp(a.swing/(a.duration||.34))

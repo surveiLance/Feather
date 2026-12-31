@@ -231,10 +231,12 @@ function stepFeet(a,dt){
     // Keep both shoes pinned once the split lands. The two feet load at
     // slightly different times. No forced delay is applied to keyboard input.
     if(a.split>=-.083 && a.split<.105 && (!a.swing||seconds>.215)){
-      if(!f.splitting){
+      // A new split can begin during the last one. It starts from where the shoe is.
+      if(!f.splitting||a.split<f.splitting.now){
         f.splitting={x:f.x,z:f.z,yaw:f.yaw,start:a.split,lift:f.lift}
         f.step=null
       }
+      f.splitting.now=a.split
       const u=smooth((a.split-f.splitting.start)/Math.max(f.free?.12:.045,(i===1?.099:.078)-f.splitting.start))
       f.x=lerp(f.splitting.x,a.x+i*.43,u)
       f.z=lerp(f.splitting.z,a.z+i*.039,u)
@@ -286,13 +288,20 @@ function stepFeet(a,dt){
         const targetX=a.x+a.vx*lead+toX,targetZ=a.z+a.vz*lead+toZ
         const near=i===(w>.5?side:1)
         if(near||f.step||Math.hypot(targetX-f.x,targetZ-f.z)>.27){
-          swingFoot(f,targetX,targetZ,lerp(i===1?angle:side<0?-.30:-.85,i===side?side*.85:i*.35,w),near?lead:lead*.81,near?.113:.049)
+          // However late it starts, a leg takes its time to get there.
+          const least=Math.hypot(targetX-f.x,targetZ-f.z)/9
+          swingFoot(f,targetX,targetZ,lerp(i===1?angle:side<0?-.30:-.85,i===side?side*.85:i*.35,w),Math.max(near?lead:lead*.81,least),near?.113:.049)
           // It lands under a body that is still sliding on into the lunge.
           f.step.aim={body:a,dx:toX,dz:toZ,ahead:.05}
         }
       }
+      // Waiting in the lunge, the leg that was left behind steps in under the body.
+      else if(!f.step&&i===-1&&Math.hypot(f.x-a.x,f.z-a.z)>.56){
+        const away=Math.hypot(f.x-a.x,f.z-a.z)
+        swingFoot(f,f.x,f.z,f.yaw,.13,.035)
+        f.step.aim={body:a,dx:(f.x-a.x)/away*.46,dz:(f.z-a.z)/away*.46,ahead:0}
+      }
       travel(f,dt)
-      stay(f,a,.72)
       a.next=1
       continue
     }
@@ -389,8 +398,9 @@ function stepFeet(a,dt){
       // sideways snap when the torso turns back toward the net.
       if((oldX-a.x)*i>=0||f.step)f.x=clamp(target,oldX-.097,oldX+.097)
     }
-    stay(f,a,.685)
   }
+  // Whatever the legs were doing, they are still attached.
+  if(!a.jump)for(const f of a.feet)stay(f,a,.64)
 }
 
 // Released controls allow one small recovery shuffle. Any manual movement

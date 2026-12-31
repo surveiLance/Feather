@@ -2,8 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Practice,contact} from '../public/practice.js'
 import {plan} from '../public/physics.js'
-import {strokePhase} from '../public/footwork.js'
-import {pose} from '../public/motion.js'
+import {advanceFeet,strokePhase} from '../public/footwork.js'
+import {legLength,pose,within} from '../public/motion.js'
+import {SoloDoubles} from '../public/doubles.js'
 import {athlete,track,intercept} from '../public/opponent.js'
 import {levels} from '../public/modes.js'
 
@@ -92,4 +93,45 @@ test('a bot with time to spare arrives as it hits instead of sprinting and waiti
   assert.ok(Math.hypot(bot.x-goal.x,bot.z-goal.z)<.12,'it is there in time')
   assert.ok(top<levels.Hard.run-.8,'without a full sprint: '+top)
   assert.ok(still<8,'and without standing around: '+still)
+})
+
+test('legs stay as long as they are, also in a lunge at the net in doubles',()=>{
+  const thigh=[.1,.7,0],long=within(thigh,[1.1,.1,-.6])
+  assert.ok(Math.abs(Math.hypot(...long.map((v,i)=>v-thigh[i]))-legLength)<1e-9)
+  assert.deepEqual(within(thigh,[.2,.1,-.2]),[.2,.1,-.2],'a leg that reaches is left alone')
+  // The same rallies every time, before the drawing brings anything in.
+  const real=Math.random
+  let legs=0,stretched=0,seed=5
+  Math.random=()=>(seed=seed*16807%2147483647)/2147483647
+  try{
+    for(let game=0;game<4;game++){
+      const d=new SoloDoubles({level:'Hard',partner:'Hard'},()=>{},{skins:[0,1],rackets:[0,1]},{target:21})
+      d.start()
+      for(let n=0;n<30000&&!d.match.over;n++){
+        const m=d.match,g=m.games[0]
+        if(g.phase==='serve'&&m.server===0){if(!g.serviceKey)d.press('j');else if(g.charge>.5)d.release('j')}
+        d.step(new Set)
+        if(n%4)continue
+        for(const i of m.ids.slice(1)){
+          const a=m.games[i].player
+          if(a.z>3||!a.feet||a.jump)continue
+          const b=pose(a,n/120)
+          for(const f of a.feet){
+            legs++
+            stretched+=Math.hypot(f.x-a.x-b.shift-f.i*.096*Math.cos(b.hipYaw),.096+f.lift-b.hip,f.z-a.z-f.i*.096*Math.sin(b.hipYaw))>legLength*1.15
+          }
+        }
+      }
+    }
+  }finally{Math.random=real}
+  assert.ok(legs>3000,legs+' legs seen')
+  assert.ok(stretched/legs<.0035,(100*stretched/legs).toFixed(2)+'% far too long')
+})
+test('a split that starts during the last one does not throw the feet back',()=>{
+  const g=facing(0,5),a=g.player
+  Object.assign(a,{vx:3,split:0})
+  const move=()=>{const was=a.feet?.map(f=>f.x);a.x+=a.vx/120;advanceFeet(a,1/120);a.split+=1/120;return was?Math.max(...a.feet.map((f,i)=>Math.abs(f.x-was[i]))):0}
+  for(let i=0;i<11;i++)move()
+  a.split=0
+  assert.ok(Math.max(...Array.from({length:6},move))<.12)
 })
