@@ -1,7 +1,7 @@
 import {Duel} from './duel.js'
 import {TeamMatch,difficulties} from './public/teams.js'
 import {readStroke,share,ticksPerMs,paces} from './public/netplay.js'
-import {cleanName,skinCount,targets,validSkin} from './public/modes.js'
+import {cleanName,firstSkin,originalSkins,targets,validSkin} from './public/modes.js'
 import {flip} from './public/toss.js'
 import {venueIds} from './public/venues.js'
 import {isRacket,validRacket} from './public/rackets.js'
@@ -42,7 +42,7 @@ export class MatchRoom{
     const slots=side==='partner'?[2]:side==='opponent'?[1,3]:this.coop?[2,1,3]:[0,1,2,3]
     const slot=id===0?0:slots.find(i=>!this.seats[i])
     if(this.match||slot===undefined||this.seats[slot]||this.slot(id)>=0)return false
-    this.seats[slot]={id,skin:validSkin(skin)?skin:1,racket:validRacket(racket),name:cleanName(name),lefty:lefty===true,ready:false}
+    this.seats[slot]={id,skin:validSkin(skin)?skin:firstSkin,racket:validRacket(racket),name:cleanName(name),lefty:lefty===true,ready:false}
     this.reset()
     return true
   }
@@ -125,7 +125,7 @@ export class MatchRoom{
       if(choice==='remove')this.seats[slot]=null
       else if(typeof choice==='string'&&Object.hasOwn(difficulties,choice)){
         const mate=this.seats[slot^2]
-        this.seats[slot]={bot:choice,skin:current?.skin??((mate?.skin??slot)+1)%skinCount,racket:slot%3}
+        this.seats[slot]={bot:choice,skin:current?.skin??originalSkins[((mate?.skin??slot)+1)%originalSkins.length],racket:slot%3}
       }else return false
     }else return false
     this.reset()

@@ -6,7 +6,7 @@ import {replay} from './practice.js'
 import {athlete} from './opponent.js'
 import {stand} from './celebrate.js'
 import {dt} from './physics.js'
-import {cleanName,validSkin} from './modes.js'
+import {cleanName,firstSkin,validSkin} from './modes.js'
 import {isRacket} from './rackets.js'
 
 const finite=(v,limit=20)=>Number.isFinite(v)&&Math.abs(v)<=limit
@@ -14,7 +14,7 @@ const text=(v,size=60)=>typeof v==='string'?v.slice(0,size):''
 const phases=['ready','intro','serve','receive','incoming','outgoing','cover','rest','over']
 const whole=(v,top)=>Number.isInteger(v)&&v>=0&&v<=top?v:0
 const point=p=>p&&['x','y','z'].every(k=>finite(p[k]))?{x:p.x,y:p.y,z:p.z,vx:0,vy:0,vz:0}:null
-const look=(o,a,b)=>({skin:validSkin(o?.[a])?o[a]:1,racket:isRacket(o?.[b])?o[b]:0})
+const look=(o,a,b)=>({skin:validSkin(o?.[a])?o[a]:firstSkin,racket:isRacket(o?.[b])?o[b]:0})
 // A stranger's match is checked piece by piece before any of it is drawn.
 export function readShow(raw){
   const p=point(raw?.p),known=a=>finite(a?.x,4)&&finite(a?.z,8)

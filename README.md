@@ -6,7 +6,7 @@ On the home screen, pick **Play** (a match against the computer), **Play online*
 
 ## Courts
 
-Play at **Feather Arena**, **Ateneo College Covered Courts**, **QCSC Badminton Courts** or **Celebrity Sports Plaza Badminton Courts**. Online the host picks the court for everyone under **Rules** in the room. The places are drawn in code in `public/venues.js`, in metres, so the match camera, replays and menu pictures all share one drawing.
+Play at **Feather Arena**, **Covered Courts**, **City Sports Club** or **Sports Plaza**. Online the host picks the court for everyone under **Rules** in the room. The places are drawn in code in `public/venues.js`, in metres, so the match camera, replays and menu pictures all share one drawing.
 
 ## Playing on a phone or tablet
 
@@ -22,7 +22,7 @@ Choose the tutorial on your first visit or select **Learn to play** on the home 
 
 ## Tournaments
 
-**Tournament** on the home screen has three styles: a knockout cup, a UAAP season, and **Make your own**. It always opens this list first. The one you are in the middle of is marked **In progress**, and pressing it continues where you were.
+**Tournament** on the home screen has a knockout cup and **Make your own**, and a UAAP season once the secret code is in. It always opens this list first. The one you are in the middle of is marked **In progress**, and pressing it continues where you were.
 
 ### Warm-up before the match
 
@@ -30,11 +30,11 @@ Every tournament match starts with a short knock-up: three clears, drives, net s
 
 ### Make your own
 
-A round robin between six schools, then the Final Four and the final, with your rules: singles or doubles, one match or five per school, one set or the best of three, to 11 or 21, and how good the other schools are. It starts at one singles match per school, best of three sets to 21. Between two sets you can stop and come back later. The rules are remembered.
+A round robin between six clubs, then the semifinals and the final, with your rules: singles or doubles, one match or five per club, one set or the best of three, to 11 or 21, and how good the other clubs are. It starts at one singles match per club, best of three sets to 21. Between two sets you can stop and come back later. The rules are remembered.
 
 ### UAAP season
 
-Pick one of six schools, singles or doubles, and a level. You meet the other five once, the top four reach the Final Four, and the losing semifinalists play for third. Every round is five matches (singles, singles, doubles, doubles, singles). All five are played in the round robin, and from the Final Four on the first school to win three goes through. You play one of them to 11, and the last one when it is 2 – 2. Your teammates' matches are drawn by team strength (`public/season.js`). The season saves by itself in the browser.
+Opens with the secret code (see below). Pick one of six schools, singles or doubles, and a level. You meet the other five once, the top four reach the Final Four, and the losing semifinalists play for third. Every round is five matches (singles, singles, doubles, doubles, singles). All five are played in the round robin, and from the Final Four on the first school to win three goes through. You play one of them to 11, and the last one when it is 2 – 2. Your teammates' matches are drawn by team strength (`public/season.js`). The season saves by itself in the browser.
 
 Everyone wears the uniform of their school, at home in its colours and away in the other kit (`public/schools.js` for colours, `public/uniforms.js` for the drawing). All matches are played in a hall of their own, with louder crowds for Ateneo against La Salle or UP, and in the final. The opponents are the game's own characters, not real athletes.
 
@@ -98,7 +98,7 @@ The blue cross predicts where an untouched incoming shot will land. The green ri
 
 **Right-handed** or **Left-handed** is a switch at the top of **Your player**, and of any opponent or partner you tap before a match. A left-hander is an exact mirror image of a right-hander, so nobody has an advantage: the backhand side is on the right, and so is the run that turns you for one with Shift.
 
-Every character is good at something else (`public/stats.js`). Power, speed, defense, touch and stamina go up to 10, and the bars show under **Your player**. Izo is the best player (90) and Russell comes next (88). Lance, Toner and Diego are 85, Cima is 83 with the most speed, and Felipe is 83 with the most stamina. Everybody else is an 80, spent differently. The same numbers change how bots with that character play. In a tournament Izo and Russell are always in the draw, and the best one waits in the other half. Turn **Player stats** off in Settings, or in a room's settings, to make everyone equal.
+Every character is good at something else (`public/stats.js`). Power, speed, defense, touch and stamina go up to 10, and the bars show under **Your player**. Tala and Nova lead the originals (87), and the others are 82 or 83, spent differently. The same numbers change how bots with that character play. In a tournament the best two are always in the draw, and the very best waits in the other half. Turn **Player stats** off in Settings, or in a room's settings, to make everyone equal.
 
 Choose Easy, Normal, Hard, Pro or Legend before each match. Easy slows incoming shots and gives the bot a shorter defensive reach. A Pro has a real player's limits instead of a fixed chance (`public/pro.js`): it needs a moment to react, its racket only reaches so far, and it tires. It gets back smashes hit at the body and many from the back of the court, learns which side you favour, and plays to the open court. Smash from close to the net and it goes steeply down in front of it, so it only gets there if it was already close. A jump smash is steeper and faster than a standing one. It lifts over you when you follow your smash in, digs in when it falls behind and eases off when it is well ahead. A Legend is a Pro that reads you sooner, gets more back, hardly slips up and tires much more slowly. It would rather run you around than end the point early, so rallies are about half as long again.
 
@@ -120,7 +120,15 @@ Bots mix up their smashes (`public/attack.js`): left, right, at the body, straig
 
 Open **Settings** from the home screen or the pause menu. **Controls** lets you reassign the four shots, movement and jump. Click a key and press its replacement. Two actions swap if the key is already taken. Reset keys restores the defaults. **Gameplay** holds the speed and guides, and **Sound** the volumes. Every change saves by itself.
 
-The public game includes eleven masked head textures in `public/faces.png`. The private original team photo is excluded from Git and the static build.
+The twelve characters everyone starts with (Kai, Juno, Rio, Mika, Bruno, Tala, Zed, Suki, Otto, Nova, Dash and Vera) are made up and drawn in code in `public/originals.js`: faces, haircuts, expressions and shirts. They grit their teeth in a smash, smile after a point and look sad after losing one.
+
+### The secret code
+
+Some things only open with a code, under **Settings → Gameplay → Secret code**: the characters made from friends' photos, the UAAP season and the real names of the courts. Without it nobody sees them, bots never play as them, and a friend's avatar shows up as one of the originals online.
+
+- The photos are encrypted in `public/friends.bin` (AES-GCM, with a key made from the code by PBKDF2). The code is not in this repository, and neither are the plain photos.
+- `node tools/lock.js "a new code"` changes the code. It needs `public/faces.png`, which stays on the owner's computer, and remembers the code in `.friends-code`, which Git ignores. Push `public/friends.bin` afterwards.
+- A device that has opened it keeps the key until **Lock again**. `public/vault.js` holds the whole mechanism.
 
 ## How to play
 
@@ -177,4 +185,4 @@ To cut the sounds again with Python 3 and FFmpeg, run `python3 tools/trim_court.
 
 ### Checks
 
-Run `npm test` for simulation checks. With Google Chrome installed, run `npm run build` followed by `node test/menu.js`, `node test/season.js`, `node test/freeze.js`, `node test/tutorial.js`, `node test/warmup.js`, `node test/sound.js`, `node test/mobile.js` and `node test/beginner.js` to check keyboard, touch and beginner controls. Run `node test/open-rooms.js` to verify live discovery, seat changes and co-op. Run `node test/spectate.js` for a third browser that finds a match in progress, watches it and leaves. Run `node test/lobby.js` to check match settings, characters and rackets in the online lobby. Run `node test/online.js` for a live two-browser Supabase rally, `node test/reconnect.js` to cut live connections and check recovery, and `node test/impostor.js` to check that someone without a seat cannot speak for the host or a player. Run `node test/rematch.js` to play an online match to the results screen and change teams in the same room. Use `node test/teams.js` for two friends against bots, `THREE=1 node test/teams.js` for 2v1 and `FOUR=1 node test/teams.js` for four human seats. With the server running and Google Chrome installed, use `node test/friends.js` for a two-browser multiplayer rally, `node test/modes.js` for practice and scoring, `node test/smoke.js` for keyboard and audio checks, `node test/setup.js` to test saved controls and skins, and `node test/poses.js` for a contact sheet in /private/tmp/strokes.jpg.
+Run `npm test` for simulation checks. With Google Chrome installed, run `npm run build` followed by `node test/menu.js`, `node test/season.js`, `node test/secret.js`, `node test/freeze.js`, `node test/tutorial.js`, `node test/warmup.js`, `node test/sound.js`, `node test/mobile.js` and `node test/beginner.js` to check keyboard, touch and beginner controls. Run `node test/open-rooms.js` to verify live discovery, seat changes and co-op. Run `node test/spectate.js` for a third browser that finds a match in progress, watches it and leaves. Run `node test/lobby.js` to check match settings, characters and rackets in the online lobby. Run `node test/online.js` for a live two-browser Supabase rally, `node test/reconnect.js` to cut live connections and check recovery, and `node test/impostor.js` to check that someone without a seat cannot speak for the host or a player. Run `node test/rematch.js` to play an online match to the results screen and change teams in the same room. Use `node test/teams.js` for two friends against bots, `THREE=1 node test/teams.js` for 2v1 and `FOUR=1 node test/teams.js` for four human seats. With the server running and Google Chrome installed, use `node test/friends.js` for a two-browser multiplayer rally, `node test/modes.js` for practice and scoring, `node test/smoke.js` for keyboard and audio checks, `node test/setup.js` to test saved controls and skins, and `node test/poses.js` for a contact sheet in /private/tmp/strokes.jpg.

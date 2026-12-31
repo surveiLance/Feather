@@ -7,7 +7,7 @@ import {Figure} from './stage.js'
 import {locker} from './locker.js'
 import {statBars} from './statbars.js'
 import {rating} from './stats.js'
-import {bare} from './modes.js'
+import {bare,roster} from './modes.js'
 const $=id=>document.getElementById(id)
 const order={match:[0],doubles:[1,0,2]}
 const first=i=>kits[bare(i)].name.split(' · ')[0]
@@ -18,7 +18,7 @@ export function castGame(cast,you,mode,random=Math.random){
   const need=order[mode]||[0],out=[...cast]
   const used=new Set([you,...need.map(i=>cast[i]).filter(i=>i>=0)])
   for(const i of need)if(out[i]<0){
-    const free=kits.map((_,k)=>k).filter(k=>!used.has(k))
+    const free=roster.filter(k=>!used.has(k))
     out[i]=free[Math.floor(random()*free.length)]
     used.add(out[i])
   }
@@ -79,7 +79,7 @@ export function castPicker(changed){
       preferences.rackets[1]=kits[i].racket??preferences.rackets[1]
     }else if(kits[i].racket!==undefined)preferences.gear[slot-1]=kits[i].racket
   }
-  for(const i of [-1,...kits.keys()]){
+  for(const i of [-1,...roster]){
     const b=document.createElement('button'),canvas=document.createElement('canvas')
     b.value=i
     canvas.width=canvas.height=132

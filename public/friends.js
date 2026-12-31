@@ -4,7 +4,7 @@ import {kits,kitReady} from './kits.js'
 import {rackets,drawRacket} from './rackets.js'
 import {drawPortrait} from './setup.js'
 import {setSound} from './court-audio.js'
-import {cleanName,nameLimit,levels,targets} from './modes.js'
+import {cleanName,nameLimit,levels,roster,targets} from './modes.js'
 import {side} from './scoreboard.js'
 import {courtCards} from './courts.js'
 import {venueOf} from './venues.js'
@@ -271,13 +271,15 @@ export function friends({begin,frame,end,net,rematch,slow}){
     showLook()
     send({type:'look',lefty:preferences.lefty})
   }
-  for(const [box,kind,list] of [['lobbySkins','skins',kits],['lobbyRackets','rackets',rackets]])list.forEach(({name},i)=>{
+  for(const [box,kind,list] of [['lobbySkins','skins',roster],['lobbyRackets','rackets',[...rackets.keys()]]])list.forEach(i=>{
+    const {name}=(kind==='skins'?kits:rackets)[i]
     const card=document.createElement('button'),canvas=document.createElement('canvas')
     canvas.width=420
     canvas.height=kind==='skins'?466:170
     canvas.setAttribute('aria-hidden','true')
     card.append(canvas,name.split(' · ')[0])
     card.title=name
+    card.value=i
     card.onclick=()=>pickLook(kind,i)
     $(box).append(card)
     if(kind==='skins')kitReady.then(()=>drawPortrait(canvas,i))

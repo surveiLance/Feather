@@ -1,7 +1,8 @@
+import './open.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {edge,level0,odds,rating,statNames,statsOf,tuneBot} from '../public/stats.js'
-import {levels,skinCount} from '../public/modes.js'
+import {friendCount,levels,skinCount} from '../public/modes.js'
 import {Practice} from '../public/practice.js'
 import {TeamMatch} from '../public/teams.js'
 import {Duel} from '../duel.js'
@@ -17,7 +18,7 @@ test('Izo is the best, Russell comes next, and everyone has the rating they were
     assert.equal(s.length,statNames.length)
     assert.ok(s.every(v=>Number.isInteger(v)&&v>=4&&v<=9),'nobody is hopeless at anything')
   }
-  assert.deepEqual(all.map(rating),[88,85,83,80,80,80,90,83,85,80,85])
+  assert.deepEqual(all.slice(0,friendCount).map(rating),[88,85,83,80,80,80,90,83,85,80,85])
   assert.ok(Object.values(statsOf(7)).every(v=>v<=statsOf(7).speed)&&statsOf(7).speed===9,'Cima is quick')
   assert.equal(statsOf(2).stamina,9)
   assert.ok(rating(izo)>rating(russell)&&rating(russell)>80)

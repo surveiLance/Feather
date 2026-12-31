@@ -16,6 +16,8 @@ import {Finale,finishes} from './finale.js'
 import {finishPicker} from './finishes.js'
 import {courtCards} from './courts.js'
 import {venueOf} from './venues.js'
+import {unlocked} from './vault.js'
+import {secretBox} from './secret.js'
 import {Replay} from './replay.js'
 import {Practice,keys,aimKeys,bestShot} from './practice.js'
 import {SoloDoubles} from './doubles.js'
@@ -62,7 +64,7 @@ const input=new Set()
 let paused=false,last=0,accumulator=0,game=createGame()
 const buttons=[]
 const home=$('welcome')
-const pick={mode:rules.mode,level:rules.level,partner:rules.partner,pairs:rules.pairs,shots:[...rules.shots],warm:readWarm(rules.warm),school:season?.school||schoolIds[0],own:readOwn()}
+const pick={mode:rules.mode==='uaap'&&!unlocked?'own':rules.mode,level:rules.level,partner:rules.partner,pairs:rules.pairs,shots:[...rules.shots],warm:readWarm(rules.warm),school:season?.school||schoolIds[0],own:readOwn()}
 let detailed=false
 let drill=drills.includes(rules.mode)?rules.mode:'warmup'
 const gameButtons=[...$('gamePick').querySelectorAll('[value]')]
@@ -106,6 +108,7 @@ gameButtons.forEach(b=>b.onclick=()=>{
   detailed=false
   showView('setup')
 })
+if(!unlocked)$('stylePick').querySelector('[value=uaap]').remove()
 const styleRows=[...$('stylePick').children]
 const seasonStyle=()=>season?.own?'own':'uaap'
 const going=style=>style==='cup'?cupOn():running()&&style===seasonStyle()
@@ -268,7 +271,7 @@ function showPick(){
     b.lastChild.textContent=(on?'Continue: ':'')+notes[b.value]
     b.setAttribute('aria-current',b.value===current)
   }
-  $('cupRow').lastChild.textContent='A cup, UAAP, or make your own'
+  $('cupRow').lastChild.textContent=unlocked?'A cup, UAAP, or make your own':'Win a cup, or make your own'
   for(const b of gameButtons)b.setAttribute('aria-current',b.value===(practice?'practice':event?'cup':'match'))
   $('resumeSolo').hidden=!inProgress()
   $('resumeSolo').lastChild.textContent=standing()
@@ -281,7 +284,7 @@ function showPick(){
   $('sidePick').hidden=practice||event
   $('schoolPick').hidden=!uaap
   mark('schools',v=>v===pick.school)
-  $('fanNote').hidden=!uaap
+  $('fanNote').hidden=!uaap||!unlocked
   home.classList.toggle('uaap',uaap)
   home.classList.toggle('own',own)
   for(const id of ['matchPick','setPick','pointPick'])$(id).hidden=!own
@@ -294,7 +297,7 @@ function showPick(){
   $('cupPick').hidden=!event
   mark('cupSort',v=>(v==='two')===pick.pairs)
   $('gameInfo').textContent=about[teams&&!uaap?'pairs':mode]+(mode==='match'||mode==='doubles'?' First to '+preferences.target+' wins.':'')+
-    (own?' '+(pick.own.matches===1?'One match':'Five matches')+' per school, '+(pick.own.sets===3?'best of three sets to ':'one set to ')+pick.own.points+'.':'')
+    (own?' '+(pick.own.matches===1?'One match':'Five matches')+' per team, '+(pick.own.sets===3?'best of three sets to ':'one set to ')+pick.own.points+'.':'')
   $('drillPick').hidden=!practice
   $('feedPick').hidden=mode!=='trainer'
   // Practice starts with one question. The rest is there for whoever wants it.
@@ -306,7 +309,7 @@ function showPick(){
   $('warmPick').hidden=mode!=='warmup'||!detailed
   $('partnerPick').hidden=!pair||uaap
   $('levelPick').hidden=mode==='footwork'||practice&&!detailed
-  $('levelNote').textContent=uaap?'How good are the other schools?':teams?'How good are the other pairs?':mode==='cup'?'How good are the players?':pair?'How good are your opponents?':mode==='warmup'?'How fast does your partner hit?':'How good is your opponent?'
+  $('levelNote').textContent=uaap?'How good are the other teams?':teams?'How good are the other pairs?':mode==='cup'?'How good are the players?':pair?'How good are your opponents?':mode==='warmup'?'How fast does your partner hit?':'How good is your opponent?'
   mark('soloMode',v=>v===mode)
   mark('soloLevel',v=>v===pick.level)
   for(const b of $('soloLevel').children)b.lastChild.textContent=mode==='cup'&&wins[b.value]?'Cup won':levelNotes[b.value]
@@ -467,6 +470,7 @@ $('first').onclose=()=>{try{localStorage.setItem('feather.seen','1')}catch{}}
 $('firstNo').onclick=()=>$('first').close()
 $('firstYes').onclick=()=>{$('first').close();coach.open()}
 $('homeSettings').onclick=()=>openSettings()
+secretBox(()=>room.active||inProgress()&&!!game.match)
 $('multi').onclick=()=>room.open()
 $('resumeSolo').onclick=()=>home.close()
 $('playSolo').onclick=()=>{

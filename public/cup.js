@@ -1,7 +1,8 @@
 // The tournament: three rounds, one cup. In singles eight players enter, in
 // doubles five pairs, so that nobody has to be in it twice. You sit at the top
 // of the draw. The other matches are played for you when yours ends.
-import {levels,skinCount,validSkin} from './modes.js'
+import {levels,openSkin,roster} from './modes.js'
+import {shelf as place} from './vault.js'
 import {difficulties} from './teams.js'
 import {odds,rating} from './stats.js'
 export const rounds=['Quarterfinal','Semifinal','Final']
@@ -35,7 +36,8 @@ export const styles={
   all:{name:'All-rounder',are:'is good at everything',tip:'Mix up your shots.',tune:()=>({}),taste:{},duo:()=>({})}
 }
 // In the order of public/kits.js.
-const ways=['smasher','all','wall','net','runner','smasher','star','net','flat','wall','smasher']
+const ways=['smasher','all','wall','net','runner','smasher','star','net','flat','wall','smasher',
+  'all','net','smasher','runner','smasher','star','flat','wall','wall','flat','runner','net']
 export const styleOf=skin=>styles[ways[skin]]||styles.all
 
 // The quarterfinal is a bit easier than the level you picked, the final a bit harder.
@@ -59,7 +61,7 @@ export function duoFor(level,round,skin){
 }
 
 export function newCup(level,skin,random=Math.random){
-  const free=Array.from({length:skinCount},(_,i)=>i).filter(i=>i!==skin)
+  const free=roster.filter(i=>i!==skin)
   const draw=[you],put=(who,at)=>{draw[at]=who;free.splice(free.indexOf(who),1)}
   // The two best are always in, and kept apart like in a real draw. The very
   // best waits in the other half, for the final. The next one could be your semifinal.
@@ -69,11 +71,11 @@ export function newCup(level,skin,random=Math.random){
   for(let i=1;i<8;i++)draw[i]??=free.splice(Math.floor(random()*free.length),1)[0]
   return {level,draw,scores:[[],[],[]],chance:1,over:''}
 }
-// Five pairs out of eleven players, so one sits out. You and one other pair play
+// Five pairs. You and one other pair play
 // a quarterfinal. The other three start in the semifinals, and `null` stands for
 // the match they do not have to play. `help` is how good your partner is.
 export function newPairs(level,skin,{mate=-1,help=level}={},random=Math.random){
-  const free=Array.from({length:skinCount},(_,i)=>i).filter(i=>i!==skin)
+  const free=roster.filter(i=>i!==skin)
   const take=who=>free.splice(free.indexOf(who),1)[0],any=()=>free.splice(Math.floor(random()*free.length),1)[0]
   const partner=free.includes(mate)?take(mate):any()
   // Again the best is kept for the final and the next one for your semifinal.
@@ -136,17 +138,17 @@ export function checkCup(saved){
   const pair=who=>Array.isArray(who)&&who.length===2,rests=i=>pairs&&i>1&&i%2===1
   if(pairs&&(!draw.every((who,i)=>rests(i)?who===null:pair(who))||!Object.hasOwn(levels,saved.help)))return null
   const everyone=pairs?draw.filter(Boolean).flat():draw
-  if(everyone[0]!==you||!everyone.slice(1).every(validSkin)||new Set(everyone).size!==everyone.length)return null
+  if(everyone[0]!==you||!everyone.slice(1).every(openSkin)||new Set(everyone).size!==everyone.length)return null
   if(!Array.isArray(scores)||scores.length!==3||!scores.every((r,i)=>Array.isArray(r)&&(r.length===0||r.length===4>>i)&&r.every((s,k)=>!i&&rests(k*2+1)?s===null:score(s))))return null
   if(scores.some((r,i)=>r.length&&i&&!scores[i-1].length)||!['','out','won'].includes(over))return null
   if(over===''&&(scores[2].length||scores.some(r=>r.length&&r[0][0]<r[0][1])))return null
-  const known=pairs?pair(last?.foe)&&last.foe.every(validSkin):validSkin(last?.foe)
+  const known=pairs?pair(last?.foe)&&last.foe.every(openSkin):openSkin(last?.foe)
   return {level,draw,scores,over,chance:saved.chance===1?1:0,...(pairs?{pairs,help:saved.help}:{}),...(known&&score(last.score)?{last:{foe:last.foe,score:last.score}}:{})}
 }
 const read=key=>{try{return JSON.parse(localStorage.getItem('feather.'+key))}catch{return null}}
 const write=(key,value)=>{try{localStorage.setItem('feather.'+key,JSON.stringify(value))}catch{}}
-export const readCup=()=>checkCup(read('cup'))
-export const saveCup=cup=>write('cup',cup)
+export const readCup=()=>checkCup(read(place('cup')))
+export const saveCup=cup=>write(place('cup'),cup)
 // Cups you have won, by level. Doubles has its own.
 const shelf=pairs=>pairs?'pairCups':'cups'
 export function readWins(pairs){

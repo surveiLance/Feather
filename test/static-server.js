@@ -2,7 +2,7 @@ import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {extname} from 'node:path'
 
-const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.wav':'audio/wav','.mp3':'audio/mpeg','.woff2':'font/woff2'}
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.bin':'application/octet-stream','.wav':'audio/wav','.mp3':'audio/mpeg','.woff2':'font/woff2'}
 export const server=createServer(async(req,res)=>{
   const file=req.url==='/'?'index.html':req.url.slice(1)
   try{

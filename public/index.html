@@ -104,9 +104,9 @@
         <div class="warmRow"><div class="playStyle" id="warmOrder" role="group" aria-label="Order"><button>In order</button><button>Mixed</button></div><div class="playStyle" id="warmReps" role="group" aria-label="Shots each"></div></div>
       </div>
       <div class="choice" id="sidePick"><h3>Singles or doubles?</h3><div class="pick two" id="sides" role="group" aria-label="Singles or doubles"></div></div>
-      <div class="choice" id="schoolPick"><h3>Pick your school</h3><div class="pick three" id="schools" role="group" aria-label="Your school"></div></div>
+      <div class="choice" id="schoolPick"><h3>Pick your team</h3><div class="pick three" id="schools" role="group" aria-label="Your team"></div></div>
       <div class="choice" id="cupPick"><h3>Singles or doubles?</h3><div class="pick two" id="cupSort" role="group" aria-label="Singles or doubles"></div></div>
-      <div class="choice half" id="matchPick"><h3>Matches per school</h3><div class="pick two" id="ownMatches" role="group" aria-label="Matches per school"></div></div>
+      <div class="choice half" id="matchPick"><h3>Matches per team</h3><div class="pick two" id="ownMatches" role="group" aria-label="Matches per team"></div></div>
       <div class="choice half" id="setPick"><h3>Sets in a match</h3><div class="pick two" id="ownSets" role="group" aria-label="Sets in a match"></div></div>
       <div class="choice half" id="pointPick"><h3>Points to win a set</h3><div class="pick two" id="ownPoints" role="group" aria-label="Points to win a set"></div></div>
       <button id="moreOptions" aria-expanded="false"><b></b><small></small></button>
@@ -233,7 +233,9 @@
     <div id="sliders"></div>
   </div>
 </div>
-<div class="panel" id="aids" hidden><div id="switches"></div><button class="quiet" id="resetAids">Reset these settings</button></div>
+<div class="panel" id="aids" hidden><div id="switches"></div><button class="quiet" id="resetAids">Reset these settings</button>
+  <h3>Secret code</h3>
+  <form id="secret" autocomplete="off"><label for="secretCode">Got a code? It opens more characters and tournaments.</label><div><input id="secretCode" type="text" maxlength="60" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Type it here"><button id="secretGo">Unlock</button></div><p id="secretNote" aria-live="polite"></p></form></div>
 <div class="panel" id="soundPanel" hidden>
   <button class="setting musicSwitch" role="switch" aria-label="Music"><span>Music<small>In the menu and at the end of a match.</small></span><i aria-hidden="true"></i></button>
   <h3>Volume</h3>

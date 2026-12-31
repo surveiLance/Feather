@@ -14,7 +14,10 @@ async function play(width,height,{pairs=false,whole=false,school='up',own,knock=
   page.setDefaultTimeout(12000)
   page.on('pageerror',e=>errors.push(e.message))
   await page.route('**/app.js',r=>r.fulfill({contentType:'text/javascript',body:app+'\nwindow.court={get game(){return game},get season(){return season},get cup(){return cup}}'}))
-  await page.addInitScript(knock=>{localStorage.setItem('feather.seen','1');if(!knock)localStorage.setItem('feather.prefs','{"aids":{"knock":false}}')},knock)
+  // The UAAP opens with the code. A tournament of your own is there for everyone.
+  // The photos are left out, so this needs no code itself.
+  await page.route('**/friends.bin',r=>r.abort())
+  await page.addInitScript(([knock,open])=>{localStorage.setItem('feather.seen','1');if(open)localStorage.setItem('feather.key','dGVzdA==');if(!knock)localStorage.setItem('feather.prefs','{"aids":{"knock":false}}')},[knock,!own])
   const click=s=>mobile?page.tap(s):page.click(s),text=id=>page.textContent('#'+id)
   // Everything is on screen, and nothing spills out of its box.
   const fits=async(name,view)=>assert.deepEqual(await page.evaluate(view=>{
@@ -85,7 +88,7 @@ async function play(width,height,{pairs=false,whole=false,school='up',own,knock=
     if(!knock)return
     const w=await page.evaluate(()=>({with:court.game.knock,skin:court.game.friendSkin,mate:court.season.mate}))
     assert.ok(w.skin>=100,'in uniform')
-    if(w.with==='partner')assert.equal((w.skin-100)%20,w.mate)
+    if(w.with==='partner')assert.equal((w.skin-100)%50,w.mate)
     if(mobile)await click('#skipWarm')
     else await page.keyboard.press('Enter')
     await page.waitForFunction(()=>court.game.cup&&!court.game.knock)
@@ -135,8 +138,8 @@ try{
   // Two at a time, so the computer can keep up.
   await Promise.all([play(1280,720,{whole:true}),play(844,390,{pairs:true,school:'ust'})])
   await Promise.all([play(390,844,{pairs:true,school:'admu'}),play(667,375,{school:'adu'})])
-  await Promise.all([play(375,667,{pairs:true,school:'dlsu'}),play(1280,721,{own:{Matches:1,Sets:3,Points:21}})])
-  await Promise.all([play(390,845,{pairs:true,own:{Matches:5,Sets:3,Points:11}}),play(844,391,{own:{Matches:1,Sets:1,Points:21},school:'nu',knock:false})])
+  await Promise.all([play(375,667,{pairs:true,school:'dlsu'}),play(1280,721,{school:'harbor',own:{Matches:1,Sets:3,Points:21}})])
+  await Promise.all([play(390,845,{pairs:true,school:'lantern',own:{Matches:5,Sets:3,Points:11}}),play(844,391,{own:{Matches:1,Sets:1,Points:21},school:'polar',knock:false})])
   assert.deepEqual(errors,[])
   console.log('ok: UAAP season')
 }finally{

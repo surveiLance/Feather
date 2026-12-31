@@ -681,3 +681,12 @@ h3+.setting{border-top:0}
   .uaap .choices{gap:6px}
   .uaap #schoolPick{order:0!important}
 }
+/* A code opens the friends and the UAAP season. */
+#secret{padding:9px 6px;border-top:2px solid var(--mist)}
+#secret label{display:block;font-size:15px;line-height:1.4;color:var(--soft)}
+#secret div{display:flex;gap:8px;margin-top:10px}
+#secretCode{flex:1;min-width:0;height:44px;padding:0 14px;font:500 16px Text;color:#fff;background:var(--mist);border:2px solid var(--line);border-radius:10px}
+#secretCode:focus{border-color:var(--pick);outline:0}
+#secretGo{flex:none;height:44px;padding:0 20px;font-size:16px;background:var(--pick);border-radius:10px}
+#secretGo.quiet{background:var(--lift)}
+#secretNote{min-height:20px;margin:8px 0 0;font-size:14px;color:#fff}

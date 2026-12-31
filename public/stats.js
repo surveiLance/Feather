@@ -1,7 +1,8 @@
 import {bare} from './modes.js'
 // What every character is good at, from 1 to 10. Six is average and changes
 // nothing. Thirty points is an ordinary player. Izo has the most, Russell comes
-// next, and a few others have two or three extra.
+// next, and a few others have two or three extra. Of the originals Tala and Nova
+// lead.
 export const statNames=[
   ['power','Power','Harder smashes and drives'],
   ['speed','Speed','Gets to the shuttle sooner'],
@@ -23,7 +24,19 @@ const sheet=[
   [6,9,6,7,4], // Cima
   [8,8,6,6,5], // Toner
   [5,5,8,5,7], // Pao
-  [9,6,5,6,7]  // Diego
+  [9,6,5,6,7], // Diego
+  [7,7,6,6,6], // Kai
+  [5,7,6,9,5], // Juno
+  [9,7,5,5,6], // Rio
+  [5,9,6,6,6], // Mika
+  [9,4,8,5,5], // Bruno
+  [7,8,7,7,5], // Tala
+  [8,7,6,4,6], // Zed
+  [4,7,9,6,6], // Suki
+  [5,5,8,7,7], // Otto
+  [8,8,6,7,5], // Nova
+  [7,9,5,4,6], // Dash
+  [6,6,6,8,6]  // Vera
 ]
 const sheetOf=skin=>sheet[bare(skin)]
 export const statsOf=skin=>Object.fromEntries(keys.map((key,i)=>[key,(sheetOf(skin)||sheet[1])[i]]))

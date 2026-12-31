@@ -42,7 +42,7 @@ try{
   await friend.waitForFunction(()=>/Stamina off · First to 11/.test(document.querySelector('#roomStamina').textContent))
   assert.ok(await friend.locator('#lobbyMatch').isVisible(),'an update keeps the open tab')
   await host.screenshot({path:'/private/tmp/feather-lobby.png'})
-  assert.match(await friend.textContent('#lobbyMatch'),/QCSC Badminton Courts/)
+  assert.match(await friend.textContent('#lobbyMatch'),/City Sports Club/)
   await friend.click('#lobbyTabs [value=look]')
   await friend.screenshot({path:'/private/tmp/feather-lobby-look.png'})
   await host.click('#readyUp')

@@ -344,7 +344,10 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   if(!covering)frontArms()
   // Keep the gaze steadier than the pumping shoulders through a recovery.
   const gaze=flip*dir*cos*((lean-shift)*.46-roll*.16-.018*a.vx-.17*mood.rock*mood.aegyo+.10*mood.shrug+.05*mood.sob+mood.nod)
-  drawHead(c,kit,head,s,front,gaze,flip*Math.sin(rotation+around)*.78,flip*mood.look)
+  // Drawn faces show how it is going: gritted teeth in a hit, joy and tears after.
+  const feeling=mood.cry+mood.slump>.4?'sad':act&&show>.4||mood.roar+mood.aegyo>.4?'joy':
+    a.swing>.04&&(a.power||a.jump>.1||a.stroke===2)?'effort':(time*.27+a.x*.3+20.5)%1<.035?'blink':'calm'
+  drawHead(c,kit,head,s,front,gaze,flip*Math.sin(rotation+around)*.78,flip*mood.look,feeling)
   if(act?.visor)visor(c,head,s,front,gaze,act.visor*show,act.eyes)
   if(covering)frontArms()
   if(mood.cry>.6)tears(head)

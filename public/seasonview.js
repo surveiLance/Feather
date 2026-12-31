@@ -1,5 +1,7 @@
 // The UAAP page: the tie you are in, the table, and later the Final Four.
 import {schoolOf} from './schools.js'
+import {unlocked} from './vault.js'
+const lastFour=unlocked?'Final Four':'Semifinals'
 import {champion,finals,isMine,opponents,over,setsNow,singlesNext,slotsOf,stageOf,standing,standings,tally,tieNow} from './season.js'
 import {nameOf} from './cupview.js'
 const $=id=>document.getElementById(id)
@@ -15,7 +17,7 @@ function chip(id){
   i.style.background=schoolOf(id).chip
   return i
 }
-export const stageName=(stage,round)=>stage==='round'?'Round '+(round+1)+' of 5':{semi:'Final Four',third:'Battle for third',final:'Final'}[stage]
+export const stageName=(stage,round)=>stage==='round'?'Round '+(round+1)+' of 5':{semi:lastFour,third:'Battle for third',final:'Final'}[stage]
 const line=score=>score.join(' – ')
 function cells(list){
   const box=el('div','matches')
@@ -77,7 +79,7 @@ function knockout(season){
   return box
 }
 const ends={
-  won:s=>[s.own?'Champions!':'UAAP champions!',name(s.school)+' won the title.','Take another school next, or a harder level.'],
+  won:s=>[s.own?'Champions!':'UAAP champions!',name(s.school)+' won the title.','Take another team next, or a harder level.'],
   second:s=>['Second place',name(champion(s))+' won the final. '+name(s.school)+' finished second.','So close. Every season has new opponents.'],
   bronze:s=>['Third place',name(s.school)+' finished third.',name(champion(s))+' won the title.'],
   fourth:s=>['Fourth place',name(s.school)+' finished fourth.',name(champion(s))+' won the title.'],
@@ -95,8 +97,8 @@ export function seasonStory(season,{review,playing}={}){
     const [us,them]=standing(season,last.tie),won=us>them,foe=name(last.foe)
     const next=tieNow(season),done=stageName(last.stage,last.round).toLowerCase()
     return {title:won?'You beat '+foe:foe+' won',lead:won?name(school)+' won '+us+' – '+them+'.':'It ended '+them+' – '+us+'.',
-      text:last.stage==='round'&&next.stage==='semi'?'You are in the Final Four!':last.stage==='semi'?won?'You are in the final!':'You still play for third place.':'That was '+done+'.',
-      button:next.stage==='round'?'Next: '+name(next.foe):{semi:'To the Final Four',third:'Play for third',final:'To the final'}[next.stage]}
+      text:last.stage==='round'&&next.stage==='semi'?'You are in the '+lastFour.replace('S','s')+'!':last.stage==='semi'?won?'You are in the final!':'You still play for third place.':'That was '+done+'.',
+      button:next.stage==='round'?'Next: '+name(next.foe):{semi:'To the '+lastFour.replace('S','s'),third:'Play for third',final:'To the final'}[next.stage]}
   }
   const now=tieNow(season),[us,them]=tally(season.tie),foes=opponents(season),alone=singlesNext(season),last5=now.slot===4
   const title=stageName(now.stage,now.round),lead=name(school)+' against '+name(now.foe)+'.'

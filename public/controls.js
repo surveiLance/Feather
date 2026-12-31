@@ -1,7 +1,7 @@
 import {emoteDefaults,fillWheel} from './emotes.js'
 import {venueIds} from './venues.js'
 import {isRacket} from './rackets.js'
-import {cleanName,targets,validSkin} from './modes.js'
+import {cleanName,firstSkin,openSkin,targets} from './modes.js'
 // The simulation consumes default action keys. Map physical keys only at the UI boundary.
 export const actions={j:'Drop',k:'Drive',l:'Smash',i:'Clear',w:'Forward / deep',a:'Left',s:'Back / short',d:'Right',' ':'Jump'}
 // Shown in Settings. These keep their keys.
@@ -33,7 +33,7 @@ export const touchRanges={size:[80,125],opacity:[35,100],inset:[4,64],lift:[0,70
 // New players start with Beginner controls. Returning players keep theirs.
 const saved=()=>{try{return localStorage.getItem('feather.prefs')}catch{return null}}
 export function readPreferences(){
-  const result={name:'',beginner:!saved(),speed:1,target:21,court:'arena',watched:true,bindings:defaults(),skins:[1,2],cast:[2,-1,-1],rackets:[0,1],lefty:false,lefties:[false,false,false],gear:[-1,-1],emotes:[...emoteDefaults],aids:{...aidDefaults},touch:{...touchDefaults},sound:readSound()}
+  const result={name:'',beginner:!saved(),speed:1,target:21,court:'arena',watched:true,bindings:defaults(),skins:[firstSkin,firstSkin+1],cast:[firstSkin+1,-1,-1],rackets:[0,1],lefty:false,lefties:[false,false,false],gear:[-1,-1],emotes:[...emoteDefaults],aids:{...aidDefaults},touch:{...touchDefaults},sound:readSound()}
   try{
     const {bindings,skins,cast,rackets,lefty,lefties,gear,emotes,aids,touch,beginner,sound,name,speed,target,court,watched}=JSON.parse(localStorage.getItem('feather.prefs')||'{}')
     result.sound=readSound(sound)
@@ -51,9 +51,9 @@ export function readPreferences(){
     for(const key of Object.keys(aidDefaults)){
       if(typeof aids?.[key]==='boolean')result.aids[key]=aids[key]
     }
-    if(Array.isArray(skins)&&skins.length===2&&skins.every(validSkin))result.skins=skins
+    if(Array.isArray(skins)&&skins.length===2&&skins.every(openSkin))result.skins=skins
     // The bots' characters: opponent, partner, second opponent. -1 is a surprise.
-    result.cast=Array.isArray(cast)&&cast.length===3&&cast.every(n=>n===-1||validSkin(n))?cast:[result.skins[1],-1,-1]
+    result.cast=Array.isArray(cast)&&cast.length===3&&cast.every(n=>n===-1||openSkin(n))?cast:[result.skins[1],-1,-1]
     if(Array.isArray(rackets)&&rackets.length===2&&rackets.every(isRacket))result.rackets=rackets
     if(typeof lefty==='boolean')result.lefty=lefty
     // The bots' racket hands, in the same order as their characters.

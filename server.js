@@ -10,7 +10,7 @@ const aliases = {
   '/shrikhand.woff2':'node_modules/@fontsource/shrikhand/files/shrikhand-latin-400-normal.woff2',
   '/three.js':'node_modules/three/build/three.core.js'
 }
-const types={html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',wav:'audio/wav',mp3:'audio/mpeg',woff2:'font/woff2',webmanifest:'application/manifest+json'}
+const types={html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',wav:'audio/wav',bin:'application/octet-stream',mp3:'audio/mpeg',woff2:'font/woff2',webmanifest:'application/manifest+json'}
 const port=Number(process.env.PORT||5173)
 const lan=process.env.LOCAL_ONLY?null:Object.values(networkInterfaces()).flat()
   .find(n=>n.family==='IPv4'&&!n.internal&&/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(n.address))?.address
@@ -27,11 +27,11 @@ function listen(address,local){
       const saved=req.headers.cookie?.match(/(?:^|; )feather=([A-Z0-9]{8})/)?.[1]
       if(url==='/'&&roomExists(code)){
         res.setHeader('Set-Cookie','feather='+code+'; Path=/; HttpOnly; SameSite=Lax')
-      }else if(!roomExists(saved)||url==='/team.png'){
+      }else if(!roomExists(saved)||url==='/team.png'||url==='/faces.png'){
         res.writeHead(403);res.end('Open an active Feather invite link from the host.');return
       }
     }
-    const file=aliases[url]||(/^\/[\w-]+\.(js|css|png|wav|mp3|webmanifest)$/.test(url)&&'public'+url)
+    const file=aliases[url]||(/^\/[\w-]+\.(js|css|png|wav|mp3|bin|webmanifest)$/.test(url)&&'public'+url)
     try{
       if(!file)throw Error()
       const data=await readFile(new URL(file,import.meta.url))

@@ -1,3 +1,4 @@
+import './open.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {checkSeason,finals,fixtures,mySlot,newSeason,opponents,over,ownRules,play,reseatSeason,rivals,setOnly,setsNow,singlesNext,stageOf,standings,stepOf,tally,tieNow} from '../public/season.js'
@@ -107,13 +108,13 @@ test('two all goes to you, in singles',()=>{
   }
   assert.ok(found>=20)
 })
-test('ten different players across the five schools, and one short with a partner',()=>{
+test('ten different players across the five schools, with a partner too',()=>{
   for(let n=0;n<100;n++){
     const solo=newSeason('Easy','nu',2),pair=newSeason('Easy','nu',2,{pairs:true,mate:7})
     assert.equal(new Set(Object.values(solo.teams).flat()).size,10)
     assert.equal(pair.mate,7)
     const players=Object.values(pair.teams).flat()
-    assert.equal(new Set(players).size,9)
+    assert.equal(new Set(players).size,10)
     assert.ok(!players.includes(7)&&!players.includes(2))
     assert.ok(Object.values(pair.teams).every(([a,b])=>a!==b))
   }

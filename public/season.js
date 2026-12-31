@@ -5,7 +5,8 @@
 // enough. You play one match in every tie, and the last one at 2 – 2. Your
 // teammates play the rest. In a tournament of your own a tie can also be a single
 // match, yours, and a match can be the best of three sets.
-import {levels,skinCount,validSkin} from './modes.js'
+import {levels,roster,openSkin} from './modes.js'
+import {shelf} from './vault.js'
 import {rating} from './stats.js'
 import {schoolIds,schoolOf} from './schools.js'
 
@@ -14,11 +15,11 @@ export const uaapRules={matches:5,sets:1,points:11},ownRules={matches:1,sets:3,p
 const decider=4,need=3,roundCount=5
 export const slotsOf=season=>season.rules.matches===5?five:[season.pairs?'Doubles':'Singles']
 // The two matchups everybody comes to watch.
-export const rivals=(a,b)=>a!==b&&[a,b].includes('admu')&&[a,b].some(s=>s==='dlsu'||s==='up')
+export const rivals=(a,b)=>[[a,b],[b,a]].some(([x,y])=>!!schoolOf(x).rivals?.includes(y))
 
 export function newSeason(level,school,skin,{pairs=false,mate=-1,own}={},random=Math.random){
   const foes=schoolIds.filter(id=>id!==school),order=[]
-  const free=Array.from({length:skinCount},(_,i)=>i).filter(i=>i!==skin)
+  const free=roster.filter(i=>i!==skin)
   const any=()=>free.splice(Math.floor(random()*free.length),1)[0]
   const partner=pairs?free.includes(mate)?free.splice(free.indexOf(mate),1)[0]:any():undefined
   while(foes.length)order.push(foes.splice(Math.floor(random()*foes.length),1)[0])
@@ -26,12 +27,6 @@ export function newSeason(level,school,skin,{pairs=false,mate=-1,own}={},random=
   const strong=order.toSorted((a,b)=>schoolOf(b).power-schoolOf(a).power)
   const best=free.map(i=>[i,rating(i)+random()*5]).sort((a,b)=>b[1]-a[1]).map(x=>x[0])
   const teams=Object.fromEntries(strong.map((id,i)=>[id,[best[i],best[i+roundCount]]]))
-  // With a partner on your side there is one player too few, so two schools
-  // you meet far apart share one.
-  for(const id of order)if(teams[id][1]===undefined){
-    const far=order.indexOf(id)<2?order[4]:order[0]
-    teams[id][1]=teams[far][0]
-  }
   return advance({level,school,pairs,own:!!own,rules:{...own||uaapRules},...(pairs?{mate:partner}:{}),order,teams,results:[],semis:null,last2:null,tie:[],sets:[]},random)
 }
 
@@ -195,9 +190,9 @@ export function checkSeason(saved){
   if(!oneOf(matches,1,5)||!oneOf(best,1,3)||!oneOf(points,11,21))return null
   const match=best===3?setScore:point,result=matches===1?match:tieScore
   const tieOk=t=>Array.isArray(t)&&t.length<=matches&&t.every(match),setsOk=s=>Array.isArray(s)&&s.length<=(best===3?3:0)&&s.every(point)
-  if(pairs&&!validSkin(mate))return null
+  if(pairs&&!openSkin(mate))return null
   if(!list(order,roundCount,id=>schoolIds.includes(id)&&id!==school)||new Set(order).size!==roundCount)return null
-  if(!teams||!order.every(id=>list(teams[id],2,validSkin)&&teams[id][0]!==teams[id][1]))return null
+  if(!teams||!order.every(id=>list(teams[id],2,openSkin)&&teams[id][0]!==teams[id][1]))return null
   if(!Array.isArray(results)||results.length>roundCount||!results.every(r=>list(r,3,result)))return null
   if(semis!==null&&(results.length<roundCount||!list(semis,2,result))||last2!==null&&(!semis||!list(last2,2,result)))return null
   if(!tieOk(tie)||!setsOk(sets))return null
@@ -209,8 +204,8 @@ export function checkSeason(saved){
 }
 const read=key=>{try{return JSON.parse(localStorage.getItem('feather.'+key))}catch{return null}}
 const write=(key,value)=>{try{localStorage.setItem('feather.'+key,JSON.stringify(value))}catch{}}
-export const readSeason=()=>checkSeason(read('uaap'))
-export const saveSeason=season=>write('uaap',season)
+export const readSeason=()=>checkSeason(read(shelf('uaap')))
+export const saveSeason=season=>write(shelf('uaap'),season)
 // The rules you made last time.
 export function readOwn(){
   const {matches,sets,points}=read('own')||{}

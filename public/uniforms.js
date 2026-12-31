@@ -1,14 +1,15 @@
 // School uniforms on the characters: who wears it, and what is printed on it.
 import {kits} from './kits.js'
-import {uniform} from './modes.js'
+import {away as visitor,uniform} from './modes.js'
 import {schools} from './schools.js'
+import {patterns} from './originals.js'
 const made={}
 // What belongs to the person and not to their own clothes.
-const own=['at','name','skin','hair','width','bulk','size','blue','rect','clip','mask','ponytail','longHair','racket','back']
+const own=['at','name','skin','hair','width','bulk','size','blue','rect','clip','mask','ponytail','longHair','racket','back','look','drawn']
 export function kitOf(id){
   if(!(id>=uniform))return kits[id]
   if(made[id])return made[id]
-  const n=id-uniform,school=schools[Math.floor(n/40)],away=n%40>=20,person=kits[n%20]
+  const n=id-uniform,school=schools[Math.floor(n/visitor/2)],away=n%(visitor*2)>=visitor,person=kits[n%visitor]
   const kit=Object.fromEntries(own.filter(k=>k in person).map(k=>[k,person[k]]))
   return made[id]={...kit,specs:person.specs||person.glasses,...(away?school.away:school.home),
     school:school.id,sando:!!school.sando,trim:school.chip,low:true,sock:['#c3ccd5','#ffffff','#dfe5ea'],
@@ -63,6 +64,10 @@ export function schoolMark(c,kit,x,y,s,angle,width,front){
     c.fillStyle=color;c.fillText(text,0,0)
     c.restore()
   }
+  if(kit.club){
+    const {kind,a,b}=kit.club
+    patterns[kind](c,a,b)
+  }
   // Panels and piping run down both sides, front and back.
   for(const side of [-1,1]){
     c.save();c.scale(side,1)
@@ -76,7 +81,8 @@ export function schoolMark(c,kit,x,y,s,angle,width,front){
     c.restore()
   }
   if(front){
-    if(school==='admu')print('ATENEO',22,'500 60px Georgia,serif',1.12,218)
+    if(kit.club)print(kit.club.word,20,'900 60px "Arial Black",Arial,sans-serif',1,214,ink,kit.color==='#eceef1'?'#ffffff':kit.shade)
+    else if(school==='admu')print('ATENEO',22,'500 60px Georgia,serif',1.12,218)
     else if(school==='dlsu'){c.save();c.translate(4,42);c.scale(.64,.86);blackletter(c,'La Salle',ink);c.restore()}
     else if(school==='up'){
       print('UNIBERSIDAD',4,'bold 60px '+block,1.2,212)

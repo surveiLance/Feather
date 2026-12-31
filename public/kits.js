@@ -1,10 +1,16 @@
-// Packed game textures contain only the masked head sprites, 128 pixels apart.
-const team=new Image()
-team.src='/faces.png'
-export const kitReady=team.decode().then(()=>kits.forEach(cutOut)).catch(()=>{})
+import {originals,originalFront,originalBack,originalShirt} from './originals.js'
+import {friendCount} from './modes.js'
+import {unlocked,faces} from './vault.js'
+// The friends' heads are photos, 128 pixels apart in one picture. It only
+// exists on devices that have opened it with the code.
+const team=typeof Image==='undefined'?null:new Image()
+export const kitReady=unlocked&&team?faces().then(picture=>{
+  team.src=URL.createObjectURL(picture)
+  return team.decode()
+}).then(()=>friends.forEach(cutOut)).catch(()=>{}):Promise.resolve()
 // Arms, legs and neck take their colour from the face: edge, middle, light, shadow.
 const tones=face=>[.66,.98,1.15,.85].map(k=>'#'+[1,3,5].map(i=>Math.min(255,Math.round(parseInt(face.slice(i,i+2),16)*k)).toString(16).padStart(2,'0')).join(''))
-export const kits=[
+const friends=[
   {name:'Russell · Crimson',color:'#191c36',shade:'#091125',light:'#393955',trim:'#e9edf0',
    skin:tones('#c0906f'),hair:'#0b0e0d',width:.95,glasses:true,
    rect:[439,945,95,112],
@@ -41,10 +47,13 @@ export const kits=[
    shorts:['#666a70','#93979d','#b0b4ba','#83878d','#666a70'],seam:'#5b5f66',
    skin:tones('#dda98c'),hair:'#171214',width:1.05,bulk:1.05,rect:[0,0,105,140]}
 ]
-kits.forEach((kit,i)=>{
+const everyone=[...friends,...originals]
+everyone.forEach((kit,i)=>{
   kit.at=i
-  if(kit.clip)kit.mask=new Path2D(kit.clip)
+  if(kit.clip&&unlocked)kit.mask=new Path2D(kit.clip)
 })
+// Without the code a friend looks like one of the originals, whoever sends them.
+export const kits=everyone.map((kit,i)=>unlocked||i>=friendCount?kit:everyone[friendCount+i%originals.length])
 
 // Every head is cut out once, with the same dark edge as the body around it.
 const margin=9,fine=2
@@ -76,12 +85,18 @@ function cutOut(kit){
 
 // How tall a head is, in metres.
 export const headSize=(kit,front)=>(front?.352:.338)*(kit.size||1)
-export function drawHead(c,kit,center,s,front,angle,yaw,look=0){
+export function drawHead(c,kit,center,s,front,angle,yaw,look=0,mood='calm'){
   c.save()
   c.translate(...center)
   c.rotate(angle)
   const [,,w,h]=kit.rect,face=kits[kit.at].face
   const height=s*headSize(kit,front)
+  if(kit.look){
+    if(front)originalFront(c,kit,height,yaw,mood)
+    else originalBack(c,kit,height,yaw,look)
+    c.restore()
+    return
+  }
   const width=height*w/h
   if(front&&face){
     c.scale(width/w*(1-.14*Math.abs(yaw)),height/h)
@@ -187,7 +202,8 @@ export function chestMark(c,kit,x,y,s,angle,width,front){
     c.font='bold '+size+'px Arial'
     c.fillStyle=color;c.fillText(text,x,y,max)
   }
-  if(kit.glasses){
+  if(kit.art)originalShirt(c,kit,front,feather)
+  else if(kit.glasses){
     const sign=front?1:-1
     c.scale(sign,1)
     const red=c.createLinearGradient(0,-140,0,360)

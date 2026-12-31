@@ -1,3 +1,4 @@
+import './open.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {checkCup,cupTarget,duoFor,field,foeOf,mateOf,newCup,newPairs,record,reseat,roundOf,styleOf,tuneFor} from '../public/cup.js'

@@ -1,5 +1,5 @@
 import {TeamMatch} from './teams.js'
-import {skinCount,partnerLevel} from './modes.js'
+import {roster,partnerLevel} from './modes.js'
 import {rackets as designs} from './rackets.js'
 const racketCount=designs.length
 
@@ -12,7 +12,7 @@ export class SoloDoubles{
     this.energy=100
     Object.assign(this,{stamina:true,beginner:false,moveAssist:false},options)
     const {cast}=this
-    const others=cast||Array.from({length:skinCount},(_,i)=>i).filter(i=>!skins.includes(i))
+    const others=cast||roster.filter(i=>!skins.includes(i))
     // A tournament gives each opponent a way of playing.
     const [mateRacket,secondRacket]=this.gear||[],[tune,secondTune]=this.tunes||[]
     this.match=new TeamMatch([

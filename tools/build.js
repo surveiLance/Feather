@@ -5,7 +5,8 @@ const root=fileURLToPath(new URL('../',import.meta.url))
 const out=join(root,'dist')
 await rm(out,{recursive:true,force:true})
 await mkdir(out,{recursive:true})
-// Reproduce the local server's aliases without publishing local portrait textures.
+// Reproduce the local server's aliases. The friends' photos only go out locked,
+// as friends.bin (tools/lock.js).
 const files={
   'three.js':'three/build/three.core.js',
   'text.woff2':'@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-500-normal.woff2',
@@ -20,7 +21,7 @@ for(const [name,src] of Object.entries(files)){
   await copyFile(join(root,'node_modules',src),join(out,name))
 }
 for(const name of await readdir(join(root,'public'))){
-  if(name==='faces.png'||name==='stands.png'||name==='icon.png'||/\.(js|css|wav|mp3|webmanifest)$/.test(name)){
+  if(name==='friends.bin'||name==='stands.png'||name==='icon.png'||/\.(js|css|wav|mp3|webmanifest)$/.test(name)){
     await copyFile(join(root,'public',name),join(out,name))
   }
 }

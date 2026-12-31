@@ -1,6 +1,7 @@
 // Cut one head out of a photo and add it to the packed game texture.
 // node tools/add-face.js photo.png slot
-// Only the cut-out is saved. Keep the photo itself out of the repository.
+// Only the cut-out is saved. Keep the photo itself out of the repository, and
+// run node tools/lock.js afterwards: the game only gets the locked file.
 import {chromium} from 'playwright-core'
 import {readFile,writeFile} from 'node:fs/promises'
 const [photo,slot]=process.argv.slice(2)

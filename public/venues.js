@@ -1,13 +1,17 @@
 // The places you can play. Everything stands in court space, in metres, so the
 // match camera, the replays and the menu pictures all share one drawing.
 // x runs left to right, y is up, z comes toward you. The net is at z 0.
+import {unlocked} from './vault.js'
+import {schools} from './schools.js'
+// The real halls go by their own names only for those who have the code.
+const called=(name,short,open,brief)=>unlocked?{name,short}:{name:open,short:brief}
 export const venues=[
   {id:'arena',name:'Feather Arena',short:'Feather'},
-  {id:'ateneo',name:'Ateneo College Covered Courts',short:'Ateneo',line:'#d3202c',mat:null,post:['#f0bd2c','#8a5d08'],chair:['#8a6206','#ffd23f','#c7940f']},
-  {id:'qcsc',name:'QCSC Badminton Courts',short:'QCSC',line:'#f4fbf4',mat:null,post:['#f0bd2c','#8a5d08'],chair:['#8a6206','#ffd23f','#c7940f']},
-  {id:'celebrity',name:'Celebrity Sports Plaza Badminton Courts',short:'Celebrity',line:'#f4fbf4',mat:null,post:['#f3b51f','#8a5d08'],chair:['#173c2b','#3f8a63','#22563f']},
-  // Only for the UAAP season, so it is not in the list of courts to pick from.
-  {id:'varsity',name:'UAAP Badminton Hall',short:'UAAP',line:'#f4fbf4',mat:'#17a07b',post:['#f3b51f','#8a5d08'],chair:['#8a6206','#ffcf33','#c7940f'],season:true}
+  {id:'ateneo',...called('Ateneo College Covered Courts','Ateneo','Covered Courts','Covered'),line:'#d3202c',mat:null,post:['#f0bd2c','#8a5d08'],chair:['#8a6206','#ffd23f','#c7940f']},
+  {id:'qcsc',...called('QCSC Badminton Courts','QCSC','City Sports Club','City club'),line:'#f4fbf4',mat:null,post:['#f0bd2c','#8a5d08'],chair:['#8a6206','#ffd23f','#c7940f']},
+  {id:'celebrity',...called('Celebrity Sports Plaza Badminton Courts','Celebrity','Sports Plaza','Plaza'),line:'#f4fbf4',mat:null,post:['#f3b51f','#8a5d08'],chair:['#173c2b','#3f8a63','#22563f']},
+  // Only for seasons, so it is not in the list of courts to pick from.
+  {id:'varsity',...called('UAAP Badminton Hall','UAAP','Tournament Hall','Hall'),line:'#f4fbf4',mat:'#17a07b',post:['#f3b51f','#8a5d08'],chair:['#8a6206','#ffcf33','#c7940f'],season:true}
 ]
 export const venueIds=venues.filter(v=>!v.season).map(v=>v.id)
 export const venueOf=id=>venues.find(v=>v.id===id)||venues[0]
@@ -360,7 +364,7 @@ const scenes={
     }
   }
 }
-const pennants=[['Ateneo','#2456c4','#fff'],['La Salle','#1a7a35','#fff'],['UP','#7c1830','#fff'],['UST','#efae24','#17130b'],['NU','#22386f','#f0bd6a'],['Adamson','#4fb0e6','#0d1626']]
+const pennants=!unlocked?schools.map(s=>[s.name,s.chip,'#fff']):[['Ateneo','#2456c4','#fff'],['La Salle','#1a7a35','#fff'],['UP','#7c1830','#fff'],['UST','#efae24','#17130b'],['NU','#22386f','#f0bd6a'],['Adamson','#4fb0e6','#0d1626']]
 const board=name=>texture('board-'+name,600,228,(c,w,h)=>{
   c.fillStyle='#1f4fd0';c.fillRect(0,0,w,h)
   c.fillStyle='#ffffff1c';c.fillRect(0,0,w,8)
