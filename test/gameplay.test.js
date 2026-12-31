@@ -45,7 +45,7 @@ test('the player can move between points while the score stays fixed',()=>{
   while(g.phase==='rest'){advance(g,1);ticks++}
   assert.ok(ticks>=restTime*120-3,'time to react')
   assert.equal(g.phase,'receive')
-  assert.ok(Math.hypot(g.player.x+.72,g.player.z-3.53)<.05,'in position')
+  assert.ok(Math.hypot(g.player.x+1.2,g.player.z-3.53)<.05,'in the middle of the box')
   assert.ok(g.player.feet,'without resetting the feet')
   advance(g,Math.round((readyTime-.1)*120))
   assert.equal(g.phase,'receive')

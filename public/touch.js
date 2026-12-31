@@ -105,73 +105,74 @@ export function touchControls({press,release,canJump=()=>true,canTurn=()=>false,
   for(const type of ['touchend','touchcancel'])document.addEventListener(type,checkTouches,true)
   window.addEventListener('pagehide',forget)
   document.addEventListener('visibilitychange',()=>{if(document.hidden)forget()})
+  // Clear, Drop or Smash can be hit as a backhand. There is no button for it: a
+  // spot shows up while one of them is held, and dragging there turns you.
+  const spot=$('backhand'),middle=el=>[el.offsetLeft+el.offsetWidth/2,el.offsetTop+el.offsetHeight/2]
+  let offered=null
+  function withdraw(){
+    if(!offered)return
+    offered=null
+    spot.hidden=true
+    spot.classList.remove('on')
+    $('shots').classList.remove('turning')
+  }
+  function offer(shot){
+    offered=shot
+    spot.hidden=false
+    $('shots').classList.add('turning')
+    const [x,y]=middle(shot.button),[u,v]=middle(spot)
+    shot.far=Math.hypot(u-x,v-y)
+    shot.to=[(u-x)/shot.far,(v-y)/shot.far]
+    // The dashes run from the shot to the spot.
+    spot.style.setProperty('--far',shot.far-(shot.button.offsetWidth+spot.offsetWidth)/2+'px')
+    spot.style.setProperty('--way',Math.atan2(v-y,u-x)+'rad')
+  }
+  const shots=[]
+  // Called with every picture. Once it shows it stays for as long as you hold on.
+  function follow(){
+    const shot=touchEnabled()&&!blocked()?shots.find(s=>s.id!==null&&!s.jumped):null
+    if(offered&&(offered!==shot||!shot.turned&&!canTurn(shot.key,true)))withdraw()
+    if(shot&&!offered&&canTurn(shot.key))offer(shot)
+  }
   function bindShot(button,key){
     button.dataset.shot=key
-    let id=null,startY,jumped,turned
+    const shot={button,key,id:null,jumped:false,turned:false}
+    let start
+    shots.push(shot)
     button.onpointerdown=e=>{
-      if(blocked()||id!==null)return
-      id=e.pointerId
-      startY=rotated()?-e.clientX:e.clientY
-      jumped=turned=false
-      button.setPointerCapture(id)
+      if(blocked()||shot.id!==null)return
+      shot.id=e.pointerId
+      start=e
+      shot.jumped=shot.turned=false
+      button.setPointerCapture(shot.id)
       press(key)
+      follow()
     }
     button.onpointermove=e=>{
-      if(e.pointerId!==id||jumped||turned||!touchEnabled()||blocked())return
-      const up=startY-(rotated()?-e.clientX:e.clientY),enough=Math.max(18,button.offsetHeight*.38)
-      // Up jumps. Down plays it as a backhand for as long as it is held.
-      if(up<=-enough&&canTurn(key)){
-        turned=true
-        button.classList.add('turn')
-        press('shift')
-      }else if(up>=enough&&canJump(key)){
-        jumped=true
+      if(e.pointerId!==shot.id||shot.jumped||shot.turned||!touchEnabled()||blocked())return
+      const [x,y]=turn(e.clientX-start.clientX,e.clientY-start.clientY),enough=Math.max(18,button.offsetHeight*.38)
+      // Up jumps. Towards the spot is a backhand for as long as it is held.
+      if(-y>=enough&&canJump(key)){
+        shot.jumped=true
         button.classList.add('jump')
         press(' ')
         release(' ')
+        withdraw()
+      }else if(offered===shot&&x*shot.to[0]+y*shot.to[1]>=enough){
+        shot.turned=true
+        spot.classList.add('on')
+        press('shift')
       }
     }
     button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{
-      if(e.pointerId!==id)return
-      id=null
-      button.classList.remove('jump','turn')
+      if(e.pointerId!==shot.id)return
+      shot.id=null
+      button.classList.remove('jump')
+      if(offered===shot)withdraw()
       release(key)
-      if(turned)release('shift')
-      turned=false
+      if(shot.turned)release('shift')
+      shot.turned=false
     }
-  }
-  // Shift for a thumb. A tap keeps it on for your next shot, and another tap takes
-  // it back. Held down, it is on for exactly as long as you hold it.
-  let latch=null
-  function unturn(){
-    if(!latch)return
-    latch.button.setAttribute('aria-pressed','false')
-    latch=null
-    release('shift')
-  }
-  function bindTurn(button){
-    let id=null,since=0
-    button.onpointerdown=e=>{
-      if(blocked()||id!==null)return
-      if(latch){unturn();return}
-      id=e.pointerId
-      since=e.timeStamp
-      button.setPointerCapture(id)
-      latch={button,met:false}
-      button.setAttribute('aria-pressed','true')
-      press('shift')
-    }
-    button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{
-      if(e.pointerId!==id)return
-      id=null
-      if(e.timeStamp-since>350)unturn()
-    }
-  }
-  // Once the shuttle has been hit, or has landed, the next one starts afresh.
-  function follow(phase){
-    if(!latch)return
-    if(phase==='incoming')latch.met=true
-    else if(latch.met||phase!=='outgoing')unturn()
   }
   for(const el of [pad,$('shots')])el.oncontextmenu=e=>e.preventDefault()
   window.addEventListener('blur',forget)
@@ -189,25 +190,26 @@ export function touchControls({press,release,canJump=()=>true,canTurn=()=>false,
   for(const el of [pad,$('shots')]){
     el.addEventListener('touchend',e=>{if(touchEnabled()&&e.cancelable)e.preventDefault()},{passive:false})
   }
-  return {bindShot,bindTurn,follow,reset(){reset();unturn()}}
+  return {bindShot,follow,reset(){reset();withdraw()}}
 }
 
-// High enough, far enough back and on the side the backhand is for.
-export const onBackhand=game=>!!game.reversible&&!game.beginner&&(game.spot.x-game.player.x)*(game.player.lefty?-1:1)<-.1
+// High enough, far enough back and on the side the backhand is for. Once you are
+// under it the side no longer matters.
+export const onBackhand=(game,under)=>!!game.reversible&&!game.beginner&&(game.spot.x-game.player.x)*(game.player.lefty?-1:1)<(under?.1:-.1)
 export function touchHint(game,hint){
   const {phase,shot,aim}=game
   if(phase==='over')return 'Tap Rematch to play again'
   if(phase==='ready'&&!game.online)return game.match?'First to '+(game.target||21)+' · Win by two':'Left thumb moves · Right thumb hits'
   if(phase==='serve')return game.serviceKey?'Let go on the bright green':'Stick aims · Hold Short or High'
   if(phase==='incoming'&&!game.fault){
+    if(shot!==null&&game.player.reverse)return 'Backhand · '+['Left','Straight','Right'][aim.x+1]
+    if(shot!==null&&!$('backhand').hidden)return 'Drag to Backhand, or just keep holding'
     if(shot!==null)return (game.locked?'Locked':'Aim')+' · '+['Left','Straight','Right'][aim.x+1]+' · '+['Short','Normal','Deep'][aim.z+1]
     if(game.putaway||game.loose&&!game.netOnly&&!game.player.receiving)return 'Easy one · Smash it or drive it past them'
     if(game.sits)return 'Short clear · Get under it and smash · Swipe up to jump'
     if(game.floats)return 'It floats · Tap Drive'
     if(game.netOnly)return game.pushable?'Meet it early · Net, Push or Clear':'Tap Net or Clear to chase'
     if(game.player.receiving&&game.smashIncoming)return 'Tap Block or Lift as the smash approaches'
-    if(game.player.primed||onBackhand(game)&&$('backhand').ariaPressed==='true')return 'Backhand on · Now tap a shot'
-    if(onBackhand(game))return 'Tap Backhand, then a shot'
     return 'Hold a shot to aim · Drag up to jump'
   }
   if(phase==='outgoing'&&!game.fault)return 'Recover toward center'

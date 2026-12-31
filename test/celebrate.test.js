@@ -73,7 +73,7 @@ test('nobody is on their knees or without a racket when the next serve starts',(
     g.cheer(kind)
     while(g.wait>.02&&g.phase==='rest')g.step(new Set())
     assert.ok(!g.player.cheer,kind+' '+late)
-    assert.ok(Math.hypot(Math.abs(g.player.x)-.72,g.player.z-3.53)<.2,'walked over '+kind+' '+late)
+    assert.ok(Math.hypot(Math.abs(g.player.x)-1.2,g.player.z-3.53)<.2,'walked over '+kind+' '+late)
   }
 })
 test('25 seconds without a serve gives the point away, except in lessons',()=>{

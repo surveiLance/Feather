@@ -24,6 +24,8 @@ try{
   await tap('#pause')
   await tap('#menu')
   await tap('#beginLesson')
+  assert.equal(await phone.getAttribute('#lessonStyle button:first-child','aria-pressed'),'true')
+  await tap('#firstYes')
   // The game freezes until Hit is pressed, then aims with a second button.
   await phone.waitForSelector('body.frozen')
   await phone.waitForTimeout(1200)

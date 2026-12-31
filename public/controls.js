@@ -30,10 +30,8 @@ export const aidDefaults={stamina:true,landing:false,stance:true,aim:true,height
 export const speeds=[.6,.8,1,1.2]
 export const touchDefaults={mode:'auto',assist:false,size:100,opacity:92,inset:18,lift:14}
 export const touchRanges={size:[80,125],opacity:[35,100],inset:[4,64],lift:[0,70]}
-// New players start with Beginner controls. Returning players keep theirs.
-const saved=()=>{try{return localStorage.getItem('feather.prefs')}catch{return null}}
 export function readPreferences(){
-  const result={name:'',beginner:!saved(),speed:1,target:21,court:'arena',watched:true,bindings:defaults(),skins:[firstSkin,firstSkin+1],cast:[firstSkin+1,-1,-1],rackets:[0,1],lefty:false,lefties:[false,false,false],gear:[-1,-1],emotes:[...emoteDefaults],aids:{...aidDefaults},touch:{...touchDefaults},sound:readSound()}
+  const result={name:'',beginner:false,speed:1,target:21,court:'arena',watched:true,bindings:defaults(),skins:[firstSkin,firstSkin+1],cast:[firstSkin+1,-1,-1],rackets:[0,1],lefty:false,lefties:[false,false,false],gear:[-1,-1],emotes:[...emoteDefaults],aids:{...aidDefaults},touch:{...touchDefaults},sound:readSound()}
   try{
     const {bindings,skins,cast,rackets,lefty,lefties,gear,emotes,aids,touch,beginner,sound,name,speed,target,court,watched}=JSON.parse(localStorage.getItem('feather.prefs')||'{}')
     result.sound=readSound(sound)

@@ -1,4 +1,4 @@
-import {best,botServe,chargeTime,serveNote,servicePath} from './service.js'
+import {best,botServe,chargeTime,receiverSpot,serveNote,servicePath,serverSpot} from './service.js'
 import {levels,scorePoint,pointWinner} from './modes.js'
 import {athlete,intercept,settle,stretched,track} from './opponent.js'
 import {restTime,walkTime,readyTime,seconds,cheer,grounded,hurry,react,stand,strollTo,holdFor,lastCall,skipTime,wrapUp} from './celebrate.js'
@@ -13,7 +13,6 @@ import {level0,tuneBot} from './stats.js'
 
 export const aimKeys=['aimLeft','aimCenter','aimRight']
 export const driveCost=7
-export const serveLine=2.95 // where a doubles server stands
 export const keys={j:2,k:1,l:3,i:0}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const feeds=[[.52,4.7],[2.25,5.85],[-1.65,4.35],[1.6,2.95],[-1.9,6.25],[.4,3.6]]
@@ -331,9 +330,9 @@ export class Practice{
     const side=this.score[this.server]%2?-1:1
     const dir=this.server?-1:1
     // Right behind the short service line in doubles, further back in singles.
-    const deep=this.doubles?serveLine:3.53
-    this.player=stand(this.player,.72*side,deep)
-    this.bot=stand(this.bot,.72*side,3.53)
+    const here=serverSpot(side,this.doubles),there=receiverSpot(side,this.doubles),[mine,theirs]=this.server?[there,here]:[here,there]
+    this.player=stand(this.player,mine.x,mine.z)
+    this.bot=stand(this.bot,theirs.x,theirs.z)
     this.bot.level=this.legs?.slow(this.level)??this.level
     this.hits=0
     this.shot=null
@@ -341,7 +340,7 @@ export class Practice{
     this.feedback=this.server?'Bot serves':'You serve'
     this.stroke=''
     this.speed='–'
-    const start={x:dir*(.72*side-.29*hand(this.server?this.bot:this.player)),z:dir*(deep-.41),y:1.08}
+    const start={x:dir*(here.x-.29*hand(this.server?this.bot:this.player)),z:dir*(here.z-.41),y:1.08}
     this.phase='serve'
     const actor=this.server?this.bot:this.player
     actor.serviceSide=side
@@ -1257,10 +1256,10 @@ export class Practice{
       return
     }
     if(this.match&&this.phase==='rest'){
-      const x=.72*(this.score[this.server]%2?-1:1)
+      const side=this.score[this.server]%2?-1:1,here=serverSpot(side),there=receiverSpot(side),[mine,theirs]=this.server?[there,here]:[here,there]
       if(!this.skipping)this.wait=holdFor(this.wait,[this.player])
-      this.afterPoint(input,{x,z:3.53},this.wait)
-      if(this.wait<walkTime){this.bot.homeX=x;this.bot.home=3.53}
+      this.afterPoint(input,mine,this.wait)
+      if(this.wait<walkTime){this.bot.homeX=theirs.x;this.bot.home=theirs.z}
       hurry(this.bot,this.wait)
       if(grounded(this.bot))settle(this.bot)
       else track(this.bot,null,0,false)

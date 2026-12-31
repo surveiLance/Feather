@@ -57,10 +57,11 @@ test('a jump smash carries you to a shuttle a metre to either side, whichever ke
   }
 })
 test('a slow clear that falls short is marked, and worth far more than one from the back line',()=>{
-  const rate=(level,depth)=>{let won=0;for(let i=0;i<160;i++)won+=!clear(level,depth,{side:i%2?'a':'d',jump:i%4<2}).g.goal;return won/160}
+  const rate=(level,depth,n)=>{let won=0;for(let i=0;i<n;i++)won+=!clear(level,depth,{side:i%2?'a':'d',jump:i%4<2}).g.goal;return won/n}
   assert.ok(clear('Hard',4.5).sits&&!clear('Hard',6).sits)
-  assert.ok(rate('Hard',4.6)>.7)
-  assert.ok(rate('Pro',4.6)>rate('Pro',6)+.2)
+  assert.ok(rate('Hard',4.6,160)>.7)
+  // The real gap is about .3. Fewer rallies than this miss .2 by luck now and then.
+  assert.ok(rate('Pro',4.6,640)>rate('Pro',6,640)+.2)
 })
 test('bots leave a clear short now and then, the better ones less often',()=>{
   const short=level=>{

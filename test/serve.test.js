@@ -23,7 +23,9 @@ test('the best part of the bar lands a high serve by the back line and a short o
     for(const power of [best.i[0]+.001,middle('i'),best.i[1]-.001]){
       const high=hit('i',power,aim,{score,doubles,bot})
       assert.equal(high.fault,'')
-      assert.ok(high.z>line-.65&&high.z<line-.1,'deep '+high.z)
+      // One aimed at the sideline comes down a little sooner.
+      const wide=aim*(score%2?-1:1)<0
+      assert.ok(high.z>line-(wide?1.25:.65)&&high.z<line-(wide?.65:.1),'deep '+high.z)
       const short=hit('j',middle('j'),aim,{score,doubles,bot})
       assert.equal(short.fault,'')
       assert.ok(short.z>1.98&&short.z<2.35,'tight '+short.z)
@@ -38,6 +40,34 @@ test('left, middle and right are the server’s own, from either court and eithe
       const across=score%2?x:-x
       assert.ok(across>.1&&across<wide-.1,'in the box '+across)
     }
+  }
+})
+test('a well-timed serve aimed at the sideline leaves at a much steeper angle, the same from both boxes',()=>{
+  for(const key of ['i','j'])for(const {doubles,wide} of seats)for(const bot of [false,true]){
+    const angle=(score,aim,power=middle(key))=>{
+      const {g,x,z}=hit(key,power,aim,{score,doubles,bot}),dir=bot?-1:1,from=g.path[0]
+      return {turn:Math.atan2(x-from.x*dir,z+from.z*dir)*180/Math.PI,x}
+    }
+    // Even scores serve from the right, so left is the wide side, and the other way round.
+    for(const [score,aim] of [[0,-1],[1,1]]){
+      const out=angle(score,aim),straight=angle(score,0),early=angle(score,aim,zones[key][0]+.03)
+      assert.ok(aim*(out.turn-straight.turn)>6.5,'steeper '+(out.turn-straight.turn))
+      assert.ok(Math.abs(out.x)>wide-.2,'close to the sideline '+out.x)
+      assert.ok(Math.abs(early.x)<Math.abs(out.x)-.3,'only with good timing')
+    }
+  }
+})
+test('the server stands by the middle line and the receiver in the middle of the box across from it',()=>{
+  for(const score of [0,1])for(const server of [0,1]){
+    const side=score?-1:1,g=new Practice(true,()=>{},{mode:'match'})
+    g.server=server;g.score=server?[0,score]:[score,0];g.serve()
+    const [from,to]=server?[g.bot,g.player]:[g.player,g.bot]
+    assert.deepEqual([from.x,to.x],[.72*side,1.2*side])
+    const d=new Duel()
+    d.server=server;d.score=server?[0,score]:[score,0];d.serve()
+    assert.ok(Math.abs(d.games[server].player.x-.72*side)<.01)
+    assert.ok(Math.abs(d.games[1-server].player.x-1.2*side)<.01)
+    assert.deepEqual([d.state(server).spots.x,d.state(1-server).spots.x],[.72*side,1.2*side])
   }
 })
 test('all of the green is in, but off the best part it is short and central, or close to the line',()=>{
@@ -66,7 +96,7 @@ test('A, S and D aim the serve before or while the bar runs, and the next serve 
     while(d.games[0].charge<middle('i'))d.step()
     d.press(0,'i',false)
     const end=d.games[0].path.at(-1).x
-    assert.ok(Math.abs(end-(-1.28+.95*x))<.1,press+' '+end)
+    assert.ok(Math.abs(end-[-2.47,-1.28,-.33][x+1])<.1,press+' '+end)
     d.serve()
     assert.equal(d.games[0].serveAim,0)
   }

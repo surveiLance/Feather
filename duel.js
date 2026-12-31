@@ -1,4 +1,5 @@
 import {Practice,keys,aimKeys} from './public/practice.js'
+import {receiverSpot,serverSpot} from './public/service.js'
 import {scorePoint,pointWinner} from './public/modes.js'
 import {dt,outside} from './public/physics.js'
 import {restTime,skipTime,stand,holdFor} from './public/celebrate.js'
@@ -131,12 +132,13 @@ export class Duel{
     for(const [i,held] of this.held.entries())
       for(const key of moves)if(held.has(key))this.input[i].add(key)
   }
+  // Where each player waits for the next serve.
+  spot(i){return (i===this.server?serverSpot:receiverSpot)(this.score[this.server]%2?-1:1)}
   rest(left){
-    const spot=left?{x:.72*(this.score[this.server]%2?-1:1),z:3.53}:null
     for(const [i,g] of this.games.entries()){
       const away=this.remote.get(i)
       if(away)away.puppet.step()
-      else g.afterPoint(this.input[i],spot,left)
+      else g.afterPoint(this.input[i],left?this.spot(i):null,left)
     }
   }
   step(){
@@ -254,10 +256,10 @@ export class Duel{
     const g=this.games[i]
     const net=this.remote.has(i)
     const athlete=a=>net?share(a):({...a,level:undefined,sway:a.sway&&{x:a.sway.x,z:a.sway.z,stride:a.sway.stride},feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
-    return {target:this.target,spots:{x:.72*(this.score[this.server]%2?-1:1),z:3.53},wait:this.wait,skipping:!!this.skipping,edge:net?g.edge:undefined,turn:this.turn,flight:net?this.flight:undefined,seat:i,who:{bot:1-i},player:athlete(g.player),bot:athlete(this.games[1-i].player),clock:g.clock,
+    return {target:this.target,spots:this.spot(i),wait:this.wait,skipping:!!this.skipping,edge:net?g.edge:undefined,turn:this.turn,flight:net?this.flight:undefined,seat:i,who:{bot:1-i},player:athlete(g.player),bot:athlete(this.games[1-i].player),clock:g.clock,
       phase:g.phase,p:this.skew.apply(g.p),trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
       stamina:g.stamina,beginner:g.beginner,landing:g.phase==='incoming'?g.path.at(-1):undefined,
-      spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,pushable:g.pushable,floats:g.floats,serviceKey:g.serviceKey,charge:g.charge,serveAim:g.serveAim,serveNote:g.serveNote,fault:g.fault,energy:g.energy,
+      spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,pushable:g.pushable,reversible:g.reversible,floats:g.floats,serviceKey:g.serviceKey,charge:g.charge,serveAim:g.serveAim,serveNote:g.serveNote,fault:g.fault,energy:g.energy,
       shot:g.shot,aim:g.aim,guide:g.guide,locked:g.locked,moving:g.moving,putaway:g.putaway,loose:g.loose,sits:g.sits,smashed:this.smashed,ended:this.ended,
       serveLeft:this.games[this.server].serveLeft,
       stroke:g.stroke,lastShot:g.lastShot,feedback:g.feedback,speed:g.speed,

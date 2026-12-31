@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {Line} from '../direct.js'
 import {replay} from '../public/practice.js'
 import {MatchRoom} from '../match-room.js'
+import {SoloDoubles} from '../public/doubles.js'
 import {GuestMatch,Flight,readStroke,headStart,slim} from '../public/netplay.js'
 
 function playing(){
@@ -279,6 +280,22 @@ test('a relaxed match runs slower for everybody, and only the host picks it',()=
   assert.equal(guest.pace,.85)
   guest.receive({...s,pace:9})
   assert.equal(guest.pace,1,'nonsense from another device is ignored')
+})
+test('every kind of match says when a shuttle can be hit with a backhand',()=>{
+  const doubles=new SoloDoubles({level:'Normal',partner:'Normal'},()=>{},{skins:[0,1],rackets:[0,1]},{})
+  doubles.match.claim=0
+  const room=playing(),guest=new GuestMatch()
+  guest.receive(JSON.parse(JSON.stringify(room.frame(1).state)))
+  for(const [name,g,look] of [
+    ['singles with a friend',room.match.games[0],()=>room.frame(0).state],
+    ['the guest',guest.g,()=>guest.view()],
+    ['doubles',doubles.match.games[0],()=>doubles.match.state(0)]
+  ]){
+    g.player.receiving=false
+    const at=y=>{Object.assign(g,{phase:'incoming',fault:'',shot:null,spot:{x:-1,y,z:5}});return look().reversible}
+    assert.equal(at(2.2),true,name)
+    assert.equal(at(1.2),false,name+', too low')
+  }
 })
 test('when a player leaves, the others keep the room',()=>{
   const room=new MatchRoom({skin:0,net:true})

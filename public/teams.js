@@ -1,6 +1,6 @@
-import {Practice,keys,aimKeys,serveLine} from './practice.js'
+import {Practice,keys,aimKeys} from './practice.js'
 import {dt,outside} from './physics.js'
-import {botServe} from './service.js'
+import {botServe,receiverSpot,serverSpot} from './service.js'
 import {athlete} from './opponent.js'
 import {Attack} from './attack.js'
 import {scorePoint} from './modes.js'
@@ -161,8 +161,8 @@ export class TeamMatch{
   spot(i){
     const t=this.server%2,parity=this.score[t]%2,sign=parity?-1:1
     const others=this.teams[1-t]
-    if(i===this.server)return {x:.72*sign,z:serveLine}
-    if(i===others[parity%others.length])return {x:sign*.87,z:3.04}
+    if(i===this.server)return serverSpot(sign,this.doubles)
+    if(i===others[parity%others.length])return receiverSpot(sign,this.doubles)
     return {x:-sign*1.02,z:i%2===t?4.88:4.52}
   }
   // Winning partners come together, everyone reacts, then they take positions.
@@ -538,7 +538,7 @@ export class TeamMatch{
       claim:this.claim===i,partnerClaim:this.claim===(i^2),base:covering?this.cover(i):null,
       phase:g.phase,p:i?g.p:this.skew.apply(g.p),trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
       stamina:g.stamina,beginner:g.beginner,landing:g.phase==='incoming'||g.phase==='cover'?g.path.at(-1):undefined,
-      spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,pushable:g.pushable,floats:g.floats,serviceKey:g.serviceKey,charge:g.charge,serveAim:g.serveAim,serveNote:g.serveNote,fault:g.fault,energy:g.energy,
+      spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,pushable:g.pushable,reversible:g.reversible,floats:g.floats,serviceKey:g.serviceKey,charge:g.charge,serveAim:g.serveAim,serveNote:g.serveNote,fault:g.fault,energy:g.energy,
       shot:g.shot,aim:g.aim,guide:g.guide,locked:g.locked,moving:g.moving,putaway:g.putaway,loose:g.loose,sits:g.sits,smashed:this.smashed,ended:this.ended,
       serveLeft:this.games[server].serveLeft,
       stroke:g.stroke,lastShot:g.lastShot,feedback:g.feedback,speed:g.speed,

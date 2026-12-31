@@ -13,8 +13,10 @@ try{
     page.on('pageerror',e=>errors.push(e.message))
     const click=id=>mobile?page.tap('#'+id):page.click('#'+id)
     await page.goto(url)
-    // A first visit asks about the lesson once.
+    // A first visit asks about the lesson once. Advanced is picked until you change it.
     await page.waitForSelector('#first[open]')
+    assert.equal(await page.getAttribute('#lessonStyle button:last-child','aria-pressed'),'true')
+    assert.ok(await page.$eval('#first',d=>d.scrollHeight-d.clientHeight<=1&&d.scrollWidth-d.clientWidth<=1),'fits '+width)
     await page.evaluate(()=>document.fonts.ready)
     await page.screenshot({path:'/private/tmp/first-'+width+'.jpg',quality:90})
     await click('firstNo')
@@ -43,7 +45,7 @@ try{
     assert.match(await page.textContent('#courtPick'),/Covered Courts/)
     assert.equal((await saved('prefs')).court,'ateneo')
     assert.equal(await pressed('#soloLevel [value=Easy]'),'true')
-    assert.equal(await pressed('#welcomeStyle button:first-child'),'true')
+    assert.equal(await pressed('#welcomeStyle button:last-child'),'true')
     assert.equal(await page.locator('#lineup .athlete').count(),2)
     await click('backHome')
     await page.click('#gamePick [value=practice]')

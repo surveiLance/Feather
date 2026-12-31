@@ -2,81 +2,74 @@ import {touchEnabled} from './touch.js'
 import {Practice,keys,aimKeys} from './practice.js'
 import {keyLabel,actionFor,preferences} from './controls.js'
 import {dt} from './physics.js'
+import {best} from './service.js'
 
 const $=id=>document.getElementById(id)
-// Advanced lessons, one instruction at a time.
+// Advanced lessons, one thing at a time. The game waits for as long as a key is
+// missing, so nobody is late and letting go too soon costs nothing. Phones have
+// their own words where a thumb does something else.
 const lessons=[
   {
-    title:'Stand in the circle',keys:'wasd',
-    text:'You are the player at the bottom. Hold {d} to walk into the green circle, then stop there.',
-    cue:'Follow the arrow into the green circle.',
-    done:'The green circle is always the best spot to hit from. When it moves, move with it and stay inside.'
+    title:'Run',walk:true,
+    text:'You are the player at the bottom. Hold {d} to run into the green circle.',cue:'Hold {d}',
+    done:'That circle is always the best spot to hit from. Follow it.',
+    phone:{text:'You are the player at the bottom. Push the left stick right to run into the green circle.',cue:'Push the left stick right'}
   },
   {
-    title:'Serve',keys:'ji',
-    text:'Hold {j}. Let go when the white line reaches the bright green.',
-    cue:'Hold {j}, then let go on the bright green.',
-    done:'In! {j} serves short, {i} serves high. The bright green part is always the best spot. {a}, {s} and {d} aim it.'
+    title:'Hit',shot:'i',
+    text:'Hold {i} until you hit the shuttle.',cue:'Hold {i}',now:'Keep holding {i}',
+    done:'That was a clear: high and deep. Every shot works like this. Hold it until you hit.'
   },
   {
-    title:'Aim a clear',keys:'id',shot:'i',
-    text:'Hold {i} and {d} together. Keep holding until you hit the shuttle.',
-    cue:'Keep holding {i} and {d}. You swing by yourself.',
-    done:'Deep to the right! Every shot works like this. Hold it, aim, hit, let go.'
+    title:'Aim',shot:'i',side:'d',
+    text:'Hold {i} and {d} together until you hit.',cue:'Hold {i} and {d}',now:'Hold {i} and {d} together',
+    done:'Over to the right! {a} aims left. Just {i} goes straight.',
+    phone:{
+      text:'Hold {i} and push the stick right. Keep both until you hit.',cue:'Hold {i} and push the stick right',now:'Hold {i} and push the stick right',
+      done:'Over to the right! Push left to aim left. Let go of the stick to hit straight.'
+    }
   },
   {
-    title:'Play a drop',keys:'j',shot:'j',
-    text:'Hold {j} until you hit. The shuttle lands just over the net.',
-    cue:'Keep holding {j} until you hit it.',
-    done:'Short and soft. Use it when your opponent is far back.'
+    title:'Reach a short one',shot:'j',run:'w',feed:'Drop',
+    text:'This one lands close to the net. Hold {w} to run in, then hold {j}.',cue:'Hold {w} to run in',now:'Now hold {j}',
+    done:'Soft and short, just over the net. Use it when they are far back.',
+    phone:{text:'This one lands close to the net. Push the stick up to run in, then hold {net}.',cue:'Push the stick up to run in',now:'Now hold {net}'}
   },
   {
-    title:'Drive it flat',keys:'k',shot:'k',
-    text:'Hold {k} until you hit. The shuttle flies flat and fast.',
-    cue:'Keep holding {k} until you hit it.',
-    done:'That is a drive. Hold {a} or {d} too if you want to aim it.'
+    title:'Smash',shot:'l',feed:'Midcourt lift',
+    text:'High and short means smash! Hold {l} until you hit.',cue:'Hold {l}',now:'Keep holding {l}',
+    done:'Boom! Tap {space} while you hold it and you jump too.',
+    phone:{done:'Boom! Swipe up while you hold it and you jump too.'}
   },
   {
-    title:'Run to a short one',keys:'wj',shot:'j',
-    text:'This one lands near the net. Run to the green circle with {w}, then hold {j}.',
-    cue:'{w} first, then hold {j}.',
-    done:'You got there! Watch for the green circle and run to it early.'
-  },
-  {
-    title:'Smash',keys:'l ',shot:'l',
-    text:'Hold {l} until you hit. Tap {space} as well to jump.',
-    cue:'Keep holding {l} until you hit it.',
-    done:'Smash when the shuttle is high. It uses stamina, so do not smash everything.'
+    title:'Serve',serve:true,shotName:'j',
+    text:'Every point starts with a serve. Hold {j}. Let go when the white line is on the bright green.',cue:'Hold {j}',now:'Let go now!',
+    done:'You are ready! In a match the white line does not wait for you. {i} serves high and deep.',
+    phone:{
+      text:'Hold {short}. Let go when the white line is on the bright green.',cue:'Hold {short}',
+      done:'You are ready! In a match the white line does not wait. If {backhand} shows up while you hold a shot, drag there to hit it that way.'
+    }
   }
-]
-const phoneLessons=[
-  ['Push the left stick right to walk into the green circle, then let go.','Follow the arrow into the green circle.'],
-  ['Hold Short. Lift your thumb when the white line reaches the bright green.','Hold Short, then let go on the bright green.'],
-  ['Hold Clear and push the stick right. Keep both thumbs down until you hit.','Keep both thumbs down until you hit.'],
-  ['Hold Drop until you hit. The shuttle lands just over the net.','Keep holding Drop until the hit.'],
-  ['Hold Drive until you hit. The shuttle flies flat and fast.','Keep holding Drive until the hit.'],
-  ['This one lands near the net. Push the stick up to the green circle, then hold Net.','Run first, then keep holding Net.'],
-  ['Hold Smash until you hit. Swipe up from Smash to jump.','Keep holding Smash until the hit.']
 ]
 // Beginner lessons. The game freezes at the moment to press, so nobody is late.
 const easyLessons=[
   {
     title:'Hit the shuttle',keys:' ',
-    text:'The green circle is the best spot to hit from. You run there by yourself. When the game freezes, press {hit}.',
+    text:'You run by yourself. When the game freezes, press {hit}.',
     cue:'Watch the green circle…',now:'NOW! Press {hit}',
-    done:'Nice hit! In a match the game does not freeze. Press {hit} when the shuttle comes to your side.'
+    done:'Nice hit! In a match the game does not freeze. Press {hit} when the shuttle comes to you.'
   },
   {
     title:'Aim it',keys:'d ',side:1,
-    text:'Hit it where your opponent is not. Press {right} first, then {hit}. The yellow circle shows where it will land.',
+    text:'Hit it where they are not. Press {right} first, then {hit}.',
     cue:'Get ready to press {right}…',now:'Press {right}, then {hit}',
-    done:'Over to the right! {left} aims left. No key means straight.'
+    done:'Over to the right! {left} aims left. Just {hit} goes straight.'
   },
   {
     title:'Smash it',keys:' ',feed:'Midcourt lift',
-    text:'High and short means smash! Same button. {hit} picks the best shot for you every time.',
+    text:'High and short means smash! Same button: {hit} always picks the best shot for you.',
     cue:'Here comes a high one…',now:'SMASH! Press {hit}',
-    done:'Boom! Smashes win points. Want to choose yourself? Use Drop, Smash or Clear next to {hit}.'
+    done:'Boom! Smashes win points.'
   },
   {
     title:'Serve',keys:' ',serve:true,
@@ -86,8 +79,10 @@ const easyLessons=[
   }
 ]
 const action=k=>k==='space'?' ':k
-const phoneNames={hit:'Hit',left:'Left',right:'Right'},aliases={hit:' ',left:'a',right:'d'}
-const label=k=>touchEnabled()&&phoneNames[k]||keyLabel(action(aliases[k]||k))
+const phoneNames={hit:'Hit',left:'Left',right:'Right',i:'Clear',j:'Drop',k:'Drive',l:'Smash',net:'Net',short:'Short',backhand:'Backhand'}
+const aliases={hit:' ',left:'a',right:'d',net:'j',short:'j'}
+const keyOf=k=>action(aliases[k]||k)
+const label=k=>touchEnabled()&&phoneNames[k]||keyLabel(keyOf(k))
 const format=(s,keys)=>s.replace(/\{(\w+)\}/g,(_,k)=>keys?'\u2039'+label(k)+'\u203a':label(k))
 // The same words with every key drawn as a key.
 function write(el,s){
@@ -95,18 +90,32 @@ function write(el,s){
     if(!/^\{\w+\}$/.test(part))return part
     const key=document.createElement('kbd')
     key.textContent=label(part.slice(1,-1))
+    key.dataset.key=keyOf(part.slice(1,-1))
     return key
   }))
+}
+const middle=key=>(best[key][0]+best[key][1])/2
+// What the first screen says about each way to play: what to press, and what it does.
+export const plan=()=>{
+  const all=(...keys)=>keys.map(keyLabel),touch=touchEnabled()
+  return preferences.beginner?{steps:easyLessons.length,rows:[
+    [touch?['Hit']:all(' '),'One button for everything. It picks the best shot'],
+    [touch?['Left','Right']:all('a','d'),'Aim, if you want to'],
+    [[],'You run to the shuttle by yourself']
+  ]}:{steps:lessons.length,rows:[
+    [touch?['Left stick']:all('w','a','s','d'),touch?'Run, and aim while you hold a shot':'Run'],
+    [touch?['Clear','Drop','Drive','Smash']:all('i','j','k','l'),'Four shots. Hold one until you hit'],
+    ...touch?[]:[[all('a','d'),'Hold one with your shot to aim it']]
+  ]}
 }
 
 export function tutorial({input,sound,swap,restore,unlock,hint}){
   const intro=$('welcome'),card=$('lesson')
-  let stage=0,state='off',g,launched=false,forward=false,early=false,stayed=0,frozen=false
+  let stage=0,state='off',g,launched=false,stayed=0,frozen=false
   const course=()=>preferences.beginner?easyLessons:lessons
   const lessonAt=n=>{
-    if(preferences.beginner||!touchEnabled())return course()[n]
-    const [text,cue]=phoneLessons[n]
-    return {...lessons[n],text,cue}
+    const {phone,...lesson}=course()[n]
+    return touchEnabled()?{...lesson,...phone}:lesson
   }
   const active=()=>state!=='off'
   function close(play=false){
@@ -116,7 +125,7 @@ export function tutorial({input,sound,swap,restore,unlock,hint}){
     input.clear()
     card.hidden=true
     document.body.classList.remove('learning','frozen')
-    $('lanes').children[2].classList.remove('point')
+    for(const el of [$('stick'),...$('lanes').children,...$('shots').children])el.classList.remove('point')
     restore(play)
   }
   function load(n){
@@ -125,25 +134,34 @@ export function tutorial({input,sound,swap,restore,unlock,hint}){
     stage=n
     const lesson=lessonAt(n)
     input.clear()
-    forward=false
     const easy=preferences.beginner
-    launched=easy||n<2
+    // A shot lesson stands still until its first key is down.
+    launched=easy||!lesson.shot
     stayed=0
     frozen=false
-    early=false
     state='practice'
-    g=new Practice(false,()=>{},lesson.feed?{mode:'trainer',shots:[lesson.feed],level:'Easy'}:!easy&&n===5?{mode:'trainer',shots:['Drop'],level:'Easy'}:{})
+    g=new Practice(false,()=>{},lesson.feed?{mode:'trainer',shots:[lesson.feed],level:'Easy'}:{})
     g.player.lefty=preferences.lefty
-    if(!easy&&n===0)g.lessonTarget={x:1.48,z:g.player.z}
-    else if(easy?lesson.serve:n===1){
+    if(lesson.walk)g.lessonTarget={x:1.48,z:g.player.z}
+    else if(lesson.serve){
       g.server=0
       g.serve()
+      // Too soon is not a fault here. The line just starts again.
+      const letGo=g.release.bind(g)
+      if(!easy)g.release=key=>{
+        if(g.phase!=='serve'||key!==g.serviceKey||g.charge>=best[key][0]){letGo(key);return}
+        g.serviceKey=null
+        g.charge=0
+        write($('lessonText'),'A little longer! '+lesson.text)
+      }
     }else g.start()
     g.tutorial=true
     g.beginner=easy
-    g.aimDrill=easy?lesson.side||0:n===2?1:0
-    // Start off the spot, so the run to the circle can be seen.
+    g.aimDrill=easy?lesson.side||0:Number(!!lesson.side)
+    // Start off the spot, so the run to the circle can be seen. Learning a shot
+    // starts right on it.
     if(easy&&!lesson.serve){g.player.x=-1.5;g.player.z=5.4}
+    else if(lesson.shot&&!lesson.run)Object.assign(g.player,{x:g.guide.x,z:g.guide.z})
     g.sound=sound
     // One shuttle at a time. The next feed waits until the player is ready.
     g.duel=true
@@ -157,14 +175,6 @@ export function tutorial({input,sound,swap,restore,unlock,hint}){
     $('lessonCount').textContent='Step '+(n+1)+' of '+course().length
     $('lessonTitle').textContent=lesson.title
     write($('lessonText'),lesson.text)
-    const demo=$('aimLesson')
-    demo.hidden=true
-    $('lessonKeys').replaceChildren(...Array.from(lesson.keys,key=>{
-      const el=document.createElement('kbd')
-      el.textContent=keyLabel(key)
-      el.dataset.key=key
-      return el
-    }))
     $('lessonProgress').replaceChildren(...course().map((_,j)=>{
       const bar=document.createElement('i')
       if(j<=n)bar.className='filled'
@@ -176,21 +186,16 @@ export function tutorial({input,sound,swap,restore,unlock,hint}){
     $('lessonRetry').hidden=$('lessonSkip').hidden=false
     if(card.contains(document.activeElement))document.activeElement.blur()
   }
-  // Letting go before contact stops the lesson at once, while the reason is fresh.
-  function letGo(){
-    early=true
-    const name=touchEnabled()?$('shots').querySelector('[data-shot='+lessonAt(stage).shot+'] b').textContent:keyLabel(lessonAt(stage).shot)
-    result(false,'You let go too early. Press '+name+' and keep holding it until your racket hits the shuttle.')
-  }
+  // Everything this lesson needs held down until the hit.
+  const held=lesson=>input.has(lesson.shot)&&(!lesson.side||input.has(lesson.side))
   function holdBar(lesson){
     const bar=$('holdBar')
     bar.hidden=!lesson.shot||state==='passed'
     if(bar.hidden)return
-    const held=state==='practice'&&g.phase==='incoming'&&input.has(lesson.shot)
-    const done=g.phase==='outgoing'&&!early
-    bar.dataset.state=early?'early':done?'done':held?'held':'idle'
-    bar.querySelector('b').textContent=early?'Let go too early':done?'Hit! You can let go':held?'Keep holding…':'Hold until you hit'
-    if(!early)bar.querySelector('i').style.width=(done?100:held?Math.min(100,g.tick/Math.max(1,g.contactTime/dt)*100):0)+'%'
+    const done=g.phase==='outgoing',coming=g.phase==='incoming',holding=coming&&held(lesson),stopped=coming&&frozen&&g.shot!==null
+    bar.dataset.state=done?'done':holding?'held':stopped?'early':'idle'
+    bar.querySelector('b').textContent=done?'Hit! You can let go':holding?'Keep holding…':stopped?'Paused. Hold it again':'Hold until you hit'
+    bar.querySelector('i').style.width=(done?100:g.shot!==null?Math.min(100,g.tick/Math.max(1,g.contactTime/dt)*100):0)+'%'
   }
   function result(ok,message){
     input.clear()
@@ -198,12 +203,6 @@ export function tutorial({input,sound,swap,restore,unlock,hint}){
     card.dataset.state=state
     card.scrollTop=0
     $('lessonCount').textContent=ok?'✓  Step '+(stage+1)+' done':'Try again'
-    if(touchEnabled()&&!g.beginner&&!early){
-      if(ok&&stage===5)message='You reached it! Steer left or right while holding Net to place your return.'
-      if(!ok&&stage===2)message='Try again. Hold Clear, then push the stick right until contact.'
-      if(!ok&&stage===5)message='Push the stick up first, then hold Net while running forward.'
-    }
-    $('aimLesson').hidden=true
     write($('lessonText'),message||lessonAt(stage).done)
     $('lessonNext').hidden=false
     $('lessonNext').textContent=!ok?'Try again':stage===course().length-1?'Play a match':'Next'
@@ -225,24 +224,26 @@ export function tutorial({input,sound,swap,restore,unlock,hint}){
       g.press(key)
       return
     }
-    if(stage===0&&key in keys)return
-    if(stage===5&&key==='w'){forward=true;launched=true}
+    if(lesson.walk&&key in keys||key===' '&&lesson.shot!=='l')return
     if(lesson.shot&&key in keys&&key!==lesson.shot){
-      write($('lessonText'),'Try {'+lesson.shot+'} for this shot. '+lesson.text)
+      write($('lessonText'),'This one needs {'+lesson.shot+'}. '+lesson.text)
       return
     }
-    if(key===' '&&stage!==6)return
-    if(key===lesson.shot)launched=true
+    if(key===lesson.shot||key===lesson.run)launched=true
     g.press(key)
+  }
+  // The game stands still while it waits for a key, for as long as it takes.
+  function waiting(lesson){
+    const coming=g.phase==='incoming',left=g.contactTime-g.tick*dt
+    if(g.beginner)return coming&&g.shot===null&&left<=.42
+    if(lesson.serve)return g.phase==='serve'&&!!g.serviceKey&&g.charge>=middle(g.serviceKey)
+    return !!lesson.shot&&coming&&(g.shot===null?left<=.5:!held(lesson))
   }
   function step(){
     if(state!=='practice'||!launched)return
-    const lesson=lessonAt(stage),{shot}=lesson
-    if(lesson.serve||!g.beginner&&stage===1)g.goal=null
-    // Wait for the press at the best moment, for as long as it takes.
-    frozen=!!g.beginner&&g.phase==='incoming'&&g.shot===null&&g.contactTime-g.tick*dt<=.42
-    if(frozen)return
-    if(shot&&g.phase==='incoming'&&g.shot!==null&&!input.has(shot)){letGo();return}
+    const lesson=lessonAt(stage)
+    if(lesson.serve)g.goal=null
+    if(frozen=waiting(lesson))return
     g.step(input)
     if(g.lessonTarget){
       const dx=g.lessonTarget.x-g.player.x,dz=g.lessonTarget.z-g.player.z
@@ -252,43 +253,43 @@ export function tutorial({input,sound,swap,restore,unlock,hint}){
       return
     }
     if(g.phase!=='rest')return
-    if(g.fault){
-      result(false,g.fault==='Net'||g.fault==='Short'?'Too early. Keep holding until the white line reaches the bright green.':'Too late. Let go as soon as the white line reaches the bright green.')
-    }else if(g.p.net||g.p.z>=0)result(false,'The shuttle didn’t clear the net. '+lessonAt(stage).text)
-    else if(g.beginner)result(true)
-    else if(stage===2&&g.p.x<1.2)result(false,'Your clear went '+(g.p.x<0?'left':'straight')+'. Hold {i} with {d} until the racket hits.')
-    else if(stage===5&&!forward)result(false,'Nice touch. This time, start the chase with {w} before adding {j}.')
+    if(g.fault)result(false,'So close! Let go when the white line is on the bright green.')
+    else if(g.p.net||g.p.z>=0)result(false,'It did not make it over the net. '+lesson.text)
     else result(true)
   }
   function update(){
     const lesson=lessonAt(stage)
     holdBar(lesson)
-    for(const el of $('lessonKeys').children)el.classList.toggle('held',input.has(el.dataset.key))
-    const message=state==='practice'?(frozen?lesson.now:!g.beginner&&stage===1&&g.serviceKey?'Let go on the bright green':g.beginner&&g.phase==='outgoing'?'':lesson.cue):
-      state==='retry'?'Press Enter to retry':stage===course().length-1?'Press Enter to play':'Press Enter to continue'
-    hint(touchEnabled()&&state!=='practice'?'':format(message,!touchEnabled()))
+    const practice=state==='practice',serving=!!lesson.serve&&g.phase==='serve'&&!g.serviceKey
+    // Red means it is your turn to press something.
+    const ask=practice&&(frozen||!launched||serving||!!lesson.walk&&!stayed&&!input.has('d'))
+    for(const el of $('lessonText').querySelectorAll('kbd'))el.classList.toggle('held',practice&&input.has(el.dataset.key))
+    const message=practice?frozen?lesson.now:g.phase==='outgoing'||stayed?'':g.beginner||ask?lesson.cue:lesson.serve?'Wait for the bright green…':lesson.shot&&held(lesson)?'Keep holding…':lesson.run?'Run to the green circle…':lesson.cue:
+      state==='retry'?'Press Enter to try again':stage===course().length-1?'Press Enter to play':'Press Enter to continue'
+    hint(touchEnabled()&&!practice?'':format(message,!touchEnabled()))
     $('counter').textContent='Tutorial'
-    card.classList.toggle('now',frozen)
-    document.body.classList.toggle('frozen',frozen)
+    card.classList.toggle('now',ask)
+    document.body.classList.toggle('frozen',ask)
+    $('stick').classList.toggle('point',ask&&!g.beginner&&(!!lesson.walk||!!lesson.run&&!launched||!!lesson.side&&!input.has(lesson.side)))
     if(g.beginner){
       // Point at one button at a time.
       const aim=frozen&&lesson.side&&g.aim.x!==lesson.side
-      $('swing').hidden=state!=='practice'
+      $('swing').hidden=!practice
       $('swing').classList.toggle('now',!aim&&(frozen||g.phase==='serve'&&!g.serviceKey))
       $('lanes').children[2].classList.toggle('point',!!aim)
-      $('lanes').hidden=!lesson.side||g.phase!=='incoming'||state!=='practice'
+      $('lanes').hidden=!lesson.side||g.phase!=='incoming'||!practice
     }
     $('hit').hidden=true
     for(const key in keys){
       const button=$('shots').querySelector('[data-shot='+key+']')
-      if(state!=='practice'||g.beginner||stage===0||lesson.shot&&key!==lesson.shot)button.disabled=true
+      if(!practice||g.beginner||lesson.walk||lesson.shot&&key!==lesson.shot)button.disabled=true
+      button.classList.toggle('point',ask&&!g.beginner&&key===(lesson.shot||lesson.shotName)&&!input.has(key)&&!(lesson.run&&!launched))
     }
   }
   $('lessonNext').onclick=()=>advance()
   $('lessonSkip').onclick=()=>advance(true)
   $('lessonExit').onclick=()=>close()
   $('lessonRetry').onclick=()=>load(stage)
-  $('beginLesson').onclick=()=>load(0)
   return {
     get active(){return active()},
     get intro(){return intro.open},

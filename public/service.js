@@ -6,6 +6,11 @@ export const zones={j:[.3,.62],i:[.5,.88]}
 export const best={j:[.38,.47],i:[.67,.76]}
 export const chargeTime=1.22
 export const aims=['Left','Middle','Right']
+// Where the server and the receiver stand. `side` is 1 in the right-hand box and
+// -1 in the left. A server keeps close to the middle line. A receiver waits in
+// the middle of the box, where both corners are as far away.
+export const serverSpot=(side,doubles=false)=>({x:.72*side,z:doubles?2.95:3.53})
+export const receiverSpot=(side,doubles=false)=>doubles?{x:1.3*side,z:2.95}:{x:1.2*side,z:3.53}
 
 const between=(v,xs,ys)=>{
   const i=Math.max(1,xs.findIndex(x=>v<=x))
@@ -20,8 +25,12 @@ export function serveSpot(key,power,aim,side,doubles=false){
   let depth=t<0?Math.max(.48,1.89+1.38*t):t>1?short?3.4:6.87+Math.min(.82,t-1):
     between(power,[lo,from,to,hi],short?[2.03,2.09,2.2,3]:doubles?[3.9,5.4,5.78,5.89]:[4,6.1,6.5,6.64])
   // Let go early and it drifts to the middle of the box. Late, it swings out.
-  const middle=short?1.12:doubles?1.5:1.28,reach=short?.82:doubles?1.15:.95
-  let width=middle-aim*side*reach*(early?1-.6*off:1+.2*off)
+  // Aimed at the sideline, the best part goes all the way there, and a high one
+  // comes down sooner, so it leaves at a much steeper angle.
+  const middle=short?1.12:doubles?1.5:1.28,outward=aim*side<0
+  const reach=outward?(doubles?3.05:2.59)-.12-middle:short?.82:doubles?1.15:.95
+  let width=middle-aim*side*reach*(early?1-.6*off:1)+(early?0:outward?.07*off:-aim*side*reach*.2*off)
+  if(outward&&!short&&t>=0&&t<=1)depth-=.6*(early?1-off:1)
   if(short&&t>1)width=(doubles?3.16:2.72)+Math.min(.64,t-1)
   return {x:-side*width,depth,off,early,fault:t<0||t>1}
 }

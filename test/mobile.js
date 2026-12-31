@@ -37,44 +37,37 @@ try{
   await phone.waitForSelector('#welcome:visible')
   await snap('welcome')
   await tap('#beginLesson')
+  assert.match(await phone.textContent('#lessonPlan'),/Left stick.*ClearDropDriveSmash/)
+  await tap('#firstYes')
   await snap('move')
   await down(1,'#stick',40)
   await state('passed')
   await up(1)
   await next(1)
+  // A quick tap only pauses the shuttle.
+  await tap(shot('i'))
+  await phone.waitForFunction(()=>document.querySelector('#hint').textContent==='Keep holding Clear')
   await down(2,shot('i'))
-  await snap('serve')
-  await phone.waitForFunction(()=>document.querySelector('#timing').textContent==='Release now')
+  await state('passed')
   await up(2)
   await next(2)
   await down(2,shot('i'))
+  await phone.waitForTimeout(300)
+  assert.equal(await phone.getAttribute('#lesson','data-state'),'practice')
   await down(1,'#stick',42)
-  await phone.waitForTimeout(480)
+  await phone.waitForTimeout(400)
   await snap('aim')
   await state('passed')
   await up(1)
   await up(2)
   await next(3)
-  await tap(shot('j'))
-  await state('retry')
-  assert.match(await phone.textContent('#lessonText'),/let go too early/)
-  await tap('#lessonNext')
-  await down(2,shot('j'))
-  await snap('hold')
-  await state('passed')
-  await up(2)
-  await next(4)
-  await down(2,shot('k'))
-  await state('passed')
-  await up(2)
-  await next(5)
   await down(1,'#stick',0,-38)
   await phone.waitForTimeout(240)
   await down(2,shot('j'))
   await state('passed')
   await up(2)
   await up(1)
-  await next(6)
+  await next(4)
   async function jump(keep){
     await down(2,shot('l'))
     fingers.get(2).y-=47
@@ -84,7 +77,14 @@ try{
   }
   await jump(true)
   assert.equal(await phone.textContent('#energyText'),'72%')
-  await next(7)
+  await next(5)
+  await down(2,shot('j'))
+  await phone.waitForFunction(()=>document.querySelector('#hint').textContent==='Let go now!')
+  await snap('serve')
+  await up(2)
+  await state('passed')
+  assert.match(await phone.textContent('#lessonText'),/Backhand shows up/)
+  await next(6)
   await phone.reload()
   await phone.waitForSelector('#welcome[open]')
   await phone.evaluate(()=>document.querySelector('#welcome').close())
@@ -120,32 +120,55 @@ try{
   await spot(1,520,250)
   assert.equal(await phone.locator('#stick.active').count(),0,'the right side is not the stick')
   await up(1)
-  // Backhand is Shift for a thumb: a tap keeps it on, another takes it back, and
-  // held down it is on only that long.
-  const turned=on=>phone.waitForSelector('#backhand[aria-pressed='+on+']')
-  await down(2,'#backhand');await up(2);await turned(true)
-  await down(2,'#backhand');await up(2);await turned(false)
-  await down(2,'#backhand');await turned(true)
-  await phone.waitForTimeout(450)
-  await up(2);await turned(false)
-  // With a shot after it you turn and hit a real one, and then it is off again.
+  // Backhand is no button. It shows up while a shot is held, when the shuttle is
+  // one for it, and dragging there turns you.
+  const bubble=on=>phone.waitForSelector('#backhand',{state:on?'visible':'hidden'})
+  await bubble(false)
   await phone.evaluate(async()=>{
     const {Practice}=await import('/practice.js'),{plan}=await import('/physics.js'),step=Practice.prototype.step
+    // A deep one, on the backhand side or the other.
+    window.feed=x=>{window.next=x}
     Practice.prototype.step=function(input){
-      if(!window.fed){
+      if(window.next!==undefined){
         window.fed=this;this.fault='';this.rally=true;this.hits=3;this.phase='incoming';this.shot=null;this.bot.stroke=0
-        this.path=plan({rise:9},-1.6,6.1,1,{x:0,y:1.6,z:-3});this.p=this.path[0];this.tick=0
+        this.path=plan({rise:10},window.next,6.1,1,{x:0,y:1.6,z:-3});this.p=this.path[0];this.tick=0
         Object.assign(this.player,{x:.3,z:3.8,vx:0,vz:0,receiving:false,serviceSide:0,swing:0});this.findGuide()
+        window.next=undefined
       }
       return step.call(this,input)
     }
   })
-  await phone.waitForSelector('#backhand.good')
-  await down(2,'#backhand');await up(2)
-  await down(2,shot('i'));await up(2)
+  const feed=x=>phone.evaluate(x=>{feed(x);return new Promise(done=>{const wait=()=>window.next===undefined?done():setTimeout(wait,8);wait()})},x)
+  await feed(1.6)
+  await down(2,shot('i'))
+  await phone.waitForTimeout(150)
+  await bubble(false)
+  await up(2)
   await phone.waitForFunction(()=>fed.phase!=='incoming')
-  assert.equal(await phone.evaluate(()=>fed.stroke),'Backhand')
-  await turned(false)
+  for(const [key,name] of [['i','Clear'],['j','Drop'],['l','Smash']]){
+    await feed(-1.6)
+    await bubble(false)
+    await down(2,shot(key))
+    await bubble(true)
+    const from={...fingers.get(2)},box=await phone.locator('#backhand').boundingBox()
+    for(const f of [.35,.7,1]){
+      Object.assign(fingers.get(2),{x:from.x+(box.x+box.width/2-from.x)*f,y:from.y+(box.y+box.height/2-from.y)*f})
+      await send('touchMove')
+    }
+    await phone.waitForSelector('#backhand.on')
+    if(key==='i')await snap('backhand')
+    await phone.waitForFunction(()=>fed.phase!=='incoming')
+    assert.deepEqual(await phone.evaluate(()=>[fed.stroke,fed.lastShot]),['Backhand',name])
+    await up(2)
+    await bubble(false)
+  }
+  // Held without dragging, it stays the normal shot.
+  await feed(-1.6)
+  await down(2,shot('i'))
+  await bubble(true)
+  await phone.waitForFunction(()=>fed.phase!=='incoming')
+  assert.notEqual(await phone.evaluate(()=>fed.stroke),'Backhand')
+  await up(2)
   await down(1,'#stick',-46)
   fingers.clear()
   await send('touchCancel')

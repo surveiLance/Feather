@@ -1,5 +1,5 @@
 import {courtLayout,applyTouch,touchControls,touchEnabled,touchHint,onBackhand,rotated} from './touch.js'
-import {tutorial} from './tutorial.js'
+import {plan,tutorial} from './tutorial.js'
 import {aims,best,zones} from './service.js'
 import {friends,lobby} from './friends.js'
 import {kits,kitReady} from './kits.js'
@@ -468,7 +468,38 @@ let newcomer=false
 try{newcomer=!['prefs','rules','seen'].some(k=>localStorage.getItem('feather.'+k))}catch{}
 $('first').onclose=()=>{try{localStorage.setItem('feather.seen','1')}catch{}}
 $('firstNo').onclick=()=>$('first').close()
-$('firstYes').onclick=()=>{$('first').close();coach.open()}
+$('firstYes').onclick=()=>{
+  $('first').close()
+  // A match waits behind the lesson, still paused.
+  $('pauseMenu').close()
+  coach.open()
+}
+// Before the lesson: which controls, and what they do.
+const showLessonStyle=stylePicker('lessonStyle',()=>{
+  savePreferences()
+  applyStyle()
+  showStyle()
+  showPlan()
+})
+function showPlan(){
+  const {steps,rows}=plan()
+  $('lessonPlan').replaceChildren(...rows.map(([keys,what])=>{
+    const row=document.createElement('p')
+    if(keys.length)row.append(Object.assign(document.createElement('span'),{className:'caps'}))
+    row.firstChild?.append(...keys.map(k=>Object.assign(document.createElement('kbd'),{textContent:k})))
+    row.append(Object.assign(document.createElement('span'),{textContent:what}))
+    return row
+  }))
+  $('firstNote').textContent=steps+' short steps, about a minute. The game waits for you. You can switch later in Settings.'
+}
+function learn(first=false){
+  $('firstTitle').textContent=first?'First time playing?':'Learn to play'
+  $('firstNo').textContent=first?'Skip to the menu':'Back'
+  showLessonStyle()
+  showPlan()
+  $('first').showModal()
+}
+$('beginLesson').onclick=()=>learn()
 $('homeSettings').onclick=()=>openSettings()
 secretBox(()=>room.active||inProgress()&&!!game.match)
 $('multi').onclick=()=>room.open()
@@ -528,11 +559,7 @@ const coach=tutorial({
     if(!play&&!inProgress())showMenu()
   }
 })
-$('learn').onclick=()=>{
-  // The match waits behind the lesson, still paused.
-  $('pauseMenu').close()
-  coach.open()
-}
+$('learn').onclick=()=>learn()
 function onlineControls(on){
   touch.reset()
   input.clear()
@@ -747,8 +774,8 @@ const touch=touchControls({
   },
   // Drag Smash up to jump, and Clear or Drop too when the shuttle is overhead.
   canJump:key=>key==='l'||!coach.active&&(key==='i'||key==='j')&&game.phase==='incoming'&&!game.fault&&!game.netOnly&&!game.player.receiving,
-  // Drag down for a backhand, the same as holding Shift.
-  canTurn:key=>key!=='k'&&!coach.active&&!game.beginner&&game.phase==='incoming'&&!game.fault&&!game.netOnly&&!game.player.receiving,
+  // Drag to the backhand spot, the same as holding Shift.
+  canTurn:(key,under)=>key in keys&&key!=='k'&&!coach.active&&onBackhand(game,under),
   release(key){
     if(!input.delete(key))return
     if(room.active)room.press(key,false)
@@ -768,7 +795,6 @@ for(const [key,i] of Object.entries(keys)){
   buttons[i]=b
 }
 touch.bindShot($('swing'),' ')
-touch.bindTurn($('backhand'))
 const lanes=Array.from($('lanes').children)
 lanes.forEach((button,i)=>{
   // Two thumbs at once never make a click, so answer the touch itself.
@@ -1029,7 +1055,7 @@ window.onkeydown=e=>{
   if(e.metaKey||e.altKey||e.ctrlKey)return
   if(lobby.open)return
   if(settings.open){setupKey(e);return}
-  if($('castBox').open)return
+  if($('castBox').open||$('first').open)return
   if(coach.down(e))return
   const key=e.key.toLowerCase()
   if(paused){
@@ -1307,9 +1333,7 @@ function hud(){
     b.classList.toggle('good',i===good)
     if(b.ariaPressed!==String(selected))b.setAttribute('aria-pressed',selected)
   })
-  // It lights up when the shuttle is one for a backhand.
-  touch.follow(phase)
-  $('backhand').classList.toggle('good',onBackhand(game)&&!game.player.reverse)
+  touch.follow()
   if(coach.active)coach.update()
 }
 // Its sound follows the picture, and stops with it.
@@ -1404,7 +1428,7 @@ draw(ctx,game)
 hud()
 if(!lobby.open){
   showMenu()
-  if(newcomer)$('first').showModal()
+  if(newcomer)learn(true)
 }
 requestAnimationFrame(frame)
 countVisits()

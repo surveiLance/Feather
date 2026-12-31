@@ -37,7 +37,7 @@
 <div id="meter"><i id="green"></i><i id="best"></i><i id="needle"></i></div>
 </div>
 <div id="hint">WASD to move</div>
-<section id="tools"><button id="swing" hidden><kbd></kbd><span><b>Hit</b><small></small></span></button><div id="shots"><button id="backhand" aria-label="Backhand" aria-pressed="false">Backhand</button></div>
+<section id="tools"><button id="swing" hidden><kbd></kbd><span><b>Hit</b><small></small></span></button><div id="shots"><div id="backhand" aria-hidden="true" hidden><i></i><b>Backhand</b><small>Drag here</small></div></div>
 <div id="lanes" role="group" aria-label="Aim your return" hidden>
 <button aria-label="Aim left"><kbd></kbd>Left</button><button aria-label="Aim center"><kbd></kbd>Center</button><button aria-label="Aim right"><kbd></kbd>Right</button>
 </div><button id="hit">Start <kbd>Enter</kbd></button></section>
@@ -138,9 +138,12 @@
 </dialog>
 <dialog id="first" aria-labelledby="firstTitle">
   <h2 id="firstTitle">First time playing?</h2>
-  <p>Learn it in one minute. You only need one button to start.</p>
-  <button id="firstYes" autofocus>Yes, show me how</button>
-  <button id="firstNo">No, take me to the menu</button>
+  <h3>How do you want to play?</h3>
+  <div class="pick two" id="lessonStyle" role="group" aria-label="Controls"><button><b>Beginner</b><small>You only hit. Running is automatic</small></button><button><b>Advanced</b><small>You run, aim and pick every shot</small></button></div>
+  <div id="lessonPlan" aria-live="polite"></div>
+  <p id="firstNote"></p>
+  <button id="firstYes" autofocus>Start the tutorial</button>
+  <button id="firstNo"></button>
   <button class="musicSwitch" role="switch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="slash" d="M3 3l18 18"/></svg><b></b></button>
 </dialog>
 <dialog id="castBox" aria-labelledby="castTitle">
@@ -168,8 +171,6 @@
   <div id="lessonProgress"></div>
   <div id="lessonCount" class="eyebrow"></div>
   <h2 id="lessonTitle"></h2>
-  <div id="aimLesson" hidden></div>
-  <div id="lessonKeys"></div>
   <div id="holdBar" hidden><b>Hold until you hit</b><span><i></i></span></div>
   <p id="lessonText" aria-live="polite"></p>
   <button id="lessonNext" hidden>Next lesson</button>
