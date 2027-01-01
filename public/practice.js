@@ -1,6 +1,6 @@
 import {best,botServe,chargeTime,receiverSpot,serveNote,servicePath,serverSpot} from './service.js'
 import {levels,scorePoint,pointWinner} from './modes.js'
-import {athlete,intercept,settle,stretched,track} from './opponent.js'
+import {athlete,intercept,leapAt,settle,stretched,track} from './opponent.js'
 import {restTime,walkTime,readyTime,seconds,cheer,grounded,hurry,react,stand,strollTo,holdFor,lastCall,skipTime,wrapUp} from './celebrate.js'
 import {advanceFeet,hand,recoveryVelocity,turnBack,turnTo} from './footwork.js'
 import {recordImpact} from './motion.js'
@@ -634,7 +634,7 @@ export class Practice{
     this.arrival=null
     let wild=!loose&&!opening&&worn>0&&Math.random()<this.legs.slip
     if(this.pro&&!opening&&this.rally&&!this.tutorial){
-      const shot=this.pro.reply(from,this.player,arrival,{gift,energy:this.energy,taste:this.level.taste,serve:served?this.quality:0,leap:bot.jump>.045})
+      const shot=this.pro.reply(from,this.player,arrival,{gift,energy:this.energy,taste:this.level.taste,serve:served?this.quality:0,leap:bot.jump>.045,dive:!!arrival?.leap})
       const {kind}=shot
       loose=arrival?.defence?arrival.loose:struggle>0&&Math.random()<(struggle+.25*(arrival?.stretch||0))*(1-.6*this.pro.tough)
       attack=kind==='smash'&&!loose
@@ -1210,7 +1210,7 @@ export class Practice{
     }else a.turning=0
     if(!a.swing&&!a.spun){
       const chasing=this.phase==='incoming'&&a.split>.14&&this.spot.z>a.z+.24
-      const turning=chasing&&this.shot===0&&!a.receiving
+      const turning=chasing&&this.shot===0&&!a.receiving&&!this.diving
       const angle=turning?((this.spot.x-a.x)*side<0?0:-1)*Math.min(1,(this.spot.z-a.z)*1.6):chasing&&this.shot===null?((this.spot.x-a.x)*side<0?.37:-.37):0
       a.turn+=(angle-a.turn)*.057
     }
@@ -1462,6 +1462,8 @@ export class Practice{
         if(this.rally&&!outside(this.path.at(-1),this.doubles)){
           const eager=this.warm?this.warm.drill.feed==='Smash':this.hunt
           this.goal=eager&&this.match&&!this.tutorial&&Math.random()<this.level.hop?intercept(this.path,this.bot,true,true):null
+          // A Pro does not always run under it. At times it leaps across and takes it early.
+          if(this.pro&&this.shot===0&&!deep&&Math.random()<(this.level.leap||0)*(1-.8*this.pro.wear))this.goal=leapAt(this.path,this.bot)||this.goal
           this.goal??=intercept(this.path,this.bot,eager)
           // Everyone has time to get under a slower one from the back.
           const flat=punch&&q>.4

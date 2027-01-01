@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Practice} from '../public/practice.js'
 import {plan} from '../public/physics.js'
-import {athlete,intercept} from '../public/opponent.js'
+import {levels} from '../public/modes.js'
+import {athlete,intercept,leapAt} from '../public/opponent.js'
 import {pose} from '../public/motion.js'
 import {hand,rightHanded} from '../public/footwork.js'
 import {MatchRoom} from '../match-room.js'
@@ -84,6 +85,19 @@ test('a left-handed bot covers the court like a right-handed one in the mirror',
     kinds.add(Math.sign(right.side))
   }
   assert.equal(kinds.size,2,'both sides come up')
+})
+test('a left-handed bot leaps like a right-handed one in the mirror',()=>{
+  const ways=new Set()
+  for(let i=0;i<60;i++){
+    const at=[-2.4+4.8*(i*7%11)/10,-(3.4+2.6*(i*5%7)/6)]
+    const find=side=>leapAt(plan({rise:7+i%4},side*at[0],at[1],1,{x:side*.3,y:1.4,z:5}),{...athlete(side*.4,3.6),level:levels.Legend,lefty:side<0})
+    const right=find(1),left=find(-1)
+    assert.equal(!right,!left)
+    if(!right)continue
+    assert.ok(Math.abs(right.x+left.x)<1e-9&&right.i===left.i&&Math.abs(right.from.x+left.from.x)<1e-9)
+    ways.add(Math.sign(right.x-right.from.x))
+  }
+  assert.equal(ways.size,2,'it goes both ways')
 })
 test('you choose the hand of every bot',()=>{
   const g=new Practice(false,()=>{},{mode:'match',foeLefty:true})

@@ -83,7 +83,7 @@ export class Pro{
   }
   // Which shot, and where. Everything that is possible gets a score: how far
   // it makes you run, how good the chance is, and a bit of whim.
-  reply(from,you,goal,{gift,energy,taste={},serve=0,leap=false}){
+  reply(from,you,goal,{gift,energy,taste={},serve=0,leap=false,dive=false}){
     const depth=-from.z,{y}=from,strain=goal?.strain??clamp((goal?.stretch||0)/.8),fresh=1-this.wear
     const away=you.x>0?-1:1,list=[],[last,before]=this.lately||[]
     const add=(kind,z,score,x,extra={})=>{
@@ -118,11 +118,12 @@ export class Pro{
       const again=last?.kind==='smash'&&before?.kind==='smash'?.45:0
       add('smash',5,gift?2.75:.85+(leap?.2:0)+this.tough*(.45+.3*clamp(depth-4.4))+1.1*short+.4*fresh-.7*strain+(energy<30?.25:0)-again,2.15)
       add('drop',1.45,.72+.3*clamp((you.z-3.8)/1.4)-.35*strain,1.85)
-      add('clear',6.25,.62+.5*clamp((3.9-you.z)/1.4)+.4*strain,1.95)
+      add('clear',6.25,(dive?.3:.62)+.5*clamp((3.9-you.z)/1.4)+.4*strain,1.95)
       if(depth>3.4){
         // Quicker versions of both: a drop that lands further in, and a clear just over your reach.
-        add('fast',2.55,.80+.25*clamp((you.z-3.8)/1.4)-.45*strain,1.8)
-        add('flat',6.1,.62+.6*clamp((3.7-you.z)/1.2)-.35*strain,1.9)
+        // In the middle of a leap those come easier than another high one.
+        add('fast',2.55,(dive?1:.80)+.25*clamp((you.z-3.8)/1.4)-.45*strain,1.8)
+        add('flat',6.1,(dive?.87:.62)+.6*clamp((3.7-you.z)/1.2)-.35*strain,1.9)
       }
     }else if(y>1.1){
       add('drive',5.5,.9-.3*this.tough-.6*strain,1.9)

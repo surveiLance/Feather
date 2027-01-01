@@ -16,7 +16,7 @@ export class Legs{
   run(metres){this.spend(metres)}
   hit({smash=false,jump=false,stretch=0}={}){
     if(!this.energy)this.empty++
-    this.spend(smash?jump?6.5:5:3.4+1.6*clamp(stretch))
+    this.spend((smash?5:3.4+1.6*clamp(stretch))+(jump?1.5:0))
   }
   rest(){this.energy+=(100-this.energy)*.68;this.empty=0}
   // From 0 to 1. Nothing shows until a good part of it is gone.

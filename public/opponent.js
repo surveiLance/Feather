@@ -34,6 +34,41 @@ export function intercept(path,bot,attack=false,hop=false){
   }
   return best
 }
+// Pushing off to one side and taking a high one on the way past, sooner than anybody
+// could by running under it. This is how fast it carries a bot, in metres a second.
+export const leapSpeed=4.3
+const furthest=leapSpeed*takeoff
+// The first place a leap can meet a high one from `a`, or nothing if it is not worth
+// it: too far, or so close that a plain jump does. `path` comes towards +z here.
+export function leapTo(path,a,{wait=0,run}){
+  for(let i=Math.round(takeoff/dt)+1;i<path.length;i++){
+    const p=path[i]
+    if(p.vy>=0||p.y>2.42+hopHeight||p.z<2.4||p.z>6.3)continue
+    if(p.y<2.3+hopHeight)return null
+    // On the racket side it is met at full stretch, on the other side over the head.
+    const side=(p.x-a.x)*hand(a)>.1?.5:-.06,x=p.x-side*hand(a),z=p.z+.22
+    const dx=x-a.x,dz=z-a.z
+    if(Math.abs(dx)<.6)return null
+    // The run is for getting back, the leap for getting across.
+    const across=Math.max(-furthest,Math.min(furthest,dx)),back=Math.max(-.3,Math.min(.3,dz))*Math.sqrt(1-(across/furthest)**2)
+    const from={x:x-across,z:z-back},left=i*dt-wait-takeoff
+    if(left<0||Math.hypot(from.x-a.x,from.z-a.z)>left*run)continue
+    return {i,x,z,side:side*hand(a),p,from}
+  }
+  return null
+}
+export function pushOff(a,{x,z},seconds){
+  const dx=x-a.x,dz=z-a.z,v=Math.min(1/Math.max(.05,seconds),leapSpeed*1.1/Math.max(.01,Math.hypot(dx,dz)))
+  a.vx=dx*v;a.vz=dz*v;a.vy=2.48
+  a.leap=true
+}
+// The same from the far end, as something for the bot to go and do.
+export function leapAt(path,bot){
+  if(path.at(-1).net)return null
+  const {reaction,run}=bot.level
+  const at=leapTo(path.map(p=>({...p,x:-p.x,z:-p.z})),bot,{wait:reaction+ramp,run})
+  return at&&{x:at.x,z:at.z,i:at.i,side:at.side,point:{x:at.p.x,y:at.p.y,z:at.p.z},from:at.from,cost:0,choice:0,stretch:.25,smash:true,hop:true,leap:true}
+}
 // Where the racket gets to on one that is too far away.
 export function stretched(bot,{x,y,z}){
   const dx=x-bot.x,dz=z-bot.z,short=Math.min(1,1.02/Math.max(.01,Math.hypot(dx,dz)))
@@ -42,24 +77,34 @@ export function stretched(bot,{x,y,z}){
 export function track(bot,goal,tick,ready,feed=null){
   const seconds=goal?(goal.i-tick)*dt:Infinity
   const prepare=seconds<.38||ready
-  const x=goal?.x??(ready?-.5:bot.homeX??0),z=goal?.z??(ready?5.1:bot.home??3.72)
+  // A leap starts from a step away. Once in the air there is nothing left to steer.
+  const spot=goal?.leap?goal.from:goal,flying=bot.leap&&(bot.jump>0||bot.vy>0)
+  const x=spot?.x??(ready?-.5:bot.homeX??0),z=spot?.z??(ready?5.1:bot.home??3.72)
   const dx=x-bot.x,dz=z-bot.z
   const chase=goal||ready
   // Straight in behind its own drop, at an easy pace otherwise.
   // With time in hand the run is paced to get there just before the hit,
   // instead of sprinting over and standing around.
-  const pace=goal?Math.min(bot.level.run,Math.max(1.3,1.2*Math.hypot(dx,dz)/Math.max(.05,seconds-.16))):4.5
+  // Into a leap it runs without a stop, so the last step is the push off.
+  const pace=goal?.leap?Math.min(bot.level.run,1.05*Math.hypot(dx,dz)/Math.max(.03,seconds-takeoff)):goal?Math.min(bot.level.run,Math.max(1.3,1.2*Math.hypot(dx,dz)/Math.max(.05,seconds-.16))):4.5
   const speed=chase?pace:bot.follow?4.7:3.1
   const factor=bot.swing>.24||bot.split<(bot.level?.reaction||.155)*.5?0:Math.min(chase?13:5,speed/Math.max(.01,Math.hypot(dx,dz)))
   // Speed builds over the first steps. Stopping is sharper.
   const most=Math.hypot(dx,dz)*factor>Math.hypot(bot.vx,bot.vz)&&dx*bot.vx+dz*bot.vz>=0?.25:.31
   const accel=v=>Math.max(-most,Math.min(most,v))
-  bot.vx+=accel(dx*factor-bot.vx)
-  bot.vz+=accel(dz*factor-bot.vz)
+  if(!flying){
+    bot.vx+=accel(dx*factor-bot.vx)
+    bot.vz+=accel(dz*factor-bot.vz)
+  }else if(bot.swing){bot.vx*=.984;bot.vz*=.984}
+  if(goal?.hop&&!bot.jump&&!bot.vy&&seconds<=takeoff&&seconds>takeoff-.05){
+    if(goal.leap)pushOff(bot,goal,seconds)
+    else bot.vy=2.48
+  }
   bot.x+=bot.vx*dt;bot.z+=bot.vz*dt
-  if(goal?.hop&&!bot.jump&&!bot.vy&&seconds<=takeoff&&seconds>takeoff-.05)bot.vy=2.48
+  if(bot.leap){bot.x=Math.max(-3.1,Math.min(3.1,bot.x));bot.z=Math.min(6.85,bot.z)}
   bot.jump=Math.max(0,bot.jump+bot.vy*dt)
   bot.vy=bot.jump?bot.vy-9.81*dt:0
+  if(!bot.jump)bot.leap=false
   bot.swing=Math.max(0,bot.swing-dt)
   // Finish the swing before raising the racket again.
   bot.wind+=((ready?bot.swing?0:.65:prepare?1:0)-bot.wind)*.12

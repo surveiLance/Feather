@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Practice} from '../public/practice.js'
 import {plan,smashDepth} from '../public/physics.js'
+import {TeamMatch} from '../public/teams.js'
 
 // One smash off a high feed that would land `depth` metres past the net.
 function smash(level,{depth,side='a',jump=false,bot=[0,3.9],wide=0}){
@@ -136,4 +137,53 @@ test('a Legend smashes a good part of what you clear to the back, but not all of
   assert.ok(legend>.28&&legend<.6,'Legend '+legend)
   assert.ok(legend>pro+.04,legend+' '+pro)
   assert.ok(pro>.12,'Pro '+pro)
+})
+
+// How far a bot flies sideways for each clear it takes in the air, hit to both corners.
+function leaps(level,clears=160){
+  const seen=[];let n=0,turn=0
+  while(n<clears){
+    const g=new Practice(false,()=>{},{mode:'match',level,target:21})
+    g.moveAssist=true;g.stamina=false;g.start()
+    let was='',off=null,shot=''
+    for(let i=0;i<120*60*40&&n<clears&&g.phase!=='over';i++){
+      if(g.phase==='serve'){if(!g.serviceKey)g.press('i');if(g.charge>=.72)g.release('i')}
+      if(g.phase==='incoming'&&g.shot===null&&g.tick>20)g.press(g.netOnly?'j':'i')
+      was=g.phase
+      const grounded=!g.bot.jump
+      g.step(new Set(['i',turn%2?'a':'d']))
+      if(was!=='outgoing'&&g.phase==='outgoing'){shot=g.lastShot;off=null;turn++}
+      if(grounded&&g.bot.jump)off={x:g.bot.x,z:g.bot.z,leap:g.bot.leap}
+      if(was==='outgoing'&&g.phase==='incoming'&&(shot==='Clear'||shot==='Lift')){
+        n++
+        if(off?.leap&&g.bot.jump)seen.push({across:g.bot.x-off.x,back:g.bot.z-off.z,stroke:g.bot.stroke,high:g.path[0].y})
+      }
+    }
+  }
+  return {seen,n}
+}
+test('a Pro and a Legend leap to either side for some clears, the others never do',()=>{
+  for(const level of ['Pro','Legend']){
+    const {seen,n}=leaps(level)
+    assert.ok(seen.length>n*.1&&seen.length<n*.65,level+' '+seen.length+' of '+n)
+    assert.ok(seen.some(s=>s.across>.5)&&seen.some(s=>s.across<-.5),'both sides')
+    assert.ok(seen.every(s=>s.high>2.4),'taken high')
+    assert.ok(seen.filter(s=>Math.abs(s.across)>Math.abs(s.back)).length>seen.length*.9,'across, not back')
+    assert.ok(new Set(seen.map(s=>s.stroke)).size>1,'not only smashes')
+  }
+  assert.equal(leaps('Hard',60).seen.length,0)
+})
+test('Legends leap in doubles as well, and get there',()=>{
+  const count=(level,turns)=>{
+    const m=new TeamMatch([0,1,2,3].map(()=>({bot:level})));m.wait=.01
+    let hit=0
+    for(let i=0;i<120*60*12&&m.turn<turns&&!m.over;i++){
+      const before=m.shots,leaping=m.games[m.claim]?.player.leap&&m.plan?.leap
+      m.step()
+      if(leaping&&m.shots===before+1)hit++
+    }
+    return hit
+  }
+  assert.ok(count('Legend',260)>6)
+  assert.equal(count('Hard',120),0)
 })

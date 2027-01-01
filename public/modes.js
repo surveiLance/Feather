@@ -23,14 +23,15 @@ export const levels={
   // Hard and up do. Below that a bot mostly gets things back. `steady` is how
   // often it slips up (lower is better), `hunt` how keen it is to smash, and
   // `floor` how low a hard smash it can still pick up. A Pro works that out
-  // from its own reach and reactions instead (pro.js).
+  // from its own reach and reactions instead (pro.js). `leap` is how often it
+  // throws itself sideways at a clear instead of running under it.
   Easy:{run:4.1,reaction:.22,reach:.43,pace:.82,steady:1.25,hunt:.05,floor:.96,skill:.1,hop:0},
   Normal:{run:5.1,reaction:.155,reach:.68,pace:.97,steady:1.1,hunt:.12,floor:.74,skill:.4,hop:0},
   Hard:{run:5.75,reaction:.115,reach:.79,pace:1.06,steady:.65,hunt:.6,floor:.61,skill:.75,hop:.3,kill:true},
-  Pro:{run:6.35,reaction:.1,reach:.88,pace:1.15,steady:.38,hunt:.7,floor:.5,skill:1,hop:.55,kill:true,pro:true},
+  Pro:{run:6.35,reaction:.1,reach:.88,pace:1.15,steady:.38,hunt:.7,floor:.5,skill:1,hop:.55,leap:.4,kill:true,pro:true},
   // `tough` is what makes a Legend: it reads you sooner, hardly slips up, tires
   // slower and smashes more of what you clear, from anywhere on the court.
-  Legend:{run:6.75,reaction:.085,reach:.98,pace:1.13,steady:.12,hunt:.7,floor:.4,skill:1,hop:.5,kill:true,pro:true,tough:1}
+  Legend:{run:6.75,reaction:.085,reach:.98,pace:1.13,steady:.12,hunt:.7,floor:.4,skill:1,hop:.5,leap:.55,kill:true,pro:true,tough:1}
 }
 export const feeds=['Clear','Drive','Drop','Smash','Net shot','Midcourt lift']
 // An Easy partner would lose points for a new player, so start them higher.

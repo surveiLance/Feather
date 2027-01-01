@@ -1,7 +1,7 @@
 import {Practice,keys,aimKeys} from './practice.js'
 import {dt,outside} from './physics.js'
 import {botServe,receiverSpot,serverSpot} from './service.js'
-import {athlete} from './opponent.js'
+import {athlete,leapTo,pushOff,takeoff} from './opponent.js'
 import {Attack} from './attack.js'
 import {scorePoint} from './modes.js'
 import {restTime,skipTime,walkTime,readyTime,react,stand,holdFor} from './celebrate.js'
@@ -17,12 +17,13 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const full=a=>({...a,level:undefined,sway:a.sway&&{x:a.sway.x,z:a.sway.z,stride:a.sway.stride},feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
 export const difficulties={
-  // `lob` is how much of a singles clear's height is left in doubles.
+  // `lob` is how much of a singles clear's height is left in doubles. `leap` is how
+  // often one that flies past is taken with a jump to that side.
   Easy:{lob:.5,delay:.29,speed:3.5,attack:.05,drive:.3,spread:.6,punish:0,steady:1.25,skill:.45,hop:0},
   Normal:{delay:.18,speed:4.5,attack:.13,drive:.32,spread:.82,punish:0,steady:1,skill:.75,hop:0},
   Hard:{delay:.095,speed:5.15,attack:.56,drive:.55,spread:1,punish:.8,steady:.75,skill:.95,hop:.3},
-  Pro:{delay:.045,speed:5.8,attack:.62,drive:.6,spread:1,punish:.92,steady:.5,skill:1,hop:.45},
-  Legend:{delay:.03,speed:6.15,attack:.74,drive:.6,spread:1,punish:.92,steady:.28,skill:1,hop:.45,tough:1}
+  Pro:{delay:.045,speed:5.8,attack:.62,drive:.6,spread:1,punish:.92,steady:.5,skill:1,hop:.45,leap:.4},
+  Legend:{delay:.03,speed:6.15,attack:.74,drive:.6,spread:1,punish:.92,steady:.28,skill:1,hop:.45,leap:.55,tough:1}
 }
 
 // Seats 0 and 2 play together, as do 1 and 3. Each seat simulates movement
@@ -335,7 +336,9 @@ export class TeamMatch{
     const side=space(1)>space(-1)?1:-1
     const delay=g.cpu.delay+pressure*(.18+g.cpu.delay)+Math.random()*.045
     const hop=shot==='l'&&g.energy>45&&Math.random()<g.cpu.hop
-    this.plan={shot,delay,hop,side:Math.random()<g.cpu.spread?side:0}
+    const leap=high&&shot!=='k'&&g.energy>45&&Math.random()<(g.cpu.leap||0)*(1-.8*g.legs.tired)?
+      leapTo(path,g.player,{wait:Math.max(delay,g.tick*dt),run:g.cpu.speed}):null
+    this.plan={shot,delay,hop:hop&&!leap,leap,side:Math.random()<g.cpu.spread?side:0}
   }
   cover(i){
     const g=this.games[i],a=g.player,m=this.games[i^2]?.player
@@ -359,6 +362,8 @@ export class TeamMatch{
       if(g.easy)g.cover=g.yours?null:this.cover(i)
       if(!g.cpu)continue
       g.cover=null
+      // About to leap, it stays facing the net.
+      g.diving=i===this.claim&&!!this.plan?.leap
       if(i===this.claim&&g.phase==='incoming'&&!g.fault&&this.plan){
         if(this.elapsed>=this.plan.delay&&g.shot===null){
           const {shot,side}=this.plan
@@ -367,6 +372,13 @@ export class TeamMatch{
           this.input[i].add(shot)
           g.aim={x:side,z:0}
           if(side)this.input[i].add(side<0?'a':'d')
+        }
+        // Run to where the leap starts, then push off.
+        const {leap}=this.plan,a=g.player
+        if(leap&&g.shot!==null&&!a.jump&&!a.vy){
+          const left=(leap.i-g.tick)*dt
+          if(left>takeoff)g.cover=leap.from
+          else if(left>0)pushOff(a,leap,left)
         }
       }else{
         g.cover=this.cover(i)
