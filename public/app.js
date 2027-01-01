@@ -272,9 +272,10 @@ function showPick(){
     b.lastChild.textContent=(on?'Continue: ':'')+notes[b.value]
     b.setAttribute('aria-current',b.value===current)
   }
-  $('cupRow').lastChild.textContent=unlocked?'A cup, UAAP, or make your own':'Win a cup, or make your own'
+  $('cupRow').lastChild.textContent=unlocked?'A cup, UAAP, or your own':'A cup, or make your own'
   for(const b of gameButtons)b.setAttribute('aria-current',b.value===(practice?'practice':event?'cup':'match'))
-  $('resumeSolo').hidden=!inProgress()
+  $('goOn').hidden=!inProgress()
+  $('endSolo').textContent=game.match?'End match':'End it'
   $('resumeSolo').lastChild.textContent=standing()
   if(!setup)return
   showWarm()
@@ -337,7 +338,7 @@ function showView(view){
   $('setupView').inert=view!=='setup'
   $('cupView').inert=view!=='cup'
   showCourt()
-  const first=view==='setup'?$('playSolo'):view==='styles'?styleRows.find(b=>b.ariaCurrent==='true'):view==='cup'?$('playCup'):!$('resumeSolo').hidden?$('resumeSolo'):gameButtons.find(b=>b.ariaCurrent==='true')
+  const first=view==='setup'?$('playSolo'):view==='styles'?styleRows.find(b=>b.ariaCurrent==='true'):view==='cup'?$('playCup'):!$('goOn').hidden?$('resumeSolo'):gameButtons.find(b=>b.ariaCurrent==='true')
   first.focus({preventScroll:true})
 }
 // The draw, and who you play next.
@@ -507,9 +508,10 @@ function learn(first=false){
 }
 $('beginLesson').onclick=()=>learn()
 $('homeSettings').onclick=()=>openSettings()
-secretBox(()=>room.active||inProgress()&&!!game.match)
+const showOpened=secretBox(()=>inProgress()&&game.match&&!game.knock?'This ends the match you left at '+game.score.join(' – ')+'.':'')
 $('multi').onclick=()=>room.open()
 $('resumeSolo').onclick=()=>home.close()
+$('endSolo').onclick=()=>leaveGame()
 $('playSolo').onclick=()=>{
   unlock()
   const {own,...picked}=structuredClone(pick)
@@ -608,7 +610,16 @@ const room=friends({
     if(!inProgress())showMenu()
   }
 })
-$('friends').onclick=()=>room.watching?room.browse():room.leave()
+$('friends').onclick=()=>room.watching?room.browse():room.active?room.leave():leaveGame()
+// For good: the next one starts from 0 – 0. In a tournament that is the same round again.
+function leaveGame(){
+  replay.stop()
+  showReplay(null)
+  if(paused)pause()
+  game=createGame()
+  hud()
+  showMenu()
+}
 $('watchBar').lastChild.onclick=()=>room.browse()
 // Browsers only allow sound once someone has touched the page.
 for(const kind of ['pointerdown','click','keydown'])window.addEventListener(kind,unlock,true)
@@ -861,11 +872,14 @@ function pause(){
   $('pauseTitle').textContent=room.watching?'Watching':on?'Match menu':'Paused'
   $('pauseInfo').textContent=on?'The match keeps going while this is open.':matchLine()
   $('resume').firstChild.textContent=on?'Back to the match':'Resume'
-  $('friends').firstChild.textContent=room.watching?'Stop watching':'Leave match'
+  $('friends').firstChild.textContent=room.watching?'Stop watching':on||game.match||game.knock?'Leave match':'End warm-up'
   $('restart').firstChild.textContent=game.match?'Restart match':'Start over'
   for(const id of ['restart','learn','menu'])$(id).hidden=on
   if(game.cup||game.knock)$('restart').hidden=true
-  $('friends').hidden=!on
+  // Two ways out of a game on this device. Each says what happens to it.
+  const said={menu:game.match?'This match waits for you':'You can come back to it',
+    friends:on?'':game.knock?'Play this round later':game.cup?'This round starts over later':game.match?'Ends it at '+game.score.join(' – '):'Ends it here'}
+  for(const id in said)$(id).lastChild.textContent=said[id]
   box.showModal()
   $('resume').focus()
 }
@@ -1435,6 +1449,7 @@ hud()
 if(!lobby.open){
   showMenu()
   if(newcomer)learn(true)
+  showOpened()
 }
 requestAnimationFrame(frame)
 countVisits()

@@ -124,7 +124,7 @@ The twelve characters everyone starts with (Kai, Juno, Rio, Mika, Bruno, Tala, Z
 
 ### The secret code
 
-Some things only open with a code, under **Settings → Gameplay → Secret code**: the characters made from friends' photos, the UAAP season and the real names of the courts. Without it nobody sees them, bots never play as them, and a friend's avatar shows up as one of the originals online.
+Some things only open with a code, under **Codes** on the main menu: the characters made from friends' photos, the UAAP season and the real names of the courts. Without it nobody sees them, bots never play as them, and a friend's avatar shows up as one of the originals online.
 
 - The photos are encrypted in `public/friends.bin` (AES-GCM, with a key made from the code by PBKDF2). The code is not in this repository, and neither are the plain photos.
 - `node tools/lock.js "a new code"` changes the code. It needs `public/faces.png`, which stays on the owner's computer, and remembers the code in `.friends-code`, which Git ignores. Push `public/friends.bin` afterwards.
