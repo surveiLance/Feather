@@ -22,7 +22,7 @@ export const difficulties={
   Normal:{delay:.18,speed:4.5,attack:.13,drive:.32,spread:.82,punish:0,steady:1,skill:.75,hop:0},
   Hard:{delay:.095,speed:5.15,attack:.56,drive:.55,spread:1,punish:.8,steady:.75,skill:.95,hop:.3},
   Pro:{delay:.045,speed:5.8,attack:.62,drive:.6,spread:1,punish:.92,steady:.5,skill:1,hop:.45},
-  Legend:{delay:.03,speed:6.15,attack:.52,drive:.6,spread:1,punish:.92,steady:.28,skill:1,hop:.45,tough:1}
+  Legend:{delay:.03,speed:6.15,attack:.74,drive:.6,spread:1,punish:.92,steady:.28,skill:1,hop:.45,tough:1}
 }
 
 // Seats 0 and 2 play together, as do 1 and 3. Each seat simulates movement
@@ -33,6 +33,8 @@ export class TeamMatch{
     this.ids=[0,1,2,3].filter(i=>seats[i])
     this.teams=[0,1].map(t=>this.ids.filter(i=>i%2===t))
     this.doubles=this.ids.length>2
+    // Half of a doubles rally is somebody else's, so your own half counts for more.
+    this.share=this.doubles?1.5:1
     this.score=[0,0]
     this.server=0
     this.rally=0
@@ -50,7 +52,8 @@ export class TeamMatch{
           this.events[j].push([kind,power,away,shot,away?-x:x,y,jump])
         }
       })
-      g.stamina=stamina
+      // The choice is about the people. Bots get tired either way.
+      g.stamina=stamina||!!seat.bot
       g.beginner=beginner
       g.duel=true
       g.doubles=this.doubles
@@ -58,6 +61,7 @@ export class TeamMatch{
       g.moveAssist=!!g.cpu
       if(g.cpu){
         g.legs=new Legs(0,g.cpu.tough)
+        g.legs.effort*=this.share
         g.fit=g.cpu
         const attack=new Attack()
         // The other side sees everything turned around, so left is right.
@@ -86,7 +90,7 @@ export class TeamMatch{
       g.cpu={...g.cpu,delay:delay*(1-.1*e.speed-.03*e.defense),speed:speed*(1+.06*e.speed),attack:attack*(1+.08*e.power),
         drive:drive*(1+.15*e.power+.15*e.speed),steady:steady*(1-.16*e.touch-.08*e.defense),hop:hop*(1+.3*e.power)}
       g.fit=g.cpu
-      g.legs.effort=new Legs(e.stamina,g.cpu.tough).effort
+      g.legs.effort=new Legs(e.stamina,g.cpu.tough).effort*this.share
     }
   }
   // Straight on to the next serve.
@@ -207,6 +211,7 @@ export class TeamMatch{
       const g=this.games[i]
       g.cover=null
       if(i===this.server)continue
+      g.hits=0
       const receiver=i===this.receiver
       const spot=this.spot(i)
       g.player=stand(g.player,spot.x,spot.z)

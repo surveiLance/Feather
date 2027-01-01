@@ -1,7 +1,8 @@
 // The Pro opponent. It has the limits of a real player: it needs a moment to
 // react, a racket only reaches so far, and anything further takes a lunge. It
 // learns where you like to smash, plays to the open court, gets tired, and
-// digs in when it falls behind. A Legend plays the same way, only tougher.
+// digs in when it falls behind. A Legend plays the same way, only tougher, and
+// attacks whatever you leave high.
 import {dt} from './physics.js'
 import {level0} from './stats.js'
 import {Legs} from './legs.js'
@@ -82,7 +83,7 @@ export class Pro{
   }
   // Which shot, and where. Everything that is possible gets a score: how far
   // it makes you run, how good the chance is, and a bit of whim.
-  reply(from,you,goal,{gift,energy,taste={},serve=0}){
+  reply(from,you,goal,{gift,energy,taste={},serve=0,leap=false}){
     const depth=-from.z,{y}=from,strain=goal?.strain??clamp((goal?.stretch||0)/.8),fresh=1-this.wear
     const away=you.x>0?-1:1,list=[],[last,before]=this.lately||[]
     const add=(kind,z,score,x,extra={})=>{
@@ -94,9 +95,10 @@ export class Pro{
       for(const dir of [away,-away]){
         const tx=dir*x*(.86+.14*Math.random())
         const run=Math.hypot(tx-you.x,(z-you.z)*.8),side=Math.sign(tx-from.x)
+        // A Legend can do it all, so its favourite shots show less.
         // The same thing again is easy to read, above all to the same side.
         const stale=(o,k)=>o?.kind===kind?k*(o.side===side?1.5:1):0
-        list.push({kind,x:tx,z,side,...extra,score:score+(taste[kind]||0)+run*(.34+.08*this.tough)+.42*luck()+(dir===away?.12:0)-(gift?0:stale(last,.34)+stale(before,.14))})
+        list.push({kind,x:tx,z,side,...extra,score:score+(taste[kind]||0)*(1-.5*this.tough)+run*(.34+.08*this.tough)+.42*luck()+(dir===away?.12:0)-(gift?0:stale(last,.34)+stale(before,.14))})
       }
     }
     if(goal?.defence){
@@ -112,7 +114,9 @@ export class Pro{
         if(depth<3.4)add('punch',5.9,2.35,2.1)
         if(you.z>4.3)add('drop',1.35,2.1,1.8)
       }
-      add('smash',5,gift?2.75:.62-.38*this.tough+1.1*short+.4*fresh-.7*strain+(energy<30?.25:0),2.15)
+      // Up in the air already, it mostly means it. After two in a row it mixes them up again.
+      const again=last?.kind==='smash'&&before?.kind==='smash'?.45:0
+      add('smash',5,gift?2.75:.85+(leap?.2:0)+this.tough*(.45+.3*clamp(depth-4.4))+1.1*short+.4*fresh-.7*strain+(energy<30?.25:0)-again,2.15)
       add('drop',1.45,.72+.3*clamp((you.z-3.8)/1.4)-.35*strain,1.85)
       add('clear',6.25,.62+.5*clamp((3.9-you.z)/1.4)+.4*strain,1.95)
       if(depth>3.4){

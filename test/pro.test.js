@@ -117,3 +117,23 @@ test('a Legend gets more back than a Pro, slips up less and lasts longer, but ca
   assert.ok(tired('Legend')<tired('Pro')*.5)
   assert.ok(tired('Legend')>=0)
 })
+// A player who clears everything back. How many of those come down again as a smash?
+function smashed(level,clears=260){
+  const g=new Practice(false,()=>{},{mode:'match',level,target:99});g.moveAssist=true;g.start()
+  let was='',n=0,hit=0
+  for(let i=0;i<120*60*30&&n<clears&&g.phase!=='over';i++){
+    if(g.phase==='serve'){if(!g.serviceKey)g.press('i');if(g.charge>=.72)g.release('i')}
+    if(g.phase==='incoming'&&was==='outgoing'&&g.lastShot==='Clear'&&g.path[0].z<-3.4){n++;if(g.bot.stroke===3)hit++}
+    if(g.phase==='incoming'&&g.shot===null&&g.tick>20)g.press('i')
+    was=g.phase
+    g.step(new Set(['i']))
+  }
+  assert.ok(n>=clears,n+' clears')
+  return hit/n
+}
+test('a Legend smashes a good part of what you clear to the back, but not all of it',()=>{
+  const legend=smashed('Legend'),pro=smashed('Pro')
+  assert.ok(legend>.28&&legend<.6,'Legend '+legend)
+  assert.ok(legend>pro+.04,legend+' '+pro)
+  assert.ok(pro>.12,'Pro '+pro)
+})

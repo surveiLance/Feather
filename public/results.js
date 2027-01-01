@@ -58,6 +58,8 @@ export function results({levels,level,setLevel,rematch,solo,online}){
       set($('again'),'Rematch')
       set($('resultNote'),game.online?'Changing teams or settings brings everyone back to the room.':'')
       $('resultLevel').hidden=!!game.online
+      // Online the host picks it in the room.
+      $('resultTired').hidden=!!game.online||!!game.beginner
       set($('resultLevel').firstElementChild,game.teamGame?'Opponents level':'Bot difficulty')
       mark()
       actions(game.online?online:solo)

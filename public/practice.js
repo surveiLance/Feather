@@ -447,7 +447,7 @@ export class Practice{
       // Allow a short adjustment before charging for sustained footwork.
       const billable=Math.min(distance,this.runDistance-.4)
       if(billable>0){
-        const cost=billable*(.22+.14*Math.abs(depth)/distance)*this.effort
+        const cost=billable*(.22+.14*Math.abs(depth)/distance)*(1+3*this.long)*this.effort
         this.energy=Math.max(0,this.energy-cost)
         this.rested=Math.min(this.rested,.32)
         return
@@ -457,8 +457,11 @@ export class Practice{
       if(!live||!this.stamina||this.stillTime>.15)this.runDistance=0
     }
     this.rested+=dt
-    if(this.rested>.58)this.energy=Math.min(100,this.energy+dt*(this.phase==='rest'?11:7)*(1+.12*this.edge.stamina))
+    if(this.rested>.58)this.energy=Math.min(100,this.energy+dt*(this.phase==='rest'?11:live?7*(1-.75*this.long):7)*(1+.12*this.edge.stamina))
   }
+  // From 0 to 1 once a rally gets long. From then on every step and every shot
+  // costs you more, as it does a bot (legs.js), and you hardly get any back.
+  get long(){return (this.match||this.duel)&&!this.cpu&&!this.tutorial?clamp((this.hits-(this.doubles?2:3))/(this.doubles?3:6),0,1):0}
   // How much everything costs this character. Better stamina, less tired.
   get effort(){return 1-.18*this.edge.stamina}
   // Straight on to the next serve. Emotes speed up and nobody starts another.
@@ -631,7 +634,7 @@ export class Practice{
     this.arrival=null
     let wild=!loose&&!opening&&worn>0&&Math.random()<this.legs.slip
     if(this.pro&&!opening&&this.rally&&!this.tutorial){
-      const shot=this.pro.reply(from,this.player,arrival,{gift,energy:this.energy,taste:this.level.taste,serve:served?this.quality:0})
+      const shot=this.pro.reply(from,this.player,arrival,{gift,energy:this.energy,taste:this.level.taste,serve:served?this.quality:0,leap:bot.jump>.045})
       const {kind}=shot
       loose=arrival?.defence?arrival.loose:struggle>0&&Math.random()<(struggle+.25*(arrival?.stretch||0))*(1-.6*this.pro.tough)
       attack=kind==='smash'&&!loose
@@ -1422,6 +1425,7 @@ export class Practice{
           this.energy=Math.max(0,this.energy-driveCost*this.effort)
           this.rested=0
         }
+        if(this.stamina&&!putaway&&(this.shot===0||this.shot===2)&&this.long)this.energy=Math.max(0,this.energy-(a.jumpedAtHit?6:4)*this.long*this.effort)
         if(this.deep)q=clamp(q,.8,.88)
         this.quality=q
         const incoming=this.path[0]

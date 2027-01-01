@@ -432,9 +432,14 @@ button[hidden]{display:none}
 #again:disabled{opacity:.7}
 #resultNote{margin:0;text-align:center;font-size:14px;line-height:1.4;color:var(--soft)}
 #resultNote:empty{display:none}
-#resultLevel{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--soft)}
-#resultLevel[hidden]{display:none}
-#resultLevel span{white-space:nowrap}
+:is(#resultLevel,.tiredRow){display:flex;align-items:center;gap:12px;font-size:14px;color:var(--soft)}
+:is(#resultLevel,.tiredRow)[hidden]{display:none}
+:is(#resultLevel,.tiredRow)>span{white-space:nowrap}
+.tiredRow b{display:block;font-size:15px;color:#fff}
+.tiredRow small{font-size:13px}
+.tiredRow .playStyle{flex:1}
+#resultLevel .playStyle{flex:1;min-width:0;gap:2px}
+#resultLevel .playStyle button{flex:auto;min-width:0;padding:0 5px;font-size:14px}
 #resultMore{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
 #resultMore button{background:var(--mist);padding:0 8px;font-size:14px;white-space:nowrap}
 #resultMore button:hover{background:var(--line)}

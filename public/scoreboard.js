@@ -66,8 +66,8 @@ export function scoreboard(game){
       set(row.children[1],String(score[i]))
       row.classList.toggle('serving',phase!=='ready'&&phase!=='over'&&game.server===i)
     }
-    // How much the bot has left, under its name, if you have to watch yours too.
-    const row=$('score').children[1],left=game.legs&&game.stamina!==false?Math.round(game.legs.energy):null
+    // How much the bots have left, under their name. They tire whether you do or not.
+    const row=$('score').children[1],left=game.legs?Math.round(game.legs.energy):null
     if(row.dataset.left!==String(left)){
       row.dataset.left=left
       row.style.setProperty('--left',(left??0)+'%')

@@ -50,6 +50,7 @@
   <button id="again">Rematch</button>
   <p id="resultNote" aria-live="polite"></p>
   <div id="resultLevel"><span>Bot difficulty</span><div class="playStyle" role="group" aria-label="Bot difficulty"></div></div>
+  <div class="tiredRow" id="resultTired"><span><b>Your stamina</b><small>Bots always get tired</small></span><div class="playStyle" id="resultStamina" role="group" aria-label="Your stamina"><button>On</button><button>Off</button></div></div>
   <div id="resultMore"></div>
 </section>
 <div id="poll" role="group" aria-label="Watch the replay?" hidden><span></span><button value="yes"><kbd>Y</kbd> <span class="play" aria-hidden="true">▶</span> Replay</button><button value="no"><kbd>X</kbd> Skip</button><i aria-hidden="true"><s></s></i></div>
@@ -114,6 +115,7 @@
       <div class="choice" id="levelPick"><h3 id="levelNote"></h3><div class="pick five" id="soloLevel" role="group" aria-label="Opponent level"></div></div>
       <div class="choice" id="stylePlay"><h3>How do you want to play?</h3><div class="pick two" id="welcomeStyle" role="group" aria-label="Controls"><button><b>Beginner</b><small>You only hit. Running is automatic</small></button><button><b>Advanced</b><small>You run, aim and pick every shot</small></button></div></div>
     </div>
+    <div class="tiredRow" id="setupTired"><span><b>Your stamina</b><small>Bots always get tired</small></span><div class="playStyle" id="setupStamina" role="group" aria-label="Your stamina"><button>On</button><button>Off</button></div></div>
     <div class="go"><button id="playSolo"></button><p id="setupNote"></p><p id="fanNote" hidden>Made by fans. Not connected to the UAAP or the schools.</p></div>
   </div>
   <div class="view" id="cupView">
@@ -121,6 +123,7 @@
     <p id="cupNote" aria-live="polite"><b></b> <span></span></p>
     <div id="bracket" role="group" aria-label="Tournament draw"></div>
     <div id="league" hidden></div>
+    <div class="tiredRow" id="cupTired"><span><b>Your stamina</b><small>Bots always get tired</small></span><div class="playStyle" id="cupStamina" role="group" aria-label="Your stamina"><button>On</button><button>Off</button></div></div>
     <div class="go"><button id="playCup"></button><button class="quiet" id="newCup">Start over</button></div>
   </div>
 </dialog>

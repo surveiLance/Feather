@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {Legs,winded} from '../public/legs.js'
 import {Practice} from '../public/practice.js'
 import {TeamMatch,difficulties} from '../public/teams.js'
+import {SoloDoubles} from '../public/doubles.js'
 import {levels} from '../public/modes.js'
 import {level0} from '../public/stats.js'
 import {outside} from '../public/physics.js'
@@ -65,4 +66,34 @@ test('doubles bots tire as well, and are themselves again after a rest',()=>{
   assert.ok(g.cpu.speed<difficulties.Hard.speed&&g.cpu.steady>difficulties.Hard.steady)
   for(let i=0;i<3;i++)m.point(0,'')
   assert.equal(g.cpu,g.fit)
+})
+test('bots get tired whether you chose stamina or not',()=>{
+  const legs=stamina=>{
+    const g=new Practice(true,()=>{},{mode:'match',level:'Legend'});g.stamina=stamina
+    g.start();g.phase='outgoing';g.bot.vx=3
+    for(let i=0;i<60;i++)g.legs.run(Math.hypot(g.bot.vx,g.bot.vz)/120)
+    return g.legs.energy
+  }
+  assert.equal(legs(false),legs(true))
+  const duo=new SoloDoubles({level:'Legend'},()=>{},{skins:[11,12],rackets:[0,1]},{stamina:false})
+  duo.start()
+  for(let i=0;i<3;i++)duo.step(new Set())
+  assert.deepEqual(duo.match.games.map(g=>g.stamina),[false,true,true,true])
+  assert.equal(duo.legs.energy,100)
+  duo.match.games[1].legs.hit({smash:true})
+  assert.ok(duo.legs.energy<100,'the scoreboard shows it')
+})
+test('a long rally tires you as well, a short one does not',()=>{
+  const left=hits=>{
+    const g=new Practice(true,()=>{},{mode:'match',level:'Hard'})
+    g.phase='incoming';g.hits=hits
+    for(let i=0;i<120*6;i++)g.recoverEnergy(3.4/120,0)
+    return g.energy
+  }
+  assert.ok(left(1)>94,String(left(1)))
+  assert.ok(left(12)<86,String(left(12)))
+  const off=new Practice(true,()=>{},{mode:'match',level:'Hard'})
+  Object.assign(off,{phase:'incoming',hits:12,stamina:false})
+  for(let i=0;i<120*6;i++)off.recoverEnergy(3.4/120,0)
+  assert.equal(off.energy,100)
 })

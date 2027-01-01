@@ -42,13 +42,20 @@ export function stylePicker(id,onChange){
   return render
 }
 const showStyle=stylePicker('setupStyle',()=>{commit();showControls()})
+// Whether you get tired. Asked before every match, wherever one can start. Bots
+// always do. Beginners never do, so nobody asks them.
+const tired=['setupStamina','cupStamina','resultStamina'].map(id=>Array.from($(id).children))
+export function showStamina(){
+  for(const buttons of tired)buttons.forEach((b,i)=>b.setAttribute('aria-pressed',preferences.aids.stamina===(i===0)))
+}
+for(const buttons of tired)buttons.forEach((b,i)=>b.onclick=()=>{preferences.aids.stamina=i===0;commit();showStamina()})
 
 // Gameplay. Grouped by the question a player would ask.
 const groups=[
   ['Match',{
     target:['Points to win','Win by two. Tournaments have their own.'],
     speed:['Game speed','Online matches always play at normal speed.'],
-    stamina:['Stamina','Long rallies and smashes tire you out. Bots always tire. Beginner matches never use it.'],
+    stamina:['Stamina','Long rallies and smashes tire you out. Bots tire either way. Beginners never do.'],
     stats:['Player stats','Every character is good at something else. Off makes everyone equal.'],
     knock:['Warm-up before tournament matches','A few shots with your opponent or partner. You can always skip it.'],
     replay:['Replays','Offer a slow-motion replay after every point.']

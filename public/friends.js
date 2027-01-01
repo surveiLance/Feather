@@ -329,7 +329,7 @@ export function friends({begin,frame,end,net,rematch,slow}){
     cards.setAttribute('aria-label','Court')
     courtCards(cards,venueOf(m.court).id,rule('court'),host,true)
     box.append(label,cards)
-    choice('Stamina',m.stamina?'Running and smashing tire you out':'Nobody gets tired',[['On',true],['Off',false]],m.stamina,rule('stamina'),host)
+    choice('Stamina',m.stamina?'Long rallies and smashes tire you out':'You never tire. Bots still do',[['On',true],['Off',false]],m.stamina,rule('stamina'),host)
     choice('Player stats',m.stats!==false?'Every character is good at something else':'Everyone is equal',[['On',true],['Off',false]],m.stats!==false,rule('stats'),host)
     choice('Controls',m.beginner?'Players run by themselves and hit with one button':'Everyone moves and aims by hand',[['Beginner',true],['Advanced',false]],m.beginner,rule('beginner'),host)
     choice('Speed',m.pace<1?'More time to react when a rally gets fast':'The usual match speed',[['Relaxed',paces[0]],['Normal',paces[1]]],m.pace??1,rule('pace'),host)

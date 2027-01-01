@@ -25,6 +25,8 @@ export class SoloDoubles{
     this.started=false
     this.sync()
   }
+  // What the two of them have left together, for the scoreboard.
+  get legs(){const [a,b]=[1,3].map(i=>this.match.games[i].legs.energy);return {energy:(a+b)/2}}
   start(){this.started=true;this.sync()}
   press(key){
     if(!this.started&&['j','k','l','i','enter'].includes(key))this.start()
@@ -39,10 +41,10 @@ export class SoloDoubles{
     if(!this.started)return
     for(const i of this.match.ids){
       const g=this.match.games[i]
-      g.stamina=this.stamina
+      g.stamina=this.stamina||!!g.cpu
       g.beginner=this.beginner
       g.rate=this.rate||.85
-      if(!this.stamina)g.energy=100
+      if(!g.stamina)g.energy=100
     }
     this.match.games[0].moveAssist=this.moveAssist
     // Movement held between points or across a serve still counts.

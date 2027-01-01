@@ -6,7 +6,7 @@ import {kits,kitReady} from './kits.js'
 import {rackets} from './rackets.js'
 import {modes,levels,drills,about,drillNotes,levelNotes,feeds,partnerLevel} from './modes.js'
 import {actionFor,keyLabel,preferences} from './controls.js'
-import {stylePicker,openSettings,settings,setupKey,savePreferences,rules,saveRules} from './setup.js'
+import {stylePicker,showStamina,openSettings,settings,setupKey,savePreferences,rules,saveRules} from './setup.js'
 import {unlock,sound as courtSound,mute,shout,clap,hush,standSound} from './court-audio.js'
 import {play as playMusic,wanted} from './music.js'
 import {applause,roaring,smashShout} from './crowd.js'
@@ -213,6 +213,7 @@ const cast=castPicker(()=>{
 const showStyle=stylePicker('welcomeStyle',()=>{
   savePreferences()
   applyStyle()
+  showPick()
 })
 // Where you play. Online it is the host's choice.
 function goTo(id){if(setVenue(id,court))draw(ctx,game)}
@@ -290,6 +291,8 @@ function showPick(){
   for(const id of ['matchPick','setPick','pointPick'])$(id).hidden=!own
   // Set once, and kept from match to match. Here there is enough to choose.
   $('stylePlay').hidden=own
+  $('setupTired').hidden=practice||preferences.beginner
+  showStamina()
   mark('ownMatches',v=>+v===pick.own.matches)
   mark('ownSets',v=>+v===pick.own.sets)
   mark('ownPoints',v=>+v===pick.own.points)
@@ -340,6 +343,9 @@ function showView(view){
 // The draw, and who you play next.
 function showCup(){
   const uaap=page==='uaap'
+  // Only with a match of yours coming up.
+  $('cupTired').hidden=preferences.beginner||(uaap?review||seasonOver(season):!!cup.over)
+  showStamina()
   home.classList.toggle('uaap',uaap)
   $('bracket').hidden=uaap
   $('league').hidden=!uaap

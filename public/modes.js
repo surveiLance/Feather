@@ -8,7 +8,7 @@ export const about={
   doubles:'Hit the shuttles near you. Your partner covers the rest.',
   cup:'Eight players, three matches to win, and you play each one to 11. The players get better every round. You can lose once and try again.',
   pairs:'You and a partner against four other pairs. Win three matches to take the cup, each one to 11. You can lose once and try again.',
-  uaap:'Play for your school. Beat the other five, reach the Final Four and win the title. Each round is five matches: you play one, to 11, and your teammates play the rest.',
+  uaap:'Beat the other five schools, then win the Final Four. You play one match to 11 each round, and your teammates play the rest.',
   own:'Play every team once, then the semifinals and the final.',
   warmup:'Hit back and forth with a partner, one shot at a time.',
   rally:'Keep the shuttle going as long as you can. Nobody loses points.',
@@ -16,7 +16,7 @@ export const about={
   footwork:'Run to six spots around the court, one after another.'
 }
 export const drillNotes={warmup:'Clears, then drives, then nets',rally:'Keep it going, no points',trainer:'The same shot, over and over',footwork:'Learn to move around'}
-export const levelNotes={Easy:'Best to start',Normal:'Longer rallies',Hard:'Attacks weak shots',Pro:'Fast and sharp',Legend:'Gets it all back'}
+export const levelNotes={Easy:'Best to start',Normal:'Longer rallies',Hard:'Attacks weak shots',Pro:'Fast and sharp',Legend:'Smashes a lot'}
 export const levels={
   // `skill` is how well it finds the lines with a smash, `hop` how often it
   // jumps for one. `kill` means it smashes the weak ones you leave up. Only
@@ -29,8 +29,8 @@ export const levels={
   Hard:{run:5.75,reaction:.115,reach:.79,pace:1.06,steady:.65,hunt:.6,floor:.61,skill:.75,hop:.3,kill:true},
   Pro:{run:6.35,reaction:.1,reach:.88,pace:1.15,steady:.38,hunt:.7,floor:.5,skill:1,hop:.55,kill:true,pro:true},
   // `tough` is what makes a Legend: it reads you sooner, hardly slips up, tires
-  // slower and would rather run you around than end it early.
-  Legend:{run:6.75,reaction:.085,reach:.98,pace:1.12,steady:.12,hunt:.55,floor:.4,skill:1,hop:.55,kill:true,pro:true,tough:1}
+  // slower and smashes more of what you clear, from anywhere on the court.
+  Legend:{run:6.75,reaction:.085,reach:.98,pace:1.13,steady:.12,hunt:.7,floor:.4,skill:1,hop:.5,kill:true,pro:true,tough:1}
 }
 export const feeds=['Clear','Drive','Drop','Smash','Net shot','Midcourt lift']
 // An Easy partner would lose points for a new player, so start them higher.
