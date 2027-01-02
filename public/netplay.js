@@ -4,7 +4,7 @@
 // so its flight away from you quietly stretches to hide the round trip.
 import {Practice,keys,aimKeys,replay} from './practice.js'
 import {dt} from './physics.js'
-import {advanceFeet} from './footwork.js'
+import {advanceFeet,facing,racketGoal} from './footwork.js'
 import {athlete} from './opponent.js'
 import {level0} from './stats.js'
 import {poses,cheerTime,walkTime,restTime,stand,holdFor} from './celebrate.js'
@@ -29,7 +29,14 @@ const numbers=['x','z','vx','vz','jump','vy','back','low','wind','turn','guard',
 export function share(a){
   const out={lefty:!!a.lefty,receiving:!!a.receiving,stroke:a.stroke,serviceSide:a.serviceSide||0}
   for(const k of numbers)out[k]=round(a[k]||0)
-  if(a.approach)out.approach={point:a.approach.point,weight:a.approach.weight,window:a.approach.window,hit:a.approach.hit,left:a.approach.left}
+  // What is seen of a backhand and of the racket, so that nobody else has to know
+  // which keys are down.
+  if(a.backhandBlend<1){const {turn,back}=facing(a);out.turn=round(turn);out.back=round(back)}
+  const to=racketGoal(a)
+  if(to){
+    const {x,y,z}=to.point
+    out.approach={point:{x:round(x),y:round(y),z:round(z)},weight:round(to.weight),window:round(to.window||.2),hit:to.hit,left:to.left,hold:to.hold}
+  }
   if(a.cheer)out.cheer={kind:a.cheer.kind,t:a.cheer.t}
   return out
 }
@@ -43,6 +50,7 @@ function readBody(raw){
   if(p&&finite(p.x)&&finite(p.y)&&finite(p.z)&&finite(raw.approach.weight,1.01))
 {
     t.approach={point:{x:p.x,y:p.y,z:p.z},weight:raw.approach.weight,window:clamp(raw.approach.window||.2,.1,.4)}
+    if(raw.approach.hold===true)t.approach.hold=true
     const {hit,left}=raw.approach
     if(Number.isInteger(hit)&&hit>0&&hit<3000&&Number.isInteger(left)&&left>=0&&left<60)Object.assign(t.approach,{hit,left})
   }
@@ -93,7 +101,7 @@ export class Puppet{
     if(!a.swing&&t){
       a.stroke=t.stroke
       const g=t.approach
-      a.approach=g&&t.age<.3?{...g,weight:Math.min(1,g.weight+t.age/g.window)}:null
+      a.approach=g&&t.age<.3?{...g,weight:g.hold?g.weight:Math.min(1,g.weight+t.age/g.window)}:null
     }
     advanceFeet(a,dt)
   }

@@ -40,10 +40,14 @@ try{
   // The sample rally shows the phone's own controls, and a thumb on them.
   await phone.waitForSelector('#sample .padShots .down')
   await snap('sample')
+  // Being shown, the real stick moves. Taking it starts your turn. It only moves for
+  // half a second, so remember that it did.
+  await phone.evaluate(()=>{
+    const stick=document.getElementById('stick')
+    new MutationObserver(()=>{if(stick.classList.contains('ghost'))window.shown=true}).observe(stick,{attributes:true,attributeFilter:['class']})
+  })
   await tap('#firstYes')
-  // Being shown, the real stick moves. Taking it starts your turn.
-  await state('demo')
-  await phone.waitForSelector('#stick.ghost')
+  await phone.waitForFunction(()=>window.shown)
   await snap('move')
   await down(1,'#stick',40)
   await state('passed')

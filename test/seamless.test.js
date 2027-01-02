@@ -4,6 +4,9 @@ import {Practice} from '../public/practice.js'
 import {TeamMatch} from '../public/teams.js'
 import {plan} from '../public/physics.js'
 import {advanceFeet,rightHanded} from '../public/footwork.js'
+import {share,Puppet} from '../public/netplay.js'
+import {Smooth} from '../public/smooth.js'
+import {snapshot,between} from '../public/replay.js'
 import {pose,legPose,legLength,within} from '../public/motion.js'
 
 const dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]))
@@ -137,9 +140,9 @@ test('sideways smash timing sweep distinguishes same-step hits and misses',t=>{
   }
   if(process.env.JOINTS)console.log('sweep',peaks,misses)
   assert.equal(misses,2)
-  assert.ok(peaks.instant>0&&peaks.instant<1.3)
-  assert.ok(peaks.late>0&&peaks.late<.75)
-  assert.ok(peaks.queued>0&&peaks.queued<.60)
+  assert.ok(peaks.instant>0&&peaks.instant<.6)
+  assert.ok(peaks.late>0&&peaks.late<.45)
+  assert.ok(peaks.queued>0&&peaks.queued<.55)
 })
 
 test('live modifier release eases out of the turned pose even if the shot stays selected',()=>{
@@ -158,5 +161,77 @@ test('an unreachable shoe stays attached, even vertically or at full extension',
   const thigh=[0,.96,0]
   for(const target of [[0,0,0],[1,0,1],[0,2,0],[0,.96,-1]]){
     assert.ok(dist(thigh,within(thigh,target))<=legLength+1e-10)
+  }
+})
+
+// A deep one on the backhand side, with the key down for `hold` steps.
+function backhand(hold,lefty=false){
+  const g=new Practice(true,()=>{},{mode:'match',level:'Hard',lefty}),side=lefty?-1:1,seen=[]
+  const far=new Puppet({...structuredClone({...g.player,level:undefined}),feet:undefined})
+  g.moveAssist=true
+  Object.assign(g,{server:1,phase:'incoming',hits:4,fault:'',tick:0,shot:null})
+  Object.assign(g.player,{x:.3*side,z:3.8,split:0,poised:false,await:0,serviceSide:0,receiving:false})
+  g.bot.stroke=0
+  g.path=plan({rise:9},-1.6*side,6.1,1,{x:0,y:2.3,z:-5.4});g.p=g.path[0];g.findGuide()
+  for(let n=0;n<300&&g.phase==='incoming';n++){
+    if(n===48)g.press('i')
+    g.step(new Set(n<48?[]:n<48+hold?['i','shift']:['i']))
+    if(n%8===0)far.aim(JSON.parse(JSON.stringify(share(g.player))))
+    far.step()
+    seen.push([g.player,far.a].map(a=>Math.cos(pose(rightHanded(a),g.clock).rotation)))
+  }
+  return {g,seen,launch:g.path.launch}
+}
+test('the back only turns to the net while the backhand key is down, and it is the same shot',()=>{
+  for(const lefty of [false,true]){
+    const held=backhand(999,lefty),tapped=backhand(6,lefty)
+    assert.equal(held.g.stroke,'Backhand')
+    assert.equal(tapped.g.stroke,'Backhand')
+    assert.deepEqual(tapped.launch,held.launch,'the same flight')
+    // Whoever plays against them sees the same thing.
+    for(const i of [0,1]){
+      assert.ok(held.seen.at(-4)[i]<-.5,'turned')
+      assert.ok(tapped.seen.at(-4)[i]>.3,'facing the net')
+    }
+  }
+})
+test('a shot picked at the last moment swings on from a racket that was already on its way',t=>{
+  let seed=5
+  t.mock.method(Math,'random',()=>(seed=seed*16807%2147483647)/2147483647)
+  for(const side of [1,-1])for(const key of ['i','j','l'])for(const x of [.55,1.4,-.9])for(let at=114;at<156;at+=6){
+    const g=new Practice(true,()=>{},{mode:'match',level:'Hard',lefty:side<0}),report={}
+    rally(g,probe(report),side,'late',key,x,4.9,8,at,false,false,.35,4.4)
+    assert.ok(report.late.tip.d<.6,key+' at '+at+' moved '+report.late.tip.d)
+  }
+})
+test('a lunge that misses swings on from wherever the racket is',t=>{
+  let seed=5
+  t.mock.method(Math,'random',()=>(seed=seed*16807%2147483647)/2147483647)
+  for(const side of [1,-1])for(const [x,z,rise,meX,meZ,at] of [[2.5,5.9,8,-.8,5,145],[2.5,5.9,8,0,4,160],[-2.3,1.2,3.6,0,5,70],[2.3,4.2,-2.2,-.8,5,40]]){
+    const g=new Practice(true,()=>{},{mode:'match',level:'Hard',lefty:side<0}),report={}
+    assert.equal(rally(g,probe(report),side,'miss',rise<0?'j':'i',x,z,rise,at,false,false,meX,meZ),undefined)
+    assert.ok(g.player.missed)
+    assert.ok(report.miss.hand.d<.36,'hand moved '+report.miss.hand.d)
+  }
+})
+test('drawing twice, in between or from a replay never moves anybody on',()=>{
+  const g=new Practice(true,()=>{},{mode:'match',level:'Hard'}),smooth=new Smooth(),frames=[]
+  rally(g,()=>{
+    const body=()=>structuredClone({...g.player,level:undefined}),before=body()
+    for(const ahead of [.2,.7]){
+      const seen=smooth.view(g,g.steps,ahead).player,b=pose(seen,g.clock)
+      for(const f of seen.feet)for(const p of Object.values(legPose(b,seen,f)).flat())assert.ok(Number.isFinite(p))
+    }
+    assert.deepEqual(body(),before)
+    frames.push(snapshot(g,frames.length))
+  },1,'leap','l',-1.65,5.5,8.5,120,true,false,.35,4)
+  // A replay keeps the turned shoes and the long strides as they were.
+  for(let i=1;i<frames.length;i++){
+    const [a,b]=[frames[i-1],frames[i]],m=between(a,b,.5)
+    if(b.player.swing>a.player.swing)continue
+    for(const n of [0,1])for(const k of ['drawYaw','strideX','strideZ']){
+      const [lo,hi]=[a,b].map(f=>f.player.feet[n][k]).sort((x,y)=>x-y),v=m.player.feet[n][k]
+      assert.ok(v>=lo-1e-9&&v<=hi+1e-9,k)
+    }
   }
 })

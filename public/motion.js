@@ -1,7 +1,7 @@
 import {reach as racketLength} from './rackets.js'
 import {seconds as cheerSeconds} from './celebrate.js'
 import {moves} from './emotes.js'
-import {rightHanded,splitPose,strokePhase,turnedBack} from './footwork.js'
+import {rightHanded,splitPose,strokePhase,turnedBack,facing,racketGoal} from './footwork.js'
 const clamp=(x,l=0,h=1)=>Math.max(l,Math.min(h,x))
 const ease=t=>t*t*(3-2*t)
 export const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t)
@@ -57,10 +57,22 @@ function serveGrip(wind=0){
   return {hand,axis,tip:hand.map((v,j)=>v+racketLength*axis[j])}
 }
 export function recordImpact(a,time,service=false){
+  a.effort=1
   if(service){a.strikeAxis=serveGrip().axis;return}
   a.strikeAxis=null
   const {tip,hand}=pose(rightHanded(a),time)
   a.strikeAxis=unit(sub(tip,hand))
+}
+
+// A miss has no shuttle to meet, so it swings on from wherever the racket is, a
+// little way towards `at`.
+export function recordMiss(a,at,time){
+  const {tip,hand}=pose(rightHanded(a),time),side=a.lefty?-1:1,goal=[at[0]*side,at[1],at[2]]
+  const way=sub(goal,tip),far=Math.max(.001,Math.hypot(...way)),[x,y,z]=mix(tip,goal,Math.min(1,.2/far))
+  a.hitOffset=[x*side,y,z]
+  a.strikeAxis=unit(sub(tip,hand))
+  // Hardly on its way yet, it stays a small swing.
+  a.effort=ease(clamp(a.approach?.weight||0))
 }
 
 // Thigh and shin together. A leg is never drawn longer than this: a shoe that is
@@ -79,12 +91,7 @@ export function within(thigh,[x,y,z],soft=false){
 }
 
 export function pose(a,time){
-  // A retreat can start a partial turn even without a chosen backhand.
-  // On release unwind the full turn, keeping the ordinary running angle.
-  const chosen=ease(a.backhandBlend??1)
-  if(chosen<1&&a.spun&&a.backhandHeld===false){
-    a={...a,turn:a.turn*chosen,back:a.back*chosen}
-  }else if(chosen<1&&a.turn>.37)a={...a,turn:.37+chosen*(a.turn-.37)}
+  if((a.backhandBlend??1)<1)a={...a,...facing(a)}
   // Lateral takeoff changes horizontal velocity in one tick. The chest
   // follows the push from the legs over the first few centimetres of rise.
   const vx=a.leap&&a.vy>0?a.vx*ease(clamp(a.jump/.11)):a.vx
@@ -95,6 +102,10 @@ export function pose(a,time){
     const weight=Math.min(a.approach.weight,a.driveReach+.125)
     if(weight<a.approach.weight)a={...a,approach:{...a.approach,weight}}
   }
+  // Waiting with the racket up behind the shuttle, until a shot is picked.
+  const waiting=remaining||!a.sense?0:clamp(a.sense.weight*2.5)*(1-ease(a.approach?.weight||0))
+  const towards=racketGoal(a)
+  if(!remaining&&towards!==a.approach)a={...a,approach:towards}
   // During a late sideways jump the normal forecast can stay at zero
   // until the last two ticks. Carry the preparation into the leap.
   const forecast=a.approach?.weight||0
@@ -108,15 +119,15 @@ export function pose(a,time){
   const drop=a.stroke===2, smash=a.stroke===3, drive=a.stroke===1
   const escape0=Math.abs(a.turn||0)
   const serveSwing=a.served&&remaining?1:0
-  const release=serveSwing?0:remaining?1-ease(t):ease(weight)
-  const follow=Math.sin(Math.PI*t)
-  const reaching=clamp(leap*9)*pushOff
+  const release=serveSwing?0:remaining?(1-ease(t))*(a.effort??1):ease(weight)
+  const follow=Math.sin(Math.PI*t)*(.35+.65*(a.effort??1))
+  const leaping=clamp(leap*9)*pushOff
   let phase=strokePhase(a)
   if(leap){
     const [x,y,z]=phase.offset
     // Anticipate a high reach while the forecast still points at the
     // descending shuttle. Always use the exact measured offset at contact.
-    const lift=(1-forecast**4)*reaching
+    const lift=(1-forecast**4)*leaping
     const height=Math.min(2.28,y+clamp(a.vy*.49+.16))
     const depth=clamp(.49-(height-1.3)*.68,-.12,.46)
     const offset=[x+(clamp(x,-1.50,1.50)-x)*lift,y+Math.max(0,height-y)*lift,z+(depth-z)*lift]
@@ -173,7 +184,7 @@ export function pose(a,time){
   const open=Math.max(ease(clamp((a.vz-.9)/3.6))*loose,.9*raise*(1-back))
   const turn=a.turn||0, escape=Math.abs(turn)
   // Back to the net for a deep backhand. See turnBack.
-  const rear=turnedBack(a)*chosen
+  const rear=turnedBack(a)
   // Before a serve: the receiver low and side-on with the racket up in front, the
   // server upright behind the shuttle with the racket shoulder forward.
   const set=ease(clamp(a.await||0))*(1-show)*(serveSwing?1-ease(clamp(t/.55)):1-release)
@@ -236,6 +247,7 @@ export function pose(a,time){
   ready[2]+=-.15*swayZ+.16*open
   const base=1-(a.low||0)
   const overhead=extension?base+(clamp((extension[1]-1.48)/.62)-base)*ease(clamp(weight*2)):base
+  const reaching=Math.max(leaping,waiting)
   const highTip=mix([.50,shoulder+.80,.30],[-.50,shoulder+.24,.02],back)
   // The racket is laid back behind the shoulder, further for a drive.
   const sideTip=mix(drive?[.80,shoulder+.13,.30]:[.87,shoulder-.02,.10],[-.64+.15*cross,shoulder+.02-.265*cross,.02-.86*cross],back)
@@ -295,10 +307,11 @@ export function pose(a,time){
       const ahead=unit(mix([.12*(1-2*back),low*.22-.04,-1+1.29*escape],[-.55,.75,-.25],rear))
       const end=unit(sub(finish,check))
       const through=axis.map((v,j)=>v*(1-sweep)**2+2*ahead[j]*sweep*(1-sweep)+end[j]*sweep**2)
-      const settle=unit(sub(ready,guard))
+      // Back to where the arm is between shots, which may be up already for the next.
+      const rest=hand,settle=unit(sub(tip,hand))
       const path=mix(unit(through),settle,recover)
       path[2]-=.72*Math.sin(Math.PI*recover)
-      hand=mix(mix(impact,check,sweep),guard,recover)
+      hand=mix(mix(impact,check,sweep),rest,recover)
       hand[2]-=.135*Math.sin(Math.PI*sweep)*(1-escape)
       // A receiving block absorbs the pace in front of the chest. A lift
       // carries the wrist up and through from the same low preparation.
@@ -332,9 +345,10 @@ export function pose(a,time){
       if(reaching){
         // Lead the sideways strike with the shaft above the shoulder,
         // rather than winding up again while already in the air.
-        const grip=mix([.37,shoulder+.15,.04],impact,u**1.12)
+        const up=Math.max(leaping,overhead)
+        const grip=mix(mix([.32,shoulder-.32,-.28],[.37,shoulder+.15,.04],up),impact,u**1.12)
         hand=mix(hand,grip,reaching)
-        const direction=unit(mix([.28,.94,.18],axis,u**1.12))
+        const direction=unit(mix(mix([.55,.35,-.75],[.28,.94,.18],up),axis,u**1.12))
         tip=mix(tip,hand.map((v,j)=>v+racketLength*direction[j]),reaching)
       }else if(defense){
         // Interpolate the direction separately: a low guard and raised

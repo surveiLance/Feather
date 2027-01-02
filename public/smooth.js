@@ -23,11 +23,13 @@ function body(a,b,t){
     if(!g||!near(g,f,.5))return f
     const foot=numbers(g,f,t)
     foot.i=f.i
-    if(Math.abs(f.yaw-g.yaw)>2)foot.yaw=f.yaw
+    // Turned all the way round, there is no angle in between.
+    for(const k of ['yaw','drawYaw'])if(Math.abs(f[k]-g[k])>2)foot[k]=f[k]
     return foot
   })
   if(a.approach&&b.approach)out.approach={...b.approach,weight:mix(a.approach.weight,b.approach.weight,t),point:numbers(a.approach.point,b.approach.point,t)}
-  if(a.sway&&b.sway)out.sway=numbers(a.sway,b.sway,t)
+  if(a.sense&&b.sense)out.sense={weight:mix(a.sense.weight,b.sense.weight,t),point:numbers(a.sense.point,b.sense.point,t)}
+  for(const k of ['sway','splitBlend'])if(a[k]&&b[k])out[k]=numbers(a[k],b[k],t)
   if(a.cheer&&b.cheer?.kind===a.cheer.kind)out.cheer=numbers(a.cheer,b.cheer,t)
   return out
 }

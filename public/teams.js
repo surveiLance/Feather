@@ -9,13 +9,13 @@ import {Remote,Flight,Skew,headStart,share,describe,strokeSound,ticksPerMs,moves
 import {beginToss,counting,tossFor,tossSounds,elapsed} from './toss.js'
 import {edge} from './stats.js'
 import {Legs} from './legs.js'
-import {advanceFeet} from './footwork.js'
+import {advanceFeet,shoes} from './footwork.js'
 
 const mirror=p=>({...p,x:-p.x,z:-p.z,vx:-p.vx,vz:-p.vz})
 const controls=new Set([...Object.keys(keys),...aimKeys,'w','a','s','d',' ','shift'])
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-const full=a=>({...a,level:undefined,sway:a.sway&&{x:a.sway.x,z:a.sway.z,stride:a.sway.stride},feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
+const full=a=>({...a,level:undefined,sway:a.sway&&{x:a.sway.x,z:a.sway.z,stride:a.sway.stride},feet:shoes(a.feet)})
 export const difficulties={
   // `lob` is how much of a singles clear's height is left in doubles. `leap` is how
   // often one that flies past is taken with a jump to that side.

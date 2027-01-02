@@ -3,7 +3,7 @@ import {levels,scorePoint,pointWinner} from './modes.js'
 import {athlete,intercept,leapAt,settle,stretched,track} from './opponent.js'
 import {restTime,walkTime,readyTime,seconds,cheer,grounded,hurry,react,stand,strollTo,holdFor,lastCall,skipTime,wrapUp} from './celebrate.js'
 import {advanceFeet,hand,recoveryVelocity,turnBack,turnTo} from './footwork.js'
-import {recordImpact} from './motion.js'
+import {recordImpact,recordMiss} from './motion.js'
 import {Routine} from './warmup.js'
 import {dt,plan,shots,netHeight,trajectory,aimWidth,outside,fatigueLimit,smashLimit,smashDepth,cleanness,clearDepth,dropDepth,deepest} from './physics.js'
 import {Pro} from './pro.js'
@@ -19,6 +19,10 @@ const feeds=[[.52,4.7],[2.25,5.85],[-1.65,4.35],[1.6,2.95],[-1.9,6.25],[.4,3.6]]
 const origin={x:0,y:2.2,z:-4.8}
 // As far as an arm and a racket go from the shoulder.
 function outstretched(a,{x,y,z}){
+  // One that drops right onto the body is played in front of it, not through it.
+  const close=Math.max(0,1-Math.hypot(x-a.x,z-a.z)/.6)
+  x+=.3*hand(a)*close
+  z-=.45*close
   const from=a.x+.1*hand(a),dx=x-from,dy=y-a.jump-1.1,dz=Math.min(z-a.z,.12),most=Math.min(1,1.02/Math.max(.01,Math.hypot(dx,dy,dz)))
   return {x:from+dx*most,y:Math.max(.5,a.jump+1.1+dy*most),z:a.z+dz*most}
 }
@@ -78,6 +82,9 @@ export function placement(p,shot,x,z,q,doubles=false,jumped=false){
   const loss=clamp((.86-q)/.7,0,1)
   return {x:side*(1-.64*loss),z:-depth-(shot===2?loss*(p.z>backLine?1.5:2.25):0)}
 }
+// Before a shot is picked, how many steps ahead the racket starts to follow the
+// shuttle, and how far it goes.
+const noticed=24,sensed=.8
 // A warm-up partner wants to keep it going, so they reach almost everything.
 const helpful={run:7,reaction:.03,reach:1.25}
 // Preserve solved landing positions and net impacts while tuning flight time
@@ -770,6 +777,26 @@ export class Practice{
     bot.missed=true // it never touched it, so a replay must not count it
     bot.approach=null
   }
+  // Somebody who picks a shot at the last moment has been watching the shuttle
+  // come in. Whichever shot it will be, the racket is already most of the way
+  // there. Only the picture uses this, never the hit.
+  follow(){
+    const a=this.player,old=a.sense,was=old?.weight||0
+    a.sense=null
+    if(this.phase!=='incoming'||this.cpu||a.swing||this.whiffed||this.fault)return
+    // A jump to the side reaches further, so be ready for that as well.
+    const who=a.receiving?a:Object.assign(Object.create(a),{leap:true,jump:a.jump||.01})
+    let first=-1
+    if(this.shot===null)for(let i=0;i<=noticed&&this.path[this.tick+i]&&first<0;i++)
+      if([0,2].some(shot=>contact(who,this.path[this.tick+i],shot,1)>0))first=i
+    // Once a shot is picked the real forecast takes over from here.
+    const want=this.shot!==null?was:first<0?0:sensed*(1-first/noticed)
+    const weight=clamp(want,was-.05,was+.07)
+    if(weight<.01)return
+    const to=this.path[this.tick+Math.max(0,first)],point={x:to.x,y:to.y,z:to.z}
+    if(old)for(const k of ['x','y','z'])point[k]=old.point[k]+(point[k]-old.point[k])*.45
+    a.sense={point,weight}
+  }
   // Too far away, and still going for it: the last step, the arm stretched out, and
   // a swing that never touches it. Only once running flat out cannot save it.
   reachFor(previous){
@@ -792,14 +819,15 @@ export class Practice{
     if(!near||near.gap>3.4)return
     const {i,p}=near,at=outstretched({...a,x:a.x+a.vx*i*dt,z:a.z+a.vz*i*dt},p)
     if(!i&&!saved){
-      Object.assign(a,{hitOffset:[at.x-a.x,at.y-a.jump,at.z-a.z],stroke:this.shot,served:false,missed:true,jumpedAtHit:false,strokeGuard:a.guard,recovery:null})
-      recordImpact(a,this.clock)
+      a.approach=previous
+      recordMiss(a,[at.x-a.x,at.y-a.jump,at.z-a.z],this.clock)
+      Object.assign(a,{stroke:this.shot,served:false,missed:true,jumpedAtHit:false,strokeGuard:a.guard,recovery:null})
       a.duration=a.swing=.46
       a.approach=null
       this.whiffed=true
       return
     }
-    const old=previous?.weight||0,weight=clamp(1-i/26,old-.05,old+Math.max(.065,(1-old)/(i+1)))
+    const old=previous?.weight||0,weight=clamp(1-i/26,old-.05,old+(saved?clamp((1-old)/(i+1),.065,.2):.085))
     if(previous)for(const k of ['x','y','z'])at[k]=previous.point[k]+(at[k]-previous.point[k])*Math.max(.3,1/(i+1))
     a.approach={point:at,weight:Math.min(weight,.97),window:26*dt}
   }
@@ -980,6 +1008,9 @@ export class Practice{
     const a=this.player,run=axis(input,'d','a')*hand(a),ready=a.primed
     const can=this.reversible&&!a.swing&&!a.jump&&!a.vy
     const wants=can&&input.has('shift')&&(ready||run<=0)&&(this.spot.x-a.x)*hand(a)<(ready?.35:.1)
+    // The body only turns its back for as long as the key is really down. A stroke
+    // that has started is finished the way it began.
+    a.backhandHeld=input.has('shift')||a.swing>0&&!!a.backhandHeld
     a.primed=wants&&this.shot===null&&(run<0||run===0&&!!ready)
     // A tap is enough, and picking another shot takes it back.
     if(this.phase!=='incoming'||this.shot===null)a.reverse=a.swing>0&&a.reverse
@@ -1305,6 +1336,7 @@ export class Practice{
       // It got the read right, but the racket is not there.
       if(this.arrival.defence){this.chase=this.arrival;this.whiff()}
     }
+    this.follow()
     if(this.shot!==null&&!this.whiffed){
       const a=this.player
       const {edge}=this,back=!this.cpu&&this.fromBack,punch=this.shot===1&&this.punch,free=back||this.player.reverse?backRoom:0
@@ -1399,6 +1431,7 @@ export class Practice{
         if(a.jumpedAtHit&&this.shot!==1&&q>.45)q=Math.min(1,q+(this.shot===3?.1:.14))
         this.jumpRequested=false
         a.recovery=0
+        a.due=undefined
         // From the back it is a gentle push off, and the rest is up to you.
         a.push=back&&a.back<.5?1.7:2.6
         a.swing=a.duration

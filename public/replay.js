@@ -1,5 +1,6 @@
 // Replays. The last seconds of every rally are kept as small
 // pictures of the court, then played back when a point deserves another look.
+import {shoes} from './footwork.js'
 const keep=14500       // how much of the rally to remember, in milliseconds
 const pause=450       // let the shuttle land and the crowd react first
 const lead=480,tail=420
@@ -11,7 +12,7 @@ const quick=1,pace=.88,crawl=.75
 const people=['player','bot','partner','rival']
 const plain=['match','doubles','teamGame','online','seat','names','server','friendSkin','friendRacket','loose','phase','fault','energy','claim','clock','feedback','watching','skin','racket','school']
 
-const body=a=>a&&structuredClone({...a,level:undefined,feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
+const body=a=>a&&structuredClone({...a,level:undefined,feet:shoes(a.feet)})
 export function snapshot(game,at){
   const s={at,replay:true,aim:{x:0,z:0},shot:null,score:[...game.score]}
   for(const k of plain)s[k]=game[k]

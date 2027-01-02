@@ -6,7 +6,7 @@ import {restTime,skipTime,stand,holdFor} from './public/celebrate.js'
 import {Remote,Flight,Skew,headStart,share,describe,strokeSound,ticksPerMs,moves} from './public/netplay.js'
 import {beginToss,counting,tossFor,tossSounds,elapsed} from './public/toss.js'
 import {edge} from './public/stats.js'
-import {advanceFeet} from './public/footwork.js'
+import {advanceFeet,shoes} from './public/footwork.js'
 
 const mirror=p=>({...p,x:-p.x,z:-p.z,vx:-p.vx,vz:-p.vz})
 const controls=new Set([...aimKeys,...Object.keys(keys),'w','a','s','d',' ','shift'])
@@ -256,7 +256,7 @@ export class Duel{
   state(i){
     const g=this.games[i]
     const net=this.remote.has(i)
-    const athlete=a=>net?share(a):({...a,level:undefined,sway:a.sway&&{x:a.sway.x,z:a.sway.z,stride:a.sway.stride},feet:a.feet?.map(({x,z,i,lift,yaw})=>({x,z,i,lift,yaw}))})
+    const athlete=a=>net?share(a):({...a,level:undefined,sway:a.sway&&{x:a.sway.x,z:a.sway.z,stride:a.sway.stride},feet:shoes(a.feet)})
     return {target:this.target,spots:this.spot(i),wait:this.wait,skipping:!!this.skipping,edge:net?g.edge:undefined,turn:this.turn,flight:net?this.flight:undefined,seat:i,who:{bot:1-i},player:athlete(g.player),bot:athlete(this.games[1-i].player),clock:g.clock,
       phase:g.phase,p:this.skew.apply(g.p),trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
       stamina:g.stamina,beginner:g.beginner,landing:g.phase==='incoming'?g.path.at(-1):undefined,

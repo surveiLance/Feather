@@ -10,6 +10,9 @@ const turnFoot=f=>{
   f.i=-f.i;f.x=-f.x
   if(f.yaw!==undefined)f.yaw=-f.yaw
 }
+// What is kept of the feet when a player is copied for a picture. The step they
+// are on belongs to the footwork alone.
+export const shoes=feet=>feet?.map(({x,z,i,lift,yaw,drawYaw,strideX,strideZ})=>({x,z,i,lift,yaw,drawYaw,strideX,strideZ}))
 // A copy of a left-hander to pose as a right-hander.
 export function rightHanded(a){
   if(!a.lefty)return a
@@ -21,6 +24,7 @@ export function rightHanded(a){
     m.approach={...a.approach,point:p&&{...p,x:-p.x}}
     if(o)m.approach.offset=[-o[0],o[1],o[2]]
   }
+  if(a.sense)m.sense={...a.sense,point:{...a.sense.point,x:-a.sense.point.x}}
   if(a.feet)m.feet=a.feet.map(f=>{const g={...f};turnFoot(g);return g}).reverse()
   return m
 }
@@ -52,6 +56,22 @@ export function splitPose(t){
 // A backhand from the back is hit with the back to the net. This is how far into
 // that turn somebody is.
 export const turnedBack=a=>Math.max(0,a.turn||0)*(a.back||0)
+// How far round somebody is drawn. A backhand that was only tapped is the same
+// shot, but the body stays facing the net. Letting go unwinds it.
+export function facing(a){
+  const t=smooth(a.backhandBlend??1)
+  return {turn:(a.turn||0)*t,back:(a.back||0)*t}
+}
+// Where the racket is on its way to. `approach` is the hit that is coming. Before
+// a shot is picked the racket already follows the shuttle in, and a late shot goes
+// on from there.
+export function racketGoal({approach:to,sense:from}){
+  if(!from)return to
+  if(!to)return {point:from.point,weight:from.weight,window:.22,hold:true}
+  const point={...to.point},t=smooth(to.weight)
+  for(const k of ['x','y','z'])point[k]=lerp(from.point[k],point[k],t)
+  return {...to,point,weight:to.weight+(1-to.weight)*from.weight}
+}
 // On the run the chest points where they are going. The rest of the turn comes
 // with the last step and settles in time for the hit, `left` seconds from now.
 export function turnBack(a,left,dt){
@@ -66,9 +86,15 @@ export function turnTo(a,goal,w,dt){
 
 // The racket leg trails in overhead preparation. The non-racket foot
 // catches the falling body first and the racket leg swings through.
+// A shuttle can still be metres away when the arm starts to go for it. It only
+// ever stretches as far as it reaches.
+function inReach([x,y,z]){
+  const t=Math.min(1,1.95/Math.max(.01,Math.hypot(x,y-1.2,z)))
+  return [x*t,1.2+(y-1.2)*t,z*t]
+}
 export function strokePhase(a){
-  const offset=a.swing?a.hitOffset:a.approach&&(a.approach.offset||[
-    a.approach.point.x-a.x,a.approach.point.y-a.jump,a.approach.point.z-a.z])
+  const offset=a.swing?a.hitOffset:a.approach&&(a.approach.offset||inReach([
+    a.approach.point.x-a.x,a.approach.point.y-a.jump,a.approach.point.z-a.z]))
   const seconds=a.swing?a.duration-a.swing:a.approach?-(1-a.approach.weight)*(a.approach.window||.19):-1
   const high=offset?smooth((offset[1]-1.78)/.5):0
   const strength=a.stroke===3?1:a.stroke===0?.78:a.stroke===2?.66:0
@@ -87,7 +113,7 @@ export function strokePhase(a){
   const reach=offset?clamp(.23*guard*net*a.back+lerp((1.62-offset[1])*.84,(1.05-offset[1])*.9,block)+Math.max(0,Math.hypot(offset[0],offset[2])-.83)*.75+.42*front+.25*wide):0
   // Both are held for a moment before pushing back, and over before the swing is.
   const whole=a.swing?a.duration:.34,hold=Math.min(.055+.075*front+.11*wide,Math.max(.055,whole-.17))
-  const lunge=(a.swing?a.served?0:reach:reach*smooth((a.approach?.weight||0)*2.2))*smooth((seconds+.20)/.16)*(1-smooth((seconds-hold)/Math.min(.30,whole-hold)))
+  const lunge=(a.swing?a.served?0:reach*(a.effort??1):reach*smooth((a.approach?.weight||0)*2.2))*smooth((seconds+.20)/.16)*(1-smooth((seconds-hold)/Math.min(.30,whole-hold)))
   const transfer=smooth((seconds+.11)/.30)
   const land=Math.sin(Math.PI*clamp((seconds-.083)/.235))*exchange
   // Over the head on the other side: the body leans that way and the racket leg
@@ -147,6 +173,14 @@ function stay(f,a,most){
   f.z=a.z+(f.z-a.z)*to
 }
 export function advanceFeet(a,dt){
+  if(a.backhandHeld===undefined)return stepSide(a,dt)
+  const on=!a.spun||a.backhandHeld,last=a.backhandBlend??1,{turn,back}=a
+  a.backhandBlend=last+clamp(Number(on)-last,-dt*7,dt*12)
+  Object.assign(a,facing(a))
+  stepSide(a,dt)
+  Object.assign(a,{turn,back})
+}
+function stepSide(a,dt){
   if(!a.lefty)return stepFeet(a,dt)
   const {approach,hitOffset}=a,m=rightHanded({lefty:true,x:0,vx:0,approach,hitOffset})
   a.approach=m.approach
@@ -158,19 +192,18 @@ export function advanceFeet(a,dt){
   a.hitOffset=hitOffset
 }
 function stepFeet(a,dt){
-  // Track the modifier separately from the simulation's off-side reach.
-  // Older snapshots carry only the chosen stroke, not key releases.
-  if(a.primed!==undefined||a.backhandHeld!==undefined){
-    const chosen=a.backhandHeld??!!(a.primed||a.reverse||a.spun)
-    const previous=a.backhandBlend||0
-    a.backhandBlend=previous+clamp(Number(chosen)-previous,-dt*7,dt*12)
-  }
   if(!a.leap)a.takeoffLoad=undefined
   else if(a.takeoffLoad===undefined)a.takeoffLoad=smooth(a.wind/.32)
   // Save the previous estimate before the next shuttle forecast. A drive
   // may suddenly be in range but still several ticks from being struck.
   a.driveReach=a.stroke===1&&!a.swing&&a.approach?
     Math.min(a.approach.weight,(a.driveReach||0)+dt*15):0
+  // Nobody is following the shuttle any more, so the racket comes down again.
+  if(a.sense){
+    const {sense}=a
+    if(sense.seen)a.sense=sense.weight>.05?{...sense,weight:sense.weight-.05}:null
+    else sense.seen=true
+  }
   carryWeight(a,dt)
   stepCheer(a,dt)
   // Into the stance for a serve, and out of it the moment the shuttle is hit.
