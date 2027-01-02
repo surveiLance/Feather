@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {Flight} from '../public/netplay.js'
 import {MatchRoom} from '../match-room.js'
 import {Spectator,readShow,readNames} from '../public/spectator.js'
 import {openStands,patience,readRow,scopeOf,seats} from '../audience.js'
@@ -36,6 +37,11 @@ function watch(room,seconds,each=()=>{}){
   return show
 }
 
+test('a low shot hit down from the far side never loses the shuttle',()=>{
+  const flight=new Flight(Array.from({length:30},(_,i)=>({x:0,y:1.2-i*.03,z:-2+i*.05,vy:-3})),0)
+  for(let i=0;i<40;i++){flight.step();assert.ok(Number.isFinite(flight.p.x+flight.p.y+flight.p.z))}
+  assert.ok(flight.done)
+})
 test('the stands follow a doubles rally closely, stroke for stroke',()=>{
   const room=playing({},true)
   let worst=0,shots=0,last=null,sent

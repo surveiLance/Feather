@@ -187,7 +187,8 @@ export class Flight{
     this.at=0
     this.time=0
     this.pace=1
-    const reach=meeting(path)
+    // At least one tick, for a low shot hit down from the far side.
+    const reach=Math.max(1,meeting(path))
     // Leaves the racket at full speed and eases off towards the far player.
     this.ease=wait>0?2*wait/(reach+wait)**2:0
     this.least=clamp(reach/(reach+wait)-.3,.25,1)

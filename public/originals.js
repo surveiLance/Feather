@@ -123,6 +123,11 @@ const cuts={
   tousled:{
     top:'M-95 20Q-118 -42 -112 -84Q-116 -118 -86 -132Q-78 -158 -44 -156Q-20 -174 12 -164Q48 -172 70 -148Q104 -136 108 -96Q120 -46 95 20Q94 -8 88 -30Q86 -44 78 -54Q78 -30 66 -16Q66 -36 56 -52Q52 -26 34 -8Q38 -34 24 -56Q18 -40 8 -30Q8 -46 0 -60Q-14 -36 -40 -22Q-34 -38 -38 -52Q-52 -32 -72 -22Q-68 -38 -72 -52Q-84 -38 -88 -18Q-94 2 -95 20Z',
     lines:'M-62 -140Q-34 -108 -52 -52M-30 -154Q12 -118 2 -62M8 -160Q-22 -130 -14 -100M14 -158Q62 -122 50 -54M46 -156Q92 -118 76 -52M-88 -118Q-70 -84 -86 -34M88 -120Q104 -84 92 -36'},
+  // Full and rounded, with a fringe down to the brows that opens right of the middle.
+  fringe:{
+    top:'M-95 18Q-99 -8 -105 -28Q-119 -60 -115 -90Q-111 -122 -84 -139Q-66 -158 -38 -157Q-18 -168 4 -162Q24 -172 48 -162Q78 -156 94 -130Q114 -102 109 -66Q107 -28 95 18Q93 -2 89 -20Q84 -10 75 -4Q76 -16 73 -27Q66 -14 52 -8Q55 -24 50 -42Q44 -58 31 -72Q20 -80 10 -82Q8 -56 -6 -32Q-7 -42 -10 -50Q-16 -30 -32 -14Q-32 -26 -35 -36Q-44 -20 -62 -10Q-60 -24 -62 -34Q-68 -20 -81 -10Q-82 -22 -84 -32Q-91 -10 -95 18Z',
+    wisps:'M14 -80Q26 -58 18 -28M22 -78Q38 -56 35 -24M8 -80Q12 -56 4 -36M32 -72Q46 -52 44 -28',
+    lines:'M8 -152Q-40 -128 -34 -84Q-28 -52 -38 -26M14 -150Q-6 -118 -2 -84M22 -154Q66 -128 60 -70Q56 -40 62 -18M-22 -156Q-82 -130 -74 -76Q-68 -44 -76 -22M50 -156Q94 -122 84 -66Q80 -40 84 -16M-70 -140Q-106 -104 -98 -54M0 -134Q-22 -112 -18 -74M34 -134Q46 -110 42 -76M-50 -132Q-62 -104 -54 -70'},
   // A fringe with a gap in the middle.
   curtain:{
     top:'M-102 44Q-124 -34 -104 -94Q-74 -154 -4 -156Q76 -156 104 -94Q124 -34 102 44Q98 8 90 -8Q84 2 76 10Q78 -10 68 -28Q60 -14 48 -4Q50 -24 38 -46Q28 -66 12 -80Q8 -50 -4 -30Q-6 -48 -10 -62Q-18 -34 -38 -10Q-36 -28 -42 -40Q-54 -14 -76 4Q-74 -14 -80 -26Q-94 2 -102 44Z',
@@ -151,8 +156,9 @@ const cuts={
   // Combed back into a tail, forehead free.
   tiedback:{
     tail:true,
-    top:'M-98 26Q-116 -56 -84 -108Q-50 -148 4 -148Q58 -148 88 -106Q116 -56 98 26Q94 -6 88 -32Q78 -84 34 -102Q4 -110 -28 -102Q-74 -86 -88 -32Q-94 -6 -98 26Z',
-    lines:'M-74 -70Q-46 -124 10 -140M-48 -90Q-20 -122 20 -138M-6 -104Q10 -124 26 -138M34 -100Q40 -122 32 -140M66 -78Q66 -114 40 -138M-90 -36Q-84 -98 -36 -130M90 -36Q90 -96 58 -128'},
+    top:'M-98 26Q-119 -56 -92 -114Q-60 -160 -6 -162Q4 -166 16 -162Q66 -160 94 -114Q120 -56 98 26Q96 0 90 -22Q88 -46 72 -62Q50 -76 16 -88Q-16 -86 -42 -74Q-74 -62 -87 -38Q-92 -12 -98 26Z',
+    over:'M-90 -52Q-107 8 -94 52Q-92 18 -84 -44ZM92 -56Q107 8 94 52Q92 18 83 -48Z',
+    lines:'M16 -90Q18 -126 8 -160M-8 -86Q-8 -128 2 -158M-34 -78Q-42 -124 -10 -156M-62 -66Q-84 -112 -36 -150M40 -78Q44 -124 22 -158M66 -66Q88 -112 46 -150'},
   // Loose past the shoulders.
   long:{
     drape:true,
@@ -220,6 +226,14 @@ const resting={
     fill(c,'M-24 84Q-13 75 -5 75Q0 77 5 75Q13 75 24 84Q12 88 0 87Q-12 88 -24 84Z',tint(lips,-.12)+'88')
     fill(c,'M-22 85Q-12 88 0 87Q12 88 22 85Q15 102 0 102Q-15 102 -22 85Z',lips+'a8')
     stroke(c,'M-26 84Q-12 89 0 87Q12 89 26 84',tint(l.line,-.4),3.8)
+  },
+  // A small mouth with a full upper and lower lip.
+  pout:(c,l)=>{
+    fill(c,'M-24 84Q-14 76 -6 71.5Q0 74.5 6 71.5Q14 76 24 84Q12 87 0 85.5Q-12 87 -24 84Z',tint(l.lips,-.07))
+    fill(c,'M-22 85Q-10 87 0 85.5Q10 87 22 85Q17 101.5 0 102.5Q-17 101.5 -22 85Z',l.lips)
+    fill(c,'M-10 92Q0 89.5 10 92Q5 96 0 96Q-5 96 -10 92Z',tint(l.lips,.22)+'99')
+    stroke(c,'M-25 84Q-12 87.5 0 85.5Q12 87.5 25 84',tint(l.line,-.42),3.4)
+    stroke(c,'M-12 109Q0 113 12 109',l.line+'aa',3)
   },
   grin:(c,l)=>mouths.joy(c,l),
   tongue:(c,l)=>{
@@ -316,15 +330,33 @@ export function drawFront(c,kit,mood='calm'){
   c.restore()
   // Nose: a bridge in shade, the wings and a light on the tip.
   const n=l.nose
-  stroke(c,`M${9*n} 26Q${15*n} 44 ${13*n} 52`,shadow,5)
-  stroke(c,`M${-13*n} 57Q${-8*n} 64 0 63Q${9*n} 64 ${14*n} 56`,edge,4.4)
-  c.fillStyle=light;c.beginPath();c.ellipse(-2,50,6*n,5,0,0,7);c.fill()
+  if(l.bridge){
+    // A straight, high bridge: shade down both sides, light along the top.
+    both(c,side=>{
+      const g=c.createLinearGradient(4,0,19,0)
+      g.addColorStop(0,edge+(side<0?'55':'88'));g.addColorStop(1,edge+'00')
+      fill(c,'M7 -12Q5 14 9 34L15 48L24 44Q18 14 21 -10Z',g)
+    })
+    fill(c,'M-4 -6Q-5 20 -6 44Q0 50 6 44Q5 20 4 -6Z',tint(light,.18)+'aa')
+    both(c,()=>{
+      stroke(c,`M${11*n} 42Q${18*n} 47 ${14.5*n} 54Q${11*n} 57 ${8*n} 54`,edge,4)
+      fill(c,`M${4*n} 55Q${8*n} 51 ${11*n} 55Q${8*n} 58 ${4*n} 55Z`,tint(edge,-.55))
+    })
+    stroke(c,`M${-5*n} 57Q0 60 ${5*n} 57`,edge,3.6)
+    c.fillStyle=tint(light,.2);c.beginPath();c.ellipse(-1,47,6*n,5,0,0,7);c.fill()
+  }else{
+    stroke(c,`M${9*n} 26Q${15*n} 44 ${13*n} 52`,shadow,5)
+    stroke(c,`M${-13*n} 57Q${-8*n} 64 0 63Q${9*n} 64 ${14*n} 56`,edge,4.4)
+    c.fillStyle=light;c.beginPath();c.ellipse(-2,50,6*n,5,0,0,7);c.fill()
+  }
   const [inner,outer,open]=faces[mood]
+  // `gaze` is where the eyes sit and how big they are, when that is not the usual.
+  const [ex,ey,es]=l.gaze||[40,19,1]
   both(c,side=>{
-    c.save();c.translate(40,19);c.rotate(-(l.tilt||0));eye(c,{...l,side},open,mood==='sad');c.restore()
+    c.save();c.translate(ex,ey);c.scale(es,es);c.rotate(-(l.tilt||0));eye(c,{...l,side},open,mood==='sad');c.restore()
     // Thick at the nose, thin at the temple.
     // `arch` lifts the middle, `frown` drops the end at the nose.
-    const b=l.brow,y=-15,up=13+(l.arch||0),near=inner+(l.frown||0)
+    const b=l.brow,y=l.browAt??-15,up=13+(l.arch||0),near=inner+(l.frown||0)
     fill(c,`M15 ${y+near}Q38 ${y-up+(near+outer)*.4} 66 ${y-2+outer}Q42 ${y-up+b+(near+outer)*.4} 16 ${y+b+near}Z`,l.browColor||tint(l.color,-.1))
   })
   ;((mood==='calm'||mood==='blink')&&resting[l.mouth]||mouths[mood]||mouths.calm)(c,l)
@@ -339,6 +371,7 @@ export function drawFront(c,kit,mood='calm'){
     if(cut.side)fill(c,cut.side,tint(l.color,-.45))
     fill(c,cut.top,hair)
     if(cut.over)fill(c,cut.over,tint(l.color,-.12))
+    if(cut.wisps)stroke(c,cut.wisps,l.color,3.2)
     c.save();c.clip(new Path2D(cut.top))
     if(cut.lines){c.translate(2.5,2);stroke(c,cut.lines,tint(l.color,-.55)+'aa',4);c.translate(-5,-3);stroke(c,cut.lines,l.shine+'70',3)}
     if(cut.short){c.fillStyle=mid+'2e';c.fillRect(-130,-160,260,170)}
