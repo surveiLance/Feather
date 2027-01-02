@@ -171,6 +171,11 @@ function stepFeet(a,dt){
   }
   const phase=strokePhase(a)
   const split=splitPose(a.split)
+  // A new split may interrupt a loaded landing. Keep the chest and hips
+  // moving smoothly even when the incoming shot resets the split clock.
+  const old=a.splitBlend||split
+  a.splitBlend={air:old.air+clamp(split.air-old.air,-.15,.15),
+    load:old.load+clamp(split.load-old.load,-.13,.13)}
   const {seconds,exchange,transfer,lunge,side,above}=phase
   const retreat=smooth((a.vz-.3)/3.5)
   const prep=Math.max(a.wind,.75*(a.raise||0))*(1-a.back)*(1-a.low)
