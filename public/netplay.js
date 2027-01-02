@@ -7,11 +7,20 @@ import {dt} from './physics.js'
 import {advanceFeet,facing,racketGoal} from './footwork.js'
 import {athlete} from './opponent.js'
 import {level0} from './stats.js'
+import {Foresight,describe} from './foresight.js'
 import {poses,cheerTime,walkTime,restTime,stand,holdFor} from './celebrate.js'
 
+export {describe}
 export const ticksPerMs=.102
+// How many steps early a hit is told to somebody this far away, as a round trip.
+// Seven steps are less than a tenth of a second, too short to change your mind in.
+const most=7
+export const early=(ms,pace=1)=>clamp(Math.floor((ms||0)/2*ticksPerMs*pace),0,most)
+// How many steps the shuttle has to win on its way over, so that the reply to it is
+// back in time. Both hits are known early, which takes most of the wait away.
+export const spare=(ms,pace=1,skip=0,ahead=0)=>Math.max(0,(ms||0)*ticksPerMs*pace-skip-ahead-early(ms,pace))
 // Both devices have to speak the same way. Raise this when the messages change.
-export const edition=6
+export const edition=7
 // How fast an online match runs. The host picks one for everybody.
 export const paces=[.85,1]
 export const readPace=v=>paces.includes(v)?v:1
@@ -29,6 +38,8 @@ const numbers=['x','z','vx','vz','jump','vy','back','low','wind','turn','guard',
 export function share(a){
   const out={lefty:!!a.lefty,receiving:!!a.receiving,stroke:a.stroke,serviceSide:a.serviceSide||0}
   for(const k of numbers)out[k]=round(a[k]||0)
+  // Somebody who stands still is not heading anywhere.
+  if(a.vx||a.vz){out.wx=round(a.wx??a.vx);out.wz=round(a.wz??a.vz)}
   // What is seen of a backhand and of the racket, so that nobody else has to know
   // which keys are down.
   if(a.backhandBlend<1){const {turn,back}=facing(a);out.turn=round(turn);out.back=round(back)}
@@ -46,6 +57,8 @@ function readBody(raw){
   const t={age:0,lefty:raw.lefty===true,receiving:raw.receiving===true,stroke:[0,1,2,3].includes(raw.stroke)?raw.stroke:0,
     serviceSide:[-1,1].includes(raw.serviceSide)?raw.serviceSide:0}
   for(const k of numbers)t[k]=finite(raw[k],['split'].includes(k)?1e6:12)?raw[k]:0
+  t.wx=finite(raw.wx,30)?raw.wx:0
+  t.wz=finite(raw.wz,30)?raw.wz:0
   const p=raw.approach?.point
   if(p&&finite(p.x)&&finite(p.y)&&finite(p.z)&&finite(raw.approach.weight,1.01))
 {
@@ -57,12 +70,46 @@ function readBody(raw){
   if(poses.includes(raw.cheer?.kind)&&finite(raw.cheer.t,cheerTime))t.cheer={kind:raw.cheer.kind,t:raw.cheer.t}
   return t
 }
-// A remote body keeps moving on its own between updates, and steers gently
-// towards where its owner says it is. Feet are always animated locally.
+// Updates take turns being quick and slow on the way. Each one says at which step it
+// was made, so that compared to the quickest one its real age is known, in steps.
+export class Clock{
+  constructor(){this.list=[]}
+  late(sent,now){
+    if(!Number.isInteger(sent)||!Number.isFinite(now))return 0
+    this.list.push(now-sent)
+    if(this.list.length>24)this.list.shift()
+    return Math.min(16,this.list.at(-1)-Math.min(...this.list))
+  }
+}
+// How a body carries on from an update: its legs push towards where it is heading,
+// and in the air it just flies.
+function carryOn(t){
+  const flying=t.jump>0||t.vy>0,push=(flying?.76:30)*dt,held=t.age<.3
+  t.vx+=clamp((held?t.wx:0)-t.vx,-push,push)
+  t.vz+=clamp((held?t.wz:0)-t.vz,-push,push)
+  t.x=clamp(t.x+t.vx*dt,-3.2,3.2)
+  t.z=clamp(t.z+t.vz*dt,.45,6.95)
+  if(flying){
+    t.jump=Math.max(0,t.jump+t.vy*dt)
+    t.vy=t.jump?t.vy-9.81*dt:0
+  }
+  t.age+=dt
+}
+// A remote body moves the way its owner's does, from the last update on. What is
+// drawn here stays with it on a soft spring, so that a wrong guess never shows as
+// a jolt. Feet are always animated locally.
+const veer=2,soft=13,eased=['wind','back','low','turn','guard','brakeLoad','raise']
+// A change of direction is worth telling at once, and the rest can wait its turn.
+export class Heading{
+  constructor(){this.x=this.z=0;this.air=false}
+  get(a){return [a.vx||a.vz?a.wx||0:0,a.vx||a.vz?a.wz||0:0,a.jump>0||a.vy>0]}
+  turned(a){const [x,z,air]=this.get(a);return air!==this.air||Math.hypot(x-this.x,z-this.z)>veer}
+  sent(a){[this.x,this.z,this.air]=this.get(a)}
+}
 export class Puppet{
-  constructor(a){this.a=a;this.target=null}
-  place(a){this.a=a;this.target=null}
-  aim(raw){
+  constructor(a){this.a=a;this.target=null;this.ease={}}
+  place(a){this.a=a;this.target=null;this.ease={}}
+  aim(raw,late=0){
     const t=readBody(raw)
     if(!t)return
     const {a}=this
@@ -71,23 +118,24 @@ export class Puppet{
     if(t.cheer&&(a.cheer?.kind!==t.cheer.kind||t.cheer.t<a.cheer.t-.35))a.cheer={...t.cheer}
     // Its owner is moving on, so what is left here goes by quickly.
     else if(a.cheer&&(!t.cheer&&a.cheer.t>.7||t.cheer?.t>a.cheer.t+.35))a.cheer.rush='skip'
+    for(let i=0;i<Math.round(late);i++)carryOn(t)
     if(!this.target||Math.hypot(t.x-a.x,t.z-a.z)>1.9){
       if(Math.hypot(t.x-a.x,t.z-a.z)>.8)Object.assign(a,{x:t.x,z:t.z,feet:undefined})
     }
     this.target=t
   }
   step(){
-    const {a,target:t}=this
+    const {a,target:t,ease}=this
     if(t){
-      t.age+=dt
-      const lead=Math.min(t.age,.16)
-      const pull=(gap,v)=>clamp(v*(t.age<.4?1:0)+gap*10,-9,9)
-      a.vx+=(pull(t.x+t.vx*lead-a.x,t.vx)-a.vx)*.24
-      a.vz+=(pull(t.z+t.vz*lead-a.z,t.vz)-a.vz)*.24
-      const air=t.jump||t.vy>0?Math.max(0,t.jump+t.vy*Math.min(t.age,.4)-4.9*Math.min(t.age,.4)**2):0
-      a.jump+=(air-a.jump)*.4
+      carryOn(t)
+      a.vx=clamp(a.vx+((t.vx-a.vx)*2*soft+(t.x-a.x)*soft*soft)*dt,-9,9)
+      a.vz=clamp(a.vz+((t.vz-a.vz)*2*soft+(t.z-a.z)*soft*soft)*dt,-9,9)
+      a.jump+=(t.jump-a.jump)*.4
       if(a.jump<.004)a.jump=0
-      for(const k of ['wind','back','low','turn','guard','brakeLoad','raise'])a[k]=(a[k]||0)+(t[k]-(a[k]||0))*.16
+      for(const k of eased){
+        ease[k]=mix(ease[k]??(a[k]||0),t[k],.3)
+        a[k]=mix(a[k]||0,ease[k],.3)
+      }
       a.receiving=t.receiving
       a.serviceSide=t.serviceSide
     }else{
@@ -123,17 +171,6 @@ export class Puppet{
 }
 
 // ---- Strokes ----
-// A flight is fully described by its launch, so both devices rebuild exactly
-// the same path from seven numbers.
-export function describe(g,service=false){
-  const a=g.player
-  g.path=replay(g.path.launch.map(round))
-  g.p=g.path[0]
-  return {launch:g.path.launch,service,short:!!g.serviceShort&&service,fault:service?g.fault:'',
-    stroke:a.stroke,duration:a.duration,hitOffset:a.hitOffset.map(round),axis:a.strikeAxis?.map(round),
-    guard:round(a.strokeGuard||0),jumped:!!a.jumpedAtHit&&!service,quality:service?round(g.quality||0):undefined,
-    label:g.stroke,shot:g.lastShot,speed:g.speed,feedback:g.feedback}
-}
 const text=v=>typeof v==='string'?v.slice(0,40):''
 export function readStroke(raw){
   const {launch,stroke}=raw||{}
@@ -145,7 +182,7 @@ export function readStroke(raw){
   return {launch:launch.slice(),service:raw.service===true,short:raw.short===true,fault:text(raw.fault),
     stroke,duration:raw.duration,hitOffset:offset,axis:triple(raw.axis),guard:finite(raw.guard,1)?raw.guard:0,
     jumped:raw.jumped===true,quality:raw.service===true&&finite(raw.quality,1)?raw.quality:0,
-    skip:Number.isInteger(raw.skip)?clamp(raw.skip,0,12):0,label:text(raw.label),shot:text(raw.shot),
+    skip:Number.isInteger(raw.skip)?clamp(raw.skip,0,12):0,at:Number.isInteger(raw.at)?clamp(raw.at,0,3000):0,in:Number.isInteger(raw.in)?clamp(raw.in,0,most):0,label:text(raw.label),shot:text(raw.shot),
     speed:finite(raw.speed,900)?raw.speed:'–',feedback:text(raw.feedback)}
 }
 // What the host says your character is good at. Never more than the game allows.
@@ -265,8 +302,12 @@ export class GuestMatch{
     this.frozen=false
     this.pace=1
     this.tossTime=null
+    this.ticks=0
+    this.clock=new Clock()
     this.g=new Practice(false,(kind,power,far,shot,x,y,jump)=>this.events.push([kind,power,false,shot,x,y,jump]))
     this.g.duel=true
+    this.fore=new Foresight(this.g)
+    this.soon=null
   }
   freeze(on){
     if(on&&!this.frozen){
@@ -278,7 +319,7 @@ export class GuestMatch{
   }
   receive(s){
     const {g}=this
-    const first=!this.state
+    const first=!this.state,late=this.clock.late(s.k,this.ticks)
     this.state=s
     this.pace=readPace(s.pace)
     // Keep the opening toss smooth between updates.
@@ -296,16 +337,50 @@ export class GuestMatch{
     for(const [k,raw] of [['bot',s.bot],['partner',s.partner?.player],['rival',s.rival?.player]]){
       if(!raw)continue
       if(!this.others[k])this.others[k]=new Puppet(athlete(raw.x,raw.z))
-      this.others[k].aim(raw)
+      this.others[k].aim(raw,late)
     }
-    if(Array.isArray(s.events))this.events.push(...s.events)
+    if(Array.isArray(s.events))this.events.push(...s.events.filter(e=>{
+      // The sound of a hit that was shown early has been played already.
+      if(!(this.heardHit>0)||e[0]!=='hit')return true
+      this.heardHit=0
+      return false
+    }))
+    this.expect(s.next,s.turn)
     // A flight that was left out belongs to a turn this court should know. If it
     // does not, the host hears so from the next packet and sends it again.
-    if(s.turn!==this.turn&&!s.kept)this.adopt(s)
-    this.ending=s.phase==='rest'||s.phase==='over'?s.phase:null
+    // An update from just before a hit that is already playing here is old news, and
+    // a stroke of your own happens here first.
+    const old=s.turn===this.turn-1&&this.ahead===this.turn,mine=this.fore.sure&&s.turn===this.turn+1&&s.flight?.by===s.seat
+    if(s.turn!==this.turn&&!s.kept&&!old&&!mine)this.adopt(s)
+    this.ending=!old&&(s.phase==='rest'||s.phase==='over')?s.phase:null
+  }
+  // Steps a message needs to get here.
+  get trip(){return this.delay.ms/2*ticksPerMs*this.pace}
+  // Somebody is about to hit it. Show that when it happens, not when it is old.
+  expect(next,turn){
+    const f=next&&this.turn===turn&&!this.act&&!this.soon&&!this.fore.sure&&readStroke(next)
+    if(!f||f.service||![0,1,2,3].includes(next.by))return
+    this.soon={turn:turn+1,by:next.by,flight:next,at:f.at,left:Math.max(0,f.in-this.trip)}
+  }
+  arrive(){
+    const {soon,g}=this
+    if(!soon)return
+    if(soon.turn!==this.turn+1||this.act){this.soon=null;return}
+    this.flight?.meet({hit:soon.at,left:soon.left})
+    if(soon.left-->0&&(this.flight?.at??g.tick)<soon.at-.5)return
+    this.soon=null
+    const {state}=this,{by}=soon,ours=by%2===state.seat%2,far=soon.flight
+    this.adopt({...state,turn:soon.turn,phase:ours?'outgoing':'incoming',flight:far})
+    this.ahead=this.turn
+    this.ending=null
+    const [x,y]=far.launch,[kind,power]=strokeSound(far)
+    this.events.push([kind,power,!ours,far.stroke,ours?x:-x,y,far.jumped===true])
+    this.heardHit=60
   }
   adopt(s){
     const {g}=this,f=s.flight&&readStroke(s.flight)
+    this.fore.drop()
+    this.soon=null
     // The host confirmed a stroke that is already playing here.
     const mine=this.act?.kind==='hit'&&this.act.turn===s.turn-1&&s.flight?.by===s.seat
     this.turn=s.turn
@@ -374,12 +449,12 @@ export class GuestMatch{
     this.flight=g.phase==='incoming'?null:new Flight(g.path,ours?this.wait(s,f.skip):0)
   }
   // Ticks until the reply to a shuttle that leaves here now.
-  wait(s=this.state,skip=0){return Math.max(0,(this.delay.ms+(s.lag||0))*ticksPerMs*this.pace-skip)}
+  wait(s=this.state,skip=0,ahead=0){return spare(this.delay.ms+(s.lag||0),this.pace,skip,ahead)}
   press(key,down){
     if(!controls.has(key)||this.frozen)return
     const {g,held}=this
     if(!down){
-      if(!held.delete(key))return
+      if(!held.delete(key)||this.fore.sure)return
       const serving=g.phase==='serve'
       g.release(key)
       if(serving&&g.phase==='outgoing')this.answer(true)
@@ -387,20 +462,25 @@ export class GuestMatch{
     }
     if(held.has(key))return
     held.add(key)
+    if(this.fore.press(key))return
     if(['incoming','outgoing','serve'].includes(g.phase)&&!g.fault&&!this.missed)g.press(key)
   }
   cheer(kind){
     if(!this.frozen&&this.g.cheer(kind))this.urgent=true
   }
-  answer(service=false){
-    const {g}=this
+  answer(service=false,ahead=0){
+    const {g}=this,far=(this.delay.ms+(this.state.lag||0))/2
     this.act={turn:this.turn,kind:'hit',...describe(g,service)}
-    this.flight=new Flight(g.path,this.wait(this.state,headStart(g.path,(this.delay.ms+(this.state.lag||0))/2,this.pace)))
-    this.urgent=true
+    this.flight=new Flight(g.path,this.wait(this.state,headStart(g.path,far-ahead/ticksPerMs/this.pace,this.pace),ahead))
+    // Otherwise this has been said already.
+    if(!ahead)this.urgent=true
   }
   step(){
     const {g,held}=this
     if(this.frozen||!this.state)return
+    this.ticks++
+    if(this.heardHit>0)this.heardHit--
+    this.arrive()
     this.skew.step()
     const before=g.phase==='serve'||g.phase==='receive'
     for(const {a} of [{a:g.player},...Object.values(this.others)])a.poised=before
@@ -435,8 +515,11 @@ export class GuestMatch{
       return
     }
     if(phase==='incoming'&&!this.missed){
-      g.step(held)
-      if(g.phase==='outgoing')this.answer()
+      const {fore}=this
+      if(fore.look(held,early(this.delay.ms+(this.state.lag||0),this.pace)))this.urgent=true
+      g.step(fore.keys||held)
+      const ahead=fore.settle()
+      if(ahead!==undefined)this.answer(false,ahead)
       else if(g.phase==='rest'){
         // The host has the final word on the point. Keep the shuttle down.
         g.phase='incoming'
@@ -475,7 +558,7 @@ export class GuestMatch{
   }
   packet(){
     const {g}=this
-    return {turn:this.turn,act:this.act,me:share(g.player),shot:g.shot,energy:Math.round(g.energy)}
+    return {turn:this.turn,act:this.act||this.fore.news&&{turn:this.turn,kind:'hit',...this.fore.news},k:this.ticks,me:share(g.player),shot:g.shot,energy:Math.round(g.energy)}
   }
   view(){
     const {g,state:s,others:o}=this
@@ -503,6 +586,7 @@ export class Remote{
     this.g=g
     this.puppet=new Puppet(g.player)
     this.delay=new Delay()
+    this.clock=new Clock()
   }
   place(){this.puppet.place(this.g.player)}
   load(s){

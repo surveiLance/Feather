@@ -2,7 +2,7 @@
 import {RealtimeClient} from '@supabase/realtime-js'
 import {project,publishable} from './public/online-config.js'
 import {MatchRoom} from './match-room.js'
-import {GuestMatch,Delay,ticksPerMs,moves,edition,slim} from './public/netplay.js'
+import {GuestMatch,Delay,Heading,ticksPerMs,moves,edition,slim} from './public/netplay.js'
 import {Line,canDial,relayPass} from './direct.js'
 import {identity,seal,unseal,validId as valid,Once} from './signed.js'
 import {Spectator,readNames} from './public/spectator.js'
@@ -88,7 +88,8 @@ const beat=2000,quiet=5000,grace=60000
 // Milliseconds between updates: straight to a friend, through the relay during a
 // rally, through the relay between points, and while the match is on hold. The
 // relay carries every match being played, so it is used sparingly.
-const gaps={direct:55,rally:90,calm:170,hold:400}
+// On a direct line a change of direction does not wait for its turn either.
+const gaps={turn:18,direct:55,rally:90,calm:170,hold:400}
 // Silence for this long during a match pauses it before anyone loses a point.
 const hush=1400,settle=5000
 // A reload keeps the same seat. Closing the room forgets it.
@@ -186,7 +187,7 @@ export async function remoteRoom(options,receive){
   const peers=new Map()
   let ad,joined=false,me,playing=false,connected=false,everConnected=false,closed=false
   let lastSeen=performance.now(),lastBeat=lastSeen,lost=0,beats=0,lastFrame=0,timer,notice='',held=false,resumeAt=0
-  let guest=null,heard=null,lastTurn=0,pending=0,lastStep=0,begun=0
+  let guest=null,heard=null,lastTurn=0,lastWord=0,head=new Heading(),pending=0,lastStep=0,begun=0
   // Friends with the link talk straight to each other. That shows each side the
   // other's internet address, so with strangers from the open list everything
   // goes through Cloudflare's relay instead.
@@ -365,15 +366,23 @@ export async function remoteRoom(options,receive){
   // Friends on a direct line get their own picture, more often. The others share
   // one message, so their number costs the relay nothing.
   // A stroke takes both ways at once, and the first copy to arrive counts.
+  // A hit that is about to happen is told at once. When it does happen there is
+  // nothing new to say, and the next ordinary update will do.
+  const word=()=>!!court.match.told||peers.size>1&&!!court.match.soon
+  const news=()=>{const {turn}=court.match;return word()&&lastWord!==turn+1||turn!==lastTurn&&lastWord!==turn}
   function sendFrames(now,all=true){
     const views={},t=Math.round(now),net=held?notice:''
     const due=(last,gap)=>all||now-last>=gap-4
     const batch=due(lastFrame,held?gaps.hold:calm()?gaps.calm:gaps.rally)
+    const here=court.match.games.filter((g,i)=>g&&!court.match.remote.has(i)).map(g=>g.player)
     let shared=false
     lastTurn=court.match.turn
+    if(word())lastWord=lastTurn+1
     for(const p of peers.values()){
       const straight=swift(p)
-      if(straight?!due(p.sent||0,held?gaps.hold:gaps.direct):!batch)continue
+      const heads=p.heads??=here.map(()=>new Heading()),turned=!held&&here.some((a,i)=>heads[i]?.turned(a))
+      if(straight?!due(p.sent||0,held?gaps.hold:turned?gaps.turn:gaps.direct):!batch)continue
+      here.forEach((a,i)=>heads[i]?.sent(a))
       const {events,...state}=court.frame(p.id).state
       // Return each guest's clock so they can measure the round trip.
       const view={...slim(state,p.turn),...noises(p,events,t),crowd:stands.size||undefined,echo:p.heard&&[p.heard.t,now-p.heard.at]}
@@ -396,10 +405,11 @@ export async function remoteRoom(options,receive){
     while(pending>=1){guest.step();pending--;steps++}
     say(hitch(now))
     const straight=swift(),busy=['incoming','outgoing','cover','serve'].includes(guest.g.phase)
-    const gap=notice?gaps.hold:straight?gaps.direct:busy?gaps.rally:gaps.calm
+    const gap=notice?gaps.hold:straight?head.turned(guest.g.player)?gaps.turn:gaps.direct:busy?gaps.rally:gaps.calm
     if(joined&&guest.state&&(guest.urgent||now-lastFrame>=gap-4)){
       const {urgent}=guest
       guest.urgent=false
+      head.sent(guest.g.player)
       lastFrame=urgent&&straight?now-gaps.direct+25:now
       const packet={t:Math.round(now),echo:heard?.t!==undefined?[heard.t,now-heard.at]:undefined,...guest.packet()}
       if(line?.fresh&&(straight||urgent))line.fast(JSON.stringify({...packet,type:'play'},compact))
@@ -433,7 +443,7 @@ export async function remoteRoom(options,receive){
     }
     if(held){court.last=now;sendFrames(now,false);return}
     court.step(ms>court.last?ms:now)
-    if(peers.size)sendFrames(now,court.match.turn!==lastTurn)
+    if(peers.size)sendFrames(now,news())
     const mine=court.frame(0)
     mine.state.crowd=stands.size
     Object.assign(mine.state,{steps:court.steps,ahead:court.pending})

@@ -4,7 +4,8 @@ import {Line} from '../direct.js'
 import {replay} from '../public/practice.js'
 import {MatchRoom} from '../match-room.js'
 import {SoloDoubles} from '../public/doubles.js'
-import {GuestMatch,Flight,readStroke,headStart,slim} from '../public/netplay.js'
+import {GuestMatch,Flight,Puppet,Heading,Clock,share,readStroke,headStart,slim} from '../public/netplay.js'
+import {athlete} from '../public/opponent.js'
 
 function playing(){
   const room=new MatchRoom({skin:0})
@@ -61,7 +62,7 @@ function connect({latency=70,jitter=30,loss=0,seats=2,setup}={}){
     w.mail.push({at:w.now+latency+jitter*random(),to,json})
   }
   for(let id=1;id<seats;id++)guests.push({id,g:new GuestMatch(),sent:-99})
-  let sent=-99,turn=-1
+  let sent=-99,turn=-1,told=false
   w.guest=guests[0].g
   w.guests=guests.map(x=>x.g)
   w.step=()=>{
@@ -90,8 +91,11 @@ function connect({latency=70,jitter=30,loss=0,seats=2,setup}={}){
         send(0,{id:x.id,t:w.now,echo:x.last,...x.g.packet()})
       }
     }
-    if(w.now-sent>90||turn!==host.match.turn){
+    // A hit that is about to happen is told at once, as in online.js.
+    const word=!!(host.match.told||seats>2&&host.match.soon)
+    if(w.now-sent>90||turn!==host.match.turn||word&&!told){
       sent=w.now
+      told=word
       turn=host.match.turn
       for(const x of guests)send(x.id,{...host.frame(x.id).state,t:w.now,echo:x.t})
     }
@@ -171,6 +175,66 @@ for(const [name,net] of [['steady',{latency:40,jitter:5}],['slow and jittery',{l
     assert.ok(hits>100)
     assert.ok(late<hits*.05,late+' visible jumps, largest '+jump)
   })
+test('a hit is told before it happens, and shows on both screens at nearly the same time',()=>{
+  const late=net=>{
+    const w=connect(net),play=sides(w),gaps=[],seen=[new Map(),new Map()]
+    w.match.target=99
+    for(let i=0;i<102*60;i++){
+      w.step()
+      for(const act of play)act()
+      // Your own hit happens here before the host has confirmed it.
+      const own=w.guest.act?.kind==='hit'?w.guest.act.turn+1:w.guest.turn
+      ;[w.match.turn,own].forEach((turn,k)=>{if(!seen[k].has(turn))seen[k].set(turn,i)})
+    }
+    for(const [turn,at] of seen[0])if(seen[1].has(turn))gaps.push(Math.abs(seen[1].get(turn)-at))
+    gaps.sort((a,b)=>a-b)
+    assert.ok(gaps.length>25,'hits seen by both: '+gaps.length)
+    return gaps[Math.floor(gaps.length*.8)]/102*1000
+  }
+  // 30 to 55 ms away, a message alone would always be that late.
+  const gap=late({latency:30,jitter:25})
+  assert.ok(gap<25,'mostly within '+gap.toFixed(0)+' ms')
+  const far=late({latency:90,jitter:40})
+  assert.ok(far<75,'and from far away within '+far.toFixed(0)+' ms')
+})
+test('what was told is exactly what happens, in singles and doubles',()=>{
+  for(const seats of [2,3]){
+    const w=connect({latency:35,jitter:20,seats}),{match}=w
+    const play=seats===2?sides(w):[robot({get g(){return match.games[0]},turn:()=>match.turn},(k,d)=>w.host.press(0,k,d)),...w.guests.map(g=>robot({get g(){return g.g},turn:()=>g.turn},(k,d)=>g.press(k,d)))]
+    match.target=99
+    let told=null,checked=0
+    for(let i=0;i<102*70;i++){
+      w.step()
+      for(const act of play)act()
+      if(told&&match.turn!==told.turn){
+        if(match.turn===told.turn+1&&match.flight?.by===told.by){
+          checked++
+          assert.deepEqual(match.flight.launch,told.launch)
+          assert.deepEqual([match.flight.stroke,match.flight.shot,match.flight.speed],[told.stroke,told.shot,told.speed])
+        }
+        told=null
+      }
+      if(match.told)told={...match.told,turn:match.turn}
+    }
+    assert.ok(checked>8,seats+' players, '+checked+' hits')
+  }
+})
+test('an update that took its time moves the body on, and a change of direction is worth telling',()=>{
+  const clock=new Clock()
+  assert.deepEqual([[10,14],[20,24],[30,40],[40,44]].map(([sent,now])=>clock.late(sent,now)),[0,0,6,0])
+  assert.equal(clock.late(undefined,50),0,'older messages say nothing about it')
+  // Two updates of the same run, one of them late, put the body in the same place.
+  const run=late=>{const a=athlete(0,4),p=new Puppet(a);p.aim({...share(athlete(0,4)),vx:3,wx:3},late);for(let i=0;i<60-late;i++)p.step();return a.x}
+  assert.ok(Math.abs(run(0)-run(8))<.12,run(0)+' '+run(8))
+  const h=new Heading(),a={vx:0,vz:0,wx:0,wz:0,jump:0,vy:0}
+  assert.equal(h.turned(a),false)
+  Object.assign(a,{vx:.4,wx:5})
+  assert.equal(h.turned(a),true)
+  h.sent(a)
+  assert.equal(h.turned(a),false)
+  a.vy=3
+  assert.equal(h.turned(a),true,'so is a jump')
+})
 test('two friends against bots stay in step, and either can take the shuttle',()=>{
   const w=connect({latency:80,jitter:40,loss:.05,setup(room){
     room.configure(0,{slot:1,choice:'partner'})

@@ -3,7 +3,8 @@ import {receiverSpot,serverSpot} from './public/service.js'
 import {scorePoint,pointWinner} from './public/modes.js'
 import {dt,outside} from './public/physics.js'
 import {restTime,skipTime,stand,holdFor} from './public/celebrate.js'
-import {Remote,Flight,Skew,headStart,share,describe,strokeSound,ticksPerMs,moves} from './public/netplay.js'
+import {Remote,Flight,Skew,headStart,share,describe,strokeSound,ticksPerMs,moves,early,spare} from './public/netplay.js'
+import {Foresight} from './public/foresight.js'
 import {beginToss,counting,tossFor,tossSounds,elapsed} from './public/toss.js'
 import {edge} from './public/stats.js'
 import {advanceFeet,shoes} from './public/footwork.js'
@@ -33,6 +34,9 @@ export class Duel{
     // Seats played on another device. Their owner decides their own contact.
     this.remote=new Map(away.map(i=>[i,new Remote(this.games[i])]))
     this.held=[new Set(),new Set()]
+    this.fore=this.games.map(g=>new Foresight(g))
+    // A hit that is about to happen: here, and on another device.
+    this.told=this.soon=null
     this.skew=new Skew()
     this.turn=0
     this.wait=2.5
@@ -57,9 +61,9 @@ export class Duel{
     else this.held[i].delete(key)
     if(this.over||(!this.rally&&this.wait>0))return
     if(this.serving&&i!==this.server)return
-    const held=this.input[i],g=this.games[i]
-    if(down&&!held.has(key)){held.add(key);if(!this.wait&&!g.fault)g.press(key)}
-    if(!down&&held.delete(key))g.release(key)
+    const held=this.input[i],g=this.games[i],fore=this.fore[i]
+    if(down&&!held.has(key)){held.add(key);if(!this.wait&&!g.fault&&!fore.press(key))g.press(key)}
+    if(!down&&held.delete(key)&&!fore.sure)g.release(key)
   }
   serve(){
     this.wait=0
@@ -67,6 +71,8 @@ export class Duel{
     this.rally++
     this.serving=true
     this.turn++
+    this.told=this.soon=null
+    for(const fore of this.fore)fore.drop()
     this.flight=null
     this.flow=null
     this.missed=false
@@ -96,8 +102,11 @@ export class Duel{
     this.receiver=1-this.server
     for(const r of this.remote.values())r.place()
   }
-  pass(from,defend,service=false){
+  // `ahead` is how many steps before it happened the other side was told.
+  pass(from,defend,service=false,ahead=0){
     this.receiver=1-from
+    this.told=this.soon=null
+    for(const fore of this.fore)fore.drop()
     const h=this.games[from],r=this.games[this.receiver]
     this.turn++
     this.missed=false
@@ -105,9 +114,9 @@ export class Duel{
     let start=0
     if(this.remote.size){
       const flight=describe(h,service),away=this.remote.get(this.receiver)
-      const skip=headStart(h.path,((away||this.remote.get(from))?.delay.ms||0)/2,this.pace)
+      const skip=headStart(h.path,((away||this.remote.get(from))?.delay.ms||0)/2-ahead/ticksPerMs/(this.pace||1),this.pace)
       this.flight={...flight,by:from,skip}
-      if(away)this.flow=new Flight(h.path,Math.max(0,away.delay.ms*ticksPerMs*(this.pace||1)-skip))
+      if(away)this.flow=new Flight(h.path,spare(away.delay.ms,this.pace||1,skip,ahead))
       else start=skip
     }
     this.silent=0
@@ -142,6 +151,7 @@ export class Duel{
     }
   }
   step(){
+    this.ticks=(this.ticks||0)+1
     if(this.over){this.rest(0);return}
     if(this.wait>0){
       if(this.rally)this.rest(this.skipping?this.wait:this.wait=holdFor(this.wait,this.games.map(g=>g.player)))
@@ -186,11 +196,15 @@ export class Duel{
       h.player.approach=null
     }
     if(this.flow){this.fly(i,h,r);return}
-    r.step(this.input[i])
-    if(r.phase==='outgoing'){
-      this.pass(i,r.player.stroke===3||r.player.stroke===2||r.player.stroke===1)
+    const fore=this.fore[i],away=this.remote.get(1-i)
+    fore.look(this.input[i],early(away?.delay.ms,this.pace||1))
+    r.step(fore.keys||this.input[i])
+    const ahead=fore.settle()
+    if(ahead!==undefined){
+      this.pass(i,r.player.stroke===3||r.player.stroke===2||r.player.stroke===1,false,ahead)
       return
     }
+    this.told=fore.news?{...fore.news,by:i}:null
     h.tick=r.tick
     h.p=h.path[h.tick]
     if(r.phase==='rest')this.point(i,r)
@@ -222,7 +236,11 @@ export class Duel{
     this.remote.get(i).puppet.step()
     r.clock+=dt
     const {flow}=this
-    flow.meet(this.remote.get(i).puppet.coming)
+    const {soon}=this
+    if(soon){
+      flow.meet({hit:soon.s.at,left:soon.left})
+      if(soon.left--<=0||flow.at>=soon.s.at-.5){this.accept(soon.i,soon.s);return}
+    }else flow.meet(this.remote.get(i).puppet.coming)
     flow.step()
     h.tick=r.tick=flow.tick
     h.p=flow.p
@@ -243,10 +261,17 @@ export class Duel{
       return true
     }
     if(s.service!==!!this.serving||i!==(this.serving?this.server:this.receiver))return false
+    // It has not happened yet. Hold it until the shuttle is there.
+    if(this.soon)return false
+    const left=s.in-this.remote.get(i).delay.ms/2*ticksPerMs*(this.pace||1)
+    if(left>0&&this.flow){this.soon={i,s,left};return false}
+    return this.accept(i,s)
+  }
+  accept(i,s){
     const g=this.games[i],shown=this.skew.apply(this.games[1-i].p)
     this.remote.get(i).load(s)
     this.serving=false
-    this.pass(i,s.service?s.short:s.stroke!==0,s.service)
+    this.pass(i,s.service?s.short:s.stroke!==0,s.service,s.in)
     if(s.service&&s.short)this.games[1-i].netOnly=true
     this.skew.set(shown,this.games[1-i].p)
     const [kind,power]=strokeSound(s)
@@ -257,7 +282,7 @@ export class Duel{
     const g=this.games[i]
     const net=this.remote.has(i)
     const athlete=a=>net?share(a):({...a,level:undefined,sway:a.sway&&{x:a.sway.x,z:a.sway.z,stride:a.sway.stride},feet:shoes(a.feet)})
-    return {target:this.target,spots:this.spot(i),wait:this.wait,skipping:!!this.skipping,edge:net?g.edge:undefined,turn:this.turn,flight:net?this.flight:undefined,seat:i,who:{bot:1-i},player:athlete(g.player),bot:athlete(this.games[1-i].player),clock:g.clock,
+    return {target:this.target,spots:this.spot(i),wait:this.wait,skipping:!!this.skipping,edge:net?g.edge:undefined,turn:this.turn,flight:net?this.flight:undefined,next:net&&this.told||undefined,k:this.ticks||0,seat:i,who:{bot:1-i},player:athlete(g.player),bot:athlete(this.games[1-i].player),clock:g.clock,
       phase:g.phase,p:this.skew.apply(g.p),trail:g.path.slice(Math.max(0,g.tick-9),g.tick+1).map(({x,y,z})=>[x,y,z]),
       stamina:g.stamina,beginner:g.beginner,landing:g.phase==='incoming'?g.path.at(-1):undefined,
       spot:g.spot,smashIncoming:g.smashIncoming,netOnly:g.netOnly,pushable:g.pushable,reversible:g.reversible,floats:g.floats,serviceKey:g.serviceKey,charge:g.charge,serveAim:g.serveAim,serveNote:g.serveNote,fault:g.fault,energy:g.energy,

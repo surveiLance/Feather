@@ -1158,6 +1158,8 @@ export class Practice{
       vx*=quick;vz*=quick
     }
     if(this.stroll){[vx,vz]=this.stroll}
+    // Where the legs are heading, for whoever sees this player on another device.
+    a.wx=vx;a.wz=vz
     // A queued overhead takes off just before the projected interception.
     // Space by itself remains an immediate jump. Carry a small amount of
     // momentum through takeoff and allow very little steering in the air.

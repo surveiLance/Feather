@@ -5,7 +5,8 @@ import {athlete,leapTo,pushOff,takeoff} from './opponent.js'
 import {Attack} from './attack.js'
 import {scorePoint} from './modes.js'
 import {restTime,skipTime,walkTime,readyTime,react,stand,holdFor} from './celebrate.js'
-import {Remote,Flight,Skew,headStart,share,describe,strokeSound,ticksPerMs,moves} from './netplay.js'
+import {Remote,Flight,Skew,headStart,share,describe,strokeSound,ticksPerMs,moves,early,spare} from './netplay.js'
+import {Foresight} from './foresight.js'
 import {beginToss,counting,tossFor,tossSounds,elapsed} from './toss.js'
 import {edge} from './stats.js'
 import {Legs} from './legs.js'
@@ -75,6 +76,9 @@ export class TeamMatch{
     })
     // Seats played on another device. Their owner decides their own contact.
     this.remote=new Map(away.map(i=>[i,new Remote(this.games[i])]))
+    this.fore=this.games.map(g=>new Foresight(g))
+    // A hit that is about to happen: here, and on another device.
+    this.told=this.soon=null
     this.held=seats.map(()=>new Set())
     this.skew=new Skew()
     this.turn=0
@@ -109,12 +113,12 @@ export class TeamMatch{
     if(this.over||(!this.rally&&this.wait>0)||!this.games[i])return
     const g=this.games[i],held=this.input[i]
     if(!down){
-      if(held.delete(key))g.release(key)
+      if(held.delete(key)&&!this.fore[i].sure)g.release(key)
       return
     }
     if(held.has(key)||this.serving&&this.server!==i)return
     held.add(key)
-    if(this.wait||g.fault||g.phase==='cover')return
+    if(this.wait||g.fault||g.phase==='cover'||this.fore[i].press(key))return
     if(g.phase==='incoming'&&(key in keys||g.easy&&key===' '))this.take(i)
     g.press(key)
   }
@@ -194,6 +198,7 @@ export class TeamMatch{
     this.serving=true
     this.shots=0
     this.turn++
+    this.calm()
     this.flight=this.flow=null
     this.landed=false
     this.missed.clear()
@@ -229,8 +234,10 @@ export class TeamMatch{
     }
     for(const r of this.remote.values())r.place()
   }
-  pass(from,service=false){
+  // `ahead` is how many steps before it happened the others were told.
+  pass(from,service=false,ahead=0){
     const h=this.games[from],t=from%2
+    this.calm()
     this.hitter=from
     this.serving=false
     this.shots++
@@ -278,14 +285,14 @@ export class TeamMatch{
     this.elapsed=0
     const first=this.games[this.claim]
     // Half of each trip is taken off the flight, wherever the players are.
-    const away=this.remote.get(this.claim),ms=((this.remote.get(from)?.delay.ms||0)+(away?.delay.ms||0))/2
+    const away=this.remote.get(this.claim),ms=((this.remote.get(from)?.delay.ms||0)+(away?.delay.ms||0))/2-ahead/ticksPerMs/(this.pace||1)
     const skip=headStart(h.path,ms,this.pace)
     if(this.flight)this.flight.skip=skip
     if(skip&&!away)for(const i of this.ids){const g=this.games[i];g.tick=skip;g.p=g.path[skip]}
     this.offered=false
     this.gap=distance(first.player,first.guide)
     this.planBot()
-    this.flow=away?new Flight(h.path,Math.max(0,away.delay.ms*ticksPerMs*(this.pace||1)-skip)):null
+    this.flow=away?new Flight(h.path,spare(away.delay.ms,this.pace||1,skip,ahead)):null
     if(service)this.keepRunning()
   }
   // What the last stroke and the running for it took out of the bots.
@@ -300,6 +307,10 @@ export class TeamMatch{
       g.seen={x,z}
       g.cpu=g.legs.slowDuo(g.fit)
     }
+  }
+  calm(){
+    this.told=this.soon=null
+    for(const i of this.ids)this.fore[i].drop()
   }
   planBot(){
     const g=this.games[this.claim]
@@ -360,7 +371,7 @@ export class TeamMatch{
       const g=this.games[i]
       g.yours=i===this.claim
       if(g.easy)g.cover=g.yours?null:this.cover(i)
-      if(!g.cpu)continue
+      if(!g.cpu||this.fore[i].sure)continue
       g.cover=null
       // About to leap, it stays facing the net.
       g.diving=i===this.claim&&!!this.plan?.leap
@@ -415,6 +426,7 @@ export class TeamMatch{
     this.wait=restTime
   }
   step(){
+    this.ticks=(this.ticks||0)+1
     if(this.over){this.rest(0);return}
     if(this.wait>0){
       if(this.rally)this.rest(this.skipping?this.wait:this.wait=holdFor(this.wait,this.ids.filter(i=>!this.seats[i].bot).map(i=>this.games[i].player)))
@@ -468,7 +480,24 @@ export class TeamMatch{
     }
     // A teammate here can still step in front of a remote player.
     if(this.flow&&(!this.remote.has(this.claim)||this.eligible.some(i=>!this.remote.has(i)&&this.games[i].shot!==null)))this.flow=null
-    const near=this.flow||this.landed?[]:this.eligible.filter(i=>!this.remote.has(i))
+    // Somebody is about to hit it on their device. It happens when the shuttle is there.
+    const {soon}=this
+    if(soon){
+      this.flow?.meet({hit:soon.s.at,left:soon.left})
+      if(soon.left--<=0||(this.flow?this.flow.at:this.games[soon.i].tick)>=soon.s.at-.5){this.accept(soon.i,soon.s);return}
+      // Nobody here gets in between any more.
+      if(!this.flow){
+        for(const i of this.ids){
+          const g=this.games[i]
+          if(!this.remote.has(i)){g.clock+=dt;g.move(this.input[i])}
+          g.p=g.path[g.tick=Math.min(g.tick+1,g.path.length-1)]
+        }
+        return
+      }
+    }
+    // Once a hit here is settled nobody else gets in between.
+    const sure=this.fore.findIndex(f=>f?.sure)
+    const near=this.flow||this.landed?[]:sure>=0?[sure]:this.eligible.filter(i=>!this.remote.has(i))
     for(const i of this.ids)if(!near.includes(i)&&!this.remote.has(i)){
       const g=this.games[i]
       g.clock+=dt
@@ -481,8 +510,12 @@ export class TeamMatch{
     // Only the first legal contact may turn the flight around.
     for(const i of near){
       const g=this.games[i]
-      g.step(this.input[i])
-      if(g.phase==='outgoing'){this.pass(i);return}
+      const fore=this.fore[i]
+      if(this.remote.size&&!soon)fore.look(this.input[i],early(Math.max(...[...this.remote.values()].map(r=>r.delay.ms)),this.pace||1))
+      g.step(fore.keys||this.input[i])
+      const ahead=fore.settle()
+      if(ahead!==undefined){this.pass(i,false,ahead);return}
+      if(fore.sure){this.told={...fore.news,by:i};break}
     }
     const r=this.games[near[0]]
     for(const i of this.ids){
@@ -499,7 +532,7 @@ export class TeamMatch{
   // remote teammate may still have reached it. Wait for their stroke or miss.
   travel(){
     if(this.flow){
-      for(const i of this.eligible)this.flow.meet(this.remote.get(i)?.puppet.coming)
+      if(!this.soon)for(const i of this.eligible)this.flow.meet(this.remote.get(i)?.puppet.coming)
       this.flow.step()
       for(const i of this.ids){
         const g=this.games[i],p=this.flow.p
@@ -526,9 +559,16 @@ export class TeamMatch{
       return true
     }
     if(s.service!==!!this.serving||(this.serving?i!==this.server:!this.eligible.includes(i)))return false
+    if(this.soon||this.fore.some(f=>f.sure))return false
+    // It has not happened yet. Pass it on, and hold it until the shuttle is there.
+    const left=s.in-this.remote.get(i).delay.ms/2*ticksPerMs*(this.pace||1)
+    if(left>0){this.soon={i,s,left};return false}
+    return this.accept(i,s)
+  }
+  accept(i,s){
     const g=this.games[i],shown=this.skew.apply(this.games[0].p)
     this.remote.get(i).load(s)
-    this.pass(i,s.service)
+    this.pass(i,s.service,s.in)
     this.skew.set(shown,this.games[0].p)
     const [kind,power]=strokeSound(s)
     for(const j of this.ids)if(j!==i&&!this.seats[j].bot){
@@ -547,7 +587,7 @@ export class TeamMatch{
     const server=this.server
     const covering=this.seats[i^2]&&['incoming','outgoing','cover'].includes(g.phase)&&
       (g.phase==='outgoing'||this.claim!==i)&&g.shot===null
-    return {target:this.target,spots:this.spot(i),wait:this.wait,skipping:!!this.skipping,edge:net?g.edge:undefined,turn:this.turn,flight:net?this.flight:undefined,seat:i,who:{bot:other[0],partner:i^2,rival:other[1]},
+    return {target:this.target,spots:this.spot(i),wait:this.wait,skipping:!!this.skipping,edge:net?g.edge:undefined,turn:this.turn,flight:net?this.flight:undefined,next:net&&(this.told||this.soon&&{...this.soon.s,by:this.soon.i,in:Math.max(0,Math.ceil(this.soon.left))})||undefined,k:this.ticks||0,seat:i,who:{bot:other[0],partner:i^2,rival:other[1]},
       lag:responder&&this.claim!==i?Math.round(responder.delay.ms):0,
       player:snapshot(g.player),bot:snapshot(this.games[other[0]].player),clock:g.clock,
       partner:this.seats[i^2]?extra(i^2):null,rival:other.length>1?extra(other[1]):null,

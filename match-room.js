@@ -200,8 +200,9 @@ export class MatchRoom{
     const slot=this.slot(id),{match}=this,remote=match?.remote.get(slot)
     if(!remote||!m)return false
     const {g}=remote
-    if(m.turn===match.turn||!match.serving&&m.turn===match.turn-1){
-      remote.puppet.aim(m.me)
+    // They may already be one hit further, when they were told about it early.
+    if(m.turn===match.turn||m.turn===match.turn+1&&match.told||!match.serving&&m.turn===match.turn-1){
+      remote.puppet.aim(m.me,remote.clock.late(m.k,match.ticks))
       if(Number.isFinite(m.energy))g.energy=Math.max(0,Math.min(100,m.energy))
       if(m.turn===match.turn&&g.phase==='incoming'&&[0,1,2,3].includes(m.shot))match.take?.(slot)
     }
