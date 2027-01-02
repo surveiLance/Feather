@@ -1,7 +1,7 @@
 import {drawHead,headSize,chestMark,feather} from './kits.js'
 import {kitOf,schoolMark} from './uniforms.js'
 import {preferences} from './controls.js'
-import {pose,mix,within} from './motion.js'
+import {pose,mix,legPose} from './motion.js'
 import {drawRacket} from './rackets.js'
 import {hand,rightHanded} from './footwork.js'
 import {visor,extras} from './flair.js'
@@ -93,22 +93,8 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
   // A planted ankle is a world-space constraint. Solve the knee from the
   // hip and shoe rather than rotating the foot with the pelvis.
   for(const f of [...feet].sort((a,b)=>a.z-b.z)){
-    const {i}=f,step=body.feet?.[i<0?0:1]
-    const yaw=(f.yaw??i*.32)*(1-(step?show:0))+(step?i*.34*show:0)
-    const [wantX,lift,wantZ]=mix([dir*(f.x-a.x),f.lift,dir*(f.z-a.z)],step||[0,0,0],step?show:0)
-    // Kneeling: shins flat on the floor behind the knees.
-    const kneel=mood.kneel
-    const thigh=[shift+i*.096*Math.cos(hipYaw),hip,i*.096*Math.sin(hipYaw)]
-    const [x,,z]=within(thigh,[wantX,.096+lift,wantZ])
-    const ankle=mix([x,.096+lift,z],[shift+i*.15,.075,.30],kneel)
-    const knee=mix(thigh,ankle,.505)
-    const delta=ankle.map((v,j)=>v-thigh[j])
-    const extension=Math.max(.001,Math.hypot(...delta))
-    const pole=[Math.sin(yaw),0,-Math.cos(yaw)]
-    const projection=pole.reduce((sum,v,j)=>sum+v*delta[j],0)/extension**2
-    const axis=pole.map((v,j)=>v-projection*delta[j])
-    const bend=Math.sqrt(Math.max(.0006,.414**2-extension**2/4))/Math.max(.01,Math.hypot(...axis))
-    for(let j=0;j<3;j++)knee[j]+=bend*axis[j]
+    const {i}=f,{kneel}=mood
+    const {thigh,knee,ankle,heel,toe,lift,yaw,x,z}=legPose(body,a,f,dir)
     solid(()=>{
     const shadow=rim?0:Math.max(.24,1-(lift+a.jump)*3.5)
     oval(ground([x,0,z]),.128,.045,'rgba(0,32,53,'+(.34*shadow)+')',yaw*.35*flip)
@@ -146,8 +132,6 @@ export function player(c,project,a,time,far=false,skinIndex=preferences.skins[fa
       c.restore()
     }
     if(!kit.pants)line([[thigh[0]+i*.094,hip-.02,thigh[2]],[hem[0]+i*.088,hem[1]+.02,hem[2]]],.009,kit.glasses?"#e5ebed":kit.seam||"#2c323b")
-    const heel=mix([x,.068+lift,z+.026],[ankle[0],.085,.31],kneel)
-    const toe=mix([x+.182*Math.sin(yaw),.041+lift-.20*lift,z-.182*Math.cos(yaw)],[ankle[0]+i*.03,.05,.45],kneel)
     // From the front the thighs hide the shoes of someone kneeling.
     if(front&&kneel>.6)return
     if(front||kneel>.5){

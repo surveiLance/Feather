@@ -422,3 +422,27 @@ export function pose(a,time){
     spin:act?.spin||0,fall:of('fall'),feet:act?.feet,show,act,
     mood:{slump,roar,aegyo,cry,shrug,look,rock,sob,kneel,nod:of('nod'),duck:of('duck'),slide:of('slide'),peck:of('peck'),cover:of('cover')}}
 }
+
+// Solve in player coordinates, after mirroring the racket side.
+export function legPose(body,a,f,dir=1){
+  const {shift,hipYaw,hip,mood,show}=body
+  const {i}=f,step=body.feet?.[i<0?0:1]
+  const yaw=(f.yaw??i*.32)*(1-(step?show:0))+(step?i*.34*show:0)
+  const [wantX,lift,wantZ]=mix([dir*(f.x-a.x),f.lift,dir*(f.z-a.z)],step||[0,0,0],step?show:0)
+  // Kneeling: shins flat on the floor behind the knees.
+  const kneel=mood.kneel
+  const thigh=[shift+i*.096*Math.cos(hipYaw),hip,i*.096*Math.sin(hipYaw)]
+  const [x,,z]=within(thigh,[wantX,.096+lift,wantZ])
+  const ankle=mix([x,.096+lift,z],[shift+i*.15,.075,.30],kneel)
+  const knee=mix(thigh,ankle,.505)
+  const delta=ankle.map((v,j)=>v-thigh[j])
+  const extension=Math.max(.001,Math.hypot(...delta))
+  const pole=[Math.sin(yaw),0,-Math.cos(yaw)]
+  const projection=pole.reduce((sum,v,j)=>sum+v*delta[j],0)/extension**2
+  const axis=pole.map((v,j)=>v-projection*delta[j])
+  const bend=Math.sqrt(Math.max(.0006,.414**2-extension**2/4))/Math.max(.01,Math.hypot(...axis))
+  for(let j=0;j<3;j++)knee[j]+=bend*axis[j]
+  const heel=mix([x,.068+lift,z+.026],[ankle[0],.085,.31],kneel)
+  const toe=mix([x+.182*Math.sin(yaw),.041+lift-.20*lift,z-.182*Math.cos(yaw)],[ankle[0]+i*.03,.05,.45],kneel)
+  return {thigh,knee,ankle,heel,toe,lift,yaw,x,z}
+}
