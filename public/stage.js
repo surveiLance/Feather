@@ -64,8 +64,9 @@ export class Figure{
     c.clearRect(0,0,w,h)
     c.save()
     // 2.5 units leave room for a racket held overhead.
-    const s=h/2.5
-    player(c,(x,y,z)=>[w/2+x*s,h*.955-y*s+z*s*.03],this.body,this.time,this.far,hidden?2:this.skin,false,Math.max(0,this.racket))
+    // `close` is a portrait, for choosing a face.
+    const s=h/(this.close?.98:2.5),floor=this.close?h*.47+1.5*s:h*.955
+    player(c,(x,y,z)=>[w/2+x*s,floor-y*s+z*s*.03],this.body,this.time,this.far,hidden?2:this.skin,false,Math.max(0,this.racket))
     c.restore()
     if(!hidden)return
     c.save()

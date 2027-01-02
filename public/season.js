@@ -21,7 +21,7 @@ export function newSeason(level,school,skin,{pairs=false,mate=-1,own}={},random=
   const foes=schoolIds.filter(id=>id!==school),order=[]
   const free=roster.filter(i=>i!==skin)
   const any=()=>free.splice(Math.floor(random()*free.length),1)[0]
-  const partner=pairs?free.includes(mate)?free.splice(free.indexOf(mate),1)[0]:any():undefined
+  const partner=pairs?free.includes(mate)?free.splice(free.indexOf(mate),1)[0]:openSkin(mate)&&mate!==skin?mate:any():undefined
   while(foes.length)order.push(foes.splice(Math.floor(random()*foes.length),1)[0])
   // The better schools get the better players, more or less.
   const strong=order.toSorted((a,b)=>schoolOf(b).power-schoolOf(a).power)

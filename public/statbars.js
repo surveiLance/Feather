@@ -16,7 +16,7 @@ export function statBars(box){
   box.replaceChildren(total,list)
   // Nothing to show for a surprise.
   return skin=>{
-    box.hidden=!(skin>=0)
+    box.hidden=skin===undefined||skin<0
     if(box.hidden)return
     const s=statsOf(skin)
     total.firstChild.textContent=rating(skin)

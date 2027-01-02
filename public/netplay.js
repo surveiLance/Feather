@@ -11,7 +11,7 @@ import {poses,cheerTime,walkTime,restTime,stand,holdFor} from './celebrate.js'
 
 export const ticksPerMs=.102
 // Both devices have to speak the same way. Raise this when the messages change.
-export const edition=5
+export const edition=6
 // How fast an online match runs. The host picks one for everybody.
 export const paces=[.85,1]
 export const readPace=v=>paces.includes(v)?v:1

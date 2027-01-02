@@ -155,17 +155,30 @@
 <dialog id="castBox" aria-labelledby="castTitle">
   <div class="boxHead"><h2 id="castTitle"></h2><button class="done" id="castClose">Done</button></div>
   <div class="castBody">
-    <div class="castShow"><canvas id="castFigure" aria-hidden="true"></canvas><b id="castName"></b><span id="castRacket"></span><div id="castStats"></div></div>
+    <div class="castShow"><canvas id="castFigure" aria-hidden="true"></canvas><b id="castName"></b><span id="castRacket"></span><div id="castStats"></div><button id="castEdit" hidden>Change this player</button></div>
     <div class="castPicks">
       <div id="castTabs" class="playStyle" role="group" aria-label="Your player"><button value="look">Player and racket</button><button value="emotes">Emotes</button></div>
       <div id="castLook">
         <div id="castHand" class="playStyle" role="group" aria-label="Racket hand"><button value="right">Right-handed</button><button value="left">Left-handed</button></div>
+        <button id="castMake" class="makeOne"><b>Create your own player</b><small>Pick the face, hair, clothes and skills</small></button>
         <h3>Player</h3>
+        <div id="castFaces" class="playStyle" role="group" aria-label="How your friends look" hidden><button value="drawn">Drawn friends</button><button value="photo">Real photos</button></div>
         <div id="castList" role="group" aria-label="Player"></div>
         <h3 id="castGearTitle">Racket</h3>
         <div id="castGear" role="group" aria-labelledby="castGearTitle"></div>
       </div>
       <div id="castEmotes" class="locker" hidden></div>
+    </div>
+  </div>
+</dialog>
+<dialog id="makerBox" aria-labelledby="makerTitle">
+  <div class="boxHead"><h2 id="makerTitle"></h2><button class="quiet" id="makerDelete" hidden>Delete</button><button class="quiet" id="makerCancel">Cancel</button><button class="done" id="makerSave">Save</button></div>
+  <div class="castBody">
+    <div class="castShow"><canvas id="makerFigure" aria-hidden="true"></canvas><label>Name<input id="makerName" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="On your shirt"></label><span id="makerRating"></span><div class="makerTools"><button id="makerTurn">See the back</button><button id="makerRandom">Surprise me</button></div></div>
+    <div class="castPicks">
+      <div id="makerTabs" class="playStyle" role="group" aria-label="What to change"><button value="face">Face</button><button value="hair">Hair</button><button value="clothes">Clothes</button><button value="skills">Skills</button></div>
+      <p id="makerNote" aria-live="polite"></p>
+      <div id="makerFace"></div><div id="makerHair" hidden></div><div id="makerClothes" hidden></div><div id="makerSkills" hidden></div>
     </div>
   </div>
 </dialog>
@@ -221,7 +234,7 @@
 <div id="teams"></div>
 <p id="teamNote"></p>
 <label class="roomOption" id="watchOption"><input id="watchRoom" type="checkbox" checked> Let anyone watch. They see the players’ names</label></div>
-<div id="lobbyLook" hidden><label class="nameBox">Your name<input autocomplete="nickname" placeholder="Add your name" spellcheck="false" enterkeyhint="done"></label><div id="lobbyHand" class="playStyle" role="group" aria-label="Racket hand"><button value="right">Right-handed</button><button value="left">Left-handed</button></div><div class="eyebrow">Player</div><div id="lobbySkins" class="lookPick"></div><div class="eyebrow">Racket</div><div id="lobbyRackets" class="lookPick"></div></div>
+<div id="lobbyLook" hidden><label class="nameBox">Your name<input autocomplete="nickname" placeholder="Add your name" spellcheck="false" enterkeyhint="done"></label><div id="lobbyHand" class="playStyle" role="group" aria-label="Racket hand"><button value="right">Right-handed</button><button value="left">Left-handed</button></div><button id="lobbyMake" class="makeOne"><b>Create your own player</b><small>Pick the face, hair, clothes and skills</small></button><div class="eyebrow">Player</div><div id="lobbySkins" class="lookPick"></div><div class="eyebrow">Racket</div><div id="lobbyRackets" class="lookPick"></div></div>
 <div id="lobbyEmotes" hidden><div class="locker"></div></div>
 <div id="lobbyMatch" hidden></div>
 <button id="readyUp">Ready to play</button>

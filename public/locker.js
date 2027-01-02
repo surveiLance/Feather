@@ -1,6 +1,6 @@
 // The emote locker: your wheel, and every emote you can put on it. The same
 // panel sits in "Your player" and in the online room.
-import {kitReady} from './kits.js'
+import {kitReady,photos} from './kits.js'
 import {preferences} from './controls.js'
 import {emotes,collections,equip} from './emotes.js'
 import {wheelFace,still} from './wheel.js'
@@ -57,7 +57,7 @@ export function locker(box,{changed,preview}){
   // Called when the locker comes into view. Stills follow your player.
   function show(){
     mark()
-    const look=preferences.skins[0]+'/'+preferences.rackets[0]
+    const look=preferences.skins[0]+'/'+preferences.rackets[0]+photos.on
     if(look!==drawn){
       drawn=look
       kitReady.then(()=>{for(const [id,{canvas}] of Object.entries(cards))still(canvas,id)})

@@ -1,7 +1,7 @@
 import {Duel} from './duel.js'
 import {TeamMatch,difficulties} from './public/teams.js'
 import {readStroke,share,ticksPerMs,paces} from './public/netplay.js'
-import {cleanName,firstSkin,originalSkins,targets,validSkin} from './public/modes.js'
+import {cleanName,firstSkin,originalSkins,standIn,targets,validSkin} from './public/modes.js'
 import {flip} from './public/toss.js'
 import {venueIds} from './public/venues.js'
 import {isRacket,validRacket} from './public/rackets.js'
@@ -60,7 +60,16 @@ export class MatchRoom{
   }
   slot(id){return this.seats.findIndex(s=>s&&!s.bot&&s.id===id)}
   humans(){return this.seats.filter(s=>s&&!s.bot)}
-  reset(){for(const p of this.humans())p.ready=false;this.poll=this.ending=null}
+  reset(){for(const p of this.humans())p.ready=false;this.poll=this.ending=null;this.mix()}
+  // No bot plays as somebody who is already on court.
+  mix(){
+    const used=new Set(this.humans().flatMap(s=>[s.skin,standIn(s.skin)]))
+    for(const seat of this.seats)if(seat?.bot){
+      const from=Math.max(0,originalSkins.indexOf(seat.skin)),order=originalSkins.map((_,i)=>originalSkins[(from+i)%originalSkins.length])
+      seat.skin=order.find(i=>!used.has(i))
+      used.add(seat.skin)
+    }
+  }
   get canStart(){return (!this.coop||!!this.seats[2])&&!!(this.seats[1]||this.seats[3])}
   status(id){
     return {type:'lobby',coop:this.coop,listed:this.listed,watch:this.watch,stamina:this.stamina,beginner:this.beginner,stats:this.stats,pace:this.pace,target:this.target,court:this.court,seats:this.seats,
@@ -93,7 +102,7 @@ export class MatchRoom{
   look(id,{skin,racket,name,lefty}){
     const seat=this.seats[this.slot(id)]
     if(this.match||!seat)return false
-    if(validSkin(skin))seat.skin=skin
+    if(validSkin(skin)){seat.skin=skin;this.mix()}
     if(isRacket(racket))seat.racket=racket
     if(typeof name==='string')seat.name=cleanName(name)
     if(typeof lefty==='boolean')seat.lefty=lefty
@@ -124,8 +133,7 @@ export class MatchRoom{
     }else if(!current||current.bot){
       if(choice==='remove')this.seats[slot]=null
       else if(typeof choice==='string'&&Object.hasOwn(difficulties,choice)){
-        const mate=this.seats[slot^2]
-        this.seats[slot]={bot:choice,skin:current?.skin??originalSkins[((mate?.skin??slot)+1)%originalSkins.length],racket:slot%3}
+        this.seats[slot]={bot:choice,skin:current?.skin??originalSkins[slot],racket:slot%3}
       }else return false
     }else return false
     this.reset()

@@ -77,7 +77,7 @@ export function newCup(level,skin,random=Math.random){
 export function newPairs(level,skin,{mate=-1,help=level}={},random=Math.random){
   const free=roster.filter(i=>i!==skin)
   const take=who=>free.splice(free.indexOf(who),1)[0],any=()=>free.splice(Math.floor(random()*free.length),1)[0]
-  const partner=free.includes(mate)?take(mate):any()
+  const partner=free.includes(mate)?take(mate):openSkin(mate)&&mate!==skin?mate:any()
   // Again the best is kept for the final and the next one for your semifinal.
   const best=free.toSorted((a,b)=>rating(b)-rating(a)).filter(i=>rating(i)>85).slice(0,2)
   best.forEach(take)

@@ -227,7 +227,8 @@ function returnShot(p,shot,target,q,defend,error,putaway,pace=1,jumped=false,{pu
       target.z=-clamp(depth+(Math.abs(target.z)-1.35)*.19,.48,p.z<2.15?.94:1.28)
     }else target.z=Math.min(-.85,target.z-dropDepth(cleanness(q),jumped)+shots[2].depth)
     path=touchShot(start,target,loss+loft,!defend&&p.z>backLine?.09:.19)
-    return paced(error?mishit(path,shot,error.side,error.roll):path,defend||p.z<=backLine?1.12:jumped?1.46:1.2)
+    // Off a jump it is the steeper one, not a much faster one.
+    return paced(error?mishit(path,shot,error.side,error.roll):path,defend||p.z<=backLine?1.12:jumped?1.23:1.2)
   }
   for(let i=0;i<18;i++){
     path=plan({rise},target.x,target.z,power,start)
@@ -1413,7 +1414,7 @@ export class Practice{
         const leap=!!a.leap&&a.jump>0
         if(back||leap||a.reverse)q=forgive(q)
         // Good hands tidy up a contact that was a little off.
-        q=clamp(q+(edge.touch>0?(1-q)*.32:q*.08)*edge.touch,0,1)
+        q=clamp(q+(edge.touch>0?(1-q)*.16:q*.12)*edge.touch,0,1)
         const push=punch&&(this.netOnly||this.pushable)
         if(a.early)this.nets+=(Number(this.shot===2)-this.nets)*.3
         // A high shuttle in front of the racket needs only a short finishing stroke.

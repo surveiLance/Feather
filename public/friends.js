@@ -1,6 +1,9 @@
 import {locker} from './locker.js'
 import {preferences,soundDefaults} from './controls.js'
-import {kits,kitReady} from './kits.js'
+import {kitAt,kitReady} from './kits.js'
+import {onPlayers,saved} from './own.js'
+import {full,openMaker} from './maker.js'
+import {onFaces} from './cast.js'
 import {rackets,drawRacket} from './rackets.js'
 import {drawPortrait} from './setup.js'
 import {setSound} from './court-audio.js'
@@ -261,7 +264,7 @@ export function friends({begin,frame,end,net,rematch,slow}){
   // Your own character and racket. Everyone in the match sees them.
   function pickLook(kind,i){
     preferences[kind][0]=i
-    if(kind==='skins'&&kits[i].racket!==undefined)preferences.rackets[0]=kits[i].racket
+    if(kind==='skins'&&kitAt(i).racket!==undefined)preferences.rackets[0]=kitAt(i).racket
     save()
     showLook()
     send({type:'look',skin:preferences.skins[0],racket:preferences.rackets[0]})
@@ -272,8 +275,8 @@ export function friends({begin,frame,end,net,rematch,slow}){
     showLook()
     send({type:'look',lefty:preferences.lefty})
   }
-  for(const [box,kind,list] of [['lobbySkins','skins',roster],['lobbyRackets','rackets',[...rackets.keys()]]])list.forEach(i=>{
-    const {name}=(kind==='skins'?kits:rackets)[i]
+  const fill=(box,kind,list)=>{$(box).replaceChildren();list.forEach(i=>{
+    const {name}=kind==='skins'?kitAt(i):rackets[i]
     const card=document.createElement('button'),canvas=document.createElement('canvas')
     canvas.width=420
     canvas.height=kind==='skins'?466:170
@@ -285,14 +288,21 @@ export function friends({begin,frame,end,net,rematch,slow}){
     $(box).append(card)
     if(kind==='skins')kitReady.then(()=>drawPortrait(canvas,i))
     else drawRacket(canvas.getContext('2d'),[82,112],[306,68],480,i)
-  })
+  })}
+  const people=()=>fill('lobbySkins','skins',[...saved(),...roster])
+  people()
+  fill('lobbyRackets','rackets',[...rackets.keys()])
+  onPlayers(()=>{people();showLook()})
+  onFaces(()=>{people();showLook()})
+  $('lobbyMake').onclick=()=>openMaker(null,next=>pickLook('skins',next))
   const bars=document.createElement('div'),showBars=statBars(bars)
   $('lobbySkins').after(bars)
   function showLook(){
     for(const b of $('lobbyHand').children)b.setAttribute('aria-pressed',(b.value==='left')===preferences.lefty)
     showBars(even?-1:preferences.skins[0])
     for(const [box,kind] of [['lobbySkins','skins'],['lobbyRackets','rackets']])
-      for(const card of $(box).children)card.setAttribute('aria-pressed',preferences[kind][0]===Number(card.value))
+      for(const card of $(box).children)card.setAttribute('aria-pressed',String(preferences[kind][0])===card.value)
+    $('lobbyMake').hidden=full()
   }
   function matchSettings(m){
     const host=m.me===0,box=$('lobbyMatch')

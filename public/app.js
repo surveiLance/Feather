@@ -2,7 +2,7 @@ import {courtLayout,applyTouch,touchControls,touchEnabled,touchHint,onBackhand,r
 import {lessonCount,tutorial} from './tutorial.js'
 import {aims,best,zones} from './service.js'
 import {friends,lobby,grade} from './friends.js'
-import {kits,kitReady} from './kits.js'
+import {kitAt,kitReady} from './kits.js'
 import {rackets} from './rackets.js'
 import {modes,levels,drills,about,drillNotes,levelNotes,feeds,partnerLevel} from './modes.js'
 import {actionFor,keyLabel,preferences} from './controls.js'
@@ -633,7 +633,7 @@ function createGame(){
   const [foe,partner,second]=castGame(preferences.cast,preferences.skins[0],rules.mode)
   preferences.skins[1]=foe
   if(rules.mode==='doubles')return new SoloDoubles(rules,sound,preferences,{target:preferences.target,
-    cast:[partner,second],gear:[partner,second].map((skin,i)=>preferences.gear[i]>=0?preferences.gear[i]:kits[skin].racket),
+    cast:[partner,second],gear:[partner,second].map((skin,i)=>preferences.gear[i]>=0?preferences.gear[i]:kitAt(skin).racket),
     stats:preferences.aids.stats,stamina:stamina(),beginner:preferences.beginner,moveAssist:touchEnabled()&&preferences.touch.assist
   })
   const next=new Practice(rules.mode==='rally',sound,{...rules,lefty:preferences.lefty,foeLefty:rules.mode==='match'&&preferences.lefties[0],target:preferences.target,...character(foe,rules.level)})
@@ -666,7 +666,7 @@ function takeHand(g,left,a=g.player){
   }
   a.lefty=left
 }
-function foeRacket(skin){return kits[skin].racket??skin%rackets.length}
+function foeRacket(skin){return kitAt(skin).racket??(typeof skin==='string'?0:skin%rackets.length)}
 function mateRacket(skin){return preferences.gear[0]>=0?preferences.gear[0]:foeRacket(skin)}
 function pairGame(){
   const [a,b]=foeOf(cup),mate=mateOf(cup),round=roundOf(cup),{skins,rackets,lefty,lefties}=preferences

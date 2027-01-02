@@ -1,6 +1,7 @@
 import {outside} from './physics.js'
 import {readWarm} from './warmup.js'
 import {unlocked} from './vault.js'
+import {isOwn} from './own.js'
 export const modes={match:'Singles',doubles:'Doubles',cup:'Tournament',uaap:'UAAP',own:'Your tournament',warmup:'Warm-up',rally:'Rally',trainer:'Shot practice',footwork:'Footwork'}
 export const drills=['warmup','rally','trainer','footwork']
 export const about={
@@ -52,15 +53,21 @@ export function readRules(){
 // Characters in public/kits.js: the friends first, then Feather's own. Friends
 // only open with the code (vault.js), so everyone else plays with the originals.
 export const friendCount=11,skinCount=23
-export const validSkin=n=>Number.isInteger(n)&&n>=0&&n<skinCount
+// A player somebody made is a piece of text instead of a number (own.js).
+export const validSkin=n=>typeof n==='string'?isOwn(n):Number.isInteger(n)&&n>=0&&n<skinCount
 export const originalSkins=Array.from({length:skinCount-friendCount},(_,i)=>friendCount+i)
-export const roster=unlocked?[...originalSkins,...Array(friendCount).keys()]:originalSkins
-export const openSkin=n=>roster.includes(n)
+// Most of the friends are men, so next to them only the original women are in
+// the list. That way there are about as many of each, with the code or without.
+const women=[12,14,16,18,20,22]
+export const roster=unlocked?[...Array(friendCount).keys(),...women]:originalSkins
+export const openSkin=n=>validSkin(n)&&(unlocked||typeof n==='string'||n>=friendCount)
 export const firstSkin=friendCount
+// Who somebody without the code sees in place of a friend.
+export const standIn=n=>n<friendCount?friendCount+n%originalSkins.length:n
 // Numbers from here up are characters in a school uniform. See schools.js.
 export const uniform=100
 export const away=50
-export const bare=skin=>skin>=uniform?(skin-uniform)%away:skin
+export const bare=skin=>typeof skin==='string'?skin.slice(skin.indexOf('~')):skin>=uniform?(skin-uniform)%away:skin
 // Names come from other players' devices, so keep them short and plain.
 export const nameLimit=14
 export function cleanName(name){

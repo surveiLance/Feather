@@ -31,15 +31,16 @@ export const speeds=[.6,.8,1,1.2]
 export const touchDefaults={mode:'auto',assist:false,size:100,opacity:92,inset:18,lift:14}
 export const touchRanges={size:[80,125],opacity:[35,100],inset:[4,64],lift:[0,70]}
 export function readPreferences(){
-  const result={name:'',beginner:false,speed:1,target:21,court:'arena',watched:true,bindings:defaults(),skins:[firstSkin,firstSkin+1],cast:[firstSkin+1,-1,-1],rackets:[0,1],lefty:false,lefties:[false,false,false],gear:[-1,-1],emotes:[...emoteDefaults],aids:{...aidDefaults},touch:{...touchDefaults},sound:readSound()}
+  const result={name:'',beginner:false,speed:1,target:21,court:'arena',watched:true,photos:false,bindings:defaults(),skins:[firstSkin,firstSkin+1],cast:[firstSkin+1,-1,-1],rackets:[0,1],lefty:false,lefties:[false,false,false],gear:[-1,-1],emotes:[...emoteDefaults],aids:{...aidDefaults},touch:{...touchDefaults},sound:readSound()}
   try{
-    const {bindings,skins,cast,rackets,lefty,lefties,gear,emotes,aids,touch,beginner,sound,name,speed,target,court,watched}=JSON.parse(localStorage.getItem('feather.prefs')||'{}')
+    const {bindings,skins,cast,rackets,lefty,lefties,gear,emotes,aids,touch,beginner,sound,name,speed,target,court,watched,photos}=JSON.parse(localStorage.getItem('feather.prefs')||'{}')
     result.sound=readSound(sound)
     result.name=cleanName(name)
     if(speeds.includes(speed))result.speed=speed
     if(targets.includes(target))result.target=target
     if(venueIds.includes(court))result.court=court
     if(typeof watched==='boolean')result.watched=watched
+    if(typeof photos==='boolean')result.photos=photos
     if(typeof beginner==='boolean')result.beginner=beginner
     if(['auto','on','off'].includes(touch?.mode))result.touch.mode=touch.mode
     if(typeof touch?.assist==='boolean')result.touch.assist=touch.assist
@@ -52,6 +53,8 @@ export function readPreferences(){
     if(Array.isArray(skins)&&skins.length===2&&skins.every(openSkin))result.skins=skins
     // The bots' characters: opponent, partner, second opponent. -1 is a surprise.
     result.cast=Array.isArray(cast)&&cast.length===3&&cast.every(n=>n===-1||openSkin(n))?cast:[result.skins[1],-1,-1]
+    // Older versions could leave you facing yourself without ever asking for it.
+    if(typeof photos!=='boolean')result.cast=result.cast.map(n=>n===result.skins[0]?-1:n)
     if(Array.isArray(rackets)&&rackets.length===2&&rackets.every(isRacket))result.rackets=rackets
     if(typeof lefty==='boolean')result.lefty=lefty
     // The bots' racket hands, in the same order as their characters.

@@ -3,7 +3,7 @@ import {lock,unlock,unlocked} from './vault.js'
 import {friendCount} from './modes.js'
 const $=id=>document.getElementById(id)
 const fresh='feather.opened'
-const opens=[friendCount+' more characters','The UAAP season','The real courts']
+const opens=[friendCount+' more characters, drawn or with their real photos','The UAAP season','The real courts']
 // The page loads again to show everything, which ends a match you left waiting.
 // `cost` says so, and is empty when there is none.
 export function secretBox(cost){

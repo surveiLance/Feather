@@ -5,8 +5,8 @@ const clamp=n=>Math.max(0,Math.min(255,Math.round(n)))
 const channels=color=>[1,3,5].map(i=>parseInt(color.slice(i,i+2),16))
 const hex=rgb=>'#'+rgb.map(n=>clamp(n).toString(16).padStart(2,'0')).join('')
 // Lighter above 0, darker below, always the same colour family.
-const tint=(color,k)=>hex(channels(color).map(n=>k>0?n+(255-n)*k:n*(1+k)))
-const tones=face=>[-.34,-.02,.17,-.15].map(k=>tint(face,k))
+export const tint=(color,k)=>hex(channels(color).map(n=>k>0?n+(255-n)*k:n*(1+k)))
+export const tones=face=>[-.34,-.02,.17,-.15].map(k=>tint(face,k))
 
 // `look` is the head, `art` the shirt. Everything else is as in kits.js.
 const people=[
@@ -37,8 +37,8 @@ const people=[
   {name:'Otto · Forest',color:'#1f5a3c',shade:'#0d3020',light:'#38835a',trim:'#e8d9b0',skin:'#efc3a4',width:.94,racket:4,
    look:{hair:'parted',color:'#b4562a',shine:'#eb9a62',eyes:'#3f6f8c',brow:7,glasses:'#1c1f28',freckles:true,jaw:58,chin:21},
    art:{kind:'stripes',a:'#e8d9b0',b:'#12402a',number:16}},
-  {name:'Nova · Storm',color:'#15161c',shade:'#050609',light:'#363a48',trim:'#6f8dff',skin:'#e3b594',width:.96,sock:['#0f1218','#2b303b','#171a21'],racket:3,
-   look:{hair:'swept',color:'#aeb8cc',shine:'#ffffff',eyes:'#5d7fd6',brow:7,browColor:'#5f6880',jaw:58,chin:20,stud:'#dfe6f5'},
+  {name:'Nova · Storm',color:'#15161c',shade:'#050609',light:'#363a48',trim:'#6f8dff',skin:'#e9bd9c',width:.9,sock:['#0f1218','#2b303b','#171a21'],racket:3,
+   look:{hair:'waves',color:'#aeb8cc',shine:'#ffffff',eyes:'#5d7fd6',brow:5,browColor:'#5f6880',lash:true,jaw:54,chin:18,cheek:89,lips:'#b9586c',stud:'#dfe6f5',blush:.4},
    art:{kind:'shards',a:'#6f8dff',b:'#c4d0ff',number:9}},
   {name:'Dash · Orange',color:'#e8662a',shade:'#93350c',light:'#ff9257',trim:'#16181f',skin:'#74472e',width:.93,
    look:{hair:'afro',color:'#16100f',shine:'#4d3831',eyes:'#25160e',brow:8,jaw:60,chin:22,nose:1.15,band:'#ffffff'},
@@ -114,8 +114,63 @@ const cuts={
     fringe:[[-76,-56,19],[-52,-68,20],[-26,-72,20],[0,-74,20],[26,-72,20],[52,-68,20],[76,-56,19]]},
   pixie:{
     top:'M-98 26Q-116 -46 -88 -104Q-52 -152 8 -148Q74 -146 98 -98Q114 -52 98 26Q96 -6 88 -30Q80 -10 64 6Q70 -20 60 -42Q30 -12 -14 0Q2 -22 0 -40Q-34 -14 -72 -4Q-64 -20 -66 -36Q-84 -14 -90 10Q-90 20 -98 26Z',
-    lines:'M-28 -140Q-70 -92 -78 -28M4 -142Q-26 -88 -48 -28M36 -138Q26 -84 2 -32M66 -120Q72 -78 62 -34'}
+    lines:'M-28 -140Q-70 -92 -78 -28M4 -142Q-26 -88 -48 -28M36 -138Q26 -84 2 -32M66 -120Q72 -78 62 -34'},
+  // A thick mop, down to the eyebrows.
+  mop:{
+    top:'M-104 42Q-130 -36 -108 -96Q-78 -160 0 -162Q80 -160 110 -96Q130 -36 104 42Q102 14 94 -4Q92 8 82 18Q84 -4 77 -18Q70 0 54 8Q58 -10 50 -22Q40 -2 20 6Q26 -10 18 -24Q4 -2 -16 4Q-10 -12 -18 -24Q-30 0 -52 6Q-45 -10 -52 -24Q-64 -2 -82 14Q-79 -6 -85 -18Q-97 8 -104 42Z',
+    lines:'M-12 -150Q-64 -96 -72 -14M4 -152Q-26 -92 -34 -14M14 -152Q12 -92 4 -16M28 -150Q46 -92 38 -12M40 -146Q86 -96 84 -14M-34 -146Q-102 -96 -98 -4M62 -138Q108 -88 104 -8'},
+  // Short and tousled, a few strands on the forehead.
+  tousled:{
+    top:'M-95 20Q-118 -42 -112 -84Q-116 -118 -86 -132Q-78 -158 -44 -156Q-20 -174 12 -164Q48 -172 70 -148Q104 -136 108 -96Q120 -46 95 20Q94 -8 88 -30Q86 -44 78 -54Q78 -30 66 -16Q66 -36 56 -52Q52 -26 34 -8Q38 -34 24 -56Q18 -40 8 -30Q8 -46 0 -60Q-14 -36 -40 -22Q-34 -38 -38 -52Q-52 -32 -72 -22Q-68 -38 -72 -52Q-84 -38 -88 -18Q-94 2 -95 20Z',
+    lines:'M-62 -140Q-34 -108 -52 -52M-30 -154Q12 -118 2 -62M8 -160Q-22 -130 -14 -100M14 -158Q62 -122 50 -54M46 -156Q92 -118 76 -52M-88 -118Q-70 -84 -86 -34M88 -120Q104 -84 92 -36'},
+  // A fringe with a gap in the middle.
+  curtain:{
+    top:'M-102 44Q-124 -34 -104 -94Q-74 -154 -4 -156Q76 -156 104 -94Q124 -34 102 44Q98 8 90 -8Q84 2 76 10Q78 -10 68 -28Q60 -14 48 -4Q50 -24 38 -46Q28 -66 12 -80Q8 -50 -4 -30Q-6 -48 -10 -62Q-18 -34 -38 -10Q-36 -28 -42 -40Q-54 -14 -76 4Q-74 -14 -80 -26Q-94 2 -102 44Z',
+    lines:'M8 -148Q-44 -106 -58 -24M2 -150Q-82 -112 -92 -14M14 -148Q-4 -112 -4 -52M20 -148Q50 -106 58 -24M30 -146Q92 -108 92 -12'},
+  // Brushed to one side across the forehead.
+  sideswept:{
+    top:'M-98 22Q-118 -50 -98 -100Q-68 -154 4 -156Q78 -154 102 -100Q120 -50 100 26Q98 4 93 -12Q90 -2 84 4Q84 -16 77 -30Q72 -18 62 -10Q64 -28 56 -42Q48 -26 32 -18Q36 -34 28 -48Q14 -32 -6 -28Q0 -40 0 -50Q-24 -38 -54 -40Q-76 -38 -84 -16Q-92 4 -98 22Z',
+    lines:'M-64 -134Q-40 -86 14 -56M-40 -146Q4 -98 44 -48M-8 -152Q46 -106 70 -34M30 -152Q86 -112 92 -22M-84 -112Q-74 -74 -34 -48M-96 -84Q-94 -56 -80 -36'},
+  // A straight fringe with uneven ends.
+  choppy:{
+    top:'M-98 14Q-122 -40 -104 -98Q-74 -156 0 -158Q76 -156 104 -98Q122 -40 98 14Q95 -8 91 -24L82 -16L77 -46L64 -30L55 -54L41 -32L30 -58L16 -34L3 -60L-11 -36L-23 -58L-36 -32L-48 -54L-60 -28L-72 -48L-82 -16L-91 -26Q-95 -8 -98 14Z',
+    lines:'M-8 -150Q-58 -104 -66 -46M4 -152Q-24 -102 -30 -54M14 -152Q18 -102 10 -56M28 -150Q56 -102 48 -50M44 -144Q90 -100 86 -40M-30 -146Q-94 -102 -94 -38'},
+  // Parted in the middle, falling away to both sides.
+  comma:{
+    top:'M-97 24Q-126 -34 -114 -90Q-100 -152 -40 -158Q-14 -172 12 -160Q96 -160 114 -90Q126 -34 97 24Q96 -2 91 -18Q90 -4 82 8Q86 -18 78 -36Q76 -24 66 -12Q70 -40 54 -62Q38 -84 2 -90Q-36 -84 -52 -60Q-66 -36 -60 -8Q-70 -20 -74 -34Q-84 -18 -80 6Q-90 -6 -91 -20Q-96 0 -97 24Z',
+    lines:'M-4 -152Q-64 -130 -76 -40M-10 -156Q-100 -130 -100 -24M6 -152Q64 -130 74 -44M14 -156Q102 -130 100 -24M-2 -142Q-36 -122 -56 -66M8 -142Q40 -122 60 -62M0 -130Q-16 -112 -30 -86M8 -130Q24 -112 36 -84'},
+  // Cropped close, with a peak in the hairline.
+  short:{
+    top:'M-97 2Q-116 -70 -86 -118Q-50 -154 0 -154Q50 -154 86 -118Q116 -70 97 2Q93 -18 90 -40Q88 -62 74 -80Q58 -92 40 -84Q20 -86 0 -72Q-20 -86 -40 -84Q-58 -92 -74 -80Q-88 -62 -90 -40Q-93 -18 -97 2Z',
+    lines:'M-56 -136Q-52 -114 -58 -92M-22 -146Q-16 -118 -20 -90M20 -146Q22 -118 18 -88M56 -136Q58 -114 54 -92M-84 -112Q-80 -92 -86 -70M84 -112Q82 -92 88 -70'},
+  // High on top, faded at the sides.
+  fade:{
+    fade:'M-96 14Q-106 -50 -92 -84L92 -84Q106 -50 96 14Q90 -2 84 -30Q80 -62 66 -80L-66 -80Q-80 -62 -84 -30Q-90 -2 -96 14Z',
+    top:'M-92 -52Q-106 -122 -74 -146Q-36 -164 8 -160Q60 -162 82 -142Q104 -118 92 -52Q86 -72 68 -78Q36 -72 0 -76Q-38 -72 -68 -78Q-86 -72 -92 -52Z',
+    lines:'M-62 -138Q-46 -112 -58 -80M-30 -152Q-10 -118 -24 -80M4 -154Q24 -118 12 -80M38 -152Q56 -116 46 -80M66 -138Q80 -108 74 -76'},
+  // Combed back into a tail, forehead free.
+  tiedback:{
+    tail:true,
+    top:'M-98 26Q-116 -56 -84 -108Q-50 -148 4 -148Q58 -148 88 -106Q116 -56 98 26Q94 -6 88 -32Q78 -84 34 -102Q4 -110 -28 -102Q-74 -86 -88 -32Q-94 -6 -98 26Z',
+    lines:'M-74 -70Q-46 -124 10 -140M-48 -90Q-20 -122 20 -138M-6 -104Q10 -124 26 -138M34 -100Q40 -122 32 -140M66 -78Q66 -114 40 -138M-90 -36Q-84 -98 -36 -130M90 -36Q90 -96 58 -128'},
+  // Loose past the shoulders.
+  long:{
+    drape:true,
+    behind:c=>fill(c,'M0 -154Q-112 -152 -124 -40Q-132 40 -130 104Q-126 150 -104 154Q-78 156 -60 130L60 130Q78 156 104 154Q126 150 130 104Q132 40 124 -40Q112 -152 0 -154Z','hair'),
+    top:'M-98 96Q-132 -40 -92 -110Q-54 -154 2 -154Q60 -154 94 -110Q132 -40 98 96Q88 70 90 30Q92 -20 78 -48Q58 -84 14 -106Q-30 -92 -58 -58Q-80 -30 -88 16Q-90 62 -98 96Z',
+    lines:'M12 -148Q12 -124 14 -108M8 -142Q-70 -110 -94 -6M18 -142Q82 -106 96 -6M-16 -148Q-102 -108 -108 30M34 -148Q106 -106 110 30'},
+  // Long and wavy, with a side fringe.
+  waves:{
+    drape:true,
+    behind:c=>fill(c,'M0 -156Q-116 -154 -126 -44Q-142 0 -128 40Q-146 84 -126 124Q-112 158 -82 146Q-66 140 -60 124L60 124Q66 140 82 146Q112 158 126 124Q146 84 128 40Q142 0 126 -44Q116 -154 0 -156Z','hair'),
+    top:'M-96 84Q-118 52 -104 14Q-124 -56 -92 -112Q-50 -158 12 -154Q74 -150 102 -102Q124 -52 104 12Q118 50 96 86Q82 56 92 20Q82 -8 86 -34Q66 -44 44 -76Q18 -40 -30 -28Q-58 -22 -78 -36Q-82 -8 -92 18Q-82 54 -96 84Z',
+    lines:'M44 -142Q26 -76 -40 -36M30 -148Q-26 -86 -76 -44M52 -140Q66 -84 84 -44M8 -150Q-88 -106 -100 -4M66 -136Q108 -84 104 -2M-102 26Q-112 52 -102 74M102 26Q112 52 102 74'}
 }
+// What you can pick for a player of your own, in the order of the menu.
+export const haircuts=[
+  ['buzz','Buzz cut'],['short','Short'],['crop','Crew cut'],['fade','Fade'],['tousled','Tousled'],['spikes','Spiky'],['sideswept','Side swept'],['parted','Side part'],['swept','Slicked up'],['choppy','Straight fringe'],['curtain','Curtains'],['comma','Middle part'],['mop','Mop'],['curls','Curls'],['afro','Afro'],
+  ['pixie','Pixie'],['bob','Bob'],['long','Long'],['waves','Waves'],['ponytail','High ponytail'],['tiedback','Tied back'],['braid','Braid'],['buns','Buns']
+]
 
 const mouths={
   calm:(c,l)=>{
@@ -140,11 +195,40 @@ const mouths={
     stroke(c,'M-25 99Q-12 84 2 85Q16 86 26 98',tint(l.line,-.3),4.8)
   }
 }
+// Everybody has their own way of looking when nothing is happening.
+const resting={
+  smile:(c,l)=>{
+    if(l.lips)fill(c,'M-29 81Q-12 78 0 81Q12 78 29 81Q16 102 0 102Q-16 102 -29 81Z',l.lips+'dd')
+    stroke(c,'M-33 78Q0 96 33 78',tint(l.line,-.3),4.4)
+    stroke(c,'M-37 73Q-36 77 -32 79M37 73Q36 77 32 79',l.line,3)
+    if(!l.lips)stroke(c,'M-10 104Q0 108 10 104',l.line,3)
+  },
+  flat:(c,l)=>{
+    if(l.lips)fill(c,'M-25 84Q-11 77 0 80Q11 77 25 84Q12 99 0 99Q-12 99 -25 84Z',l.lips+'cc')
+    stroke(c,'M-27 85Q-8 83 0 85Q8 83 27 84',tint(l.line,-.3),4.4)
+    if(!l.lips)stroke(c,'M-10 100Q2 104 14 99',l.line,3)
+  },
+  full:(c,l)=>{
+    const lips=l.lips||tint(l.line,.18)
+    fill(c,'M-24 84Q-13 75 -5 75Q0 77 5 75Q13 75 24 84Q12 88 0 87Q-12 88 -24 84Z',tint(lips,-.12)+'88')
+    fill(c,'M-22 85Q-12 88 0 87Q12 88 22 85Q15 102 0 102Q-15 102 -22 85Z',lips+'a8')
+    stroke(c,'M-26 84Q-12 89 0 87Q12 89 26 84',tint(l.line,-.4),3.8)
+  },
+  grin:(c,l)=>mouths.joy(c,l),
+  tongue:(c,l)=>{
+    fill(c,'M-44 62Q0 76 44 62Q42 116 0 118Q-42 116 -44 62Z','#5e1420')
+    fill(c,'M-40 65Q0 77 40 65Q39 80 34 84Q0 92 -34 84Q-39 80 -40 65Z','#fbfaf7')
+    stroke(c,'M-20 72V87M-7 75V89M7 75V89M20 72V87','#b9b2b0',1.5)
+    fill(c,'M-12 100Q2 90 20 98Q32 110 30 124Q24 136 12 132Q-4 124 -12 100Z','#e27c86')
+    stroke(c,'M6 102Q14 112 16 124','#b8525e',2.6)
+    stroke(c,'M-46 61Q0 76 46 61',l.lips||tint(l.line,-.35),4.6)
+  }
+}
 // How far each eyebrow drops in the middle and at the end, and how open the eyes are.
 const faces={calm:[0,0,1],joy:[-7,-5,.84],effort:[11,-2,.72],sad:[-13,8,.8],blink:[0,0,0]}
 
 function eye(c,l,open,sad){
-  const h=(l.lash?17:14.5)*open
+  const h=(l.lash?17:14.5)*open*(l.open||1)
   if(open<.1){
     stroke(c,'M-22 5Q0 15 22 4',ink,5.5)
     if(l.lash)stroke(c,'M20 6L30 1',ink,4)
@@ -163,10 +247,12 @@ function eye(c,l,open,sad){
   c.fillStyle='#ffffff';c.beginPath();c.arc(-3.5*l.side,-6,4.1,0,7);c.fill()
   stroke(c,'M-23 5Q-13 '+(-h-1)+' 4 '+(-h-1)+'Q19 '+(-h+2)+' 26 1',ink,l.lash?6.6:5.2)
   if(l.lash)stroke(c,'M22 -3L33 -10M17 -9L26 -18',ink,4)
+  // A heavier upper lid.
+  if(l.lid)stroke(c,'M-18 '+(-h-3)+'Q-6 '+(-h-10)+' 6 '+(-h-9)+'Q18 '+(-h-7)+' 25 '+(-h+1),l.line+'bb',3)
   stroke(c,'M-14 '+(h*.86+2)+'Q2 '+(h*1.05+3)+' 16 '+(h*.7+2),l.line+'99',2.4)
 }
 
-function drawFront(c,kit,mood){
+export function drawFront(c,kit,mood='calm'){
   const l={jaw:62,chin:24,cheek:92,nose:1,...kit.look,line:kit.skin[0]},cut=cuts[l.hair],[edge,mid,light,shadow]=kit.skin
   const hair=hairFill(c,l),{jaw:J,chin:K,cheek:W}=l
   c.lineCap='round';c.lineJoin='round'
@@ -177,8 +263,9 @@ function drawFront(c,kit,mood){
   if(cut.round){blobs(c,cut.round,hair)}
   // Ears
   both(c,()=>{
-    c.fillStyle=mid;c.beginPath();c.ellipse(W+4,24,16,28,.12,0,7);c.fill()
-    c.fillStyle=shadow;c.beginPath();c.ellipse(W+6,26,8,17,.12,0,7);c.fill()
+    const e=l.ears||1
+    c.fillStyle=mid;c.beginPath();c.ellipse(W+4*e,24,16*e,28*e,.12,0,7);c.fill()
+    c.fillStyle=shadow;c.beginPath();c.ellipse(W+6*e,26,8*e,17*e,.12,0,7);c.fill()
   })
   const head=new Path2D(`M${-W} -20C${-W-2} 26 ${-W+5} 52 ${-J-9} 86C${-J+4} 114 ${-K-14} 135 ${-K*.5} 137Q0 140 ${K*.5} 137C${K+14} 135 ${J-4} 114 ${J+9} 86C${W-5} 52 ${W+2} 26 ${W} -20C${W} -152 ${-W} -152 ${-W} -20Z`)
   const skin=c.createLinearGradient(-W,0,W,0)
@@ -209,6 +296,12 @@ function drawFront(c,kit,mood){
       stroke(c,'M-30 73Q0 62 30 73',dark,5)
     }
   }
+  // Shaved this morning, and already back.
+  if(l.stubble){
+    const rough=c.createLinearGradient(0,62,0,112)
+    rough.addColorStop(0,tint(l.color,.1)+'00');rough.addColorStop(1,tint(l.color,.1)+'3a')
+    c.fillStyle=rough;c.fillRect(-120,62,240,90)
+  }
   if(l.freckles){
     c.fillStyle=edge+'88'
     for(const [x,y] of [[-60,50],[-48,57],[-68,60],[-54,67],[-40,48],[60,50],[48,57],[68,60],[54,67],[40,48],[-6,40],[8,43]]){c.beginPath();c.arc(x,y,2.6,0,7);c.fill()}
@@ -221,15 +314,21 @@ function drawFront(c,kit,mood){
   c.fillStyle=light;c.beginPath();c.ellipse(-2,50,6*n,5,0,0,7);c.fill()
   const [inner,outer,open]=faces[mood]
   both(c,side=>{
-    c.save();c.translate(40,19);eye(c,{...l,side},open,mood==='sad');c.restore()
+    c.save();c.translate(40,19);c.rotate(-(l.tilt||0));eye(c,{...l,side},open,mood==='sad');c.restore()
     // Thick at the nose, thin at the temple.
-    const b=l.brow,y=-15
-    fill(c,`M15 ${y+inner}Q38 ${y-13+(inner+outer)*.4} 66 ${y-2+outer}Q42 ${y-13+b+(inner+outer)*.4} 16 ${y+b+inner}Z`,l.browColor||tint(l.color,-.1))
+    // `arch` lifts the middle, `frown` drops the end at the nose.
+    const b=l.brow,y=-15,up=13+(l.arch||0),near=inner+(l.frown||0)
+    fill(c,`M15 ${y+near}Q38 ${y-up+(near+outer)*.4} 66 ${y-2+outer}Q42 ${y-up+b+(near+outer)*.4} 16 ${y+b+near}Z`,l.browColor||tint(l.color,-.1))
   })
-  ;(mouths[mood]||mouths.calm)(c,l)
+  ;((mood==='calm'||mood==='blink')&&resting[l.mouth]||mouths[mood]||mouths.calm)(c,l)
   if(l.stud)both(c,()=>{c.fillStyle=l.stud;c.beginPath();c.arc(W+7,50,5,0,7);c.fill()})
   // Hair over the forehead.
   if(cut.top){
+    if(cut.fade){
+      const thin=c.createLinearGradient(0,-90,0,6)
+      thin.addColorStop(0,tint(l.color,-.1));thin.addColorStop(.5,l.color+'b0');thin.addColorStop(1,l.color+'10')
+      fill(c,cut.fade,thin)
+    }
     if(cut.side)fill(c,cut.side,tint(l.color,-.45))
     fill(c,cut.top,hair)
     if(cut.over)fill(c,cut.over,tint(l.color,-.12))
@@ -255,12 +354,19 @@ function drawFront(c,kit,mood){
     stroke(c,'M-99 -46Q0 -84 99 -46M-97 -20Q0 -56 97 -20',ink+'66',3)
   }
   if(l.glasses){
+    const thick=l.wire||6
     both(c,()=>{
-      c.fillStyle='#dbeaff22';c.beginPath();c.ellipse(41,21,32,28,0,0,7);c.fill()
-      c.strokeStyle=l.glasses;c.lineWidth=6;c.stroke()
-      stroke(c,'M73 14L98 8',l.glasses,6)
+      c.fillStyle='#dbeaff22';c.strokeStyle=l.glasses;c.lineWidth=thick;c.beginPath()
+      if(l.frame==='square')c.roundRect(7,-5,70,51,[10,16,20,20])
+      else if(l.frame==='big')c.roundRect(5,-9,74,62,[22,24,31,31])
+      else if(l.frame==='half')c.roundRect(7,-4,70,46,[6,12,20,18])
+      else c.ellipse(41,21,32,28,0,0,7)
+      c.fill()
+      if(l.frame==='half'){c.globalAlpha=.55;c.lineWidth=2.6;c.stroke();c.globalAlpha=1;stroke(c,'M7 20V4Q7 -4 14 -4H66Q77 -4 77 8V16',l.glasses,thick+1)}
+      else c.stroke()
+      stroke(c,l.frame==='big'||l.frame==='square'||l.frame==='half'?'M77 10L100 6':'M73 14L98 8',l.glasses,thick)
     })
-    stroke(c,'M-10 17Q0 11 10 17',l.glasses,6)
+    stroke(c,l.frame?'M-8 11Q0 5 8 11':'M-10 17Q0 11 10 17',l.glasses,thick)
     stroke(c,'M-58 10L-48 2M24 10L34 2','#ffffffaa',3.4)
   }
 }
@@ -268,9 +374,15 @@ function drawFront(c,kit,mood){
 // A drawn face is kept as a picture, one for every mood, made when first needed.
 const left=170,top=205,wide=340,tall=460,fine=1.5
 const kept=new Map()
+// Faces that were made on a device or sent by somebody: only the last few stay.
+const passing=[],room=36
 function picture(kit,mood){
   const key=kit.at+mood
   if(kept.has(key))return kept.get(key)
+  if(typeof kit.at==='string'){
+    passing.push(key)
+    if(passing.length>room)kept.delete(passing.shift())
+  }
   const sheet=draw=>{
     const el=document.createElement('canvas')
     el.width=wide*fine;el.height=tall*fine
@@ -282,7 +394,7 @@ function picture(kit,mood){
     for(let i=0;i<24;i++)c.drawImage(head,7*fine*Math.cos(i/24*Math.PI*2),7*fine*Math.sin(i/24*Math.PI*2))
     // Dark around the hair, and only a warm shadow under the chin.
     const rim=c.createLinearGradient(0,(top+70)*fine,0,(top+128)*fine)
-    rim.addColorStop(0,ink);rim.addColorStop(1,['braid','bob'].includes(kit.look.hair)?ink:tint(kit.skin[0],-.35))
+    rim.addColorStop(0,ink);rim.addColorStop(1,['braid','bob','long','waves'].includes(kit.look.hair)?ink:tint(kit.skin[0],-.35))
     c.globalCompositeOperation='source-in';c.fillStyle=rim;c.fillRect(0,0,c.canvas.width,c.canvas.height)
     c.globalCompositeOperation='source-over';c.drawImage(head,0,0)
   })
@@ -303,7 +415,10 @@ const backs={
   long:'M0 -146Q-112 -144 -116 -36Q-118 34 -92 78Q-46 100 0 96Q46 100 92 78Q118 34 116 -36Q112 -144 0 -146Z',
   short:'M-96 -2Q-108 -74 -76 -112Q-44 -138 0 -138Q44 -138 76 -112Q108 -74 96 -2Q92 44 70 72Q0 92 -70 72Q-92 44 -96 -2Z'
 }
-const backOf={spikes:'spikes',bob:'bob',braid:'long',buzz:'short',crop:'short',swept:'short'}
+backs.loose='M0 -152Q-114 -150 -122 -38Q-130 50 -124 122Q-100 156 -52 146Q0 156 52 146Q100 156 124 122Q130 50 122 -38Q114 -150 0 -152Z'
+backs.wavy='M0 -156Q-116 -154 -126 -44Q-142 0 -128 40Q-146 84 -128 126Q-104 160 -62 146Q-30 160 0 148Q30 160 62 146Q104 160 128 126Q146 84 128 40Q142 0 126 -44Q116 -154 0 -156Z'
+backs.high='M-90 -44Q-104 -126 -70 -150Q-34 -170 8 -166Q58 -166 80 -146Q102 -124 90 -44Q0 -20 -90 -44Z'
+const backOf={spikes:'spikes',bob:'bob',braid:'long',long:'loose',waves:'wavy',buzz:'short',crop:'short',short:'short',swept:'short',fade:'high'}
 export function originalBack(c,kit,height,yaw,look){
   const l=kit.look,k=height/280,cut=cuts[l.hair],[edge,mid,,shadow]=kit.skin
   c.scale(k,k)
@@ -331,6 +446,11 @@ export function originalBack(c,kit,height,yaw,look){
     c.lineWidth=4;c.strokeStyle=l.shine+'77'
     for(const [x,y,r] of puffs){c.beginPath();c.arc(x,y,r*.6,3.5,5.1);c.stroke()}
   }else{
+    if(cut.fade){
+      const thin=c.createLinearGradient(0,-60,0,84)
+      thin.addColorStop(0,tint(l.color,-.1));thin.addColorStop(1,l.color+'10')
+      fill(c,backs.short,thin)
+    }
     c.fillStyle=hair;c.fill(shape)
     c.save();c.clip(shape)
     if(cut.short){c.fillStyle=mid+'2e';c.fillRect(-130,-160,260,280)}
@@ -342,7 +462,7 @@ export function originalBack(c,kit,height,yaw,look){
   }
   if(l.band){stroke(c,'M-104 -32Q0 -2 104 -32',ink,30);stroke(c,'M-104 -32Q0 -2 104 -32',l.band,23)}
   if(l.glasses)both(c,()=>stroke(c,'M116 18L92 8',l.glasses,7))
-  if(l.hair==='ponytail'){
+  if(l.hair==='ponytail'||cut.tail){
     const tail=new Path2D(`M-26 -78C-62 0 ${-44+swing} 140 ${-5+swing} 252C${32+swing} 156 62 6 26 -78Z`)
     c.strokeStyle=ink;c.lineWidth=15;c.stroke(tail);c.fillStyle=hairFill(c,l,-90,250);c.fill(tail)
     stroke(c,`M-8 -60Q-18 80 ${-8+swing} 200M10 -60Q22 70 ${4+swing} 180`,l.shine+'55',4)
@@ -360,6 +480,7 @@ export function originalBack(c,kit,height,yaw,look){
 // Shirts, in millimetres from the middle of the chest, like chestMark in
 // kits.js. Every pattern works on the front and the back.
 export const patterns={
+  plain(){},
   bolt(c,a,b){
     fill(c,'M60 -190L190 -190L190 -60L96 60L150 62L10 300L-40 480L-190 480L-60 214L-118 210L30 10L-26 6Z',a)
     stroke(c,'M44 -190L-44 8L14 14L-136 218L-78 222L-210 480',b,9)

@@ -1,6 +1,8 @@
 import {originals,originalFront,originalBack,originalShirt} from './originals.js'
-import {friendCount} from './modes.js'
+import {friendCount,standIn} from './modes.js'
 import {unlocked,faces} from './vault.js'
+import {read} from './own.js'
+import {dressUp} from './parts.js'
 // The friends' heads are photos, 128 pixels apart in one picture. It only
 // exists on devices that have opened it with the code.
 const team=typeof Image==='undefined'?null:new Image()
@@ -13,39 +15,50 @@ const tones=face=>[.66,.98,1.15,.85].map(k=>'#'+[1,3,5].map(i=>Math.min(255,Math
 const friends=[
   {name:'Russell · Crimson',color:'#191c36',shade:'#091125',light:'#393955',trim:'#e9edf0',
    skin:tones('#c0906f'),hair:'#0b0e0d',width:.95,glasses:true,
+   look:{hair:'mop',color:'#15151b',shine:'#3f4657',eyes:'#2c1d17',brow:7,open:.72,tilt:.05,jaw:52,chin:16,cheek:89,nose:1.1,lips:'#b57264',mouth:'full',glasses:'#33303a',wire:3.8},
    rect:[439,945,95,112],
    clip:'M440 998 Q434 950 473 946 C500 941 533 952 533 985 L527 1000 Q528 1016 518 1019 L502 1045 Q483 1064 465 1050 L452 1032 L446 1017 L441 1011 Z'},
   {name:'Lance · Black 56',back:'Camacho',stripes:true,color:'#2b2e36',shade:'#101218',light:'#505462',trim:'#e0556c',low:true,fringe:2.6,
    skin:tones('#bd8d6c'),hair:'#10121e',width:.98,blue:true,
+   look:{hair:'tousled',color:'#171823',shine:'#4a5070',eyes:'#33201a',brow:9,arch:1,frown:4,open:.86,lid:true,jaw:55,chin:18,cheek:86,nose:1.05,lips:'#b06c60',mouth:'full',stubble:true},
    rect:[780,681,87,121],
    clip:'M784 742 Q773 713 789 697 Q793 687 816 684 Q847 675 861 700 Q871 715 862 742 Q866 757 856 764 Q849 792 830 799 Q815 803 801 790 L792 770 Q781 768 784 742'},
   {name:'Felipe · Black',color:'#30313c',shade:'#121319',light:'#565a6b',trim:'#6155ae',
    skin:tones('#d2a07d'),hair:'#170f0d',width:1.04,
+   look:{hair:'curtain',color:'#221512',shine:'#553329',eyes:'#35211a',brow:6,arch:-3,open:.68,lid:true,jaw:66,chin:22,cheek:93,nose:1.35,lips:'#b97a63',mouth:'flat'},
    rect:[1030,649,101,120],
    clip:'M1041 724 Q1021 688 1046 667 Q1052 655 1076 652 Q1092 646 1108 659 Q1139 669 1124 709 Q1125 731 1116 735 Q1102 760 1086 764 Q1066 769 1053 747 L1045 735 Q1038 734 1041 724'},
   // These heads are already cut out in the texture, so they need no clip.
   {name:'Bianca · Waves',swell:true,color:'#26282f',shade:'#0d0f14',light:'#4a4d59',trim:'#c9b8a6',low:true,specs:true,ponytail:true,
-   skin:tones('#cc967a'),hair:'#1d1210',width:.88,rect:[0,0,117,140]},
+   skin:tones('#cc967a'),hair:'#1d1210',width:.88,
+   look:{hair:'tiedback',color:'#241713',shine:'#5f4334',eyes:'#38251c',brow:4.5,arch:3,lash:true,open:0.8,jaw:74,chin:27,cheek:97,lips:'#cf4f5c',mouth:'smile',blush:.55,glasses:'#3a2420',frame:'big',wire:5},rect:[0,0,117,140]},
   {name:'Angie · Fern',fern:true,color:'#4d3532',shade:'#2a1a19',light:'#6f504b',trim:'#cfd3d6',low:true,specs:true,longHair:true,
    pants:['#857c6b','#c9c0ac','#e2dac8','#b5ab96','#7d7463'],
-   skin:tones('#b67b5d'),hair:'#15110f',width:.9,size:1.08,rect:[0,0,124,133]},
+   skin:tones('#b67b5d'),hair:'#15110f',width:.9,size:1.08,
+   look:{hair:'long',color:'#17131a',shine:'#54475a',eyes:'#35211a',brow:7,lash:true,open:.82,jaw:66,chin:22,cheek:93,lips:'#b9625a',mouth:'smile',blush:.35,glasses:'#1f1d28',wire:4.2},rect:[0,0,124,133]},
   {name:'Kenji · College',college:true,color:'#e4e6ea',shade:'#a9afba',light:'#ffffff',trim:'#7a1f33',low:true,
-   skin:tones('#d19d80'),hair:'#14110f',width:1.22,bulk:1.18,size:1.06,rect:[0,0,111,140]},
+   skin:tones('#d19d80'),hair:'#14110f',width:1.22,bulk:1.18,size:1.06,
+   look:{hair:'sideswept',color:'#1a1614',shine:'#4f4540',eyes:'#30201a',brow:11,arch:-4,open:.66,tilt:.06,jaw:84,chin:33,cheek:101,nose:1.2,lips:'#c9706c',blush:0.5},rect:[0,0,111,140]},
   // `racket` is the one this player owns. Picking them picks it too.
   {name:'Izo · White polo',polo:true,color:'#e6e8ea',shade:'#b0b6bd',light:'#ffffff',trim:'#8d99a6',racket:3,
-   skin:tones('#bb8a63'),hair:'#101014',width:.94,rect:[0,0,117,140]},
+   skin:tones('#bb8a63'),hair:'#101014',width:.94,
+   look:{hair:'choppy',color:'#14151b',shine:'#4b5468',eyes:'#2f1e17',brow:11,arch:3,open:.74,lid:true,jaw:52,chin:20,cheek:86,nose:1.1,ears:1.2,lips:'#c0756c',mouth:'flat'},rect:[0,0,117,140]},
   {name:'Cima · Orange',orange:true,color:'#f08c1c',shade:'#a95608',light:'#ffb04a',trim:'#23262e',cuff:'#17181d',specs:true,
    shorts:['#2a6ea8','#4fa3e0','#79c0f2','#3f8fcc','#2a6ea8'],seam:'#1b2f45',sock:['#0f1218','#2b303b','#171a21'],
-   skin:tones('#ab8161'),hair:'#121013',width:.97,rect:[0,0,107,140]},
+   skin:tones('#ab8161'),hair:'#121013',width:.97,
+   look:{hair:'choppy',color:'#1b1b21',shine:'#727888',eyes:'#2f1e17',brow:7,open:.62,jaw:55,chin:19,cheek:87,nose:1.25,ears:1.08,mouth:'tongue',glasses:'#333c4c',frame:'half',wire:4},rect:[0,0,107,140]},
   // No sleeves, so the whole arm shows.
   {name:'Toner · White sando',sando:true,color:'#eceef0',shade:'#b4b9c0',light:'#ffffff',trim:'#c3c9d0',low:true,specs:true,
-   skin:tones('#cda183'),hair:'#14141a',width:.94,rect:[0,0,115,140]},
+   skin:tones('#cda183'),hair:'#14141a',width:.94,
+   look:{hair:'comma',color:'#171922',shine:'#4d566c',eyes:'#2f201a',brow:7,arch:-2,open:0.62,jaw:58,chin:20,cheek:88,nose:1.15,lips:'#b97565',mouth:'soft',glasses:'#5c5148',frame:'square',wire:3.2},rect:[0,0,115,140]},
   {name:'Pao · White tee',tee:true,color:'#e9ebee',shade:'#adb3bc',light:'#ffffff',trim:'#c9303a',checks:true,
    shorts:['#1c2c4e','#35558a','#4b72ad','#2a4576','#1a2947'],seam:'#17233c',sock:['#c3ccd5','#ffffff','#dfe5ea'],
-   skin:tones('#d09a7e'),hair:'#0f0d0e',width:1,rect:[0,0,113,140]},
+   skin:tones('#d09a7e'),hair:'#0f0d0e',width:1,
+   look:{hair:'short',color:'#141215',shine:'#43404a',eyes:'#2f1d17',brow:12,arch:1,frown:2,open:.66,jaw:84,chin:32,cheek:95,nose:1.32,ears:1.14,lips:'#c4645e',mouth:'smile',blush:.4},rect:[0,0,113,140]},
   {name:'Diego · Red tee',wave:true,color:'#c51f2d',shade:'#7c0f1a',light:'#e8434e',trim:'#c51f2d',low:true,
    shorts:['#666a70','#93979d','#b0b4ba','#83878d','#666a70'],seam:'#5b5f66',
-   skin:tones('#dda98c'),hair:'#171214',width:1.05,bulk:1.05,rect:[0,0,105,140]}
+   skin:tones('#dda98c'),hair:'#171214',width:1.05,bulk:1.05,
+   look:{hair:'fade',color:'#241b1d',shine:'#5d4b4b',eyes:'#38251d',brow:9,arch:-4,open:.66,tilt:.04,jaw:68,chin:25,cheek:90,nose:1.15,ears:1.12,lips:'#cf6f6f',mouth:'smile',blush:.5,stubble:true},rect:[0,0,105,140]}
 ]
 const everyone=[...friends,...originals]
 everyone.forEach((kit,i)=>{
@@ -53,7 +66,20 @@ everyone.forEach((kit,i)=>{
   if(kit.clip&&unlocked)kit.mask=new Path2D(kit.clip)
 })
 // Without the code a friend looks like one of the originals, whoever sends them.
-export const kits=everyone.map((kit,i)=>unlocked||i>=friendCount?kit:everyone[friendCount+i%originals.length])
+export const kits=everyone.map((kit,i)=>unlocked?kit:everyone[standIn(i)])
+
+// A character by number, or one somebody made.
+const made=new Map()
+export function kitAt(skin){
+  if(typeof skin!=='string')return kits[skin]
+  if(made.has(skin))return made.get(skin)
+  const p=read(skin)
+  if(!p)return kits[friendCount]
+  if(made.size>60)made.clear()
+  const kit=dressUp(p,skin)
+  made.set(skin,kit)
+  return kit
+}
 
 // Every head is cut out once, with the same dark edge as the body around it.
 const margin=9,fine=2
@@ -83,15 +109,17 @@ function cutOut(kit){
   })
 }
 
+// With the code there are two ways to see the friends: drawn, or as photos.
+export const photos={on:false}
 // How tall a head is, in metres.
 export const headSize=(kit,front)=>(front?.352:.338)*(kit.size||1)
 export function drawHead(c,kit,center,s,front,angle,yaw,look=0,mood='calm'){
   c.save()
   c.translate(...center)
   c.rotate(angle)
-  const [,,w,h]=kit.rect,face=kits[kit.at].face
+  const [,,w,h]=kit.rect,face=kits[kit.at]?.face
   const height=s*headSize(kit,front)
-  if(kit.look){
+  if(kit.look&&!(photos.on&&face)){
     if(front)originalFront(c,kit,height,yaw,mood)
     else originalBack(c,kit,height,yaw,look)
     c.restore()

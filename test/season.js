@@ -48,7 +48,7 @@ async function play(width,height,{pairs=false,whole=false,school='up',own,knock=
   await page.waitForSelector('#welcome[open]')
   await page.evaluate(()=>document.fonts.ready)
   await fits('home','#homeView')
-  assert.match(await text('cupRow'),/make your own/)
+  assert.match(await text('cupRow'),/your own/)
   await click('#cupRow')
   await fits('styles','#stylesView')
   if(process.env.PICTURES)await page.screenshot({path:process.env.PICTURES+'/season-'+width+'-styles.png'})

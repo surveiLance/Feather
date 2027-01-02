@@ -108,8 +108,10 @@ test('a beginner smash goes down from anywhere, slower from the back',()=>{
       }
     }
   }
-  const deep=smash(true),short=smash(false)
-  for(const g of [deep,short]){
+  // Single ones differ a lot, so look at the middle of five.
+  const five=wanted=>Array.from({length:5},()=>smash(wanted)).sort((a,b)=>a.speed-b.speed)
+  const [far,near]=[five(true),five(false)],deep=far[2],short=near[2]
+  for(const g of [...far,...near]){
     assert.equal(g.lastShot==='Smash'||g.lastShot==='Net kill',true)
     assert.ok(Math.max(...g.path.map(p=>p.y))<g.path[0].y+.05,'it never rises')
     assert.ok(!g.path.at(-1).net&&g.path.at(-1).z<0)
@@ -269,7 +271,7 @@ test('smashes, back clears and back drops can all be hit in the air, near the to
   }
 })
 
-test('jump clears reach the back line sooner and jump drops are struck down and fast',()=>{
+test('jump clears reach the back line sooner and jump drops are steep without being fast',()=>{
   const from=(key,jump,z=5.6)=>{
     const g=new Practice(true,()=>{},{mode:'match',level:'Hard'})
     g.serve();g.server=1;g.phase='incoming';g.fault='';g.hits=2;g.moveAssist=true;g.stamina=false
@@ -288,5 +290,5 @@ test('jump clears reach the back line sooner and jump drops are struck down and 
   const [drop,steep]=[from('j',false),from('j',true)]
   assert.ok(steep.past<=drop.past&&steep.past<1.5,drop.past+' '+steep.past)
   assert.ok(steep.rise<.1,'never lobbed: '+steep.rise)
-  assert.ok(steep.seconds<drop.seconds-.1&&steep.angle>50)
+  assert.ok(steep.seconds<drop.seconds&&steep.seconds>drop.seconds-.1&&steep.angle>50,drop.seconds+' '+steep.seconds)
 })

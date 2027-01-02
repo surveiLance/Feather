@@ -47,6 +47,7 @@ export const schoolOf=id=>schools.find(s=>s.id===id)
 
 // A character in a uniform is still one number, so everything that passes
 // characters around can carry it. `bare` in modes.js takes it off again.
+// For a player you made it is the number with their text behind it.
 export const dress=(skin,id,away=false)=>uniform+(schoolIds.indexOf(id)*2+(away?1:0))*visitor+bare(skin)
 // The home side is in its colours and the visitors in white. UST has no white
 // one: they stay in gold unless the other side is bright enough for black.

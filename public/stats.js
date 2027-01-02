@@ -1,4 +1,5 @@
 import {bare} from './modes.js'
+import {read} from './own.js'
 // What every character is good at, from 1 to 10. Six is average and changes
 // nothing. Thirty points is an ordinary player. Izo has the most, Russell comes
 // next, and a few others have two or three extra. Of the originals Tala and Nova
@@ -38,7 +39,7 @@ const sheet=[
   [7,9,5,4,6], // Dash
   [6,6,6,8,6]  // Vera
 ]
-const sheetOf=skin=>sheet[bare(skin)]
+const sheetOf=skin=>typeof skin==='string'?read(bare(skin))?.stats:sheet[bare(skin)]
 export const statsOf=skin=>Object.fromEntries(keys.map((key,i)=>[key,(sheetOf(skin)||sheet[1])[i]]))
 const total=skin=>(sheetOf(skin)||sheet[1]).reduce((a,b)=>a+b,0)
 // One number for the whole player. Thirty points make an 80.

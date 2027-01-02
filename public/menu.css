@@ -1,10 +1,10 @@
 /* Menus: home, match setup, pause, player picker, settings. */
 :root{--slant:21dvh;--split:43%;--tape:14px}
-:is(#welcome,#pauseMenu,#castBox,#courtBox,#codeBox,#settings,#first,#lobby){color:var(--text)}
-:is(#welcome,#pauseMenu,#castBox,#courtBox,#settings,#lobby),:is(#welcome,#pauseMenu,#castBox,#courtBox,#settings,#lobby) *{touch-action:pan-y}
-:is(#welcome,#pauseMenu,#castBox,#courtBox,#codeBox,#settings) h2{margin:0;font:31px/1.1 Title}
-:is(#welcome,#castBox,#courtBox,#settings) h3{margin:0 0 9px;font-size:clamp(14px,1.65dvh,16px);font-weight:700}
-:is(#welcome,#pauseMenu,#castBox,#courtBox,#codeBox,#settings) button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+:is(#welcome,#pauseMenu,#castBox,#makerBox,#courtBox,#codeBox,#settings,#first,#lobby){color:var(--text)}
+:is(#welcome,#pauseMenu,#castBox,#makerBox,#courtBox,#settings,#lobby),:is(#welcome,#pauseMenu,#castBox,#makerBox,#courtBox,#settings,#lobby) *{touch-action:pan-y}
+:is(#welcome,#pauseMenu,#castBox,#makerBox,#courtBox,#codeBox,#settings) h2{margin:0;font:31px/1.1 Title}
+:is(#welcome,#castBox,#makerBox,#courtBox,#settings) h3{margin:0 0 9px;font-size:clamp(14px,1.65dvh,16px);font-weight:700}
+:is(#welcome,#pauseMenu,#castBox,#makerBox,#courtBox,#codeBox,#settings) button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 
 /* Home. The list on the left, your player on the right. */
 #welcome{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:var(--paper)}
@@ -198,13 +198,13 @@
 #pauseMenu .row b{font-size:clamp(20px,3.7dvh,33px)}
 
 /* Player picker and settings share one frame */
-#castBox,#courtBox,#settings{padding:22px 24px 24px;border:0;border-radius:16px;background:var(--paper);overflow:auto}
-:is(#castBox,#courtBox,#codeBox,#settings,#lobby,#first)::backdrop{background:#05080fcc}
+#castBox,#makerBox,#courtBox,#settings{padding:22px 24px 24px;border:0;border-radius:16px;background:var(--paper);overflow:auto}
+:is(#castBox,#makerBox,#courtBox,#codeBox,#settings,#lobby,#first)::backdrop{background:#05080fcc}
 .boxHead{display:flex;align-items:center;gap:14px;margin-bottom:16px}
 .boxHead h2{margin-right:auto!important;font-size:26px!important}
 .done{height:44px;padding:0 24px;font-size:16px;font-weight:700;color:#fff;background:var(--go);border-radius:9px}
 .done:hover{background:var(--go-up)}
-#castBox{width:min(960px,96vw);max-width:none;max-height:96dvh}
+#castBox,#makerBox{width:min(960px,96vw);max-width:none;max-height:96dvh}
 .castBody{display:grid;grid-template-columns:270px 1fr;gap:24px}
 .castShow{position:sticky;top:0;z-index:2;align-self:start;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-height:min(520px,72dvh);padding-bottom:16px;border-radius:12px;background:linear-gradient(#4b5d8c 66%,#26314e 66%)}
 .castShow canvas{width:auto;height:min(330px,46dvh);aspect-ratio:.66}
@@ -241,6 +241,56 @@
 :is(#castList,#castGear) canvas{display:block;width:100%;height:auto;margin-bottom:6px;cursor:pointer;background:#4b5d8c}
 #castGear canvas{background:none}
 :is(#castList,#castGear) [aria-pressed=true]{border-color:var(--pick);background:var(--pick);color:#fff}
+
+/* Create your own player */
+.makeOne{display:block;width:100%;height:auto;margin-bottom:16px;padding:11px 16px 12px 52px;position:relative;text-align:left;background:var(--mist);border:2px solid var(--line);border-radius:10px}
+.makeOne:before{content:"+";position:absolute;left:14px;top:50%;display:grid;width:26px;height:26px;place-items:center;transform:translateY(-50%);border-radius:7px;background:var(--go);color:#fff;font:700 20px/1 Text,sans-serif}
+.makeOne:hover:enabled{background:var(--lift)}
+.makeOne:disabled{opacity:.6}
+.makeOne[hidden],#castEdit[hidden],#castFaces[hidden]{display:none}
+.makeOne b{display:block;font-size:16px;font-weight:700}
+.makeOne small{display:block;margin-top:2px;font-size:14px;color:var(--soft)}
+#castEdit{height:40px;margin-top:12px;padding:0 16px;font-size:15px;font-weight:700;background:#0a1020;border-radius:9px}
+#castEdit:hover{background:var(--go)}
+#makerBox .castShow label{display:block;width:calc(100% - 36px);font-size:13px;color:var(--soft)}
+#makerName{display:block;width:100%;height:42px;margin-top:4px;padding:0 12px;border:2px solid var(--line);border-radius:9px;background:#0a1020;color:#fff;font:700 17px/1 Text,sans-serif;text-align:center}
+#makerName:focus{outline:0;border-color:var(--pick)}
+.makerTools{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:calc(100% - 36px);margin-top:12px}
+.makerTools button{height:40px;padding:0 6px;font-size:14px;font-weight:700;background:#0a1020;border-radius:9px}
+.makerTools button:hover{background:var(--lift)}
+#makerTabs{position:sticky;top:0;z-index:3;margin-bottom:16px;box-shadow:0 0 0 6px var(--paper)}
+#makerTabs button{height:42px;font-weight:700}
+#makerNote:empty{display:none}
+#makerBox .part{margin-bottom:20px}
+#makerBox .part>div{margin-bottom:0}
+#makerBox .part:last-child{margin-bottom:0}
+#makerBox h3 small{margin-left:8px;font-size:13px;font-weight:400;color:var(--soft)}
+#makerBox .part .playStyle{flex-wrap:wrap}
+#makerBox .part .playStyle button{flex:1 0 auto}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.swatches button{width:40px;height:40px;padding:0;border-radius:10px;background:var(--c);border:2px solid #ffffff2e}
+.swatches button:hover{background:var(--c);border-color:#fff}
+.swatches [aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px var(--pick)}
+.looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.looks button{display:block;height:auto;padding:0 2px 7px;overflow:hidden;font-size:13px;line-height:1.2;text-align:center;background:var(--mist);border:3px solid var(--mist);border-radius:10px}
+.looks button:hover{border-color:var(--line)}
+.looks canvas{display:block;width:100%;height:auto;margin-bottom:5px;cursor:inherit}
+.looks [aria-pressed=true]{border-color:var(--pick);background:var(--pick);color:#fff;font-weight:700}
+#makerNumber{width:88px;height:44px;padding:0;border:2px solid var(--line);border-radius:9px;background:#0a1020;color:#fff;font:700 20px/1 Text,sans-serif;text-align:center}
+.fairNote{margin:0 0 12px;font-size:15px;line-height:1.4;color:var(--soft)}
+.fairNote.left{color:#fff;font-weight:700}
+.skillRows{display:grid;gap:8px}
+.skillRows>div{display:grid;grid-template-columns:minmax(0,1.5fr) 44px minmax(50px,1fr) 1.3em 44px;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:var(--mist)}
+.skillRows strong{display:block;font:700 16px/1.25 Text,sans-serif}
+.skillRows small{font-size:13px;color:var(--soft)}
+.skillRows button{width:44px;height:44px;padding:0;font-size:24px;font-weight:700;line-height:1;background:var(--lift);border-radius:9px}
+.skillRows button:hover:enabled{background:var(--pick);color:#fff}
+.skillRows button:disabled{opacity:.35}
+.skillRows i{height:9px;border-radius:5px;background:linear-gradient(90deg,var(--soft) var(--v),#0a1020 0)}
+.skillRows .best i{background:linear-gradient(90deg,var(--live) var(--v),#0a1020 0)}
+.skillRows b{font-size:18px;text-align:right}
+.skillRows .paid{animation:paid .7s}
+@keyframes paid{0%{background:var(--go)}}
 
 /* Emote locker: your wheel, and every emote beside it */
 #castTabs{margin-bottom:16px}
@@ -387,7 +437,7 @@ h3+.setting{border-top:0}
   #pauseMenu .row b{font-size:clamp(20px,3.2dvh,27px)}
   #pauseMenu{padding:40px 24px 24px;width:100vw;clip-path:none}
   #pauseMenu:before{inset:auto 0 0 0;top:0;width:100vw;height:12px;clip-path:none}
-  #castBox,#courtBox,#settings{width:100vw;height:100dvh;max-height:none;margin:0;padding:calc(14px + env(safe-area-inset-top)) 16px 20px;border-radius:0}
+  #castBox,#makerBox,#courtBox,#settings{width:100vw;height:100dvh;max-height:none;margin:0;padding:calc(14px + env(safe-area-inset-top)) 16px 20px;border-radius:0}
   .castBody{grid-template-columns:1fr;gap:14px}
   .castShow{display:grid;grid-template:1fr auto 1fr/auto 1fr;justify-items:start;gap:0 14px;padding:8px 14px;background:linear-gradient(#4b5d8c 72%,#26314e 72%)}
   .castShow canvas{grid-row:1/4;height:22dvh}
@@ -406,6 +456,22 @@ h3+.setting{border-top:0}
   .castShow b{align-self:end}
   .castShow span{align-self:start}
   #castList{grid-template-columns:repeat(4,1fr)}
+  #makerBox .castShow{display:block;min-height:0;padding:8px 12px 12px calc(25vw + 20px)}
+  #makerBox .castShow canvas{position:absolute;left:10px;bottom:0;width:25vw;height:100%;object-fit:contain;object-position:50% 100%}
+  #makerBox .castShow label,.makerTools{width:100%}
+  #makerBox .castShow label{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px}
+  #makerName{height:38px;margin:0}
+  #makerRating{display:none!important}
+  .makerTools{margin-top:8px}
+  .makerTools button{height:38px}
+  #makerBox .boxHead{gap:8px}
+  #makerBox .boxHead h2{font-size:19px!important}
+  #makerBox .boxHead button{padding:0 12px;font-size:14px}
+  #makerTabs{top:0;z-index:1}
+  .looks{grid-template-columns:repeat(4,1fr);gap:6px}
+  .looks button{font-size:12px}
+  .skillRows>div{grid-template-columns:minmax(0,1fr) 44px 1.3em 44px;gap:8px}
+  .skillRows i{grid-area:2/1/3/5}
   #castGear{grid-template-columns:repeat(auto-fit,minmax(62px,1fr))}
   :is(#castList,#castGear) button{font-size:13px}
   #saveNote{display:none}
@@ -493,7 +559,7 @@ h3+.setting{border-top:0}
   #pauseTitle{font-size:28px!important}
   #pauseInfo{margin:2px 0 0;font-size:14px}
   #pauseMenu .row b{font-size:19px}
-  #castBox,#courtBox,#settings{width:100vw;height:100dvh;max-height:none;margin:0;padding:10px max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));border-radius:0}
+  #castBox,#makerBox,#courtBox,#settings{width:100vw;height:100dvh;max-height:none;margin:0;padding:10px max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));border-radius:0}
   .boxHead{margin-bottom:8px}
   .boxHead h2{font-size:22px!important}
   .castBody{grid-template-columns:160px 1fr;gap:14px}
@@ -509,6 +575,19 @@ h3+.setting{border-top:0}
   .castShow b{font-size:19px}
   .castShow span{font-size:12px}
   #castList{grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:5px}
+  #makerBox .castShow canvas{height:min(40dvh,150px)}
+  #makerBox .castShow label,.makerTools{width:calc(100% - 16px)}
+  #makerName{height:34px;font-size:15px}
+  #makerRating{display:none}
+  .makerTools{grid-template-columns:1fr;gap:5px;margin-top:6px}
+  .makerTools button{height:32px;font-size:13px}
+  .looks{grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:5px}
+  .looks button{font-size:12px}
+  .makeOne{margin-bottom:8px;padding-top:7px;padding-bottom:8px}
+  #castEdit{height:32px;margin-top:6px;padding:0 10px;font-size:12px}
+  #makerTabs{margin-bottom:10px}
+  #makerTabs button{height:36px}
+  #makerBox .part{margin-bottom:12px}
   #castGear{grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px}
   :is(#castList,#castGear) button{font-size:12px;padding-bottom:4px}
   :is(#castList,#castGear) canvas{margin-bottom:3px}

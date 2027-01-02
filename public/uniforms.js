@@ -1,15 +1,16 @@
 // School uniforms on the characters: who wears it, and what is printed on it.
-import {kits} from './kits.js'
-import {away as visitor,uniform} from './modes.js'
+import {kitAt} from './kits.js'
+import {away as visitor,bare,uniform} from './modes.js'
 import {schools} from './schools.js'
 import {patterns} from './originals.js'
 const made={}
 // What belongs to the person and not to their own clothes.
 const own=['at','name','skin','hair','width','bulk','size','blue','rect','clip','mask','ponytail','longHair','racket','back','look','drawn']
 export function kitOf(id){
-  if(!(id>=uniform))return kits[id]
+  const text=typeof id==='string'
+  if(text?id[0]==='~':!(id>=uniform))return kitAt(id)
   if(made[id])return made[id]
-  const n=id-uniform,school=schools[Math.floor(n/visitor/2)],away=n%(visitor*2)>=visitor,person=kits[n%visitor]
+  const n=(text?parseInt(id):id)-uniform,school=schools[Math.floor(n/visitor/2)],away=n%(visitor*2)>=visitor,person=kitAt(text?bare(id):n%visitor)
   const kit=Object.fromEntries(own.filter(k=>k in person).map(k=>[k,person[k]]))
   return made[id]={...kit,specs:person.specs||person.glasses,...(away?school.away:school.home),
     school:school.id,sando:!!school.sando,trim:school.chip,low:true,sock:['#c3ccd5','#ffffff','#dfe5ea'],

@@ -1,5 +1,5 @@
 // The tournament page: the draw, who is next, and the cup at the end.
-import {kits,kitReady} from './kits.js'
+import {kitAt,kitReady,photos} from './kits.js'
 import {drawPortrait} from './setup.js'
 import {field,foeOf,harder,roundOf,rounds,styleOf} from './cup.js'
 import {preferences} from './controls.js'
@@ -8,7 +8,7 @@ import {bare} from './modes.js'
 const $=id=>document.getElementById(id)
 const set=(el,text)=>{if(el.textContent!==text)el.textContent=text}
 // One name, or both of a pair.
-export const nameOf=who=>[who].flat().map(skin=>kits[bare(skin)].name.split(' · ')[0]).join(' and ')
+export const nameOf=who=>[who].flat().map(skin=>kitAt(bare(skin)).name.split(' · ')[0]).join(' and ')
 const faces=new Map()
 // One small picture per player, drawn once.
 function face(skin){
@@ -16,14 +16,14 @@ function face(skin){
   c.width=c.height=72
   c.setAttribute('aria-hidden','true')
   kitReady.then(()=>{
-    if(!faces.has(skin)){
+    if(!faces.has(skin+'/'+photos.on)){
       const big=document.createElement('canvas')
       big.width=big.height=210
       drawPortrait(big,skin,-1)
-      faces.set(skin,big)
+      faces.set(skin+'/'+photos.on,big)
     }
     // Just the head and shoulders.
-    c.getContext('2d').drawImage(faces.get(skin),42,8,126,126,0,0,72,72)
+    c.getContext('2d').drawImage(faces.get(skin+'/'+photos.on),42,8,126,126,0,0,72,72)
   })
   return c
 }
