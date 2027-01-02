@@ -37,8 +37,13 @@ try{
   await phone.waitForSelector('#welcome:visible')
   await snap('welcome')
   await tap('#beginLesson')
-  assert.match(await phone.textContent('#lessonPlan'),/Left stick.*ClearDropDriveSmash/)
+  // The sample rally shows the phone's own controls, and a thumb on them.
+  await phone.waitForSelector('#sample .padShots .down')
+  await snap('sample')
   await tap('#firstYes')
+  // Being shown, the real stick moves. Taking it starts your turn.
+  await state('demo')
+  await phone.waitForSelector('#stick.ghost')
   await snap('move')
   await down(1,'#stick',40)
   await state('passed')

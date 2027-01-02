@@ -596,26 +596,89 @@ button[hidden]{display:none}
 .touch.learning #hint{font-size:15px}
 .touch.frozen #hint{font-size:17px;padding:5px 12px}
 
-/* Before the tutorial: pick the controls and see what they do */
-#first{width:min(560px,94vw);max-height:97dvh;overflow:auto;padding:26px 30px 20px;border:0;border-top:12px solid var(--go);border-radius:18px;background:var(--paper)}
-#first h2{margin:0 0 14px;font:27px/1.15 Title}
+/* Learn to play: a live rally on one side, how you want to play on the other */
+#first{width:min(1020px,95vw);max-height:97dvh;overflow:auto;padding:24px 28px;border:0;border-top:12px solid var(--go);border-radius:18px;background:var(--paper)}
+#first[open]{display:grid;grid-template:auto 1fr/minmax(0,1.75fr) minmax(0,1fr);grid-template-areas:"film title" "film pick";column-gap:28px}
+#first h2{grid-area:title;margin:0 0 20px;font:27px/1.15 Title}
 #first h3{margin:0 0 9px;font-size:16px;font-weight:700}
-#lessonPlan{display:grid;gap:9px;margin:16px 0 12px}
-#lessonPlan p{display:flex;align-items:center;gap:12px;margin:0;font-size:16px;line-height:1.3}
-#lessonPlan .caps{display:flex;flex-wrap:wrap;gap:4px;flex:none}
-#lessonPlan kbd{padding:3px 8px;font-size:14px;color:var(--ink);background:var(--key);border:0;border-radius:6px}
-.touch #lessonPlan kbd{display:inline-block;font-family:Text;font-size:13px}
-@media(max-width:480px){#first{padding:22px 20px 16px}#lessonPlan{gap:12px}#lessonPlan p{flex-wrap:wrap;gap:5px 12px}}
-#firstNote{margin:0 0 16px;font-size:14px;line-height:1.4;color:var(--soft)}
+.firstPick{grid-area:pick;display:flex;flex-direction:column}
+#firstNote{margin:14px 0;font-size:14px;line-height:1.4;color:var(--soft)}
 #firstYes,#firstNo{width:100%;height:50px;font-size:17px;font-weight:700;border-radius:12px}
 #firstYes{background:var(--go);color:#fff}
 #firstYes:hover{background:var(--go-up)}
 #firstNo{margin-top:6px;height:42px;font-size:16px}
+#sample{grid-area:film;position:relative;margin:0;container-type:inline-size}
+#sample canvas{width:100%;height:auto;aspect-ratio:16/9;border-radius:12px;background:var(--night);opacity:.25;transition:opacity .25s}
+#sample canvas.ready{opacity:1}
+#sample p{display:flex;align-items:baseline;gap:10px;height:24px;margin:12px 0 10px;white-space:nowrap}
+#sample p b{font:19px/1.2 Title}
+#sample p span{overflow:hidden;text-overflow:ellipsis;font-size:15px;color:var(--soft)}
+
+/* The controls, drawn small. Red is being pressed. */
+.keypad{display:flex;justify-content:center;gap:26px;--cap:44px}
+.keypad[hidden]{display:none}
+.keyGroup{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px}
+.keyName{font-size:13px;color:var(--soft)}
+.keys{display:flex;gap:5px}
+.keyGroup.cross .keys{display:grid;grid-template-columns:repeat(3,auto)}
+.keyGroup.cross .cap{grid-row:2}
+.keyGroup.cross .cap:first-child{grid-area:1/2}
+.cap{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:var(--cap);height:var(--cap);padding:0 6px;border-radius:8px;background:var(--key);color:var(--ink);box-shadow:0 4px 0 #8e99b8;transition:transform .06s,box-shadow .06s}
+.keyGroup.cross.shots .cap{min-width:62px}
+.cap b{font:700 15px/1.1 Keys,ui-monospace,Menlo,Consolas,monospace}
+.cap small{font-size:11.5px;line-height:1.15}
+.cap.wide{min-width:calc(var(--cap)*3.4)}
+.cap.down{transform:translateY(4px);background:var(--go);color:#fff;box-shadow:0 0 0 #8e99b8,0 0 0 3px #ffffff40}
+
+/* On a phone the same thumbs sit on the picture itself */
+#sample .keypad.thumbs{position:absolute;inset:0 0 auto;aspect-ratio:16/9;display:block}
+.padKey{position:absolute;display:grid;place-items:center;border:max(1px,.35cqw) solid #ffffff8c;border-radius:50%;background:#0a0e19a6;color:#fff;font-size:2.9cqw;line-height:1;font-weight:700;transition:transform .08s}
+.padKey.down,.padStick i.down{background:var(--go);border-color:#fff;transform:scale(1.12)}
+.padStick{position:absolute;left:3cqw;bottom:3cqw;width:20cqw;height:20cqw;border:max(1px,.35cqw) solid #ffffff8c;border-radius:50%;background:#0a0e1980}
+.padStick i{position:absolute;inset:29%;border-radius:50%;background:#ffffffd9;transition:transform .08s}
+.padShots{position:absolute;right:3cqw;bottom:3cqw;width:25cqw;height:22cqw}
+.padShots .padKey{width:9.4cqw;height:9.4cqw;font-size:2.1cqw}
+.padShots .Clear{left:7.8cqw;top:0}.padShots .Drop{left:0;top:6.3cqw}.padShots .Smash{right:0;top:6.3cqw}.padShots .Drive{left:7.8cqw;bottom:0}
+.padShots .up{transform:translateY(-3.4cqw) scale(1.12)}
+.padAims .padKey{bottom:4cqw;left:3cqw;width:11cqw;height:11cqw}
+.padAims .padKey:last-child{left:16cqw}
+.padKey.padBig{right:4cqw;bottom:4cqw;width:15cqw;height:15cqw;font-size:4cqw}
+
+/* A tutorial step being shown: somebody else has the controls */
+/* Left hand on the left, right hand on the right, and the court stays clear */
+#showKeys{--cap:46px;position:absolute;inset:auto 0 0;justify-content:space-between;align-items:flex-end;gap:0;padding:0 2.5% 3.4vh}
+#showKeys .keyGroup{padding:12px 15px 11px;border-radius:14px;background:var(--paper)}
+#showKeys[hidden]{display:none}
+.showing:not(.touch) footer{min-height:92px;justify-content:flex-end}
+.showing:not(.touch) #tools{display:none!important}
+.showing #hint{border-radius:10px;padding:7px 16px;background:var(--paper)}
+.touch .ghost{background:var(--go)!important;border-color:#fff!important;color:#fff!important;opacity:1!important;transform:scale(1.08)}
+.touch #stick.ghost{background:#d92d2680!important;transform:none}
+.showing #thumb{transition:transform .1s}
+#lesson[data-state=demo]{border-color:var(--live)}
+#lesson[data-state=demo] .lessonNav{display:none}
+.touch #lesson[data-state=demo] #lessonNext{position:absolute;top:5px;right:6px;width:auto;height:30px;margin:0;padding:0 11px;font-size:13px}
+@media(max-height:620px){#showKeys{--cap:36px}#showKeys .keyGroup{padding:8px 11px 7px}#showKeys .cap b{font-size:13px}#showKeys .cap small{font-size:10.5px}}
+
+@media(max-width:860px) and (min-height:501px){
+  #first{width:min(560px,95vw);padding:18px 18px 14px}
+  #first[open]{grid-template:auto/minmax(0,1fr);grid-template-areas:"title" "film" "pick"}
+  #first h2{margin-bottom:14px;font-size:24px}
+  #sample{margin-bottom:16px}
+  #sample p{margin:9px 0 8px}
+  #lessonStyle{grid-template-columns:1fr 1fr}
+  #firstNote{margin:10px 0}
+  #sample .keypad:not(.thumbs){--cap:36px;gap:14px}
+}
+@media(max-width:480px){#sample .keypad:not(.thumbs){display:none}}
 @media(max-height:500px){
-  #first{width:min(720px,94vw);padding:12px 22px;border-top-width:8px}
-  #first h2{font-size:22px;margin-bottom:6px}#first h3{font-size:14px;margin-bottom:6px}
-  #lessonPlan{gap:5px;margin:9px 0 7px}#lessonPlan p{font-size:14px}#firstNote{font-size:13px;margin-bottom:9px}
-  #firstYes,#firstNo{float:left;width:calc(50% - 4px);height:44px;margin:0}#firstYes{margin-right:8px}
+  #first{width:min(820px,95vw);padding:12px 18px;border-top-width:8px}
+  #first[open]{column-gap:18px}
+  #first h2{font-size:21px;margin-bottom:8px}#first h3{font-size:14px;margin-bottom:6px}
+  #sample p{margin:8px 0 0}
+  #firstNote{margin:7px 0;font-size:12.5px}
+  #firstYes{height:42px}#firstNo{height:36px;margin-top:3px;font-size:15px}
+  #sample .keypad:not(.thumbs){--cap:30px;gap:12px;margin-top:6px}
 }
 /* Menu: everything above Play is part of the game you start */
 

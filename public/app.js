@@ -1,5 +1,5 @@
 import {courtLayout,applyTouch,touchControls,touchEnabled,touchHint,onBackhand,rotated} from './touch.js'
-import {plan,tutorial} from './tutorial.js'
+import {lessonCount,tutorial} from './tutorial.js'
 import {aims,best,zones} from './service.js'
 import {friends,lobby,grade} from './friends.js'
 import {kits,kitReady} from './kits.js'
@@ -12,6 +12,7 @@ import {play as playMusic,wanted} from './music.js'
 import {applause,roaring,smashShout} from './crowd.js'
 import {shots,dt,fatigueLimit,smashLimit} from './physics.js'
 import {Smooth,Pace} from './smooth.js'
+import {Preview} from './preview.js'
 import {ready,resize,sharpness,draw,drawReplay,drawFinale,setVenue,drawPlace} from './arena.js'
 import {Finale,finishes} from './finale.js'
 import {finishPicker} from './finishes.js'
@@ -474,7 +475,12 @@ for(const box of [home,$('pauseMenu')])box.addEventListener('keydown',e=>{
 // Someone who has never been here is asked once whether to start with a lesson.
 let newcomer=false
 try{newcomer=!['prefs','rules','seen'].some(k=>localStorage.getItem('feather.'+k))}catch{}
-$('first').onclose=()=>{try{localStorage.setItem('feather.seen','1')}catch{}}
+const preview=new Preview($('sample'))
+$('first').onclose=()=>{
+  try{localStorage.setItem('feather.seen','1')}catch{}
+  preview.stop()
+  layoutCourt()
+}
 $('firstNo').onclick=()=>$('first').close()
 $('firstYes').onclick=()=>{
   $('first').close()
@@ -488,17 +494,10 @@ const showLessonStyle=stylePicker('lessonStyle',()=>{
   applyStyle()
   showStyle()
   showPlan()
+  preview.start()
 })
 function showPlan(){
-  const {steps,rows}=plan()
-  $('lessonPlan').replaceChildren(...rows.map(([keys,what])=>{
-    const row=document.createElement('p')
-    if(keys.length)row.append(Object.assign(document.createElement('span'),{className:'caps'}))
-    row.firstChild?.append(...keys.map(k=>Object.assign(document.createElement('kbd'),{textContent:k})))
-    row.append(Object.assign(document.createElement('span'),{textContent:what}))
-    return row
-  }))
-  $('firstNote').textContent=steps+' short steps, about a minute. The game waits for you. You can switch later in Settings.'
+  $('firstNote').textContent=lessonCount()+' short steps, about a minute. Each one is shown to you first.'
 }
 function learn(first=false){
   $('firstTitle').textContent=first?'First time playing?':'Learn to play'
@@ -506,6 +505,7 @@ function learn(first=false){
   showLessonStyle()
   showPlan()
   $('first').showModal()
+  preview.start()
 }
 $('beginLesson').onclick=()=>learn()
 $('homeSettings').onclick=()=>openSettings()
@@ -546,8 +546,9 @@ lobby.addEventListener('close',()=>{if(!room.active&&!inProgress())showMenu()})
 let solo,saved
 const coach=tutorial({
   input,sound,unlock,hint:t=>showHint(t),
-  swap(next){
-    touch.reset()
+  // A thumb that started the step keeps what it holds.
+  swap(next,holding){
+    if(!holding)touch.reset()
     if(!saved)saved={game,paused}
     if(paused)pause()
     game=next
@@ -817,6 +818,7 @@ const lanes=Array.from($('lanes').children)
 lanes.forEach((button,i)=>{
   // Two thumbs at once never make a click, so answer the touch itself.
   button.onpointerdown=()=>{
+    if(coach.showing){coach.begin();return}
     if(paused||!game.beginner||!['incoming','serve'].includes(game.phase))return
     const key=aimKeys[i]
     if(room.active){room.press(key,true);room.press(key,false)}
@@ -911,6 +913,8 @@ function focusMode(on){
 }
 function layoutCourt(){
   courtLayout()
+  // The sample rally borrows the court while its window is open.
+  if(preview.on){preview.pad.show();preview.fit();return}
   resize(court)
   draw(ctx,game)
 }
@@ -1427,12 +1431,13 @@ function picture(ms){
   hearStand()
   hearPoint()
   hearMusic()
+  if(preview.on){preview.frame(ms);return}
   if(room.active){
     room.tick(ms)
     if(game.online)show(ms)
   }else if(coach.active){
     if(!document.hidden){
-      accumulator+=Math.min(.08,(ms-last)/1000)*(game.phase==='serve'||game.phase==='ready'?.85:game.phase==='incoming'?.66:1.15)
+      accumulator+=Math.min(.08,(ms-last)/1000)*coach.rate
       while(accumulator>=dt){coach.step();accumulator-=dt;steps++}
     }
     draw(ctx,smooth.view(game,steps,accumulator/dt))

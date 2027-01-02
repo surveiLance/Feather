@@ -15,11 +15,17 @@ try{
   const up=key=>page.keyboard.up(key)
   const shot=name=>page.screenshot({path:'/private/tmp/tut-'+name+'.jpg',quality:88})
   const state=value=>page.waitForSelector('#lesson[data-state="'+value+'"]')
-  const next=async n=>{
+  // Each step is shown first. Enter goes straight to trying it.
+  const next=async(n,watch=false)=>{
     await state('passed')
     console.log('Lesson',n,'passed')
     await press('Enter')
+    if(n>5||watch)return
+    await state('demo')
+    await press('Enter')
+    await state('practice')
   }
+  const pressed=keys=>page.waitForFunction(k=>[...document.querySelectorAll('.keypad .down')].map(el=>el.dataset.key).sort().join('')===k,keys)
   await page.goto(base)
   await page.waitForSelector('#welcome:visible')
   await page.evaluate(()=>document.fonts.ready)
@@ -29,9 +35,12 @@ try{
   // It asks how you want to play first, and says what each way does.
   await page.waitForSelector('#first[open]')
   assert.equal(await page.getAttribute('#lessonStyle button:last-child','aria-pressed'),'true')
-  assert.match(await page.textContent('#lessonPlan'),/WASD.*Run.*IJKL.*Hold one until you hit/)
+  // A rally plays beside it, with the keys that are being pressed.
+  await page.waitForSelector('#sample canvas.ready')
+  await pressed('i')
+  await shot('sample')
   await page.click('#lessonStyle button:first-child')
-  assert.match(await page.textContent('#lessonPlan'),/Space.*One button for everything.*run to the shuttle by yourself/)
+  await pressed(' ')
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage['feather.prefs']).beginner),true)
   await page.click('#lessonStyle button:last-child')
   await press('Escape')
@@ -39,6 +48,18 @@ try{
   assert.ok(await page.isVisible('#homeView'))
   await page.click('#beginLesson')
   await page.click('#firstYes')
+  // The first step shows itself, and then it is your turn.
+  await state('demo')
+  assert.match(await page.textContent('#lessonCount'),/Watch first/)
+  assert.equal(await page.isVisible('#shots'),false)
+  await pressed('d')
+  await shot('watch')
+  await state('practice')
+  assert.match(await page.textContent('#lessonCount'),/Your turn/)
+  assert.equal(await page.isVisible('#showKeys'),false)
+  await page.click('#lessonRetry')
+  await state('demo')
+  await press('Enter')
   await state('practice')
   await shot('move')
   await hold('d')
@@ -60,9 +81,11 @@ try{
   await hold('i')
   await state('passed')
   await up('i')
-  await next(2)
-  // It waits until both keys are down.
+  await next(2,true)
+  // No need to watch: the first key is already yours. It waits for the other one.
+  await state('demo')
   await hold('i')
+  await state('practice')
   await hint('Hold I and D together')
   await hold('d')
   await page.waitForTimeout(400)
@@ -108,8 +131,7 @@ try{
   assert.ok(await page.isVisible('#pauseMenu'))
   await page.click('#learn')
   await page.click('#firstYes')
-  await state('practice')
-  for(let i=0;i<2;i++)await page.click('#lessonSkip')
+  for(let i=0;i<2;i++){await page.click('#lessonNext');await page.click('#lessonSkip')}
   assert.equal(await page.getAttribute('#lesson','data-step'),'3')
   await press('Escape')
   assert.equal(await page.isVisible('#lesson'),false)

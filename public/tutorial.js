@@ -3,12 +3,14 @@ import {Practice,keys,aimKeys} from './practice.js'
 import {keyLabel,actionFor,preferences} from './controls.js'
 import {dt} from './physics.js'
 import {best} from './service.js'
+import {Ghost} from './demo.js'
+import {Keypad,lightControls} from './keypad.js'
 
 const $=id=>document.getElementById(id)
 // Advanced lessons, one thing at a time. The game waits for as long as a key is
 // missing, so nobody is late and letting go too soon costs nothing. Phones have
 // their own words where a thumb does something else.
-const lessons=[
+export const lessons=[
   {
     title:'Run',walk:true,
     text:'You are the player at the bottom. Hold {d} to run into the green circle.',cue:'Hold {d}',
@@ -52,7 +54,7 @@ const lessons=[
   }
 ]
 // Beginner lessons. The game freezes at the moment to press, so nobody is late.
-const easyLessons=[
+export const easyLessons=[
   {
     title:'Hit the shuttle',keys:' ',
     text:'You run by yourself. When the game freezes, press {hit}.',
@@ -95,23 +97,33 @@ function write(el,s){
   }))
 }
 const middle=key=>(best[key][0]+best[key][1])/2
-// What the first screen says about each way to play: what to press, and what it does.
-export const plan=()=>{
-  const all=(...keys)=>keys.map(keyLabel),touch=touchEnabled()
-  return preferences.beginner?{steps:easyLessons.length,rows:[
-    [touch?['Hit']:all(' '),'One button for everything. It picks the best shot'],
-    [touch?['Left','Right']:all('a','d'),'Aim, if you want to'],
-    [[],'You run to the shuttle by yourself']
-  ]}:{steps:lessons.length,rows:[
-    [touch?['Left stick']:all('w','a','s','d'),touch?'Run, and aim while you hold a shot':'Run'],
-    [touch?['Clear','Drop','Drive','Smash']:all('i','j','k','l'),'Four shots. Hold one until you hit'],
-    ...touch?[]:[[all('a','d'),'Hold one with your shot to aim it']]
-  ]}
-}
+export const lessonCount=()=>(preferences.beginner?easyLessons:lessons).length
 
+// The court as one step finds it.
+export function court(lesson,easy,lefty=false){
+  const g=new Practice(false,()=>{},lesson.feed?{mode:'trainer',shots:[lesson.feed],level:'Easy'}:{})
+  g.player.lefty=lefty
+  if(lesson.walk)g.lessonTarget={x:1.48,z:g.player.z}
+  else if(lesson.serve){
+    g.server=0
+    g.serve()
+  }else g.start()
+  g.tutorial=true
+  g.beginner=easy
+  g.aimDrill=easy?lesson.side||0:Number(!!lesson.side)
+  // Start off the spot, so the run to the circle can be seen. Learning a shot
+  // starts right on it.
+  if(easy&&!lesson.serve){g.player.x=-1.5;g.player.z=5.4}
+  else if(lesson.shot&&!lesson.run)Object.assign(g.player,{x:g.guide.x,z:g.guide.z})
+  // One shuttle at a time. The next feed waits until the player is ready.
+  g.duel=true
+  return g
+}
 export function tutorial({input,sound,swap,restore,unlock,hint}){
   const intro=$('welcome'),card=$('lesson')
-  let stage=0,state='off',g,launched=false,stayed=0,frozen=false
+  const keypad=new Keypad($('showKeys'),true)
+  // While a step is being shown, `ghost` plays it.
+  let stage=0,state='off',g,launched=false,stayed=0,frozen=false,ghost=null,after=0
   const course=()=>preferences.beginner?easyLessons:lessons
   const lessonAt=n=>{
     const {phone,...lesson}=course()[n]
@@ -124,55 +136,53 @@ export function tutorial({input,sound,swap,restore,unlock,hint}){
     state='off'
     input.clear()
     card.hidden=true
+    ghost=null
+    watching(false)
     document.body.classList.remove('learning','frozen')
     for(const el of [$('stick'),...$('lanes').children,...$('shots').children])el.classList.remove('point')
     restore(play)
   }
-  function load(n){
+  function watching(on){
+    document.body.classList.toggle('showing',on)
+    lightControls(new Set())
+    $('showKeys').hidden=!on||touchEnabled()
+    if(on)keypad.show()
+  }
+  // Every step is shown once before it is your turn. `first` is a key that was
+  // pressed because somebody could not wait.
+  function load(n,show=false,first=null){
     intro.close()
     unlock()
     stage=n
     const lesson=lessonAt(n)
     input.clear()
+    if(first)input.add(first)
     const easy=preferences.beginner
     // A shot lesson stands still until its first key is down.
-    launched=easy||!lesson.shot
-    stayed=0
+    launched=show||easy||!lesson.shot
+    stayed=after=0
     frozen=false
-    state='practice'
-    g=new Practice(false,()=>{},lesson.feed?{mode:'trainer',shots:[lesson.feed],level:'Easy'}:{})
-    g.player.lefty=preferences.lefty
-    if(lesson.walk)g.lessonTarget={x:1.48,z:g.player.z}
-    else if(lesson.serve){
-      g.server=0
-      g.serve()
-      // Too soon is not a fault here. The line just starts again.
-      const letGo=g.release.bind(g)
-      if(!easy)g.release=key=>{
-        if(g.phase!=='serve'||key!==g.serviceKey||g.charge>=best[key][0]){letGo(key);return}
-        g.serviceKey=null
-        g.charge=0
-        write($('lessonText'),'A little longer! '+lesson.text)
-      }
-    }else g.start()
-    g.tutorial=true
-    g.beginner=easy
-    g.aimDrill=easy?lesson.side||0:Number(!!lesson.side)
-    // Start off the spot, so the run to the circle can be seen. Learning a shot
-    // starts right on it.
-    if(easy&&!lesson.serve){g.player.x=-1.5;g.player.z=5.4}
-    else if(lesson.shot&&!lesson.run)Object.assign(g.player,{x:g.guide.x,z:g.guide.z})
+    state=show?'demo':'practice'
+    g=court(lesson,easy,preferences.lefty)
+    // Too soon is not a fault here. The line just starts again.
+    const letGo=g.release.bind(g)
+    if(lesson.serve&&!easy&&!show)g.release=key=>{
+      if(g.phase!=='serve'||key!==g.serviceKey||g.charge>=best[key][0]){letGo(key);return}
+      g.serviceKey=null
+      g.charge=0
+      write($('lessonText'),'A little longer! '+lesson.text)
+    }
     g.sound=sound
-    // One shuttle at a time. The next feed waits until the player is ready.
-    g.duel=true
-    swap(g)
+    ghost=show?new Ghost(g,lesson):null
+    watching(show)
+    swap(g,!!first)
     card.hidden=false
     document.body.classList.add('learning')
     card.dataset.state=state
     card.dataset.step=String(n+1)
     card.dataset.easy=easy
     card.scrollTop=0
-    $('lessonCount').textContent='Step '+(n+1)+' of '+course().length
+    $('lessonCount').textContent=(show?'Watch first':'Your turn')+' · Step '+(n+1)+' of '+course().length
     $('lessonTitle').textContent=lesson.title
     write($('lessonText'),lesson.text)
     $('lessonProgress').replaceChildren(...course().map((_,j)=>{
@@ -180,14 +190,16 @@ export function tutorial({input,sound,swap,restore,unlock,hint}){
       if(j<=n)bar.className='filled'
       return bar
     }))
-    $('lessonNext').hidden=true
+    $('lessonNext').hidden=!show
+    $('lessonNext').textContent='Let me try'
     $('lessonSkip').textContent=n===course().length-1?'Finish':'Skip this step'
-    $('lessonRetry').textContent='Retry'
-    $('lessonRetry').hidden=$('lessonSkip').hidden=false
+    $('lessonRetry').textContent='Show me again'
+    $('lessonRetry').hidden=$('lessonSkip').hidden=show
     if(card.contains(document.activeElement))document.activeElement.blur()
   }
   // Everything this lesson needs held down until the hit.
-  const held=lesson=>input.has(lesson.shot)&&(!lesson.side||input.has(lesson.side))
+  const hands=()=>ghost?ghost.keys:input
+  const held=lesson=>hands().has(lesson.shot)&&(!lesson.side||hands().has(lesson.side))
   function holdBar(lesson){
     const bar=$('holdBar')
     bar.hidden=!lesson.shot||state==='passed'
@@ -206,15 +218,17 @@ export function tutorial({input,sound,swap,restore,unlock,hint}){
     write($('lessonText'),message||lessonAt(stage).done)
     $('lessonNext').hidden=false
     $('lessonNext').textContent=!ok?'Try again':stage===course().length-1?'Play a match':'Next'
+    $('lessonRetry').textContent='Do it again'
     $('lessonRetry').hidden=!ok
     $('lessonSkip').hidden=ok
   }
   function advance(skip=false){
-    if(!skip&&state==='retry')load(stage)
-    else if(stage<course().length-1)load(stage+1)
+    if(!skip&&(state==='retry'||state==='demo'))load(stage)
+    else if(stage<course().length-1)load(stage+1,true)
     else close(true)
   }
   function press(key){
+    if(state==='demo')load(stage,false,key)
     if(state!=='practice')return
     const lesson=lessonAt(stage)
     if(g.beginner){
@@ -240,6 +254,13 @@ export function tutorial({input,sound,swap,restore,unlock,hint}){
     return !!lesson.shot&&coming&&(g.shot===null?left<=.5:!held(lesson))
   }
   function step(){
+    if(state==='demo'){
+      const {lessonTarget:spot,player:a}=g
+      if(g.phase==='rest'||spot&&!ghost.keys.size&&Math.hypot(spot.x-a.x,spot.z-a.z)<.5)after+=dt
+      if(after>.9)load(stage)
+      else if(g.phase!=='rest')ghost.step()
+      return
+    }
     if(state!=='practice'||!launched)return
     const lesson=lessonAt(stage)
     if(lesson.serve)g.goal=null
@@ -260,6 +281,24 @@ export function tutorial({input,sound,swap,restore,unlock,hint}){
   function update(){
     const lesson=lessonAt(stage)
     holdBar(lesson)
+    if(state==='demo'){
+      for(const el of $('lessonText').querySelectorAll('kbd'))el.classList.toggle('held',ghost.keys.has(el.dataset.key))
+      const {says}=ghost
+      hint(after&&!lesson.walk?'Over the net. Now you!':says?says.title+' · '+says.note:'Watch this one')
+      $('counter').textContent='Tutorial'
+      card.classList.remove('now')
+      document.body.classList.remove('frozen')
+      $('hit').hidden=true
+      if(touchEnabled()){
+        lightControls(ghost.keys)
+        $('swing').hidden=!g.beginner
+        $('lanes').hidden=!g.beginner||!lesson.side
+      }else keypad.light(ghost.keys)
+      for(const button of $('shots').querySelectorAll('[data-shot]'))button.classList.remove('point')
+      $('swing').classList.remove('now')
+      $('stick').classList.remove('point')
+      return
+    }
     const practice=state==='practice',serving=!!lesson.serve&&g.phase==='serve'&&!g.serviceKey
     // Red means it is your turn to press something.
     const ask=practice&&(frozen||!launched||serving||!!lesson.walk&&!stayed&&!input.has('d'))
@@ -289,11 +328,15 @@ export function tutorial({input,sound,swap,restore,unlock,hint}){
   $('lessonNext').onclick=()=>advance()
   $('lessonSkip').onclick=()=>advance(true)
   $('lessonExit').onclick=()=>close()
-  $('lessonRetry').onclick=()=>load(stage)
+  $('lessonRetry').onclick=()=>load(stage,state==='practice')
   return {
     get active(){return active()},
     get intro(){return intro.open},
-    open(){load(0)},
+    // Whether a step is being shown, and how fast time goes in it.
+    get showing(){return state==='demo'},
+    get rate(){return (g.phase==='serve'||g.phase==='ready'?.85:g.phase==='incoming'?.66:1.15)*(ghost?ghost.pace:1)},
+    begin(){if(state==='demo')load(stage)},
+    open(){load(0,true)},
     step,press,update,
     down(e){
       if(intro.open){
