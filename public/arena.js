@@ -12,13 +12,12 @@ import {drawVenue,venueOf} from './venues.js'
 import {otherEnd} from './replay.js'
 import {perform,filmed,suffer} from './finale.js'
 import {ceremony} from './ceremony.js'
+import {drawStands,busy} from './fans.js'
 // The Feather shuttle, as on the walls and the browser tab.
 const shuttle=new Path2D('M10.6 22.5L12.8 12.3 16 14.8 12.3 23.8zM13.2 10.5L14.8 3.2Q17.6 0.6 20.1 2.6Q21.4 4.4 19.3 6.7L16.7 13.2zM12.7 24.1L16.9 15.5 20 17.9 14.4 25.5zM17.6 14L21.3 6.5Q24.1 4 26.6 6Q27.9 7.8 25.8 10.1L21 16.6zM14.8 25.8L20.8 18.5 23.9 20.9 16.5 27.1zM21.8 17.2L26.9 10.9Q29.8 8.4 32.3 10.4Q33.6 12.2 31.5 14.5L25.1 19.8zM16.9 27.4L24.8 21.6 28 24.1 18.6 28.7zM26.1 20.6L31.8 16.4Q34.6 13.9 37.1 15.9Q38.4 17.7 36.3 20L29.6 23.3zM9.4 23.5L18 30.2 16.8 31.7C12.3 37.4 3.7 30.7 8.2 24.9z')
-const bg=new Image()
-bg.src='/stands.png'
 // A font that fails to arrive only changes the lettering. The game still opens.
 const font=name=>document.fonts.load(name).catch(()=>{})
-export const ready=Promise.all([kitReady,bg.decode(),font('36px Title'),font('500 15px Text'),font('700 15px Text')])
+export const ready=Promise.all([kitReady,font('36px Title'),font('500 15px Text'),font('700 15px Text')])
 const camera=new PerspectiveCamera()
 const vector=new Vector3()
 let W,H,base,mesh,scale,pad
@@ -37,7 +36,9 @@ export function setVenue(id,canvas){
   return true
 }
 // The far wall in metres, measured once the normal view is set.
-const wall={z:-10,h:1,panel:1,seats:1}
+const wall={z:-10,h:1,panel:1}
+// How tall the boards in front of the stands are, as a part of the picture.
+const board=.047
 // Where the match is watched from. The real courts are seen from
 // higher up, through a slightly wider lens so the place still shows.
 const seat={arena:{height:8.4,tilt:.458,lens:3.72},place:{height:9.4,tilt:.49,lens:3.6}}
@@ -87,15 +88,12 @@ export function resize(canvas){
     return
   }
   const foot=project(0,0,-10)[1]
-  const top=foot-.062*scale
-  const sw=Math.max(W,(top+pad)*3)
+  const top=foot-board*scale
   const metre=project(1,0,wall.z)[0]-project(0,0,wall.z)[0]
-  wall.h=.062*scale/(foot-project(0,1,wall.z)[1])
+  wall.h=board*scale/(foot-project(0,1,wall.z)[1])
   wall.panel=.284*scale/metre
-  wall.seats=sw/metre
-  c.drawImage(bg,(W-sw)/2,top-sw/3,sw,sw/3)
-  c.fillStyle=gradient(c.createLinearGradient(0,0,0,foot),'#04132855','#07182a22','#08162288')
-  c.fillRect(0,-pad,W,foot+pad)
+  brink=top
+  paintStands()
   // Perimeter advertising ribbon, pre-rendered with the static stands.
   const panel=scale*.284
   for(let i=-Math.ceil(W/panel/2);i<=Math.ceil(W/panel/2);i++){
@@ -105,16 +103,16 @@ export function resize(canvas){
     c.fillRect(-panel/2,0,panel+1,foot-top+2)
     c.fillStyle='#fff'
     c.textAlign='center';c.textBaseline='middle'
-    c.font=scale*.025+'px Title'
+    c.font=scale*.022+'px Title'
     if(i%2===0){
-      c.fillText('Feather',scale*.018,scale*.031)
-      c.translate(-scale*.07,scale*.013)
-      c.scale(scale*.00072,scale*.00072)
+      c.fillText('Feather',scale*.016,scale*board/2)
+      c.translate(-scale*.063,scale*.0085)
+      c.scale(scale*.00062,scale*.00062)
       c.fillStyle='#fff'
       c.fill(shuttle)
     }else{
-      c.font=scale*.019+'px Text'
-      c.fillText('Badminton',0,scale*.031)
+      c.font=scale*.018+'px Text'
+      c.fillText('Badminton',0,scale*board/2)
     }
     c.restore()
   }
@@ -392,6 +390,22 @@ export function drawPlace(canvas,id,dim=0){
   camera.aspect=W/H
   aimCamera()
 }
+// How the stands find their place in the picture, whatever the camera.
+function sight(c){
+  const k=camera.projectionMatrix.elements[5]*H/2
+  return {W,H,at:project,metre:(x,y,z)=>k/Math.max(near,depth(x,y,z)),shape:(points,color)=>shape(c,points,color)}
+}
+// From the usual seat the crowd is part of the still court. It is painted again
+// only when somebody in it moves: often during a shout, hardly ever in between.
+let brink=0,painted=0
+function paintStands(now=performance.now()){
+  const c=base
+  painted=now
+  c.save()
+  c.beginPath();c.rect(0,-pad,W,brink+pad);c.clip()
+  drawStands(c,sight(c),now,still.matches)
+  c.restore()
+}
 function hall(c){
   if(venue.id!=='arena'){
     stage(c,venue,true)
@@ -400,28 +414,18 @@ function hall(c){
     return
   }
   c.fillStyle='#050f1c';c.fillRect(0,0,W,H)
-  // The stands in strips, so they turn with the camera.
-  const {h,panel,seats}=wall,parts=40
-  for(let k=-1;k<=1;k++)for(let i=0;i<parts;i++){
-    const w=seats/parts,x=(k-.5)*seats+i*w
-    // Every other copy is mirrored so the crowd has no seam.
-    const from=k?parts-1-i:i,sw=bg.width/parts
-    hang(c,x,h,w+.02,seats/3,sw,bg.height,()=>{
-      if(k){c.translate(sw,0);c.scale(-1,1)}
-      c.drawImage(bg,from*sw,0,sw,bg.height,0,0,sw+1,bg.height)
-      c.fillStyle='#07182a66';c.fillRect(0,0,sw+1,bg.height)
-    })
-  }
+  const {h,panel}=wall,tall=board*1000
+  drawStands(c,sight(c),performance.now(),still.matches)
   shape(c,[[-60,0,wall.z],[60,0,wall.z],[60,0,40],[-60,0,40]],'#1a4c70')
-  for(let i=-9;i<=9;i++)hang(c,(i-.5)*panel,0,panel+.02,h,284,62,()=>{
-    c.fillStyle=['#1d2a55','#b3261f','#10182f'][Math.abs(i)%3];c.fillRect(0,0,285,63)
+  for(let i=-9;i<=9;i++)hang(c,(i-.5)*panel,0,panel+.02,h,284,tall,()=>{
+    c.fillStyle=['#1d2a55','#b3261f','#10182f'][Math.abs(i)%3];c.fillRect(0,0,285,tall+1)
     c.translate(142,0)
     c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle'
     if(i%2===0){
-      c.font='25px Title';c.fillText('Feather',18,31)
-      c.translate(-72,14);c.scale(.72,.72);c.fillStyle='#fff'
+      c.font='22px Title';c.fillText('Feather',16,tall/2)
+      c.translate(-63,8.5);c.scale(.62,.62);c.fillStyle='#fff'
       c.fill(shuttle)
-    }else{c.font='19px Text';c.fillText('Badminton',0,31)}
+    }else{c.font='18px Text';c.fillText('Badminton',0,tall/2)}
   })
   court((x,z,a,b,color)=>shape(c,[[x,0,z],[a,0,z],[a,0,b],[x,0,b]],color),'#07917c')
   c.fillStyle=gradient(c.createRadialGradient(W/2,H*.6,0,W/2,H*.6,Math.max(W,H)*.75),'#cdfff30a','#00112400','#00112488')
@@ -569,6 +573,8 @@ export function draw(c,game){
   if(film)hall(c)
   else{
     c.translate(0,Math.round(pad*.73*t*t*(3-2*t)))
+    const now=performance.now()
+    if(venue.id==='arena'&&now-painted>(busy(now)?still.matches?400:62:900))paintStands(now)
     follow(c,game,p)
     c.drawImage(base.canvas,0,-pad,W,H+pad)
   }

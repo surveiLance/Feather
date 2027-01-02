@@ -184,6 +184,13 @@ const mouths={
     fill(c,'M-22 106Q0 90 22 106Q12 114 0 114Q-12 114 -22 106Z','#d9626a')
     stroke(c,'M-42 69Q0 82 42 69',l.lips||tint(l.line,-.35),4.6)
   },
+  // Wide open, as loud as they can.
+  shout:(c,l)=>{
+    fill(c,'M-34 66Q0 58 34 66Q40 124 0 128Q-40 124 -34 66Z','#4d0f1a')
+    fill(c,'M-30 67Q0 61 30 67L28 78Q0 73 -28 78Z','#fbfaf7')
+    fill(c,'M-21 116Q0 96 21 116Q12 125 0 125Q-12 125 -21 116Z','#d9626a')
+    stroke(c,'M-34 66Q0 58 34 66Q40 124 0 128Q-40 124 -34 66Z',l.lips||tint(l.line,-.35),4.6)
+  },
   effort:(c,l)=>{
     fill(c,'M-31 78Q-32 70 -20 71Q0 75 20 71Q32 70 31 78Q32 102 20 104Q0 100 -20 104Q-32 102 -31 78Z','#5e1420')
     fill(c,'M-27 76Q0 80 27 76L27 86Q0 89 -27 86ZM-27 100Q0 96 27 100L27 91Q0 93 -27 91Z','#fbfaf7')
@@ -225,7 +232,7 @@ const resting={
   }
 }
 // How far each eyebrow drops in the middle and at the end, and how open the eyes are.
-const faces={calm:[0,0,1],joy:[-7,-5,.84],effort:[11,-2,.72],sad:[-13,8,.8],blink:[0,0,0]}
+const faces={calm:[0,0,1],joy:[-7,-5,.84],shout:[-4,-9,.62],effort:[11,-2,.72],sad:[-13,8,.8],blink:[0,0,0]}
 
 function eye(c,l,open,sad){
   const h=(l.lash?17:14.5)*open*(l.open||1)

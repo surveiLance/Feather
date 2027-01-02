@@ -6,7 +6,7 @@ On the home screen, pick **Play** (a match against the computer), **Play online*
 
 ## Courts
 
-Play at **Feather Arena**, **Covered Courts**, **City Sports Club** or **Sports Plaza**. Online the host picks the court for everyone under **Rules** in the room. The places are drawn in code in `public/venues.js`, in metres, so the match camera, replays and menu pictures all share one drawing.
+Play at **Feather Arena**, **Covered Courts**, **City Sports Club** or **Sports Plaza**. Online the host picks the court for everyone under **Rules** in the room. The places are drawn in code in `public/venues.js`, in metres, so the match camera, replays and menu pictures all share one drawing. The crowd in Feather Arena is drawn in `public/fans.js`: about 600 seats in real rows and 24 people in eight poses. They shout with a smash and clap after a point, and are only painted again while somebody moves.
 
 ## Playing on a phone or tablet
 

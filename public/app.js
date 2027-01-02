@@ -7,7 +7,8 @@ import {rackets} from './rackets.js'
 import {modes,levels,drills,about,drillNotes,levelNotes,feeds,partnerLevel} from './modes.js'
 import {actionFor,keyLabel,preferences} from './controls.js'
 import {stylePicker,showStamina,openSettings,settings,setupKey,savePreferences,rules,saveRules} from './setup.js'
-import {unlock,sound as courtSound,mute,shout,clap,hush,standSound} from './court-audio.js'
+import {unlock,sound as courtSound,mute,shout as shoutSound,clap as clapSound,hush,standSound} from './court-audio.js'
+import {stirred} from './fans.js'
 import {play as playMusic,wanted} from './music.js'
 import {applause,roaring,smashShout} from './crowd.js'
 import {shots,dt,fatigueLimit,smashLimit} from './physics.js'
@@ -41,6 +42,9 @@ const court=$('arena'),ctx=court.getContext('2d')
 applyTouch()
 // The stand shouts on smashes in real rallies. Lessons and warm-ups stay quiet.
 let rallyHits=0,lastHit=0,lastShout=0
+// What the crowd does can be heard and seen.
+const shout=level=>{shoutSound(level);stirred.shout(level)}
+const clap=level=>{clapSound(level);stirred.clap(level)}
 function sound(...args){
   courtSound(...args)
   const [kind,power=1,,stroke=0,,,jumped]=args
@@ -53,6 +57,8 @@ function sound(...args){
   const loud=smashShout(stroke,power,rallyHits+(game?.big?4:0),jumped)
   if(loud)lastShout=now
   shout(loud)
+  // A few always jump up for a smash, even when the hall stays quiet.
+  if(!loud&&stroke===3&&power>.5)stirred.shout(.22)
 }
 $('full').hidden=false
 // Normal speed is the pace of online matches. The simulation itself runs a little faster.
