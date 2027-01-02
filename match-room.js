@@ -148,6 +148,8 @@ export class MatchRoom{
     const singles=this.humans().length===2&&this.seats[1]&&!this.seats[2]&&!this.seats[3]
     const away=this.net?this.humans().filter(s=>s.id).map(s=>this.slot(s.id)):[]
     this.match=singles?new Duel(this.stamina,this.beginner,away,this.seats.map(s=>s?.lefty)):new TeamMatch(this.seats,this.stamina,this.beginner,away)
+    // Smashes are a little slower between friends than against bots at home.
+    for(const g of this.match.games)if(g)g.online=true
     this.match.target=this.target
     this.match.pace=this.pace
     if(this.stats)this.match.give(this.seats.map(s=>s?.skin))

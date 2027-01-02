@@ -173,15 +173,22 @@ export function attackable(path){
   const end=path.at(-1)
   return !end.net&&end.z>.6&&end.z<=3.75&&path.some(f=>f.z>.4&&f.z<3.4&&f.y>=2.15&&f.vy<0)
 }
-// A slow, high one that comes down in midcourt instead of at the back. There is
+// One over your head that comes down in midcourt instead of at the back. There is
 // time to step in, and a smash from there is worth far more than one from deep.
 export function sitting(path){
   const end=path.at(-1)
-  return !end.net&&end.z>3.75&&end.z<=5.15&&path.some(f=>f.z>.4&&f.y>=3.1)&&path.some(f=>f.z<4.75&&f.y>=2.3&&f.vy<0)
+  return !end.net&&end.z>3.75&&end.z<=5.15&&path.some(f=>f.z>.4&&f.y>=2.62)&&path.some(f=>f.z<4.75&&f.y>=2.3&&f.vy<0)
 }
 // Clears from the back do not always get there. Better hands and fresh legs do it less.
 const fallsShort=(steady,strain=0,deep=false)=>Math.random()<.46*steady+.25*strain+(deep?.12:0)
 const shortClear=()=>4.15+Math.random()*.8
+// How hard to send it up so that it tops out about there. A shuttle slows down
+// on the way, so it takes a little more than it would for a ball.
+const upTo=(top,y)=>Math.sqrt(19.62*Math.max(.3,top-y))+.55
+// A poor clear comes out low and short. Only a clean one goes up high.
+const lowTop=3.3
+// The most steps a clear or a lift stays up, about two seconds.
+const longest=204
 // How much more a smash carries from up there. A jump adds its own.
 const sitPace=1.22
 function mishit(path,shot,side,roll){
@@ -200,7 +207,7 @@ function mishit(path,shot,side,roll){
   // Lower launch angle. Run this after the normal net-clearance solver.
   return trajectory({x,y,z},{vx,vy:vy-[0,2.7,1.05,2.6][shot]*strength,vz})
 }
-function returnShot(p,shot,target,q,defend,error,putaway,pace=1,jumped=false,{punch=false,loft=0,flat=0}={}){
+function returnShot(p,shot,target,q,defend,error,putaway,pace=1,jumped=false,{punch=false,loft=0,flat=0,short=false}={}){
   // A low contact demands a lift. An overhead smash can travel downwards.
   // Off a jump a clear is punched flatter, still well over anyone's reach.
   let rise=[jumped&&!defend?7.8:8.8,1.5,2.35,-3.5][shot]+Math.max(0,2.3-p.y)*2.4
@@ -212,9 +219,14 @@ function returnShot(p,shot,target,q,defend,error,putaway,pace=1,jumped=false,{pu
   const loss=clamp((.86-q)/.7,0,1)
   if(defend&&shot===0){
     rise=11.1-2.4*flat
-    target.z=Math.min(-5.3,target.z)
+    target.z=Math.min(.8*loss-5.3,target.z)
   }
-  const power=defend?1-.09*loss:1-.29*loss
+  // The worse the contact, the lower it stays, so it never hangs in the air.
+  if(shot===0){
+    const low=short?1:clamp(loss*1.5,0,1)
+    rise+=(Math.min(rise,upTo(lowTop,p.y))-rise)*low
+  }
+  const power=defend?1-.09*loss:1-(shot===0?.2:.29)*loss
   let path
   const start={x:p.x,y:p.y,z:p.z}
   if(punch){
@@ -232,13 +244,15 @@ function returnShot(p,shot,target,q,defend,error,putaway,pace=1,jumped=false,{pu
   }
   for(let i=0;i<18;i++){
     path=plan({rise},target.x,target.z,power,start)
-    if(!path.at(-1).net||q<.45)break
+    if(!path.at(-1).net||shot!==0&&q<.45)break
     rise+=.65
   }
   if(error)path=mishit(path,shot,error.side,error.roll)
   // Shorter paths need a little extra pace to keep a net kill sharp.
   const boost=putaway?1+putaway*clamp(1-p.z/3.05,0,1):1
-  return paced(path,returnPace[shot]*(jumped&&shot===0&&!defend?1.07:1)*(1-.23*loss)*boost*pace*(shot===3?crossPace(p.x,target.x):1))
+  const rate=returnPace[shot]*(jumped&&shot===0&&!defend?1.07:1)*(shot===0?1:1-.23*loss)*boost*pace*(shot===3?crossPace(p.x,target.x):1)
+  // One dug out from under the tape has to go steeply up. It still comes down in time.
+  return paced(path,shot===0?Math.max(rate,path.length/(flat?longest*.88:longest)):rate)
 }
 // A beginner's smash from the back of the court, next to a full one.
 const deepPace=.6
@@ -246,6 +260,9 @@ const deepPace=.6
 const guardedPace=.8
 // Leaving the floor puts the whole body behind a smash.
 const jumpPace=1.1
+// Against a friend the shuttle also has to travel between the two of you, so a smash
+// is a little slower there. A kill at the net loses less of it.
+const friendlyPace=putaway=>putaway?.94:.88
 // Falling away from it, there is no weight to put into it. `back` is how fast the
 // body is going backwards at the hit, in metres a second.
 const driftPace=back=>1-.2*clamp((back-.5)/2,0,1)
@@ -692,10 +709,11 @@ export class Practice{
     const real=this.rally&&!opening&&!this.warm&&!this.trainer&&!this.tutorial
     // From the back of the court it is harder still, so more of those float.
     const high=short&&real&&Math.random()<(from.z<-backLine?.46:.3)*steady+(this.pro?.12:.2)*(arrival?.strain||0)?.8+Math.random()*2:0
+    let lifted=false
     if(real&&!attack&&!short&&!loose&&!punch&&!wild&&rise>6&&from.z<-backLine&&from.y>1.5&&
       // Off a serve only a perfect one earns it.
       (!served||this.quality>=1&&Math.random()<.5)&&fallsShort(steady,arrival?.strain,from.z<-5.4)){
-      targetX*=.7;targetZ=shortClear();rise=9.6+Math.random();pace=1.02
+      lifted=true;targetX*=.7;targetZ=shortClear();rise=upTo(lowTop+.1+Math.random()*.3,from.y);pace=1.06
     }
     let path=punch?punchOver(start,targetX,targetZ):short?touchShot(start,{x:targetX,z:targetZ},Math.max(high,this.gentle?1.12:.2)):plan({rise},targetX,targetZ,1,start)
     while(path.at(-1).net&&rise<15)path=plan({rise:++rise},targetX,targetZ,1,start)
@@ -722,7 +740,7 @@ export class Practice{
       short=false;rise=9
       pace=1
     }
-    bot.stroke=attack?3:short?2:rise<6?1:0
+    bot.stroke=attack?3:short?2:rise<6&&!lifted?1:0
     // Every shot takes something out of them, and shows on the next one.
     if(this.legs&&!this.tutorial){
       if(!opening)this.legs.hit({smash:attack,jump:bot.jump>.045,stretch:arrival?.strain??arrival?.stretch})
@@ -736,7 +754,7 @@ export class Practice{
       if(!this.pro)bot.home=short&&!this.gentle?close:3.72
       else if(short)bot.home=Math.min(bot.home??close,close)
     }
-    this.player.receiving=attack||short||rise<5.5
+    this.player.receiving=attack||short||rise<5.5&&!lifted
     recordImpact(bot,this.clock)
     this.sound('hit',bot.stroke===2?.31:.75,true,bot.stroke,from.x,from.y,bot.jump>.045)
     if(loose)pace=1
@@ -1443,7 +1461,8 @@ export class Practice{
         const target=placement(this.p,this.shot,this.aim.x,this.aim.z,q,this.doubles,a.jumpedAtHit)
         // One that sat up in midcourt gets the full weight of the body behind it.
         const sat=!this.cpu&&this.sits&&this.shot===3&&inFront&&this.p.y>2.04
-        if(this.cpu&&this.shot===0&&!a.receiving&&!this.warm&&this.p.z>backLine&&fallsShort(this.cpu.steady??1))target.z=-shortClear()
+        const falls=this.cpu&&this.shot===0&&!a.receiving&&!this.warm&&this.p.z>backLine&&fallsShort(this.cpu.steady??1)
+        if(falls)target.z=-shortClear()
         const risk=this.stamina&&!putaway?mishitRisk(this.energy,this.shot,q,this.aim.x!==0,a.jumpedAtHit):0
         const error=risk>0&&Math.random()<risk?{side:this.aim.x,roll:Math.random()}:null
         if(this.beginner&&this.aim.x===0)target.x=0
@@ -1473,8 +1492,8 @@ export class Practice{
         const pops=slack&&gone(q),short=slack&&!pops
         const soft=(kind=midcourt)=>kind({x:this.p.x,y:this.p.y,z:this.p.z},clamp(target.x*.45,-1.3,1.3))
         this.path=pops?soft(floater):short||this.weak?soft():returnShot(this.p,this.shot,target,q,a.receiving,error,putaway&&(this.cpu?.3:.4),(this.deep?deepPace:1)*(a.jumpedAtHit&&this.shot===3?jumpPace*driftPace(a.vz):1)*(spot?spot.pace:1)*
-          (this.guarded?guardedPace:1)*(a.reverse&&this.shot===3?.86:1)*(sat?a.jumpedAtHit?1.15:sitPace:1)*(push?.82*(.8+.2*clamp((this.p.y-1.05)/.45,0,1)):1)*(1+[.04,.09,0,.13][this.shot]*edge.power),a.jumpedAtHit,
-          {punch,loft:this.cpu&&this.shot===2&&Math.random()<.22*this.cpu.steady?.6+Math.random()*1.8:0,flat:!this.doubles?0:this.beginner?.5:1-(this.cpu?.lob||0)})
+          (this.guarded?guardedPace:1)*(this.online&&this.shot===3?friendlyPace(putaway):1)*(a.reverse&&this.shot===3?.86:1)*(sat?a.jumpedAtHit?1.15:sitPace:1)*(push?.82*(.8+.2*clamp((this.p.y-1.05)/.45,0,1)):1)*(1+[.04,.09,0,.13][this.shot]*edge.power),a.jumpedAtHit,
+          {punch,loft:this.cpu&&this.shot===2&&Math.random()<.22*this.cpu.steady?.6+Math.random()*1.8:0,flat:!this.doubles?0:this.beginner?.5:1-(this.cpu?.lob||0),short:falls})
         // Reaching it is enough. Only tired mishits still find the net or go out.
         const lost=this.path.at(-1)
         const saved=!this.cpu&&!this.weak&&!error&&!this.tutorial&&!this.warm&&(lost.net||outside(lost,this.doubles))

@@ -20,7 +20,7 @@ export const early=(ms,pace=1)=>clamp(Math.floor((ms||0)/2*ticksPerMs*pace),0,mo
 // back in time. Both hits are known early, which takes most of the wait away.
 export const spare=(ms,pace=1,skip=0,ahead=0)=>Math.max(0,(ms||0)*ticksPerMs*pace-skip-ahead-early(ms,pace))
 // Both devices have to speak the same way. Raise this when the messages change.
-export const edition=7
+export const edition=8
 // How fast an online match runs. The host picks one for everybody.
 export const paces=[.85,1]
 export const readPace=v=>paces.includes(v)?v:1
@@ -305,7 +305,7 @@ export class GuestMatch{
     this.ticks=0
     this.clock=new Clock()
     this.g=new Practice(false,(kind,power,far,shot,x,y,jump)=>this.events.push([kind,power,false,shot,x,y,jump]))
-    this.g.duel=true
+    this.g.duel=this.g.online=true
     this.fore=new Foresight(this.g)
     this.soon=null
   }

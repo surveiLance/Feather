@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Line} from '../direct.js'
-import {replay} from '../public/practice.js'
+import {replay,Practice} from '../public/practice.js'
+import {plan} from '../public/physics.js'
 import {MatchRoom} from '../match-room.js'
 import {SoloDoubles} from '../public/doubles.js'
 import {GuestMatch,Flight,Puppet,Heading,Clock,share,readStroke,headStart,slim} from '../public/netplay.js'
@@ -124,6 +125,21 @@ const sides=w=>[
   robot({get g(){return w.match.games[0]},turn:()=>w.match.turn},(k,d)=>w.host.press(0,k,d),w.hostPlays),
   robot({get g(){return w.guest.g},turn:()=>w.guest.turn},(k,d)=>w.guest.press(k,d),w.guestPlays)]
 
+test('a smash is a little slower in an online match than against a bot',()=>{
+  const {match,guests}=connect({latency:0}),speed=online=>{
+    const g=new Practice(true,()=>{},{mode:'match',level:'Hard'})
+    g.online=online
+    g.serve();g.server=1;g.phase='incoming';g.fault='';g.hits=2;g.moveAssist=true;g.stamina=false
+    Object.assign(g.player,{x:.3,z:5.7})
+    g.path=plan({rise:9},.5,5.6,1,{x:0,y:1.2,z:-4});g.p=g.path[0];g.tick=0;g.shot=null;g.findGuide()
+    g.press('l')
+    for(let i=0;i<400&&g.phase==='incoming';i++)g.step(new Set(['l']))
+    return g.speed
+  }
+  assert.ok([...match.games,guests[0].g].every(g=>g.online))
+  const ratio=speed(true)/speed(false)
+  assert.ok(ratio>.84&&ratio<.92,ratio)
+})
 test('a guest moves and serves at once, without waiting for the host',()=>{
   const w=connect({latency:200})
   while(w.guest.g.phase!=='receive')w.step()

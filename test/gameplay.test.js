@@ -2,6 +2,7 @@ import {restTime,readyTime} from '../public/celebrate.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Practice,attackable} from '../public/practice.js'
+import {TeamMatch} from '../public/teams.js'
 import {plan,outside} from '../public/physics.js'
 import {Duel} from '../duel.js'
 const idle=new Set()
@@ -269,6 +270,43 @@ test('smashes, back clears and back drops can all be hit in the air, near the to
     assert.ok(g.player.jumpedAtHit,shot+' in the air')
     assert.ok(!g.path.at(-1).net,shot+' clears the net')
   }
+})
+
+test('a poor clear or lift comes out low and short and is over sooner, a clean one goes up high',()=>{
+  for(const doubles of [false,true])for(const y of [1.5,9.5]){
+    const good=[],weak=[]
+    for(let off=-2.1;off<2.15;off+=.15)for(const back of [-.9,-.45,0,.45]){
+      const g=new Practice(true,()=>{},{mode:'match',level:'Hard'})
+      g.serve();g.server=1;g.phase='incoming';g.fault='';g.hits=2;g.stamina=false;g.doubles=doubles
+      Object.assign(g.player,{x:.3+off,z:(y<4?4.4:5.8)+back,receiving:y<4})
+      g.path=plan({rise:y},.5,y<4?5.2:5.6,1,{x:0,y:y<4?1.6:1.2,z:-4});g.p=g.path[0];g.tick=0;g.shot=null;g.findGuide()
+      g.press('i')
+      for(let i=0;i<400&&g.phase==='incoming';i++)g.step(new Set(['i']))
+      if(g.phase!=='outgoing'||g.feedback==='Short'||g.feedback==='Loose'||g.feedback==='Weak return')continue
+      const shot={top:Math.max(...g.path.map(p=>p.y)),seconds:g.path.length/120,past:-g.path.at(-1).z,net:g.path.at(-1).net}
+      assert.ok(!shot.net)
+      if(g.quality<.45)weak.push(shot);else if(g.quality>.8)good.push(shot)
+    }
+    const name=(doubles?'doubles ':'singles ')+y,most=(l,k)=>Math.max(...l.map(s=>s[k])),least=(l,k)=>Math.min(...l.map(s=>s[k]))
+    assert.ok(good.length&&weak.length,name+' '+good.length+' '+weak.length)
+    assert.ok(most(weak,'top')<3.5&&most(weak,'top')<least(good,'top'),name+' top '+most(weak,'top')+' '+least(good,'top'))
+    assert.ok(most(weak,'seconds')<least(good,'seconds'),name+' seconds '+most(weak,'seconds')+' '+least(good,'seconds'))
+    assert.ok(most(weak,'past')<least(good,'past'),name+' depth')
+  }
+})
+test('no clear or lift hangs in the air in doubles',t=>{
+  let seed=11,n=0
+  t.mock.method(Math,'random',()=>(seed=seed*16807%2147483647)/2147483647)
+  const m=new TeamMatch([0,1,2,3].map(i=>({bot:['Easy','Hard'][i%2],skin:i}))),pass=m.pass.bind(m)
+  m.pass=(from,service)=>{
+    pass(from,service)
+    const g=m.games[from]
+    if(service||g.player.stroke||g.path.at(-1).net)return
+    n++
+    assert.ok(g.path.length<=184,g.path.length+' steps')
+  }
+  for(let i=0;i<90000&&!m.over;i++)m.step()
+  assert.ok(n>12,n)
 })
 
 test('jump clears reach the back line sooner and jump drops are steep without being fast',()=>{
