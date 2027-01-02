@@ -66,9 +66,16 @@ export function recordImpact(a,time,service=false){
 // Thigh and shin together. A leg is never drawn longer than this: a shoe that is
 // further out is brought in along the floor.
 export const legLength=.835
-export function within(thigh,[x,y,z]){
-  const dx=x-thigh[0],dz=z-thigh[2],out=Math.hypot(dx,dz),most=Math.sqrt(Math.max(.01,legLength**2-(y-thigh[1])**2))
-  return out<=most?[x,y,z]:[thigh[0]+dx/out*most,y,thigh[2]+dz/out*most]
+export function within(thigh,[x,y,z],soft=false){
+  const limit=legLength-(soft?.003:0)
+  y=clamp(y,thigh[1]-limit,thigh[1]+limit)
+  const dx=x-thigh[0],dz=z-thigh[2],out=Math.hypot(dx,dz)
+  const most=Math.sqrt(Math.max(0,limit**2-(y-thigh[1])**2))
+  // Ease into full extension so the knee doesn't lock in a single frame.
+  const band=soft?Math.min(.09,most):0
+  if(out<=most-band)return [x,y,z]
+  const span=out>=most+band?most:most-(most+band-out)**2/(4*band)
+  return [thigh[0]+dx/out*span,y,thigh[2]+dz/out*span]
 }
 
 export function pose(a,time){
@@ -95,7 +102,7 @@ export function pose(a,time){
     const [x,y,z]=phase.offset
     // Anticipate a high reach while the forecast still points at the
     // descending shuttle. Always use the exact measured offset at contact.
-    const lift=(1-forecast)*clamp(leap*9)
+    const lift=(1-forecast**4)*clamp(leap*9)
     const offset=[x+(clamp(x,-1.45,1.45)-x)*lift,y+Math.max(0,2.28-y)*lift,z+(-.12-z)*lift]
     phase=strokePhase({...a,approach:{...a.approach,offset,weight}})
   }
@@ -172,7 +179,10 @@ export function pose(a,time){
   const tall=sideOn*(.062*release*Math.max(weight,remaining?1:0)+(smash?.030:.058)*follow+.03*land-.028*wind*(1-weight)*(remaining?0:1))
   // A turned backhand is hit out of a long last step, so the arm reaches up straight.
   const sink=extension?.13*rear*release*ease(clamp((2.62-extension[1])/.24)):0
-  const hip=stance+tall-sink+(.455+.008*sob-stance)*kneel
+  // Keep enough vertical clearance for the supporting foot. At full
+  // height a small rise would otherwise pull a planted ankle under the hip.
+  const height=stance+tall-sink+(.455+.008*sob-stance)*kneel
+  const hip=height-.014*Math.log1p(Math.exp((height-.897)/.014))
   // The pelvis initiates the stroke. The rib cage follows as the racket
   // accelerates, rolls over contact, and folds forward through the finish.
   const power=(drop?.49+.16*sideOn:drive?.69:smash?1.12:.94)*(1-.68*defense)*(1-.8*serveSwing)
@@ -193,7 +203,7 @@ export function pose(a,time){
   const hang=sideOn*clamp((a.jump||0)/.25)*(1-.6*follow)
   const lean=shift-.20*around+.11*cross+side*lunge*.11+vx*.02+.085*swayX+(1-.45*wide)*(.16*stretch+.154*back*release*(1-.62*plant)*(1-.75*rear)+.07*prep)*(1-2*back)-.105*unwind*(1-.75*above)-.057*reach*(1-back)-.135*kick+of('tilt')
   const depth=-(flex-.075*hang)*Math.cos(turn*2.52)
-  const shoulder=hip+Math.sqrt(Math.max(.08,.534**2-depth**2-(lean-shift)**2))+.031*reach
+  const shoulder=height+Math.sqrt(Math.max(.08,.534**2-depth**2-(lean-shift)**2))+.031*reach
   const pivot=[lean,shoulder,depth]
   const arm=i=>[lean+i*.179*Math.cos(rotation),shoulder+i*roll*.39+.05*shrug-.02*cry,depth+i*.179*Math.sin(rotation)]
   const right=arm(1),left=arm(-1)
@@ -426,7 +436,7 @@ export function pose(a,time){
   pointing.forEach((v,j)=>{natural[j]+=(v-natural[j])*rear*(1-relaxed)})
   ;[.85,-.62,.05].forEach((v,j)=>{natural[j]+=(v-natural[j])*Math.max(serves,serveSwing*(1-t))})
   const elbow=hinge(right,hand,wing?mix(natural,wing(1),show):natural,.319)
-  const freeHand=mix([lean-.31,hip+.19+.06*defense,depth*.55-.29],[-.21,shoulder+.385-.49*(a.low||0),-.57],Math.max(prep,.8*raise)*(1-back))
+  const freeHand=mix([lean-.31,height+.19+.06*defense,depth*.55-.29],[-.21,shoulder+.385-.49*(a.low||0),-.57],Math.max(prep,.8*raise)*(1-back))
   // Side-on, the free arm stretches up at the shuttle to line up the hit.
   ;[lean-.17,shoulder+.50,-.40].forEach((v,j)=>{freeHand[j]+=(v-freeHand[j])*clamp(1.15*sideOn*prep)})
   freeHand[0]+=.67*cross-.12*brake-.065*Math.abs(travel)
@@ -441,7 +451,7 @@ export function pose(a,time){
   // After an overhead the free arm folds in at the stomach as the racket
   // comes across. It never trails out beside it.
   const tuck=follow*(1-back)*(1-(a.low||0))*(1-escape)*.85
-  ;[lean-.13,hip+.27,depth*.6-.30].forEach((v,j)=>{freeHand[j]+=(v-freeHand[j])*tuck})
+  ;[lean-.13,height+.27,depth*.6-.30].forEach((v,j)=>{freeHand[j]+=(v-freeHand[j])*tuck})
   // The free arm swings opposite the racket and flies out for balance.
   freeHand[0]-=.10*Math.abs(swayX)+.08*swayX+.06*open
   freeHand[1]+=-.10*push+.10*Math.abs(swayX)-.05*sprint
@@ -474,22 +484,24 @@ export function pose(a,time){
 export function legPose(body,a,f,dir=1){
   const {shift,hipYaw,hip,mood,show}=body
   const {i}=f,step=body.feet?.[i<0?0:1]
-  const yaw=(f.yaw??i*.32)*(1-(step?show:0))+(step?i*.34*show:0)
-  const [wantX,lift,wantZ]=mix([dir*(f.x-a.x),f.lift,dir*(f.z-a.z)],step||[0,0,0],step?show:0)
+  const yaw=(f.drawYaw??f.yaw??i*.32)*(1-(step?show:0))+(step?i*.34*show:0)
+  const [wantX,lift,wantZ]=mix([dir*(f.x-a.x)+(f.strideX||0),f.lift,dir*(f.z-a.z)+(f.strideZ||0)],step||[0,0,0],step?show:0)
   // Kneeling: shins flat on the floor behind the knees.
   const kneel=mood.kneel
   const thigh=[shift+i*.096*Math.cos(hipYaw),hip,i*.096*Math.sin(hipYaw)]
-  const [x,,z]=within(thigh,[wantX,.096+lift,wantZ])
-  const ankle=mix([x,.096+lift,z],[shift+i*.15,.075,.30],kneel)
-  const knee=mix(thigh,ankle,.505)
-  const delta=ankle.map((v,j)=>v-thigh[j])
-  const extension=Math.max(.001,Math.hypot(...delta))
+  const ankle=within(thigh,mix([wantX,.096+lift,wantZ],[shift+i*.15,.075,.30],kneel),true)
+  // Equal rigid links meet on the circle halfway between the two joints.
+  // Project the toe direction onto that circle to keep the kneecap forward.
+  const knee=mix(thigh,ankle,.5),delta=sub(ankle,thigh)
+  const square=dot(delta,delta)
   const pole=[Math.sin(yaw),0,-Math.cos(yaw)]
-  const projection=pole.reduce((sum,v,j)=>sum+v*delta[j],0)/extension**2
-  const axis=pole.map((v,j)=>v-projection*delta[j])
-  const bend=Math.sqrt(Math.max(.0006,.414**2-extension**2/4))/Math.max(.01,Math.hypot(...axis))
+  const projection=dot(pole,delta)/Math.max(1e-16,square)
+  let axis=pole.map((v,j)=>v-projection*delta[j])
+  if(dot(axis,axis)<1e-12)axis=[-delta[2],0,delta[0]]
+  const bend=.5*Math.sqrt(Math.max(0,legLength**2-square))/Math.hypot(...axis)
   for(let j=0;j<3;j++)knee[j]+=bend*axis[j]
-  const heel=mix([x,.068+lift,z+.026],[ankle[0],.085,.31],kneel)
-  const toe=mix([x+.182*Math.sin(yaw),.041+lift-.20*lift,z-.182*Math.cos(yaw)],[ankle[0]+i*.03,.05,.45],kneel)
+  const [x,y,z]=ankle
+  const heel=[x,y-.028+.038*kneel,z+.026-.016*kneel]
+  const toe=mix([x+.182*Math.sin(yaw),y-.055-.20*lift,z-.182*Math.cos(yaw)],[x+i*.03,y-.025,z+.15],kneel)
   return {thigh,knee,ankle,heel,toe,lift,yaw,x,z}
 }

@@ -4,7 +4,7 @@ import {Practice} from '../public/practice.js'
 import {TeamMatch} from '../public/teams.js'
 import {plan} from '../public/physics.js'
 import {rightHanded} from '../public/footwork.js'
-import {pose,legPose,legLength} from '../public/motion.js'
+import {pose,legPose,legLength,within} from '../public/motion.js'
 
 const dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]))
 const idle=new Set()
@@ -16,6 +16,8 @@ function probe(report){
     const pts={elbow:[b.elbow,b.freeElbow],hand:[b.hand,b.freeHand],tip:[b.tip],knee:[],shoe:[],torso:[b.pivot,b.left,b.right]}
     for(const f of a.feet||[]){
       const {thigh,knee,ankle,heel,toe}=legPose(b,a,f)
+      assert.ok(Math.abs(dist(thigh,knee)-legLength/2)<1e-9)
+      assert.ok(Math.abs(dist(knee,ankle)-legLength/2)<1e-9)
       pts.knee.push(knee)
       pts.shoe.push(heel,toe)
     }
@@ -94,5 +96,12 @@ test('world-space joint travel on consecutive 120 Hz steps',t=>{
   if(process.env.JOINTS)for(const [name,row] of Object.entries(report)){
     console.log(name,...groups.map(k=> (100*row[k].d).toFixed(2)+'@'+row[k].n+'-'+row[k].i))
     if(process.env.JOINTS==='detail')console.log(...groups.map(k=>row[k].stage))
+  }
+})
+
+test('an unreachable shoe stays attached, even vertically or at full extension',()=>{
+  const thigh=[0,.96,0]
+  for(const target of [[0,0,0],[1,0,1],[0,2,0],[0,.96,-1]]){
+    assert.ok(dist(thigh,within(thigh,target))<=legLength+1e-10)
   }
 })
