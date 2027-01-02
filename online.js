@@ -144,14 +144,18 @@ export async function watchRoom(code,receive){
       game.receive(m.state)
     }
   }
-  function tick(){
-    const now=performance.now()
-    pending+=Math.min(100,now-last)*ticksPerMs*(game?.pace||1)
+  let steps=0,drawn=0
+  function tick(ms){
+    // The clock only takes over when no pictures are being drawn.
+    if(ms)drawn=performance.now()
+    else if(performance.now()-drawn<70)return
+    const now=ms>last?ms:performance.now()
+    pending+=Math.max(0,Math.min(100,now-last))*ticksPerMs*(game?.pace||1)
     last=now
     if(closed||!game)return
-    while(pending>=1){game.step();pending--}
+    while(pending>=1){game.step();pending--;steps++}
     const state=game.view()
-    if(state)receive({type:'frame',state})
+    if(state)receive({type:'frame',state:{...state,steps,ahead:pending}})
   }
   addEventListener('pagehide',close)
   channel.on('broadcast',{event:'court'},({payload})=>{
@@ -382,12 +386,14 @@ export async function remoteRoom(options,receive){
     if(shared)tell('frame',{t,net,views})
     if(batch)lastFrame=now
   }
-  function guestTick(){
-    const now=performance.now()
+  // `ms` is the moment of the picture about to be drawn, which comes at a steadier
+  // beat than the clock does.
+  function guestTick(ms){
+    const now=performance.now(),at=ms>lastStep?ms:now
     if(!guest){lastStep=now;return}
-    pending+=Math.min(100,now-lastStep)*ticksPerMs*guest.pace
-    lastStep=now
-    while(pending>=1){guest.step();pending--}
+    pending+=Math.max(0,Math.min(100,at-lastStep))*ticksPerMs*guest.pace
+    lastStep=at
+    while(pending>=1){guest.step();pending--;steps++}
     say(hitch(now))
     const straight=swift(),busy=['incoming','outgoing','cover','serve'].includes(guest.g.phase)
     const gap=notice?gaps.hold:straight?gaps.direct:busy?gaps.rally:gaps.calm
@@ -400,11 +406,15 @@ export async function remoteRoom(options,receive){
       if(urgent||!straight)tell('play',packet)
     }
     const state=guest.view()
-    if(state)receive({type:'frame',state})
+    if(state)receive({type:'frame',state:{...state,steps,ahead:pending}})
   }
-  function tick(){
+  let steps=0,drawn=0
+  function tick(ms){
     if(closed)return
-    if(!host){guestTick();return}
+    // The clock only takes over when no pictures are being drawn.
+    if(ms)drawn=performance.now()
+    else if(performance.now()-drawn<70)return
+    if(!host){guestTick(ms);return}
     if(!running()){if(court?.match&&stands.size)stands.end();return}
     const now=performance.now(),why=trouble(now)
     if(why){
@@ -422,10 +432,11 @@ export async function remoteRoom(options,receive){
       }
     }
     if(held){court.last=now;sendFrames(now,false);return}
-    court.step(now)
+    court.step(ms>court.last?ms:now)
     if(peers.size)sendFrames(now,court.match.turn!==lastTurn)
     const mine=court.frame(0)
     mine.state.crowd=stands.size
+    Object.assign(mine.state,{steps:court.steps,ahead:court.pending})
     stands.hear(mine.state.events)
     stands.show(now,court.match.turn+mine.state.phase,()=>court.audience())
     const score=court.match.score+'/'+court.match.over

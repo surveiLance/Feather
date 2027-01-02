@@ -150,6 +150,7 @@ export class MatchRoom{
     this.asked=null
     this.last=performance.now()
     this.pending=0
+    this.steps??=0
     return true
   }
   // After the last point anyone can bring the room back to the lobby, to
@@ -214,7 +215,7 @@ export class MatchRoom{
   }
   step(now){
     if(!this.match)return false
-    this.pending+=Math.min(100,now-this.last)*ticksPerMs*this.pace
+    this.pending+=Math.max(0,Math.min(100,now-this.last))*ticksPerMs*this.pace
     this.last=now
     while(this.pending>=1){
       if(this.match.over)this.finale()
@@ -223,6 +224,7 @@ export class MatchRoom{
       if(held)this.match.rest(this.match.wait)
       else{this.match.step();this.review()}
       this.pending--
+      this.steps++
     }
     return true
   }

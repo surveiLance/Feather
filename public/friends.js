@@ -19,6 +19,7 @@ const params=new URLSearchParams(online?location.hash.slice(1):location.search)
 const invited=params.get('join')
 let socket,active=false,watching=false,skin,racket,place,seatNames=[]
 // Three bars for a quick connection, one for a slow one. `ms` is a round trip.
+export const grade=ms=>grades[quality(ms)]
 export const quality=ms=>ms===null||ms===undefined?0:ms<=110?3:ms<=280?2:1
 const grades=['Checking…','Slow connection','Good connection','Great connection']
 export function friends({begin,frame,end,net,rematch,slow}){
@@ -215,7 +216,7 @@ export function friends({begin,frame,end,net,rematch,slow}){
     for(const el of $('teams').querySelectorAll('.signal')){
       const ms=signals.find(s=>s.id===Number(el.dataset.id))?.ms,q=quality(ms)
       el.dataset.q=q
-      el.textContent=grades[q]
+      el.textContent=grades[q]+(q?' · '+ms+' ms':'')
     }
   }
   // During a match the bars sit next to the other side's name.
@@ -513,9 +514,11 @@ export function friends({begin,frame,end,net,rematch,slow}){
     // Back to the list, to pick another match.
     browse(){leave();show('connect',welcome)},
     get court(){return place},
+    // The slowest link in this match, as a round trip in milliseconds.
+    get trip(){const known=signals.map(s=>s.ms).filter(ms=>ms!==null);return known.length?Math.max(...known):null},
     open(){show('connect',invited?'Press Join to play.':welcome)},
     leave,
-    tick(){remote?.tick()},
+    tick(ms){remote?.tick(ms)},
     press(key,down){
       const charge=!down&&latest?.phase==='serve'&&latest.serviceKey===key?latest.charge:undefined
       send({type:'key',key,down,charge})

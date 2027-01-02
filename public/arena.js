@@ -68,8 +68,12 @@ function gradient(g,...colors){
   colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color))
   return g
 }
+// How sharp the match is drawn, as a part of the best this screen can do.
+let detail=1
+export function sharpness(share,canvas){detail=share;resize(canvas)}
 export function resize(canvas){
-  const ratio=Math.min(devicePixelRatio,2,2400/innerWidth)
+  // Never so soft that it looks blurry.
+  const best=Math.min(devicePixelRatio,2,2400/innerWidth),ratio=Math.max(Math.min(best,.8),best*detail)
   W=canvas.width=Math.round(canvas.clientWidth*ratio)
   H=canvas.height=Math.round(canvas.clientHeight*ratio)
   pad=Math.ceil(H*.2)
@@ -576,7 +580,7 @@ export function draw(c,game){
   if(phase==='serve'&&aids.aim&&!game.replay)serveMarks(c,game)
   const [a,b]=project(p.x,0,p.z)
   const [x,y]=project(p.x,p.y,p.z)
-  if(game.match&&!game.tutorial)drawOfficials(c,project,toss?{...game,p}:game,venue.chair,film&&(o=>depth(o.x,1,o.z)>7))
+  if(game.match&&!game.tutorial)drawOfficials(c,project,toss?Object.create(game,{p:{value:p}}):game,venue.chair,film&&(o=>depth(o.x,1,o.z)>7))
   for(const p of people)if(p.far&&seen(p.a))person(p)
   if(game.lessonTarget){
     spotlight(c,{...game.lessonTarget,walk:true},game.player)

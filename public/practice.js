@@ -1372,7 +1372,8 @@ export class Practice{
           const blend=Math.max(.3,1/(frames+1))
           for(const k of ['x','y','z'])point[k]=previous.point[k]+(source[k]-previous.point[k])*blend
         }
-        a.approach={point,weight,window:lead*dt}
+        // `hit` is where on its path it will be struck, `left` how many ticks from now.
+        a.approach={point,weight,window:lead*dt,hit:this.tick+frames,left:frames}
         if(frames>0&&frames<=10&&this.bot.split>.36)this.bot.split=-frames*dt
       }else if(!q)this.reachFor(previous)
       if(q>0 && q>=later && peak<=q && !wait){

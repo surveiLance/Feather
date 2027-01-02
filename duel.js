@@ -222,6 +222,7 @@ export class Duel{
     this.remote.get(i).puppet.step()
     r.clock+=dt
     const {flow}=this
+    flow.meet(this.remote.get(i).puppet.coming)
     flow.step()
     h.tick=r.tick=flow.tick
     h.p=flow.p

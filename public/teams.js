@@ -499,6 +499,7 @@ export class TeamMatch{
   // remote teammate may still have reached it. Wait for their stroke or miss.
   travel(){
     if(this.flow){
+      for(const i of this.eligible)this.flow.meet(this.remote.get(i)?.puppet.coming)
       this.flow.step()
       for(const i of this.ids){
         const g=this.games[i],p=this.flow.p

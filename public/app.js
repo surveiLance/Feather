@@ -1,7 +1,7 @@
 import {courtLayout,applyTouch,touchControls,touchEnabled,touchHint,onBackhand,rotated} from './touch.js'
 import {plan,tutorial} from './tutorial.js'
 import {aims,best,zones} from './service.js'
-import {friends,lobby} from './friends.js'
+import {friends,lobby,grade} from './friends.js'
 import {kits,kitReady} from './kits.js'
 import {rackets} from './rackets.js'
 import {modes,levels,drills,about,drillNotes,levelNotes,feeds,partnerLevel} from './modes.js'
@@ -11,7 +11,8 @@ import {unlock,sound as courtSound,mute,shout,clap,hush,standSound} from './cour
 import {play as playMusic,wanted} from './music.js'
 import {applause,roaring,smashShout} from './crowd.js'
 import {shots,dt,fatigueLimit,smashLimit} from './physics.js'
-import {ready,resize,draw,drawReplay,drawFinale,setVenue,drawPlace} from './arena.js'
+import {Smooth,Pace} from './smooth.js'
+import {ready,resize,sharpness,draw,drawReplay,drawFinale,setVenue,drawPlace} from './arena.js'
 import {Finale,finishes} from './finale.js'
 import {finishPicker} from './finishes.js'
 import {courtCards} from './courts.js'
@@ -862,6 +863,14 @@ settings.onclose=()=>{
   draw(ctx,game)
 }
 // Everything you can do during a match sits behind this one button.
+// Online, whether it is the connection or this device that holds things up.
+function health(){
+  const ms=room.trip,hz=pace.rate,lines=['The match keeps going while this is open.']
+  if(ms!==null)lines.push(grade(ms)+' · '+ms+' ms')
+  if(hz)lines.push(hz<45?'This device is running slow · '+hz+' frames a second. Closing other tabs and apps helps.':'This device runs smoothly · '+hz+' frames a second')
+  return lines.join('\n')
+}
+setInterval(()=>{if(room.active&&$('pauseMenu')?.open)$('pauseInfo').textContent=health()},1000)
 function pause(){
   input.clear()
   touch.reset()
@@ -870,7 +879,7 @@ function pause(){
   document.body.classList.toggle('paused',paused)
   if(!paused){box.close();$('pause').blur();return}
   $('pauseTitle').textContent=room.watching?'Watching':on?'Match menu':'Paused'
-  $('pauseInfo').textContent=on?'The match keeps going while this is open.':matchLine()
+  $('pauseInfo').textContent=on?health():matchLine()
   $('resume').firstChild.textContent=on?'Back to the match':'Resume'
   $('friends').firstChild.textContent=room.watching?'Stop watching':on||game.match||game.knock?'Leave match':'End warm-up'
   $('restart').firstChild.textContent=game.match?'Restart match':'Start over'
@@ -1004,7 +1013,7 @@ function replaying(ms){
   if(coach.active){replay.clear();showReplay(null);return false}
   const source=room.active?room:game
   if(source!==filming){filming=source;replay.clear()}
-  replay.record(game,ms,preferences.aids.replay)
+  replay.record(picked,ms,preferences.aids.replay)
   if(room.active)watchTogether(ms)
   const view=replay.active?replay.view(ms):null
   showReplay(view)
@@ -1387,16 +1396,22 @@ function hearMusic(){
   playMusic(on?wanted({menu:home.open||lobby.open,view:game.phase==='over'?scene:null,done:finale.done}):null)
 }
 document.addEventListener('visibilitychange',hearMusic)
+// What is drawn: the game at the very moment of this picture.
+const smooth=new Smooth(),pace=new Pace(share=>sharpness(share,court))
+let picked=game,steps=0
 function show(ms){
+  picked=room.active?smooth.view(game,game.steps,game.ahead):smooth.view(game,steps,accumulator/dt)
   const filmed=replaying(ms)
   warmedUp(ms)
-  if(!ending(ms)&&!filmed)draw(ctx,game)
+  if(!ending(ms)&&!filmed)draw(ctx,picked)
 }
 // The next picture is booked first and trouble stays in its own picture, so one
 // mistake can never stop the match.
 let stumbles=0
 function frame(ms){
   requestAnimationFrame(frame)
+  if(document.hidden||home.open||paused&&!room.active)pace.rest()
+  else pace.see(ms-last)
   try{picture(ms);stumbles=0}
   catch(e){
     if(!stumbles++)reportError(e)
@@ -1413,14 +1428,14 @@ function picture(ms){
   hearPoint()
   hearMusic()
   if(room.active){
-    room.tick()
+    room.tick(ms)
     if(game.online)show(ms)
   }else if(coach.active){
     if(!document.hidden){
       accumulator+=Math.min(.08,(ms-last)/1000)*(game.phase==='serve'||game.phase==='ready'?.85:game.phase==='incoming'?.66:1.15)
-      while(accumulator>=dt){coach.step();accumulator-=dt}
+      while(accumulator>=dt){coach.step();accumulator-=dt;steps++}
     }
-    draw(ctx,game)
+    draw(ctx,smooth.view(game,steps,accumulator/dt))
     hud()
   }else if(!paused&&!home.open&&!settings.open&&!lobby.open&&!$('castBox').open){
     // The match waits while a replay is on.
@@ -1428,7 +1443,7 @@ function picture(ms){
       takeHands()
       accumulator+=Math.min(.08,(ms-last)/1000)*preferences.speed*normal
       game.rate=preferences.speed*normal
-      while(accumulator>=dt){game.step(input);accumulator-=dt}
+      while(accumulator>=dt){game.step(input);accumulator-=dt;steps++}
       game.sync?.()
     }
     show(ms)

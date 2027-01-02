@@ -29,7 +29,7 @@ const numbers=['x','z','vx','vz','jump','vy','back','low','wind','turn','guard',
 export function share(a){
   const out={lefty:!!a.lefty,receiving:!!a.receiving,stroke:a.stroke,serviceSide:a.serviceSide||0}
   for(const k of numbers)out[k]=round(a[k]||0)
-  if(a.approach)out.approach={point:a.approach.point,weight:a.approach.weight,window:a.approach.window}
+  if(a.approach)out.approach={point:a.approach.point,weight:a.approach.weight,window:a.approach.window,hit:a.approach.hit,left:a.approach.left}
   if(a.cheer)out.cheer={kind:a.cheer.kind,t:a.cheer.t}
   return out
 }
@@ -41,7 +41,11 @@ function readBody(raw){
   for(const k of numbers)t[k]=finite(raw[k],['split'].includes(k)?1e6:12)?raw[k]:0
   const p=raw.approach?.point
   if(p&&finite(p.x)&&finite(p.y)&&finite(p.z)&&finite(raw.approach.weight,1.01))
+{
     t.approach={point:{x:p.x,y:p.y,z:p.z},weight:raw.approach.weight,window:clamp(raw.approach.window||.2,.1,.4)}
+    const {hit,left}=raw.approach
+    if(Number.isInteger(hit)&&hit>0&&hit<3000&&Number.isInteger(left)&&left>=0&&left<60)Object.assign(t.approach,{hit,left})
+  }
   if(poses.includes(raw.cheer?.kind)&&finite(raw.cheer.t,cheerTime))t.cheer={kind:raw.cheer.kind,t:raw.cheer.t}
   return t
 }
@@ -92,6 +96,12 @@ export class Puppet{
       a.approach=g&&t.age<.3?{...g,weight:Math.min(1,g.weight+t.age/g.window)}:null
     }
     advanceFeet(a,dt)
+  }
+  // Where on the shuttle's path its owner is about to hit it, and in how many
+  // ticks. Their stroke takes as long to get here as this did.
+  get coming(){
+    const t=this.target,g=t?.approach
+    return g?.hit&&t.age<.3&&!this.a.swing?{hit:g.hit,left:g.left-t.age/dt}:null
   }
   strike(s,p){
     const {a}=this
@@ -160,6 +170,7 @@ const meeting=path=>{
   const i=path.findIndex(p=>p.z<-.7&&p.vy<0&&p.y<1.9)
   return i<0?path.length-1:i
 }
+const hang=14
 export class Flight{
   // `wait` is how many ticks later the reply will reach this device.
   constructor(path,wait=0){
@@ -167,16 +178,33 @@ export class Flight{
     this.end=path.length-1
     this.at=0
     this.time=0
+    this.pace=1
     const reach=meeting(path)
     // Leaves the racket at full speed and eases off towards the far player.
     this.ease=wait>0?2*wait/(reach+wait)**2:0
     this.least=clamp(reach/(reach+wait)-.3,.25,1)
   }
   hurry(){this.rushed=true}
+  // The far player is about to hit it. Be at that point of the path just as the
+  // stroke gets here, so that the shuttle turns around at the racket.
+  meet(coming){
+    if(!coming||coming.hit<this.at-9||coming.hit>this.end)return
+    this.target=coming.hit
+    this.left=coming.left
+  }
   get done(){return this.at>=this.end}
   step(){
     this.time++
-    this.at=Math.min(this.end,this.at+(this.rushed?1.5:Math.max(this.least,1-this.ease*this.time)))
+    let pace=this.rushed?1.5:Math.max(this.least,1-this.ease*this.time)
+    if(this.target!==undefined&&!this.rushed){
+      const gap=this.target-this.at
+      // Overdue it hangs on for a moment. A swing that missed never comes.
+      if(this.left>-hang)pace=clamp(gap/Math.max(1,this.left),.1,1.9)
+      else this.target=undefined
+      this.left--
+    }
+    this.pace+=(pace-this.pace)*.5
+    this.at=Math.min(this.end,this.at+this.pace)
   }
   get tick(){return Math.floor(this.at)}
   get p(){
@@ -414,6 +442,7 @@ export class GuestMatch{
       g.player.approach=null
       if(this.flight){
         if(this.ending)this.flight.hurry()
+        else if(g.phase==='outgoing')for(const who of ['bot','rival'])this.flight.meet(this.others[who]?.coming)
         this.flight.step()
         g.tick=this.flight.tick
         g.p=this.flight.p
