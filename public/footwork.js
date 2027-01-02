@@ -158,6 +158,19 @@ export function advanceFeet(a,dt){
   a.hitOffset=hitOffset
 }
 function stepFeet(a,dt){
+  // Track the modifier separately from the simulation's off-side reach.
+  // Older snapshots carry only the chosen stroke, not key releases.
+  if(a.primed!==undefined||a.backhandHeld!==undefined){
+    const chosen=a.backhandHeld??!!(a.primed||a.reverse||a.spun)
+    const previous=a.backhandBlend||0
+    a.backhandBlend=previous+clamp(Number(chosen)-previous,-dt*7,dt*12)
+  }
+  if(!a.leap)a.takeoffLoad=undefined
+  else if(a.takeoffLoad===undefined)a.takeoffLoad=smooth(a.wind/.32)
+  // Save the previous estimate before the next shuttle forecast. A drive
+  // may suddenly be in range but still several ticks from being struck.
+  a.driveReach=a.stroke===1&&!a.swing&&a.approach?
+    Math.min(a.approach.weight,(a.driveReach||0)+dt*15):0
   carryWeight(a,dt)
   stepCheer(a,dt)
   // Into the stance for a serve, and out of it the moment the shuttle is hit.

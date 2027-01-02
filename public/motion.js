@@ -79,17 +79,30 @@ export function within(thigh,[x,y,z],soft=false){
 }
 
 export function pose(a,time){
+  // A retreat can start a partial turn even without a chosen backhand.
+  // On release unwind the full turn, keeping the ordinary running angle.
+  const chosen=ease(a.backhandBlend??1)
+  if(chosen<1&&a.spun&&a.backhandHeld===false){
+    a={...a,turn:a.turn*chosen,back:a.back*chosen}
+  }else if(chosen<1&&a.turn>.37)a={...a,turn:.37+chosen*(a.turn-.37)}
   // Lateral takeoff changes horizontal velocity in one tick. The chest
   // follows the push from the legs over the first few centimetres of rise.
   const vx=a.leap&&a.vy>0?a.vx*ease(clamp(a.jump/.11)):a.vx
   const speed=clamp(Math.hypot(vx,a.vz)/5.6)
   const remaining=clamp(a.swing/(a.duration||.34))
   const t=1-remaining
+  if(!remaining&&a.stroke===1&&a.approach&&a.driveReach!==undefined){
+    const weight=Math.min(a.approach.weight,a.driveReach+.125)
+    if(weight<a.approach.weight)a={...a,approach:{...a.approach,weight}}
+  }
   // During a late sideways jump the normal forecast can stay at zero
   // until the last two ticks. Carry the preparation into the leap.
   const forecast=a.approach?.weight||0
+  // A queued smash already has a backswing. Blend out of it gradually,
+  // whereas a late key press starts directly from the ready position.
+  const pushOff=1-(a.takeoffLoad||0)*(1-clamp(a.jump/.32))
   const leap=!remaining&&a.leap&&a.approach&&a.stroke===3?
-    ease(clamp(a.vy/.9))*ease(clamp((Math.abs(a.vx)-1.5)/1.7))*clamp(a.jump/.18):0
+    ease(clamp((a.vy+.4)/.95))*ease(clamp((Math.abs(a.vx)-1.5)/1.7))*clamp(a.jump/.16)*pushOff:0
   const weight=forecast+(1-forecast)*leap
   const back=a.back||0, wind=a.wind
   const drop=a.stroke===2, smash=a.stroke===3, drive=a.stroke===1
@@ -97,19 +110,21 @@ export function pose(a,time){
   const serveSwing=a.served&&remaining?1:0
   const release=serveSwing?0:remaining?1-ease(t):ease(weight)
   const follow=Math.sin(Math.PI*t)
+  const reaching=clamp(leap*9)*pushOff
   let phase=strokePhase(a)
   if(leap){
     const [x,y,z]=phase.offset
     // Anticipate a high reach while the forecast still points at the
     // descending shuttle. Always use the exact measured offset at contact.
-    const lift=(1-forecast**4)*clamp(leap*9)
-    const offset=[x+(clamp(x,-1.45,1.45)-x)*lift,y+Math.max(0,2.28-y)*lift,z+(-.12-z)*lift]
+    const lift=(1-forecast**4)*reaching
+    const height=Math.min(2.28,y+clamp(a.vy*.49+.16))
+    const depth=clamp(.49-(height-1.3)*.68,-.12,.46)
+    const offset=[x+(clamp(x,-1.50,1.50)-x)*lift,y+Math.max(0,height-y)*lift,z+(depth-z)*lift]
     phase=strokePhase({...a,approach:{...a.approach,offset,weight}})
   }
   const {offset:extension,lunge,exchange,land,seconds,high,front,wide,above}=phase
   // Across the chest, transfer weight continuously between sides.
   const side=extension?clamp(extension[0]/.21,-1,1):1
-  const reaching=leap?clamp(leap*9):0
   const stretch=extension?clamp((Math.abs(extension[0])-.6)*1.28)*release:0
   // Late to a shuttle on the other side, the body bends under it and the
   // racket goes around the head instead of turning into a backhand.
@@ -158,7 +173,7 @@ export function pose(a,time){
   const open=Math.max(ease(clamp((a.vz-.9)/3.6))*loose,.9*raise*(1-back))
   const turn=a.turn||0, escape=Math.abs(turn)
   // Back to the net for a deep backhand. See turnBack.
-  const rear=turnedBack(a)
+  const rear=turnedBack(a)*chosen
   // Before a serve: the receiver low and side-on with the racket up in front, the
   // server upright behind the shuttle with the racket shoulder forward.
   const set=ease(clamp(a.await||0))*(1-show)*(serveSwing?1-ease(clamp(t/.55)):1-release)
@@ -420,7 +435,7 @@ export function pose(a,time){
   if(racket)racket={front:racket.front&&show>.5,hand:mix(hand,racket.hand,racket.away),tip:mix(tip,racket.tip,racket.away)}
   // Reaching up, the elbow points back and lifts beside the ear instead of
   // hanging, so the arm reads as one long line through contact.
-  const reachUp=ease(clamp((hand[1]-shoulder-.12)/.34))*(1-back)*(1-escape)
+  const reachUp=ease(clamp((hand[1]-shoulder-.12+.07*reaching)/(.34+.21*reaching)))*(1-back)*(1-escape)
   // Between strokes the elbows hang close to the ribs.
   const relaxed=(1-lifted)*(1-weight)*(1-ease(clamp(remaining*2.2)))*(1-show)
   // Wings flap at the elbow. Arms that make a heart bow out at the sides.
