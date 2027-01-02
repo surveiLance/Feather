@@ -97,7 +97,7 @@ export function strokePhase(a){
 }
 
 function swingFoot(f,x,z,yaw,duration,lift,outward=0){
-  f.step={x,z,yaw,duration,lift,outward,t:0,x0:f.x,z0:f.z,y0:f.lift,yaw0:f.yaw}
+  f.step={x,z,yaw,duration,lift,outward,t:0,x0:f.x,z0:f.z,y0:f.lift,yaw0:f.yaw,carryX:f.strideX||0,carryZ:f.strideZ||0}
 }
 function travel(f,dt){
   const s=f.step
@@ -158,6 +158,19 @@ export function advanceFeet(a,dt){
   a.hitOffset=hitOffset
 }
 function stepFeet(a,dt){
+  // Track the modifier separately from the simulation's off-side reach.
+  // Older snapshots carry only the chosen stroke, not key releases.
+  if(a.primed!==undefined||a.backhandHeld!==undefined){
+    const chosen=a.backhandHeld??!!(a.primed||a.reverse||a.spun)
+    const previous=a.backhandBlend||0
+    a.backhandBlend=previous+clamp(Number(chosen)-previous,-dt*7,dt*12)
+  }
+  if(!a.leap)a.takeoffLoad=undefined
+  else if(a.takeoffLoad===undefined)a.takeoffLoad=smooth(a.wind/.32)
+  // Save the previous estimate before the next shuttle forecast. A drive
+  // may suddenly be in range but still several ticks from being struck.
+  a.driveReach=a.stroke===1&&!a.swing&&a.approach?
+    Math.min(a.approach.weight,(a.driveReach||0)+dt*15):0
   carryWeight(a,dt)
   stepCheer(a,dt)
   // Into the stance for a serve, and out of it the moment the shuttle is hit.
@@ -171,6 +184,11 @@ function stepFeet(a,dt){
   }
   const phase=strokePhase(a)
   const split=splitPose(a.split)
+  // A new split may interrupt a loaded landing. Keep the chest and hips
+  // moving smoothly even when the incoming shot resets the split clock.
+  const old=a.splitBlend||split
+  a.splitBlend={air:old.air+clamp(split.air-old.air,-.15,.15),
+    load:old.load+clamp(split.load-old.load,-.13,.13)}
   const {seconds,exchange,transfer,lunge,side,above}=phase
   const retreat=smooth((a.vz-.3)/3.5)
   const prep=Math.max(a.wind,.75*(a.raise||0))*(1-a.back)*(1-a.low)
@@ -401,6 +419,25 @@ function stepFeet(a,dt){
   }
   // Whatever the legs were doing, they are still attached.
   if(!a.jump)for(const f of a.feet)stay(f,a,.64)
+  // Only the drawing follows these curves. Keep the plant events and
+  // target positions used for stride scheduling exactly as they were.
+  for(const f of a.feet){
+    const last=f.drawYaw??f.yaw
+    f.drawYaw=last+clamp(f.yaw-last,-.12,.12)
+    f.strideX=f.strideZ=0
+    const s=f.step
+    if(s){
+      // A long sprint step carries the foot at almost constant speed
+      // through mid-stride. Round the ends to enter and leave at rest.
+      const t=s.t/s.duration,u=Math.min(t,1-t),r=.1
+      const p=(u<r?u*u/(2*r):u-r/2)/(1-r)
+      const progress=s.aim?.ahead>0||s.duration<=.1?(t<.5?p:1-p):smooth(t)
+      const gain=progress-smooth(t)
+      // A lunge may take over before the running foot lands.
+      f.strideX=(s.x-s.x0)*gain+s.carryX*(1-progress)
+      f.strideZ=(s.z-s.z0)*gain+s.carryZ*(1-progress)
+    }
+  }
 }
 
 // Released controls allow one small recovery shuffle. Any manual movement
