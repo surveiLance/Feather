@@ -5,7 +5,7 @@ Object.assign(globalThis,{Image:class{decode(){return Promise.resolve()}},Path2D
 let stored={}
 globalThis.localStorage={getItem:key=>stored[key]??null,setItem(key,value){stored[key]=String(value)},removeItem(key){delete stored[key]}}
 const {keyFrom,plain,shelf,unlocked}=await import('../public/vault.js')
-const {friendCount,originalSkins,roster,skinCount,validSkin}=await import('../public/modes.js')
+const {firstSkin,friendCount,roster,skinCount,validSkin}=await import('../public/modes.js')
 const {kits}=await import('../public/kits.js'),{kitOf}=await import('../public/uniforms.js')
 const {dress,schools,schoolIds}=await import('../public/schools.js')
 const {newCup,newPairs,checkCup,styleOf}=await import('../public/cup.js')
@@ -14,19 +14,20 @@ const {readPreferences}=await import('../public/controls.js')
 const {venues}=await import('../public/venues.js')
 const {rating,statsOf}=await import('../public/stats.js')
 const {MatchRoom}=await import('../match-room.js')
-const real=/ateneo|la salle|\bust\b|\bup\b|\bnu\b|adamson|uaap|qcsc|celebrity|russell|lance|felipe|bianca|angie|kenji|izo|cima|toner|pao|diego|camacho/i
+const real=/ateneo|la salle|\bust\b|\bup\b|\bnu\b|adamson|uaap|qcsc|celebrity/i
 
-test('without the code there are twelve originals and nobody else',()=>{
+test('everybody gets the same seventeen, all of them drawn, and about as many women as men',()=>{
   assert.equal(unlocked,false)
-  assert.deepEqual(roster,originalSkins)
-  assert.equal(roster.length,12)
   assert.equal(kits.length,skinCount)
-  assert.equal(new Set(roster.map(i=>kits[i].name.split(' · ')[0])).size,12)
-  for(const kit of kits)assert.ok(kit.drawn&&kit.look&&kit.art&&!real.test(kit.name+' '+(kit.back||'')),kit.name)
-  // A friend sent by someone who has the code still looks like an original.
-  for(let i=0;i<friendCount;i++)assert.ok(validSkin(i)&&kits[i].at>=friendCount)
+  assert.equal(roster.length,17)
+  assert.deepEqual(roster.slice(0,friendCount),[...Array(friendCount).keys()])
+  assert.equal(new Set(roster.map(i=>kits[i].name.split(' · ')[0])).size,17)
+  for(const kit of kits)assert.ok(kit.look?.hair&&kit.look.eyes&&!kit.face&&!real.test(kit.name),kit.name)
+  const women=roster.filter(i=>kits[i].look.lash).length
+  assert.ok(Math.abs(roster.length-2*women)<=1,women+' of '+roster.length)
   for(const i of roster){
-    assert.ok(rating(i)>=80&&rating(i)<=87&&styleOf(i).tip)
+    assert.ok(validSkin(i)&&kits[i].at===i)
+    assert.ok(rating(i)>=80&&rating(i)<=90&&styleOf(i).tip)
     assert.ok(Object.values(statsOf(i)).every(v=>v>=4&&v<=9))
   }
 })
@@ -38,10 +39,10 @@ test('no real school, league or hall is named',()=>{
     assert.ok(kit.club&&kit.look&&!kit.art&&kit.at===skin)
   }
 })
-test('tournaments and seasons only draw originals, and come back after a reload',()=>{
+test('tournaments and seasons only draw who is in the list, and come back after a reload',()=>{
   const saved=x=>JSON.parse(JSON.stringify(x))
   for(let n=0;n<200;n++){
-    const you=roster[n%12],cup=newCup('Hard',you),pairs=newPairs('Hard',you),season=newSeason('Hard',schoolIds[n%6],you,{pairs:n%2===0,own:{matches:5,sets:1,points:11}})
+    const you=roster[n%17],cup=newCup('Hard',you),pairs=newPairs('Hard',you),season=newSeason('Hard',schoolIds[n%6],you,{pairs:n%2===0,own:{matches:5,sets:1,points:11}})
     const all=[...cup.draw.slice(1),...pairs.draw.filter(Boolean).flat().slice(1),...Object.values(season.teams).flat()]
     assert.ok(all.every(i=>roster.includes(i)&&i!==you))
     assert.equal(new Set(pairs.draw.filter(Boolean).flat()).size,10)
@@ -49,17 +50,19 @@ test('tournaments and seasons only draw originals, and come back after a reload'
     assert.deepEqual(checkCup(saved(cup)),cup)
     assert.deepEqual(checkSeason(saved(season)),season)
   }
-  assert.equal(checkCup({...newCup('Hard',roster[0]),draw:[-1,0,1,2,3,4,5,6]}),null,'a draw of friends stays shut')
+  // One that was saved with somebody who has retired since can still be played.
+  const before={...newCup('Hard',12),draw:[-1,11,14,13,16,15,18,17]}
+  assert.deepEqual(checkCup(saved(before)),before)
   assert.notEqual(shelf('cup'),'cup')
 })
-test('someone who played as a friend starts as an original',()=>{
-  stored={'feather.prefs':JSON.stringify({skins:[1,6],cast:[6,-1,3],rackets:[2,3],name:'Ana'})}
+test('whoever played as somebody who has retired gets somebody else, and keeps the rest',()=>{
+  stored={'feather.prefs':JSON.stringify({skins:[11,13],cast:[13,-1,3],rackets:[2,3],name:'Ana'})}
   const p=readPreferences()
-  assert.ok([...p.skins,...p.cast].every(i=>i===-1||roster.includes(i)))
-  assert.deepEqual([p.rackets,p.name],[[2,3],'Ana'])
+  assert.equal(p.skins[0],firstSkin)
+  assert.deepEqual([p.cast,p.rackets,p.name],[[-1,-1,3],[2,3],'Ana'])
   stored={}
 })
-test('bots in an online room are originals too',()=>{
+test('bots in an online room come from the list too',()=>{
   const room=new MatchRoom({skin:roster[3],racket:0,name:'Ana',net:true})
   for(const slot of [1,2,3])room.configure(0,{slot,choice:'Hard'})
   assert.ok(room.seats.every(s=>roster.includes(s.skin)))

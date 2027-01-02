@@ -76,7 +76,7 @@ test('junk from a stranger is dropped before it is drawn',()=>{
   for(const bad of [null,{},{...good,p:{x:'a'}},{...good,phase:'<b>'},{...good,player:null},{...good,bot:{x:99,z:0}},{...good,turn:1.5}])
     assert.equal(readShow(bad),null)
   const odd=readShow({...good,skin:999,racket:'x',score:['1',-3],events:[['tap',1],[{}],'x',['tap',1e9]]})
-  assert.deepEqual([odd.skin,odd.racket,odd.score],[11,0,[0,0]])
+  assert.deepEqual([odd.skin,odd.racket,odd.score],[12,0,[0,0]])
   assert.deepEqual(odd.events,[['tap',1]])
   assert.equal(readNames(null).length,4)
 })

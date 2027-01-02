@@ -5,9 +5,9 @@ let stored={}
 globalThis.localStorage={getItem:key=>stored[key]??null,setItem(key,value){if(stored.full)throw Error('full');stored[key]=String(value)},removeItem(key){delete stored[key]}}
 const own=await import('../public/own.js'),{choices,fair,isOwn,keep,lower,points,raise,read,remove,saved,spare,spend,surprise,tidyName,ways,write}=own
 const parts=await import('../public/parts.js')
-const {kitAt,kits}=await import('../public/kits.js'),{kitOf}=await import('../public/uniforms.js')
+const {kitAt}=await import('../public/kits.js'),{kitOf}=await import('../public/uniforms.js')
 const {patterns}=await import('../public/originals.js')
-const {bare,originalSkins,roster,validSkin}=await import('../public/modes.js')
+const {bare,roster,validSkin}=await import('../public/modes.js')
 const {edge,level0,rating,statsOf}=await import('../public/stats.js')
 const {dress,schoolIds}=await import('../public/schools.js')
 const {checkCup,newPairs,mateOf}=await import('../public/cup.js')
@@ -42,7 +42,7 @@ test('junk from another device is never a player',()=>{
   const bad=['','~',good.slice(1),good+'x'.repeat(30),head+':',head+':<b>x',head+': Ana',head+':'+'a'.repeat(11),head+':A\u202eb','~'+'z'.repeat(25)+':Ana',
     head.slice(0,-5)+'99999:Ana',head.slice(0,-5)+'77777:Ana',head.slice(0,-5)+'93956:Ana',head.slice(0,-1)+':Ana',null,undefined,{},[good],NaN,1e9,-1]
   for(const code of bad)assert.ok(!read(code)&&!validSkin(code),String(code))
-  assert.equal(kitAt('~nonsense').at,originalSkins[0],'drawn as somebody who exists')
+  assert.ok(roster.includes(kitAt('~nonsense').at),'drawn as somebody who exists')
   assert.deepEqual(edge('~nonsense'),level0)
   assert.equal(tidyName('  <i>Ana   Maria\u202e Lopez'),'iAna Maria')
 })
@@ -83,7 +83,7 @@ test('they stay on this device, six at most, and a browser that keeps nothing st
   remove(changed)
   stored={'feather.prefs':JSON.stringify({skins:[changed,12],cast:[changed,-1,'~bad']})}
   assert.deepEqual(readPreferences().skins,[changed,12])
-  assert.deepEqual(readPreferences().cast,[12,-1,-1],'a broken one is left out')
+  assert.deepEqual(readPreferences().cast,[-1,-1,-1],'nobody broken, and nobody twice')
   stored={}
 })
 test('they wear a uniform, and play tournaments with you',()=>{
@@ -97,7 +97,7 @@ test('they wear a uniform, and play tournaments with you',()=>{
     assert.equal(dress(worn,id,true),worn)
   }
   for(let n=0;n<30;n++){
-    const pairs=newPairs('Hard',roster[n%12],{mate:code}),season=newSeason('Hard',schoolIds[n%6],roster[n%12],{pairs:true,mate:code})
+    const pairs=newPairs('Hard',roster[n%17],{mate:code}),season=newSeason('Hard',schoolIds[n%6],roster[n%17],{pairs:true,mate:code})
     assert.equal(mateOf(pairs),code);assert.equal(season.mate,code)
     assert.deepEqual(checkCup(again(pairs)),pairs);assert.deepEqual(checkSeason(again(season)),season)
   }
@@ -110,16 +110,16 @@ test('a friend online sees them, with the skills they have',()=>{
   room.look(1,{skin:theirs.slice(0,-3)+'<>!'})
   assert.equal(room.seats[1].skin,theirs,'junk changes nothing')
   room.configure(0,{slot:2,choice:'Hard'})
-  assert.ok(originalSkins.includes(room.seats[2].skin))
+  assert.ok(roster.includes(room.seats[2].skin))
   room.ready(0);room.ready(1)
   assert.ok(room.match)
   assert.equal(room.match.games[1].edge.power,edge(theirs).power)
 })
 test('bots in a room never play as somebody who is already there',()=>{
-  for(let skin=0;skin<23;skin++){
+  for(const skin of roster){
     const room=new MatchRoom({skin,racket:0,name:'Ana',net:true,coop:true})
-    room.add(1,originalSkins[1],'partner',1,'Ben')
-    for(const next of [...originalSkins,somebody('Ben')]){
+    room.add(1,roster[1],'partner',1,'Ben')
+    for(const next of [...roster,somebody('Ben')]){
       room.look(1,{skin:next})
       const seen=room.seats.map(s=>kitAt(s.skin).at),bots=room.seats.filter(s=>s.bot).map(s=>kitAt(s.skin).at)
       assert.equal(bots.length,2)
@@ -131,8 +131,4 @@ test('nobody faces themselves after an update, unless they asked for it',()=>{
   const saved=(prefs)=>{stored={'feather.prefs':JSON.stringify(prefs)};const got=readPreferences();stored={};return got.cast}
   assert.deepEqual(saved({skins:[12,12],cast:[12,14,-1]}),[-1,14,-1])
   assert.deepEqual(saved({skins:[12,12],cast:[12,14,-1],photos:false}),[12,14,-1])
-})
-test('there are as many women as men to start with',()=>{
-  const women=roster.filter(i=>kits[i].look.lash)
-  assert.deepEqual([women.length,roster.length-women.length],[6,6])
 })

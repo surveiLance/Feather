@@ -2,7 +2,7 @@ import './open.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {checkCup,cupTarget,duoFor,field,foeOf,mateOf,newCup,newPairs,record,reseat,roundOf,styleOf,tuneFor} from '../public/cup.js'
-import {levels,skinCount} from '../public/modes.js'
+import {levels,roster,skinCount} from '../public/modes.js'
 import {Practice} from '../public/practice.js'
 import {names} from '../public/scoreboard.js'
 import {SoloDoubles} from '../public/doubles.js'
@@ -76,7 +76,7 @@ test('a tournament match ends at 11 and names the opponent',()=>{
 })
 test('a doubles cup is five pairs of ten different people, and three wins take it',()=>{
   for(let n=0;n<200;n++){
-    const wanted=n%3?n%skinCount:-1
+    const wanted=n%3?roster[n%roster.length]:-1
     let cup=newPairs('Normal',4,{mate:wanted,help:'Hard'})
     const people=cup.draw.filter(Boolean).flat()
     assert.equal(new Set(people).size,10)

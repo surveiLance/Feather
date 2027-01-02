@@ -5,7 +5,7 @@
 // enough. You play one match in every tie, and the last one at 2 – 2. Your
 // teammates play the rest. In a tournament of your own a tie can also be a single
 // match, yours, and a match can be the best of three sets.
-import {levels,roster,openSkin} from './modes.js'
+import {levels,roster,openSkin,validSkin} from './modes.js'
 import {shelf} from './vault.js'
 import {rating} from './stats.js'
 import {schoolIds,schoolOf} from './schools.js'
@@ -190,9 +190,9 @@ export function checkSeason(saved){
   if(!oneOf(matches,1,5)||!oneOf(best,1,3)||!oneOf(points,11,21))return null
   const match=best===3?setScore:point,result=matches===1?match:tieScore
   const tieOk=t=>Array.isArray(t)&&t.length<=matches&&t.every(match),setsOk=s=>Array.isArray(s)&&s.length<=(best===3?3:0)&&s.every(point)
-  if(pairs&&!openSkin(mate))return null
+  if(pairs&&!validSkin(mate))return null
   if(!list(order,roundCount,id=>schoolIds.includes(id)&&id!==school)||new Set(order).size!==roundCount)return null
-  if(!teams||!order.every(id=>list(teams[id],2,openSkin)&&teams[id][0]!==teams[id][1]))return null
+  if(!teams||!order.every(id=>list(teams[id],2,validSkin)&&teams[id][0]!==teams[id][1]))return null
   if(!Array.isArray(results)||results.length>roundCount||!results.every(r=>list(r,3,result)))return null
   if(semis!==null&&(results.length<roundCount||!list(semis,2,result))||last2!==null&&(!semis||!list(last2,2,result)))return null
   if(!tieOk(tie)||!setsOk(sets))return null

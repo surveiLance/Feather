@@ -98,7 +98,7 @@ The blue cross predicts where an untouched incoming shot will land. The green ri
 
 **Right-handed** or **Left-handed** is a switch at the top of **Your player**, and of any opponent or partner you tap before a match. A left-hander is an exact mirror image of a right-hander, so nobody has an advantage: the backhand side is on the right, and so is the run that turns you for one with Shift.
 
-Every character is good at something else (`public/stats.js`). Power, speed, defense, touch and stamina go up to 10, and the bars show under **Your player**. Tala and Nova lead the originals (87), and the others are 82 or 83, spent differently. The same numbers change how bots with that character play. In a tournament the best two are always in the draw, and the very best waits in the other half. Turn **Player stats** off in Settings, or in a room's settings, to make everyone equal.
+Every character is good at something else (`public/stats.js`). Power, speed, defense, touch and stamina go up to 10, and the bars show under **Your player**. Izo is the best at 90, and the others are between 80 and 88. The same numbers change how bots with that character play. In a tournament the best two are always in the draw, and the very best waits in the other half. Turn **Player stats** off in Settings, or in a room's settings, to make everyone equal.
 
 Choose Easy, Normal, Hard, Pro or Legend before each match. Easy slows incoming shots and gives the bot a shorter defensive reach. A Pro has a real player's limits instead of a fixed chance (`public/pro.js`): it needs a moment to react, its racket only reaches so far, and it tires. It gets back smashes hit at the body and many from the back of the court, learns which side you favour, and plays to the open court. Smash from close to the net and it goes steeply down in front of it, so it only gets there if it was already close. A jump smash is steeper and faster than a standing one. It lifts over you when you follow your smash in, digs in when it falls behind and eases off when it is well ahead. A Legend is a Pro that reads you sooner, gets more back, hardly slips up and tires much more slowly. It also attacks: about four in ten of your clears to the back come down as a smash, more with a smasher and fewer with a defender. Pro and Legend do not always run under a clear either. At times they push off sideways, left or right, and smash, clear or drop it in mid-air, which takes it sooner (`leapTo` in `public/opponent.js`). They do the same in doubles. It would rather run you around than end the point early, so rallies are about half as long again.
 
@@ -120,7 +120,7 @@ Bots mix up their smashes (`public/attack.js`): left, right, at the body, straig
 
 Open **Settings** from the home screen or the pause menu. **Controls** lets you reassign the four shots, movement and jump. Click a key and press its replacement. Two actions swap if the key is already taken. Reset keys restores the defaults. **Gameplay** holds the speed and guides, and **Sound** the volumes. Every change saves by itself.
 
-The twelve characters everyone starts with (Kai, Juno, Rio, Mika, Bruno, Tala, Zed, Suki, Otto, Nova, Dash and Vera) are made up and drawn in code in `public/originals.js`: faces, haircuts, expressions and shirts. They grit their teeth in a smash, smile after a point and look sad after losing one. Six are women and six are men. Bots never play as somebody who is already on court, unless you choose that yourself.
+There are seventeen characters: eleven friends (Russell, Lance, Felipe, Bianca, Angie, Kenji, Izo, Cima, Toner, Pao and Diego) and six made-up ones (Juno, Mika, Tala, Suki, Nova and Vera). All of them are drawn in code in `public/originals.js`: faces, haircuts, expressions and shirts. They grit their teeth in a smash, smile after a point and look sad after losing one. Nine are men and eight are women. Bots never play as somebody who is already on court, unless you choose that yourself.
 
 ### Create your own player
 
@@ -130,9 +130,9 @@ They are saved in your browser on your device, not on a server. A whole player i
 
 ### The secret code
 
-Some things only open with a code, under **Codes** on the main menu: eleven characters made after friends, the UAAP season and the real names of the courts. Without it nobody sees them, bots never play as them, and a friend's avatar shows up as one of the originals online.
+Some things only open with a code, under **Codes** on the main menu: the friends' photographed faces, the UAAP season and the real names of the courts.
 
-- The friends are drawn like the originals. Under **Your player**, **Real photos** shows their photographed faces instead. With the code the list holds the friends and the six original women, so it stays balanced.
+- Under **Your player**, **Real photos** shows the friends' photographed faces instead of the drawn ones.
 - The photos are encrypted in `public/friends.bin` (AES-GCM, with a key made from the code by PBKDF2). The code is not in this repository, and neither are the plain photos.
 - `node tools/lock.js "a new code"` changes the code. It needs `public/faces.png`, which stays on the owner's computer, and remembers the code in `.friends-code`, which Git ignores. Push `public/friends.bin` afterwards.
 - A device that has opened it keeps the key until **Lock again**. `public/vault.js` holds the whole mechanism.

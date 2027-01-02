@@ -7,7 +7,7 @@ import {Figure} from './stage.js'
 import {locker} from './locker.js'
 import {statBars} from './statbars.js'
 import {rating} from './stats.js'
-import {bare,firstSkin,friendCount,roster,skinCount} from './modes.js'
+import {bare,firstRival,firstSkin,roster} from './modes.js'
 import {unlocked} from './vault.js'
 import {onPlayers,saved} from './own.js'
 import {full,openMaker} from './maker.js'
@@ -58,10 +58,8 @@ export function castPicker(changed){
   }
   function mark(kind){
     for(const card of list.children){
-      const on=card.value===String(skin(slot))
-      card.setAttribute('aria-pressed',on)
+      card.setAttribute('aria-pressed',card.value===String(skin(slot)))
       if(card.value==='-1')card.hidden=slot===me
-      if(card.dataset.spare)card.hidden=!on
     }
     for(const card of $('castGear').children){
       card.setAttribute('aria-pressed',Number(card.value)===gear(slot))
@@ -87,7 +85,7 @@ export function castPicker(changed){
       return
     }
     // The opponent everybody starts with was never asked for, so they make room.
-    if(slot&&i===firstSkin+1&&preferences.cast[0]===i)preferences.cast[0]=-1
+    if(slot&&i===firstRival&&preferences.cast[0]===i)preferences.cast[0]=-1
     preferences.cast[slot]=i
     if(i<0)return
     if(!slot){
@@ -95,14 +93,11 @@ export function castPicker(changed){
       preferences.rackets[1]=kitAt(i).racket??preferences.rackets[1]
     }else if(kitAt(i).racket!==undefined)preferences.gear[slot-1]=kitAt(i).racket
   }
-  // Your own players come first. With the code, whoever is not in the list any
-  // more only shows up for as long as somebody still plays as them.
-  const spare=Array.from({length:skinCount-friendCount},(_,i)=>friendCount+i).filter(i=>!roster.includes(i))
-  const fill=()=>{list.replaceChildren();for(const i of [-1,...saved(),...roster,...spare])card(i)}
+  // Your own players come first.
+  const fill=()=>{list.replaceChildren();for(const i of [-1,...saved(),...roster])card(i)}
   function card(i){
     const b=document.createElement('button'),canvas=document.createElement('canvas')
     b.value=i
-    if(spare.includes(i))b.dataset.spare=1
     canvas.width=canvas.height=132
     canvas.setAttribute('aria-hidden','true')
     if(i!==-1)kitReady.then(()=>drawPortrait(canvas,i,-1))
@@ -120,7 +115,7 @@ export function castPicker(changed){
   function made(next,old){
     if(!old)pickSkin(next)
     else{
-      preferences.skins=preferences.skins.map(i=>i===old?next??roster[0]:i)
+      preferences.skins=preferences.skins.map(i=>i===old?next??firstSkin:i)
       preferences.cast=preferences.cast.map(i=>i===old?next??-1:i===preferences.skins[0]&&next===null?-1:i)
     }
     save();mark('roar');changed()

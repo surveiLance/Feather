@@ -1,7 +1,7 @@
 // The tournament: three rounds, one cup. In singles eight players enter, in
 // doubles five pairs, so that nobody has to be in it twice. You sit at the top
 // of the draw. The other matches are played for you when yours ends.
-import {levels,openSkin,roster} from './modes.js'
+import {levels,openSkin,roster,validSkin} from './modes.js'
 import {shelf as place} from './vault.js'
 import {difficulties} from './teams.js'
 import {odds,rating} from './stats.js'
@@ -138,11 +138,11 @@ export function checkCup(saved){
   const pair=who=>Array.isArray(who)&&who.length===2,rests=i=>pairs&&i>1&&i%2===1
   if(pairs&&(!draw.every((who,i)=>rests(i)?who===null:pair(who))||!Object.hasOwn(levels,saved.help)))return null
   const everyone=pairs?draw.filter(Boolean).flat():draw
-  if(everyone[0]!==you||!everyone.slice(1).every(openSkin)||new Set(everyone).size!==everyone.length)return null
+  if(everyone[0]!==you||!everyone.slice(1).every(validSkin)||new Set(everyone).size!==everyone.length)return null
   if(!Array.isArray(scores)||scores.length!==3||!scores.every((r,i)=>Array.isArray(r)&&(r.length===0||r.length===4>>i)&&r.every((s,k)=>!i&&rests(k*2+1)?s===null:score(s))))return null
   if(scores.some((r,i)=>r.length&&i&&!scores[i-1].length)||!['','out','won'].includes(over))return null
   if(over===''&&(scores[2].length||scores.some(r=>r.length&&r[0][0]<r[0][1])))return null
-  const known=pairs?pair(last?.foe)&&last.foe.every(openSkin):openSkin(last?.foe)
+  const known=pairs?pair(last?.foe)&&last.foe.every(validSkin):validSkin(last?.foe)
   return {level,draw,scores,over,chance:saved.chance===1?1:0,...(pairs?{pairs,help:saved.help}:{}),...(known&&score(last.score)?{last:{foe:last.foe,score:last.score}}:{})}
 }
 const read=key=>{try{return JSON.parse(localStorage.getItem('feather.'+key))}catch{return null}}

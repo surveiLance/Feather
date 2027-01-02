@@ -61,7 +61,7 @@ async function run([width,height,touch]){
   await page.click('#menu')
   // Playing as the opponent everybody starts with makes them somebody else.
   await page.click('#lineup [data-slot=you]')
-  await page.click('#castList [value="12"]')
+  await page.click('#castList [value="14"]')
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('feather.prefs')).cast[0]),-1)
   await page.click('#castList button[value^="~"]')
   await page.click('#castClose')

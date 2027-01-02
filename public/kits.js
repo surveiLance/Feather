@@ -1,10 +1,10 @@
 import {originals,originalFront,originalBack,originalShirt} from './originals.js'
-import {friendCount,standIn} from './modes.js'
+import {firstSkin} from './modes.js'
 import {unlocked,faces} from './vault.js'
 import {read} from './own.js'
 import {dressUp} from './parts.js'
-// The friends' heads are photos, 128 pixels apart in one picture. It only
-// exists on devices that have opened it with the code.
+// The friends are drawn like everybody else. Their photos, 128 pixels apart in one
+// picture, only exist on devices that have opened them with the code.
 const team=typeof Image==='undefined'?null:new Image()
 export const kitReady=unlocked&&team?faces().then(picture=>{
   team.src=URL.createObjectURL(picture)
@@ -34,8 +34,8 @@ const friends=[
    look:{hair:'tiedback',color:'#241713',shine:'#5f4334',eyes:'#38251c',brow:4.5,arch:3,lash:true,open:0.8,jaw:74,chin:27,cheek:97,lips:'#cf4f5c',mouth:'smile',blush:.55,glasses:'#3a2420',frame:'big',wire:5},rect:[0,0,117,140]},
   {name:'Angie · Fern',fern:true,color:'#4d3532',shade:'#2a1a19',light:'#6f504b',trim:'#cfd3d6',low:true,specs:true,longHair:true,
    pants:['#857c6b','#c9c0ac','#e2dac8','#b5ab96','#7d7463'],
-   skin:tones('#b67b5d'),hair:'#15110f',width:.9,size:1.08,
-   look:{hair:'long',color:'#17131a',shine:'#54475a',eyes:'#35211a',brow:7,lash:true,open:.82,jaw:66,chin:22,cheek:93,lips:'#b9625a',mouth:'smile',blush:.35,glasses:'#1f1d28',wire:4.2},rect:[0,0,124,133]},
+   skin:tones('#d8aa8e'),hair:'#15110f',width:.9,size:1.08,
+   look:{hair:'long',color:'#17131a',shine:'#54475a',eyes:'#35211a',brow:7,lash:true,open:.82,jaw:66,chin:22,cheek:93,lips:'#c96f69',mouth:'smile',blush:.35,glasses:'#1f1d28',wire:4.2},rect:[0,0,124,133]},
   {name:'Kenji · College',college:true,color:'#e4e6ea',shade:'#a9afba',light:'#ffffff',trim:'#7a1f33',low:true,
    skin:tones('#d19d80'),hair:'#14110f',width:1.22,bulk:1.18,size:1.06,
    look:{hair:'sideswept',color:'#1a1614',shine:'#4f4540',eyes:'#30201a',brow:11,arch:-4,open:.66,tilt:.06,jaw:84,chin:33,cheek:101,nose:1.2,lips:'#c9706c',blush:0.5},rect:[0,0,111,140]},
@@ -65,8 +65,7 @@ everyone.forEach((kit,i)=>{
   kit.at=i
   if(kit.clip&&unlocked)kit.mask=new Path2D(kit.clip)
 })
-// Without the code a friend looks like one of the originals, whoever sends them.
-export const kits=everyone.map((kit,i)=>unlocked?kit:everyone[standIn(i)])
+export const kits=everyone
 
 // A character by number, or one somebody made.
 const made=new Map()
@@ -74,7 +73,7 @@ export function kitAt(skin){
   if(typeof skin!=='string')return kits[skin]
   if(made.has(skin))return made.get(skin)
   const p=read(skin)
-  if(!p)return kits[friendCount]
+  if(!p)return kits[firstSkin]
   if(made.size>60)made.clear()
   const kit=dressUp(p,skin)
   made.set(skin,kit)

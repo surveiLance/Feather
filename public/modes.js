@@ -50,20 +50,16 @@ export function readRules(){
     warm:readWarm(saved?.warm)
   }
 }
-// Characters in public/kits.js: the friends first, then Feather's own. Friends
-// only open with the code (vault.js), so everyone else plays with the originals.
+// Characters in public/kits.js: the friends first, then Feather's own.
 export const friendCount=11,skinCount=23
 // A player somebody made is a piece of text instead of a number (own.js).
 export const validSkin=n=>typeof n==='string'?isOwn(n):Number.isInteger(n)&&n>=0&&n<skinCount
-export const originalSkins=Array.from({length:skinCount-friendCount},(_,i)=>friendCount+i)
-// Most of the friends are men, so next to them only the original women are in
-// the list. That way there are about as many of each, with the code or without.
-const women=[12,14,16,18,20,22]
-export const roster=unlocked?[...Array(friendCount).keys(),...women]:originalSkins
-export const openSkin=n=>validSkin(n)&&(unlocked||typeof n==='string'||n>=friendCount)
-export const firstSkin=friendCount
-// Who somebody without the code sees in place of a friend.
-export const standIn=n=>n<friendCount?friendCount+n%originalSkins.length:n
+// Most of the friends are men, so only the women of Feather's own are in the list.
+// The others have retired. They are still drawn in tournaments that were saved.
+export const roster=[...Array(friendCount).keys(),12,14,16,18,20,22]
+export const openSkin=n=>typeof n==='string'?isOwn(n):roster.includes(n)
+// Who you are, and who you meet, before you choose.
+export const firstSkin=12,firstRival=14
 // Numbers from here up are characters in a school uniform. See schools.js.
 export const uniform=100
 export const away=50

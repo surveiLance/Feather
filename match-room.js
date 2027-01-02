@@ -1,7 +1,7 @@
 import {Duel} from './duel.js'
 import {TeamMatch,difficulties} from './public/teams.js'
 import {readStroke,share,ticksPerMs,paces} from './public/netplay.js'
-import {cleanName,firstSkin,originalSkins,standIn,targets,validSkin} from './public/modes.js'
+import {cleanName,firstSkin,roster,targets,validSkin} from './public/modes.js'
 import {flip} from './public/toss.js'
 import {venueIds} from './public/venues.js'
 import {isRacket,validRacket} from './public/rackets.js'
@@ -63,10 +63,10 @@ export class MatchRoom{
   reset(){for(const p of this.humans())p.ready=false;this.poll=this.ending=null;this.mix()}
   // No bot plays as somebody who is already on court.
   mix(){
-    const used=new Set(this.humans().flatMap(s=>[s.skin,standIn(s.skin)]))
+    const used=new Set(this.humans().map(s=>s.skin))
     for(const seat of this.seats)if(seat?.bot){
-      const from=Math.max(0,originalSkins.indexOf(seat.skin)),order=originalSkins.map((_,i)=>originalSkins[(from+i)%originalSkins.length])
-      seat.skin=order.find(i=>!used.has(i))
+      const from=roster.indexOf(seat.skin)
+      seat.skin=[...roster.slice(from),...roster].find(i=>!used.has(i))
       used.add(seat.skin)
     }
   }
@@ -133,7 +133,7 @@ export class MatchRoom{
     }else if(!current||current.bot){
       if(choice==='remove')this.seats[slot]=null
       else if(typeof choice==='string'&&Object.hasOwn(difficulties,choice)){
-        this.seats[slot]={bot:choice,skin:current?.skin??originalSkins[slot],racket:slot%3}
+        this.seats[slot]={bot:choice,skin:current?.skin??roster[slot*5],racket:slot%3}
       }else return false
     }else return false
     this.reset()

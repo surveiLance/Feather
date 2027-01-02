@@ -25,7 +25,7 @@ try{
       await page.click('#backHome')
       return list
     }
-    assert.equal((await names()).length,12)
+    assert.equal((await names()).length,17)
     assert.equal(await page.locator('#stylePick [value=uaap]').count(),0)
     assert.ok(!asked.some(u=>/friends\.bin|faces/.test(u)),'nothing of the friends is even loaded')
     assert.equal((await page.request.get(url+'/faces.png')).status(),404)
@@ -54,7 +54,7 @@ try{
       assert.equal(await page.locator('#codeList li').count(),3)
       await page.click('#codeClose')
       assert.equal(await page.isVisible('#goOn'),false)
-      assert.equal((await names()).length,18,'friends, women, and who you were playing as')
+      assert.equal((await names()).length,17)
       assert.equal(await page.locator('#stylePick [value=uaap]').count(),1)
       assert.ok(await page.evaluate(async()=>{const {kits,kitReady}=await import('/kits.js');await kitReady;return kits.slice(0,11).every(k=>k.face?.width>100)}),'photos open')
       // Friends are drawings until somebody asks for the photos.
@@ -71,7 +71,7 @@ try{
       await Promise.all([page.waitForNavigation(),page.click('#secretGo')])
       await page.waitForSelector('#welcome[open]')
       assert.equal(await page.isVisible('#codeBox'),false)
-      assert.equal((await names()).length,12,'and it locks again')
+      assert.equal(await page.isVisible('#castFaces'),false,'and it locks again')
     }
     await page.close()
     console.log(width,height,'passed')

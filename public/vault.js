@@ -1,5 +1,5 @@
-// Some things only open with a code: the friends' characters, the UAAP mode and
-// the real names of the courts. Their photos are encrypted (tools/lock.js), so
+// Some things only open with a code: the friends' photos, the UAAP mode and the
+// real names of the courts. The photos are encrypted (tools/lock.js), so
 // without the code there is nothing here to look at. The code itself is never
 // in this project. A device that has opened it keeps the key.
 const place='feather.key'
