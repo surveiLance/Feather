@@ -27,9 +27,14 @@ try{
   // Drive works in Beginner here, and a tap on the bar changes the drill.
   await page.click(drill(2))
   await page.waitForFunction(()=>document.querySelector('#hint').textContent.includes('Hold K'))
-  await page.keyboard.down('k')
-  await page.waitForFunction(()=>document.querySelector('#drillBar button:nth-child(2) small').textContent.startsWith('1'))
-  await page.keyboard.up('k')
+  // The first one can fly past while you are still at the net. Press again for the next.
+  const drives=()=>page.textContent(drill(2)+' small')
+  for(let i=0;i<8&&(await drives()).startsWith('0');i++){
+    await page.keyboard.down('k')
+    await page.waitForTimeout(1300)
+    await page.keyboard.up('k')
+  }
+  assert.ok(!(await drives()).startsWith('0'))
   await page.click(drill(6))
   await page.waitForSelector(drill(6)+'[aria-pressed=true]')
   assert.equal(await page.isVisible('#energyBox'),false)
